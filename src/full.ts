@@ -1,7 +1,8 @@
 import { type AutocaptureOptions, autocapture } from "./autocapture/index";
 import { cookiemonGate } from "./consent/index";
-import { init as coreInit, track } from "./core/index";
+import { init as coreInit, featuresCtx, track } from "./core/index";
 import type { InitOptions } from "./core/types";
+import type { FeatureMap, RecItem, RecommendOpts } from "./features/index";
 import { proxyEndpoint } from "./proxy/index";
 
 export { type AutocaptureOptions, autocapture } from "./autocapture/index";
@@ -29,3 +30,9 @@ export function init(opts: FullOptions): void {
   });
   if (ac) stop = autocapture(track, ac === true ? {} : ac);
 }
+
+const lazy = () => import("./features/index").then((m) => m.createFeatures(featuresCtx()));
+export const features = (patterns: string[]): Promise<FeatureMap> =>
+  lazy().then((f) => f.features(patterns));
+export const recommend = (o: RecommendOpts): Promise<RecItem[]> =>
+  lazy().then((f) => f.recommend(o));

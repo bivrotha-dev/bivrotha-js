@@ -20,3 +20,4 @@ export const identify = (ids: { accountId: string }) => need().identify(ids);
 export const trait = (t: Attrs) => need().trait(t);
 export const flush = () => need().flush();
 export const reset = () => need().reset();
+export const featuresCtx = () => need().featuresCtx();

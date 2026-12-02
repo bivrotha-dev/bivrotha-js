@@ -7,8 +7,12 @@ const mk = (status: string, subject: string | null = "s1") => {
     async (_u: string) =>
       new Response(
         JSON.stringify({
-          features: { "interest.travel": 0.9, intent: "buy", other: 1 },
-          items: [{ id: "a" }, { id: "b" }],
+          features: [
+            { key: "interest.travel", value: 0.9 },
+            { key: "intent", value: 2 },
+            { key: "other", value: 1 },
+          ],
+          items: [{ itemId: "a", score: 0.5 }, { itemId: "b" }],
         }),
       ),
   );
@@ -34,20 +38,23 @@ describe("features", () => {
     const { f, api } = mk("granted");
     expect(await api.features(["interest.*", "intent"])).toEqual({
       "interest.travel": 0.9,
-      intent: "buy",
+      intent: 2,
     });
-    expect(String(f.mock.calls[0]?.[0])).toContain("https://e/v1/profiles/s1/features?key=k");
+    expect(String(f.mock.calls[0]?.[0])).toContain("https://e/v1/profiles/s1/features?k=k");
   });
   it("fails closed without consent or subject", async () => {
     for (const m of [mk("unknown"), mk("granted", null)]) {
       expect(await m.api.features(["*"])).toEqual({});
-      expect(await m.api.recommend({ slot: "s", catalog: "c" })).toEqual([]);
+      expect(await m.api.recommend({ candidateIds: ["a"] })).toEqual([]);
       expect(m.f).not.toHaveBeenCalled();
     }
   });
-  it("recommend honors limit", async () => {
+  it("recommend maps wire items", async () => {
     const { api } = mk("granted");
-    expect(await api.recommend({ slot: "s", catalog: "c", limit: 1 })).toEqual([{ id: "a" }]);
+    expect(await api.recommend({ candidateIds: ["a", "b"] })).toEqual([
+      { id: "a", score: 0.5 },
+      { id: "b", score: 0 },
+    ]);
   });
   it("tracer logs and beacons", () => {
     const d = vi.spyOn(console, "debug").mockImplementation(() => {});

@@ -14,6 +14,13 @@ export interface Client {
   flush(): Promise<void>;
   reset(): void;
   destroy(): void;
+  /** Context for the lazy features module. */
+  featuresCtx(): {
+    endpoint: string;
+    propertyKey: string;
+    gate: ConsentGate;
+    subject(): string | undefined;
+  };
 }
 
 export function createClient(opts: InitOptions): Client {
@@ -31,7 +38,7 @@ export function createClient(opts: InitOptions): Client {
   let sending = false;
 
   const granted = () => gate.status("analytics") === "granted";
-  const url = (path: string) => `${endpoint}${path}?key=${encodeURIComponent(opts.propertyKey)}`;
+  const url = (path: string) => `${endpoint}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
 
   function schedule(ms: number) {
     if (timer !== undefined) return;
@@ -165,6 +172,12 @@ export function createClient(opts: InitOptions): Client {
         // storage blocked
       }
     },
+    featuresCtx: () => ({
+      endpoint,
+      propertyKey: opts.propertyKey,
+      gate,
+      subject: () => (granted() ? anon : undefined),
+    }),
     destroy() {
       unsub();
       document.removeEventListener("visibilitychange", onHide);
