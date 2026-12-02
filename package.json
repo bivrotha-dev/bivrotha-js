@@ -1,0 +1,25 @@
+{
+  "name": "@bivrotha/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./dist/full.js", "./core": "./dist/core.js" },
+  "files": ["dist"],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome ci .",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "size": "size-limit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@size-limit/preset-small-lib": "catalog:",
+    "esbuild": "catalog:",
+    "happy-dom": "catalog:",
+    "size-limit": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
