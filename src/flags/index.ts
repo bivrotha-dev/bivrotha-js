@@ -2,10 +2,26 @@ import type { Trace } from "../debug/index";
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
+export type FlagValueType = "string" | "boolean" | "number" | "json";
 export interface Variant {
   key: string;
   weight: number;
+  /** Typed payload; absent = the variant key. */
+  value?: unknown;
 }
+export interface Condition {
+  /** `audience`, `environment`, `subject` or `trait.<name>` */
+  attr: string;
+  op: string;
+  value?: unknown;
+}
+export interface Rule {
+  id?: string;
+  conditions?: Condition[];
+  variant?: string;
+  rollout_pct?: number;
+}
+/** Flags ruleset v2 (docs/flags.md); mirrors engine/crates/experiment `Flag`. */
 export interface Flag {
   key: string;
   enabled: boolean;
@@ -13,20 +29,28 @@ export interface Flag {
   variants: Variant[];
   audience?: string | null;
   rollout_pct?: number;
+  type?: FlagValueType;
+  rules?: Rule[];
+  environments?: string[] | null;
+  start_at?: string | null;
+  end_at?: string | null;
 }
 export interface Decision {
   variant: string;
+  value: unknown;
+  /** True only for a random assignment: one `$exposure` event is due. */
   exposure: boolean;
 }
-
-export interface FlagsCtx {
-  endpoint: string;
-  propertyKey: string;
-  gate: Gate;
-  subject(): string | undefined;
-  /** Emits the auto `$exposure` event. */
-  track(name: string, props: Record<string, unknown>): void;
-  trace?: Trace;
+export interface EvalContext {
+  /** Account id once known (sticky across devices), else the anonymous id. */
+  subject?: string | undefined;
+  /** Whether the personalization purpose is granted. */
+  personalization: boolean;
+  segments?: string[] | undefined;
+  traits?: Record<string, unknown> | undefined;
+  environment?: string | undefined;
+  /** Unix ms for the schedule check; omitted = skip it. */
+  now?: number | undefined;
 }
 
 const MASK = (1n << 64n) - 1n;
@@ -41,30 +65,128 @@ export function bucket(salt: string, flag: string, subject: string): number {
   return Number(h >> 11n) / 2 ** 53;
 }
 
-/** Pure local evaluation; mirrors the engine so server and SDK agree. */
+const valueOf = (f: Flag, key: string): unknown =>
+  f.variants.find((v) => v.key === key)?.value ?? key;
+
+/** One targeting condition; a missing attribute only satisfies the negative operators. */
+export function matches(c: Condition, ctx: EvalContext): boolean {
+  let actual: unknown;
+  if (c.attr === "audience") actual = ctx.segments ?? [];
+  else if (c.attr === "environment") actual = ctx.environment;
+  else if (c.attr === "subject") actual = ctx.subject ?? "";
+  else if (c.attr.startsWith("trait.")) actual = ctx.traits?.[c.attr.slice(6)];
+  const missing = actual === undefined || actual === null;
+  const list = Array.isArray(c.value) ? c.value : [c.value];
+  const anyIn = (a: unknown) =>
+    Array.isArray(a) ? a.some((x) => list.includes(x)) : list.includes(a);
+  const cmp = (a: unknown): number | null => {
+    const w = c.value;
+    if (typeof a === "number" && typeof w === "number") return a === w ? 0 : a < w ? -1 : 1;
+    if (typeof a === "string" && typeof w === "string") return a === w ? 0 : a < w ? -1 : 1;
+    return null;
+  };
+  switch (c.op) {
+    case "exists":
+      return !missing;
+    case "not_exists":
+      return missing;
+    case "not_in":
+    case "neq":
+      return missing || !anyIn(actual);
+  }
+  if (missing) return false;
+  const o = cmp(actual);
+  switch (c.op) {
+    case "in":
+    case "eq":
+      return anyIn(actual);
+    case "gt":
+      return o !== null && o > 0;
+    case "gte":
+      return o !== null && o >= 0;
+    case "lt":
+      return o !== null && o < 0;
+    case "lte":
+      return o !== null && o <= 0;
+    case "contains":
+      if (typeof actual !== "string") return Array.isArray(actual) && actual.includes(c.value);
+      return typeof c.value === "string" && actual.includes(c.value);
+    default:
+      return false;
+  }
+}
+
+/** Pure local evaluation of ruleset v2; mirrors the engine so server and SDK agree. */
+export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
+  const decide = (variant: string, exposure: boolean): Decision => ({
+    variant,
+    value: valueOf(flag, variant),
+    exposure,
+  });
+  const def = decide(flag.default_variant, false);
+  const total = flag.variants.reduce((s, v) => s + v.weight, 0);
+  const subject = ctx.subject;
+  if (!ctx.personalization || !flag.enabled || total === 0 || !subject) return def;
+  const envs = flag.environments ?? [];
+  if (envs.length && !(ctx.environment && envs.includes(ctx.environment))) return def;
+  if (ctx.now !== undefined) {
+    const start = flag.start_at ? Date.parse(flag.start_at) : Number.NaN;
+    const end = flag.end_at ? Date.parse(flag.end_at) : Number.NaN;
+    if (ctx.now < start || ctx.now >= end) return def; // NaN compares false: no bound
+  }
+  const split = (pct: number): Decision => {
+    if (bucket("rollout", flag.key, subject) * 100 >= Math.min(100, Math.max(0, pct))) return def;
+    let at = bucket("variant", flag.key, subject) * total;
+    for (const v of flag.variants) {
+      if (at < v.weight) return decide(v.key, true);
+      at -= v.weight;
+    }
+    return def;
+  };
+  for (const r of flag.rules ?? []) {
+    if ((r.conditions ?? []).every((c) => matches(c, ctx)))
+      return r.variant !== undefined ? decide(r.variant, false) : split(r.rollout_pct ?? 100);
+  }
+  if (flag.audience && !(ctx.segments ?? []).includes(flag.audience)) return def;
+  return split(flag.rollout_pct ?? 100);
+}
+
+/** v1 signature, kept for callers: no traits, environment or clock. */
 export function evaluate(
   flag: Flag,
   subject: string | undefined,
   personalization: boolean,
   segments: string[] = [],
 ): Decision {
-  const def = { variant: flag.default_variant, exposure: false };
-  const total = flag.variants.reduce((s, v) => s + v.weight, 0);
-  if (!personalization || !flag.enabled || total === 0 || !subject) return def;
-  if (flag.audience && !segments.includes(flag.audience)) return def;
-  const pct = Math.min(100, Math.max(0, flag.rollout_pct ?? 100));
-  if (bucket("rollout", flag.key, subject) * 100 >= pct) return def;
-  let at = bucket("variant", flag.key, subject) * total;
-  for (const v of flag.variants) {
-    if (at < v.weight) return { variant: v.key, exposure: true };
-    at -= v.weight;
-  }
-  return def;
+  return evaluateWith(flag, { subject, personalization, segments });
+}
+
+export interface FlagsCtx {
+  endpoint: string;
+  propertyKey: string;
+  gate: Gate;
+  subject(): string | undefined;
+  /** Account id once identified, else anon (FLG-3 sticky across devices); falls back to subject(). */
+  stickyId?(): string | undefined;
+  /** Emits the auto `$exposure` event. */
+  track(name: string, props: Record<string, unknown>): void;
+  trace?: Trace;
+}
+
+export interface FlagOptions {
+  segments?: string[];
+  /** Profile traits for `trait.<name>` conditions. */
+  traits?: Record<string, unknown>;
+}
+
+interface Doc {
+  flags: Record<string, Flag>;
+  environment?: string | undefined;
 }
 
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
-  let doc: Promise<Record<string, Flag>> | undefined;
+  let doc: Promise<Doc> | undefined;
   const exposed = new Set<string>();
 
   // Config is one cached JSON document; evaluation never leaves the browser.
@@ -72,29 +194,66 @@ export function createFlags(ctx: FlagsCtx) {
     (doc ??= fetch(`${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`)
       .then((r) => {
         if (!r.ok) throw new Error(`flags: status ${r.status}`);
-        return r.json() as Promise<{ flags?: Flag[] }>;
+        return r.json() as Promise<{ flags?: Flag[]; environment?: string }>;
       })
-      .then((j) => Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])))
+      .then((j) => ({
+        flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
+        environment: j.environment,
+      }))
       .catch((e) => {
         doc = undefined;
         throw e;
       }));
 
-  /** Variant for `key`; fails closed to `fallback` (or "control") without the personalization purpose. */
-  async function variant(key: string, opts: { segments?: string[]; fallback?: string } = {}) {
-    const fallback = opts.fallback ?? "control";
+  /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
+  async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
     const granted = ctx.gate.status("personalization") === "granted";
-    const subject = ctx.subject();
-    if (!granted || !subject) return fallback;
-    const flag = (await load())[key];
-    if (!flag) return fallback;
-    const d = evaluate(flag, subject, true, opts.segments);
-    if (d.exposure && !exposed.has(key)) {
+    const subject = ctx.stickyId?.() ?? ctx.subject();
+    if (!granted || !subject) return null;
+    const d = await load();
+    const flag = d.flags[key];
+    if (!flag) return null;
+    const out = evaluateWith(flag, {
+      subject,
+      personalization: true,
+      segments: opts.segments,
+      traits: opts.traits,
+      environment: d.environment,
+      now: Date.now(),
+    });
+    if (out.exposure && !exposed.has(key)) {
       exposed.add(key);
-      ctx.track("$exposure", { flag: key, variant: d.variant });
+      ctx.track("$exposure", { flag: key, variant: out.variant });
     }
-    ctx.trace?.("flag", { key, variant: d.variant });
-    return d.variant;
+    ctx.trace?.("flag", { key, variant: out.variant });
+    return out;
   }
-  return { variant };
+
+  /** Variant for `key`; fails closed to `fallback` (or "control") without the personalization purpose. */
+  async function variant(key: string, opts: FlagOptions & { fallback?: string } = {}) {
+    return (await decide(key, opts))?.variant ?? opts.fallback ?? "control";
+  }
+
+  /**
+   * Typed value of `key` (FLG-5): boolean, number, string or JSON config. `fallback` is returned
+   * without consent, for an unknown flag, or when the served value is not the fallback's type.
+   */
+  async function value<T>(key: string, fallback: T, opts: FlagOptions = {}): Promise<T> {
+    const v = (await decide(key, opts))?.value;
+    if (v === undefined || v === null) return fallback;
+    const same =
+      fallback === null || fallback === undefined
+        ? true
+        : Array.isArray(fallback)
+          ? Array.isArray(v)
+          : typeof v === typeof fallback;
+    return same ? (v as T) : fallback;
+  }
+
+  /** Drops the cached document and exposure memory (e.g. after identify switches the subject). */
+  const refresh = () => {
+    doc = undefined;
+    exposed.clear();
+  };
+  return { variant, value, refresh };
 }

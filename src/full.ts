@@ -3,7 +3,7 @@ import { cookiemonGate } from "./consent/index";
 import { init as coreInit, featuresCtx, track } from "./core/index";
 import type { InitOptions } from "./core/types";
 import type { FeatureMap, RecItem, RecommendOpts } from "./features/index";
-import type { FlagsCtx } from "./flags/index";
+import type { FlagOptions, FlagsCtx } from "./flags/index";
 import { proxyEndpoint } from "./proxy/index";
 
 export { type AutocaptureOptions, autocapture } from "./autocapture/index";
@@ -19,10 +19,13 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
 }
 
 let stop: (() => void) | undefined;
+// One flags instance per page: the document and the exposure memory are shared across calls.
+let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
 
 export function init(opts: FullOptions): void {
   stop?.();
   stop = undefined;
+  flagsMod = undefined;
   const { autocapture: ac, proxy, consent, ...rest } = opts;
   coreInit({
     ...rest,
@@ -39,9 +42,14 @@ export const recommend = (o: RecommendOpts): Promise<RecItem[]> =>
   lazy().then((f) => f.recommend(o));
 
 const lazyFlags = () =>
-  import("./flags/index").then((m) => m.createFlags({ ...featuresCtx(), track } as FlagsCtx));
+  (flagsMod ??= import("./flags/index").then((m) =>
+    m.createFlags({ ...featuresCtx(), track } as FlagsCtx),
+  ));
 /** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */
 export const flag = (
   key: string,
-  o?: { segments?: string[]; fallback?: string },
+  o?: FlagOptions & { fallback?: string },
 ): Promise<string> => lazyFlags().then((f) => f.variant(key, o));
+/** Typed flag value (boolean, number, string or JSON config); `fallback` without consent. */
+export const flagValue = <T>(key: string, fallback: T, o?: FlagOptions): Promise<T> =>
+  lazyFlags().then((f) => f.value(key, fallback, o));

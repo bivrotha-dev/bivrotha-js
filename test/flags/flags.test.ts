@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { bucket, createFlags, evaluate, type Flag } from "../../src/flags/index";
+import {
+  bucket,
+  createFlags,
+  evaluate,
+  evaluateWith,
+  type Flag,
+  matches,
+} from "../../src/flags/index";
 
 const flag: Flag = {
   key: "checkout",
@@ -20,7 +27,11 @@ describe("flags", () => {
       expect(evaluate(flag, `u${i}`, true)).toEqual(evaluate(flag, `u${i}`, true));
   });
   it("needs the purpose and audience", () => {
-    expect(evaluate(flag, "u1", false)).toEqual({ variant: "control", exposure: false });
+    expect(evaluate(flag, "u1", false)).toEqual({
+      variant: "control",
+      value: "control",
+      exposure: false,
+    });
     expect(evaluate({ ...flag, audience: "vip" }, "u1", true).exposure).toBe(false);
   });
   it("emits one exposure and no network without consent", async () => {
@@ -42,5 +53,113 @@ describe("flags", () => {
     await f.variant("checkout");
     expect(track).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith("$exposure", { flag: "checkout", variant: v });
+  });
+});
+
+// Same vectors as engine/crates/experiment tests: SDK and engine must agree on ruleset v2.
+describe("flags ruleset v2", () => {
+  const ctx = (o: Partial<Parameters<typeof evaluateWith>[1]> = {}) => ({
+    subject: "u1",
+    personalization: true,
+    ...o,
+  });
+  it("orders rules: the first match wins, then the fallthrough", () => {
+    const f: Flag = {
+      ...flag,
+      rollout_pct: 0,
+      rules: [
+        { conditions: [{ attr: "trait.plan", op: "eq", value: "pro" }], variant: "b" },
+        { conditions: [{ attr: "audience", op: "in", value: ["vip"] }], variant: "control" },
+        { conditions: [{ attr: "trait.age", op: "gte", value: 18 }], rollout_pct: 100 },
+      ],
+    };
+    expect(evaluateWith(f, ctx({ traits: { plan: "pro", age: 30 } }))).toMatchObject({
+      variant: "b",
+      exposure: false,
+    });
+    expect(evaluateWith(f, ctx({ segments: ["vip"] })).variant).toBe("control");
+    expect(evaluateWith(f, ctx({ traits: { age: 18 } })).exposure).toBe(true);
+    expect(evaluateWith(f, ctx())).toEqual({
+      variant: "control",
+      value: "control",
+      exposure: false,
+    });
+  });
+  it("operators and missing attributes", () => {
+    const c = (attr: string, op: string, value?: unknown) =>
+      matches(
+        { attr, op, value },
+        {
+          subject: "u1",
+          personalization: true,
+          environment: "prod",
+          traits: { n: 5, s: "beta-user", tags: ["a", "b"] },
+        },
+      );
+    expect(c("trait.n", "gt", 4) && !c("trait.n", "lt", 5) && c("trait.n", "lte", 5)).toBe(true);
+    expect(c("trait.n", "in", [1, 5]) && c("trait.s", "contains", "beta")).toBe(true);
+    expect(c("trait.tags", "contains", "b") && c("environment", "eq", "prod")).toBe(true);
+    expect(c("subject", "in", ["u1"]) && c("trait.missing", "not_exists")).toBe(true);
+    expect(c("trait.missing", "neq", 1)).toBe(true);
+    expect(c("trait.missing", "eq", 1) || c("trait.missing", "gt", 0)).toBe(false);
+    expect(c("trait.n", "gt", "4") || c("trait.n", "bogus", 1)).toBe(false);
+  });
+  it("typed values, environments and schedule", () => {
+    const f: Flag = {
+      ...flag,
+      type: "number",
+      variants: [
+        { key: "control", weight: 1, value: 10 },
+        { key: "b", weight: 1, value: 20 },
+      ],
+      environments: ["prod"],
+      start_at: "2026-12-17T10:00:00Z",
+      end_at: "2026-12-18T10:00:00.500+01:00",
+    };
+    const start = Date.parse("2026-12-17T10:00:00Z");
+    expect(start).toBe(1_797_501_600_000);
+    const at = (environment: string | undefined, now: number) =>
+      evaluateWith(f, ctx({ environment, now }));
+    expect(at("prod", start).exposure).toBe(true);
+    expect(typeof at("prod", start).value).toBe("number");
+    expect(at("prod", start - 1).value).toBe(10);
+    expect(at("dev", start).exposure).toBe(false);
+    expect(at(undefined, start).exposure).toBe(false);
+    expect(at("prod", start + 86_400_000).exposure).toBe(false);
+  });
+  it("buckets by the sticky id and returns typed values with a type-checked fallback", async () => {
+    const track = vi.fn();
+    const bool: Flag = {
+      key: "new_nav",
+      enabled: true,
+      default_variant: "off",
+      type: "boolean",
+      variants: [
+        { key: "off", weight: 0, value: false },
+        { key: "on", weight: 1, value: true },
+      ],
+    };
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ version: 2, environment: "prod", flags: [bool] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: () => "granted" },
+      subject: () => "anon-1",
+      stickyId: () => "acct-9",
+      track,
+    });
+    expect(await f.value("new_nav", false)).toBe(true);
+    expect(await f.value("new_nav", "x")).toBe("x"); // served boolean, asked for a string
+    expect(await f.value("missing", 3)).toBe(3);
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    f.refresh();
+    await f.variant("new_nav");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenCalledTimes(2);
   });
 });
