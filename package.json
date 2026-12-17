@@ -1,26 +1,35 @@
 {
   "name": "@bivrotha/sdk",
   "version": "0.1.0",
-  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-js.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bivrotha-dev/bivrotha-js.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
-  "exports": { ".": "./dist/full.js", "./core": "./dist/core.js" },
-  "files": ["dist"],
+  "exports": {
+    ".": "./dist/full.js",
+    "./core": "./dist/core.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
     "build": "node scripts/build.mjs",
-    "size": "size-limit"
+    "size": "size-limit",
+    "prepare": "npm run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
-    "@size-limit/preset-small-lib": "catalog:",
-    "esbuild": "catalog:",
-    "happy-dom": "catalog:",
-    "size-limit": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@biomejs/biome": "2.6.9",
+    "@size-limit/preset-small-lib": "14.3.0",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "size-limit": "14.3.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
