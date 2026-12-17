@@ -1,17 +1,71 @@
 {
   "name": "@bivrotha/sdk",
-  "version": "0.1.1",
-  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-js.git" },
+  "version": "0.2.0",
+  "description": "Bivrotha browser SDK: consent-first event collection, flags, profile features and recommendations",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bivrotha-dev/bivrotha-js.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
-  "sideEffects": false,
-  "exports": { ".": "./dist/full.js", "./core": "./dist/core.js" },
-  "files": ["dist"],
+  "sideEffects": [
+    "./dist/bivrotha.global.js"
+  ],
+  "types": "./dist/types/index.d.ts",
+  "bin": {
+    "bivrotha-events": "./bin/bivrotha-events.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/full.js"
+    },
+    "./core": {
+      "types": "./dist/types/core/index.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./consent": {
+      "types": "./dist/types/consent/index.d.ts",
+      "default": "./dist/consent.js"
+    },
+    "./flags": {
+      "types": "./dist/types/flags/index.d.ts",
+      "default": "./dist/flags.js"
+    },
+    "./plugins": {
+      "types": "./dist/types/plugins/index.d.ts",
+      "default": "./dist/plugins.js"
+    },
+    "./loader": {
+      "types": "./dist/types/loader/index.d.ts",
+      "default": "./dist/loader.js"
+    },
+    "./vue": {
+      "types": "./dist/types/vue/index.d.ts",
+      "default": "./dist/vue.js"
+    },
+    "./svelte": {
+      "types": "./dist/types/svelte/index.d.ts",
+      "default": "./dist/svelte.js"
+    },
+    "./global": "./dist/bivrotha.global.js",
+    "./manifest.json": "./dist/manifest.json",
+    "./package.json": "./package.json",
+    "./codegen": {
+      "types": "./dist/types/codegen/index.d.ts",
+      "default": "./dist/codegen.js"
+    }
+  },
+  "files": [
+    "dist",
+    "bin",
+    "docs"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
     "size": "size-limit"
   },
   "devDependencies": {

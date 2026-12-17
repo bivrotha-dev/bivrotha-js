@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ConsentGate } from "../../src/core/types";
+import { createInstance, flag, init, track } from "../../src/full";
+
+const granted: ConsentGate = { status: () => "granted", subscribe: () => () => {} };
+const flagsDoc = {
+  flags: [
+    {
+      key: "checkout",
+      enabled: true,
+      default_variant: "control",
+      variants: [
+        { key: "control", weight: 0 },
+        { key: "b", weight: 1 },
+      ],
+      rollout_pct: 100,
+    },
+  ],
+};
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  localStorage.clear();
+  fetchMock = vi.fn(async (u: string) =>
+    String(u).includes("/v1/flags")
+      ? new Response(JSON.stringify(flagsDoc), { headers: { etag: '"f1"' } })
+      : new Response("{}", { status: 202 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+type Events = {
+  signup: { plan: "free" | "pro" };
+  page_viewed: { path?: string };
+};
+
+describe("createInstance", () => {
+  it("typed events reject unknown names and wrong fields at compile time", () => {
+    const i = createInstance<Events>({ propertyKey: "pk", remoteConfig: false });
+    i.track("signup", { plan: "pro" });
+    i.track("page_viewed");
+    // @ts-expect-error unknown event
+    i.track("sigup", { plan: "pro" });
+    // @ts-expect-error wrong field value
+    i.track("signup", { plan: "gold" });
+    // @ts-expect-error required attributes missing
+    i.track("signup");
+    i.destroy();
+  });
+
+  it("two instances keep separate queues", async () => {
+    const a = createInstance({ propertyKey: "pk_a", consent: granted, remoteConfig: false });
+    const b = createInstance({
+      propertyKey: "pk_b",
+      name: "b",
+      consent: granted,
+      remoteConfig: false,
+    });
+    a.track("x");
+    b.track("y");
+    await Promise.all([a.flush(), b.flush()]);
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes("k=pk_a"))).toBe(true);
+    expect(urls.some((u) => u.includes("k=pk_b"))).toBe(true);
+    expect(a.getAnonymousId()).not.toBe(b.getAnonymousId());
+    a.destroy();
+    b.destroy();
+  });
+
+  it("flags: variant, all, and change events", async () => {
+    const i = createInstance({ propertyKey: "pk", consent: granted, remoteConfig: false });
+    expect(await i.flag("checkout")).toBe("b");
+    expect(await i.flags()).toEqual({ checkout: "b" });
+    const seen = vi.fn();
+    i.on("flags", seen);
+    await vi.waitFor(() => expect(seen).toHaveBeenCalledWith({ checkout: "b" }));
+    i.destroy();
+  });
+
+  it("fails closed without personalization consent", async () => {
+    const i = createInstance({ propertyKey: "pk", remoteConfig: false });
+    expect(await i.flag("checkout", { fallback: "off" })).toBe("off");
+    expect(await i.recommend({ candidateIds: ["a"] })).toEqual([]);
+    expect(await i.features(["*"])).toEqual({});
+    expect(fetchMock).not.toHaveBeenCalled();
+    i.destroy();
+  });
+
+  it("plugins start and stop with the instance", () => {
+    const stop = vi.fn();
+    const i = createInstance({
+      propertyKey: "pk",
+      remoteConfig: false,
+      plugins: [{ name: "p", setup: () => stop }],
+    });
+    i.destroy();
+    expect(stop).toHaveBeenCalled();
+  });
+});
+
+describe("default instance", () => {
+  it("bare functions need init and then delegate", async () => {
+    init({ propertyKey: "pk", consent: granted, remoteConfig: false });
+    track("x");
+    expect(await flag("checkout")).toBe("b");
+  });
+});

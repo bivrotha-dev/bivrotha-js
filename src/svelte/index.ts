@@ -1,0 +1,71 @@
+// Svelte bindings with no Svelte import: these follow the Svelte store contract
+// ({ subscribe(run) => unsubscribe }), so `$flag` works in components and in Svelte 5 runes mode.
+// The same readables back the Vue composables.
+import type { ConsentStatus, Purpose } from "../core/types";
+import type { FeatureMap, Instance, RecItem, RecommendOpts } from "../full";
+
+export interface Readable<T> {
+  subscribe(run: (v: T) => void): () => void;
+}
+
+/** Store whose value is set by `start(set)`; `start` runs on the first subscriber and its cleanup on the last. */
+export function readable<T>(initial: T, start: (set: (v: T) => void) => () => void): Readable<T> {
+  let value = initial;
+  const runs = new Set<(v: T) => void>();
+  let stop: (() => void) | undefined;
+  const set = (v: T) => {
+    value = v;
+    for (const r of runs) r(v);
+  };
+  return {
+    subscribe(run) {
+      runs.add(run);
+      if (runs.size === 1) stop = start(set);
+      run(value);
+      return () => {
+        runs.delete(run);
+        if (runs.size === 0) {
+          stop?.();
+          stop = undefined;
+        }
+      };
+    },
+  };
+}
+
+/** Variant of one flag; `fallback` until known and whenever personalization is not granted. */
+export const flagStore = (i: Instance, key: string, fallback = "control"): Readable<string> =>
+  readable(fallback, (set) => {
+    const read = () => void i.flag(key, { fallback }).then(set, () => set(fallback));
+    read();
+    const off1 = i.on("flags", (all) => set(all[key] ?? fallback));
+    const off2 = i.on("consent", read);
+    return () => {
+      off1();
+      off2();
+    };
+  });
+
+/** Profile features matching `patterns` (default all); {} without personalization consent. */
+export const profileStore = (i: Instance, patterns: string[] = ["*"]): Readable<FeatureMap> =>
+  readable<FeatureMap>({}, (set) => {
+    const read = () => void i.features(patterns).then(set, () => set({}));
+    read();
+    const off1 = i.on("profile", read);
+    const off2 = i.on("consent", read);
+    return () => {
+      off1();
+      off2();
+    };
+  });
+
+/** Ranked items; [] until loaded and without personalization consent. */
+export const recommendationsStore = (i: Instance, o: RecommendOpts): Readable<RecItem[]> =>
+  readable<RecItem[]>([], (set) => {
+    const read = () => void i.recommend(o).then(set, () => set([]));
+    read();
+    return i.on("consent", read);
+  });
+
+export const consentStore = (i: Instance): Readable<Record<Purpose, ConsentStatus>> =>
+  readable(i.consent(), (set) => i.on("consent", set));

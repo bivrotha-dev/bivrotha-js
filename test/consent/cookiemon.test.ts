@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cookiemonGate } from "../../src/consent/index";
+import { cookiemonGate, setGpcPolicy } from "../../src/consent/index";
 
 afterEach(() => {
   Object.defineProperty(navigator, "globalPrivacyControl", {
@@ -35,5 +35,21 @@ describe("cookiemonGate", () => {
   it("GPC overrides granted", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     expect(cookiemonGate({ has: () => true }).status("analytics")).toBe("denied");
+  });
+});
+
+describe("respectGpc policy", () => {
+  it("can be switched off or decided per region", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    const g = cookiemonGate({ has: () => true });
+    setGpcPolicy(false);
+    expect(g.status("analytics")).toBe("granted");
+    let inRegion = true;
+    setGpcPolicy(() => inRegion);
+    expect(g.status("analytics")).toBe("denied");
+    inRegion = false;
+    expect(g.status("analytics")).toBe("granted");
+    setGpcPolicy(true);
+    expect(g.status("analytics")).toBe("denied");
   });
 });

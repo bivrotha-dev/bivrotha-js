@@ -1,47 +1,355 @@
-import { type AutocaptureOptions, autocapture } from "./autocapture/index";
+import { autocapture, type Stop } from "./autocapture/index";
 import { cookiemonGate } from "./consent/index";
-import { init as coreInit, featuresCtx, track } from "./core/index";
-import type { InitOptions } from "./core/types";
+import { type Client, createClient } from "./core/client";
+import type {
+  AnyEvents,
+  Attrs,
+  AutocaptureRules,
+  ConsentStatus,
+  EventMap,
+  InitOptions,
+  Purpose,
+  RemoteConfig,
+} from "./core/types";
+import { overlayRequested } from "./debug/overlay";
 import type { FeatureMap, RecItem, RecommendOpts } from "./features/index";
 import type { FlagsCtx } from "./flags/index";
+import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
+import type { SlotOptions } from "./slots/index";
 
-export { type AutocaptureOptions, autocapture } from "./autocapture/index";
-export { cookiemonGate, gpcActive } from "./consent/index";
-export * from "./core/index";
+export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
+export {
+  consentModeGate,
+  cookiebotGate,
+  cookiemonGate,
+  didomiGate,
+  gpcActive,
+  gppGate,
+  onetrustGate,
+  setGpcPolicy,
+  usercentricsGate,
+} from "./consent/index";
+export type * from "./core/types";
+export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { globMatch } from "./core/rules";
+export { uuidv7 } from "./core/uuid";
+export {
+  commerce,
+  ecommercePlugin,
+  errorPlugin,
+  type Plugin,
+  type PluginHost,
+  type Product,
+  pageViewPlugin,
+  replayLinkPlugin,
+} from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
+export type { FeatureMap, RecItem, RecommendOpts, SlotOptions };
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
-  /** false disables; object toggles individual captures. Off unless set. */
-  autocapture?: boolean | AutocaptureOptions;
+  /** Edge base URL (ignored when `proxy` is set). */
+  endpoint?: string;
+  /** false disables; object sets rules. Off unless set. Remote config `autocapture` is merged over it. */
+  autocapture?: boolean | AutocaptureRules;
   /** First-party proxy base URL (replaces the default endpoint). */
   proxy?: string;
+  /** Opt-in modules (see `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`). */
+  plugins?: Plugin[];
+  /**
+   * Live flags and profile: poll interval in ms (0 = off, the default; min 10000). Remote config
+   * `pollMs` overrides. Change callbacks fire only when something changed.
+   */
+  pollMs?: number;
+  /** Profile feature patterns watched by `onProfileChange` / `profile()`. Default ["*"]. */
+  profilePatterns?: string[];
+  /** Segments passed to flag evaluation (audience targeting). */
+  segments?: string[];
+  onFlagsChange?: (flags: Record<string, string>) => void;
+  onProfileChange?: (profile: FeatureMap) => void;
+  /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
+  slots?: boolean | SlotOptions;
+  /** Show the debug overlay when the URL has `?bv_debug=1`. Default true. */
+  debugOverlay?: boolean;
 }
 
-let stop: (() => void) | undefined;
+/** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
+export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
+  name: K,
+  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
+) => void;
 
-export function init(opts: FullOptions): void {
-  stop?.();
-  stop = undefined;
-  const { autocapture: ac, proxy, consent, ...rest } = opts;
-  coreInit({
+export interface Instance<E extends EventMap = AnyEvents> {
+  track: TrackFn<E>;
+  identify(ids: { accountId: string }, traits?: Attrs): void;
+  alias(previousId: string): void;
+  group(groupId: string, traits?: Attrs): void;
+  trait(traits: Attrs): void;
+  getAnonymousId(): string;
+  setAnonymousId(id: string): void;
+  flush(): Promise<void>;
+  reset(): void;
+  /** Resolves once the remote config has loaded (or after 3 s). */
+  ready(): Promise<void>;
+  consent(): Record<Purpose, ConsentStatus>;
+  config(): RemoteConfig;
+  /** Profile features matching glob patterns; {} without personalization consent. */
+  features(patterns: string[]): Promise<FeatureMap>;
+  /** Watched profile features (profilePatterns). */
+  profile(): Promise<FeatureMap>;
+  /** Ranks your candidate items for this visitor; [] without personalization consent. */
+  recommend(o: RecommendOpts): Promise<RecItem[]>;
+  /** Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure` once. */
+  flag(key: string, o?: { segments?: string[]; fallback?: string }): Promise<string>;
+  /** Every flag's variant (no exposure events). */
+  flags(): Promise<Record<string, string>>;
+  /** Registers (and, unless the remote config excludes it, starts) a plugin. */
+  use(plugin: Plugin): void;
+  /**
+   * Subscribes to live changes: "flags" (all variants), "profile" (watched features), "consent".
+   * Flags and profile are re-read when consent changes and every `pollMs`. Returns the unsubscriber.
+   */
+  on<K extends keyof InstanceEvents>(event: K, fn: (v: InstanceEvents[K]) => void): () => void;
+  /** Fills `[data-bv-slot]` elements now (e.g. after a client-side render). */
+  fillSlots(root?: ParentNode): Promise<void>;
+  destroy(): void;
+}
+
+export interface InstanceEvents {
+  flags: Record<string, string>;
+  profile: FeatureMap;
+  consent: Record<Purpose, ConsentStatus>;
+}
+
+/**
+ * Creates an independent instance (its own property, queue and storage namespace). Use it for two
+ * properties on one page (`name` must differ) or for typed events: `createInstance<MyEvents>(…)`.
+ * On the server (no `window`) every method is a no-op and promises resolve to empty values.
+ */
+export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions): Instance<E> {
+  const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
+  const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
+  const c: Client = createClient({
     ...rest,
     ...(consent ? { consent: consent === "cookiemon" ? cookiemonGate() : consent } : {}),
-    ...(proxy ? { endpoint: proxyEndpoint(proxy) } : {}),
+    ...(endpoint ? { endpoint } : {}),
   });
-  if (ac) stop = autocapture(track, ac === true ? {} : ac);
+  const browser = typeof window !== "undefined";
+  const track = (n: string, a?: Attrs) => c.track(n, a);
+
+  const lazyFeatures = () =>
+    import("./features/index").then((m) => m.createFeatures(c.featuresCtx()));
+  let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
+  const lazyFlags = () =>
+    (flagsMod ??= import("./flags/index").then((m) =>
+      m.createFlags({ ...c.featuresCtx(), track } as FlagsCtx),
+    ));
+  const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
+  const profile = () => features(opts.profilePatterns ?? ["*"]);
+  const flags = () => lazyFlags().then((f) => f.all(opts.segments));
+
+  // ---- plugins (WEB-4) ----
+  const runner = pluginRunner({
+    track,
+    trait: (t) => c.trait(t),
+    getAnonymousId: () => c.getAnonymousId(),
+    log: c.log,
+  });
+
+  // ---- autocapture (WEB-5): code rules, remote rules merged over them ----
+  let stopAc: Stop | undefined;
+  let acRules = "";
+  const startAutocapture = (remote: RemoteConfig) => {
+    const local = ac === true ? {} : ac || undefined;
+    const rules = local || remote.autocapture ? { ...local, ...remote.autocapture } : undefined;
+    const key = JSON.stringify(rules ?? null);
+    if (key === acRules) return; // unchanged: restarting would emit a second page_view
+    acRules = key;
+    stopAc?.();
+    stopAc = undefined;
+    if (browser && rules) stopAc = autocapture(track, rules);
+  };
+
+  // ---- slots (WEB-17) ----
+  let slotsP: Promise<(root?: ParentNode) => Promise<void>> | undefined;
+  let slotStop: (() => void) | undefined;
+  const fillSlots = async (root?: ParentNode) => {
+    if (!browser) return;
+    slotsP ??= import("./slots/index").then((m) => {
+      const so = typeof opts.slots === "object" ? opts.slots : {};
+      const doc = m.slots(
+        {
+          recommend: (o: RecommendOpts) => lazyFeatures().then((f) => f.recommend(o)),
+          track,
+          config: () => c.config().slots,
+        },
+        so,
+      );
+      slotStop = doc.stop;
+      return doc.run;
+    });
+    await (await slotsP)(root);
+  };
+
+  // ---- live flags and profile (WEB-16) ----
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let lastFlags = "";
+  let lastProfile = "";
+  const subs: { [K in keyof InstanceEvents]: Set<(v: InstanceEvents[K]) => void> } = {
+    flags: new Set(),
+    profile: new Set(),
+    consent: new Set(),
+  };
+  const emit = <K extends keyof InstanceEvents>(k: K, v: InstanceEvents[K]) => {
+    for (const f of subs[k]) {
+      try {
+        f(v);
+      } catch (e) {
+        c.reportError("hook", e);
+      }
+    }
+  };
+  async function poll(initial = false) {
+    if (c.consent().personalization !== "granted") return;
+    try {
+      if (opts.onFlagsChange || subs.flags.size) {
+        const f = await lazyFlags();
+        if (!initial) await f.refresh();
+        const now = await f.all(opts.segments);
+        const s = JSON.stringify(now);
+        if (s !== lastFlags) {
+          lastFlags = s;
+          opts.onFlagsChange?.(now);
+          emit("flags", now);
+        }
+      }
+      if (opts.onProfileChange || subs.profile.size) {
+        const p = await profile();
+        const s = JSON.stringify(p);
+        if (s !== lastProfile) {
+          lastProfile = s;
+          opts.onProfileChange?.(p);
+          emit("profile", p);
+        }
+      }
+    } catch (e) {
+      c.reportError("flags", e);
+    }
+  }
+  const startPolling = (remote: RemoteConfig) => {
+    if (pollTimer !== undefined) clearInterval(pollTimer);
+    pollTimer = undefined;
+    const ms = remote.pollMs ?? opts.pollMs ?? 0;
+    if (browser && ms > 0) pollTimer = setInterval(() => void poll(), Math.max(10_000, ms));
+  };
+
+  const applyRemote = (remote: RemoteConfig) => {
+    runner.setRemote(remote.plugins);
+    startAutocapture(remote);
+    startPolling(remote);
+    if (opts.slots || remote.slots) void fillSlots();
+  };
+
+  let closeOverlay: (() => void) | undefined;
+  const offCfg = c.onConfig(applyRemote);
+  const offConsent = c.featuresCtx().gate.subscribe(() => {
+    emit("consent", c.consent());
+    void poll(true);
+  });
+  if (browser) {
+    for (const p of plugins) runner.use(p);
+    applyRemote(c.config());
+    void c.ready().then(() => poll(true));
+    if (opts.debugOverlay !== false && overlayRequested()) {
+      void import("./debug/overlay").then((m) => {
+        closeOverlay = m.mountOverlay({
+          onSent: c.onSent,
+          consent: c.consent,
+          config: c.config,
+          getAnonymousId: c.getAnonymousId,
+          flags,
+          profile,
+        });
+      });
+    }
+  }
+
+  return {
+    track: track as unknown as TrackFn<E>,
+    identify: c.identify,
+    alias: c.alias,
+    group: c.group,
+    trait: c.trait,
+    getAnonymousId: c.getAnonymousId,
+    setAnonymousId: c.setAnonymousId,
+    flush: c.flush,
+    reset() {
+      c.reset();
+      lastFlags = "";
+      lastProfile = "";
+    },
+    ready: c.ready,
+    consent: c.consent,
+    config: c.config,
+    features: (p) => (browser ? features(p) : Promise.resolve({})),
+    profile: () => (browser ? profile() : Promise.resolve({})),
+    recommend: (o) => (browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve([])),
+    flag: (key, o) =>
+      browser
+        ? lazyFlags().then((f) => f.variant(key, o))
+        : Promise.resolve(o?.fallback ?? "control"),
+    flags: () => (browser ? flags() : Promise.resolve({})),
+    use: (p) => browser && runner.use(p),
+    on(event, fn) {
+      subs[event].add(fn);
+      if (event !== "consent") void poll(true);
+      return () => void subs[event].delete(fn);
+    },
+    fillSlots,
+    destroy() {
+      offCfg();
+      offConsent();
+      stopAc?.();
+      slotStop?.();
+      closeOverlay?.();
+      if (pollTimer !== undefined) clearInterval(pollTimer);
+      runner.destroy();
+      c.destroy();
+    },
+  };
 }
 
-const lazy = () => import("./features/index").then((m) => m.createFeatures(featuresCtx()));
-export const features = (patterns: string[]): Promise<FeatureMap> =>
-  lazy().then((f) => f.features(patterns));
-export const recommend = (o: RecommendOpts): Promise<RecItem[]> =>
-  lazy().then((f) => f.recommend(o));
+// ---- default instance: `init()` then the bare functions ----
+let main: Instance | undefined;
+const need = (): Instance => {
+  if (!main) throw new Error("bivrotha: call init() first");
+  return main;
+};
 
-const lazyFlags = () =>
-  import("./flags/index").then((m) => m.createFlags({ ...featuresCtx(), track } as FlagsCtx));
+/** Starts the default instance (replacing any previous one). */
+export function init(opts: FullOptions): void {
+  main?.destroy();
+  main = createInstance(opts);
+}
+/** The default instance, for code that wants an object (framework bindings). */
+export const instance = (): Instance => need();
+export const track = (name: string, attrs?: Attrs) => need().track(name, attrs);
+export const identify = (ids: { accountId: string }, traits?: Attrs) =>
+  need().identify(ids, traits);
+export const alias = (previousId: string) => need().alias(previousId);
+export const group = (groupId: string, traits?: Attrs) => need().group(groupId, traits);
+export const trait = (t: Attrs) => need().trait(t);
+export const getAnonymousId = () => need().getAnonymousId();
+export const setAnonymousId = (id: string) => need().setAnonymousId(id);
+export const flush = () => need().flush();
+export const reset = () => need().reset();
+export const ready = () => need().ready();
+export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
+export const recommend = (o: RecommendOpts): Promise<RecItem[]> => need().recommend(o);
 /** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */
 export const flag = (
   key: string,
   o?: { segments?: string[]; fallback?: string },
-): Promise<string> => lazyFlags().then((f) => f.variant(key, o));
+): Promise<string> => need().flag(key, o);
+export const use = (p: Plugin) => need().use(p);
+export const fillSlots = (root?: ParentNode) => need().fillSlots(root);

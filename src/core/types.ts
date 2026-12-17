@@ -7,18 +7,102 @@ export interface ConsentGate {
   subscribe(fn: () => void): () => void;
 }
 
-export interface InitOptions {
-  propertyKey: string;
-  /** "cookiemon" reads the CookieMon global; or pass any gate. Omitted = unknown (fail closed). */
-  consent?: "cookiemon" | ConsentGate;
-  endpoint?: string;
-  batchSize?: number;
-  flushIntervalMs?: number;
-  maxQueue?: number;
-  debug?: boolean;
+export type Attrs = Record<string, unknown>;
+
+/**
+ * Map of event name to its attribute shape, e.g. generated from the tracking plan
+ * (`net schemas codegen --lang ts`). Used as `createInstance<MyEvents>()` so a wrong
+ * event name or field fails at compile time.
+ */
+export type EventMap = Record<string, Attrs>;
+/** Loose map used when no tracking plan is given: any name, any attributes. */
+export type AnyEvents = Record<string, Attrs>;
+
+export type Transport = "fetch" | "beacon" | "image";
+/**
+ * Where the anonymous id, session and offline queue live once analytics consent is granted.
+ * cookie: anonymous id in a first-party cookie (set `cookieDomain` to share it across subdomains),
+ * queue in localStorage. localStorage: both in localStorage. memory / none: nothing persisted;
+ * a new anonymous id per page load.
+ */
+export type StorageKind = "cookie" | "localStorage" | "memory" | "none";
+export type LogLevel = "silent" | "error" | "warn" | "info" | "debug";
+
+export interface Logger {
+  error(...a: unknown[]): void;
+  warn(...a: unknown[]): void;
+  info(...a: unknown[]): void;
+  debug(...a: unknown[]): void;
 }
 
-export type Attrs = Record<string, unknown>;
+export interface RetryPolicy {
+  /** Consecutive failed sends of one batch before it is dropped. Default 10; 0 = never drop. */
+  maxRetries?: number;
+  /** First backoff in ms (doubles each failure, full jitter). Default 1000. */
+  baseDelayMs?: number;
+  /** Backoff ceiling in ms. Default 60000. */
+  maxDelayMs?: number;
+}
+
+/** What `onError` receives. */
+export interface SdkError {
+  /** send | config | flags | features | recommend | plugin | hook */
+  kind: string;
+  error: unknown;
+  /** Number of events affected, when known. */
+  events?: number;
+}
+
+export interface InitOptions {
+  /** Public property key (pk_…). */
+  propertyKey: string;
+  /** "cookiemon" reads the CookieMon global; or pass any gate (see `@bivrotha/sdk/consent`). Omitted = unknown (fail closed). */
+  consent?: "cookiemon" | ConsentGate;
+  /** Edge base URL. Default https://edge.bivrotha.com */
+  endpoint?: string;
+  /** Events per request. Default 20. Remote config `batch.size` overrides. */
+  batchSize?: number;
+  /** Delay before a partial batch is sent. Default 2000 ms. Remote config `batch.intervalMs` overrides. */
+  flushIntervalMs?: number;
+  /** Max events held (memory and offline storage); oldest dropped first. Default 500. */
+  maxQueue?: number;
+  retry?: RetryPolicy;
+  /** Abort a send after this many ms. Default 10000. */
+  requestTimeoutMs?: number;
+  /** fetch (default, keepalive), beacon (sendBeacon, falls back to fetch), image (GET pixel, one event per request; no response status). */
+  transport?: Transport;
+  /** Default "localStorage". */
+  storage?: StorageKind;
+  /** Cookie domain for storage "cookie", e.g. ".example.com" to share the id across subdomains. */
+  cookieDomain?: string;
+  /** Cookie lifetime in days. Default 365. */
+  cookieDays?: number;
+  /** Inactivity after which a new session id starts. Default 30 min. */
+  sessionTimeoutMs?: number;
+  /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
+  sampleRate?: number;
+  /**
+   * Honour Global Privacy Control. true (default) everywhere; false nowhere; or a predicate,
+   * e.g. `() => isCalifornia()`, to honour it per region. Ignoring GPC may be unlawful where it is binding.
+   */
+  respectGpc?: boolean | (() => boolean);
+  /** true = "debug". Default "warn" (errors and warnings only). */
+  debug?: boolean | LogLevel;
+  /** Custom logger; default console. */
+  logger?: Logger;
+  /**
+   * Edit or drop each event before it is queued. Return the event (possibly changed) to keep it,
+   * or null to drop it. Runs after remote-config redaction.
+   */
+  beforeSend?: (event: WireEvent) => WireEvent | null;
+  onError?: (err: SdkError) => void;
+  /** Called whenever the consent gate reports a change, with the current analytics and personalization status. */
+  onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
+  /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */
+  name?: string;
+  /** Fetch the remote config document at init (WEB-14). Default true. */
+  remoteConfig?: boolean;
+}
 
 export interface WireEvent {
   eventId: string;
@@ -27,7 +111,70 @@ export interface WireEvent {
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
   purposes: string[];
-  context: { pageUrl?: string; referrer?: string; locale?: string };
+  context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
+}
+
+/** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
+export interface RemoteConfig {
+  /** Kill switch: false stops all collection for the property. */
+  enabled?: boolean;
+  /** Events never sent (kill switch per event). Supports `*` globs. */
+  disabledEvents?: string[];
+  /** SDK versions that must not collect: exact ("0.2.0") or prefix ("0.1"). */
+  disabledSdkVersions?: string[];
+  /** If set, only these events are sent (globs). */
+  allowEvents?: string[];
+  /** Events dropped (globs). */
+  denyEvents?: string[];
+  /** Sampling: `default` rate and per-event overrides (0..1, sticky per anonymous id). */
+  sampling?: { default?: number; events?: Record<string, number> };
+  /** Attribute keys removed before sending; dotted paths, `*` matches one segment. */
+  redact?: string[];
+  batch?: { size?: number; intervalMs?: number };
+  /** Overrides the edge endpoint (e.g. a regional host). */
+  endpoint?: string;
+  /** Autocapture rules; merged over the code options. */
+  autocapture?: AutocaptureRules;
+  /** Plugin names to enable among those registered in code; others are torn down. */
+  plugins?: string[];
+  /** Event glob to the purpose it needs; default analytics. */
+  purposes?: Record<string, Purpose>;
+  /** Recommendation slots filled from `data-bv-slot`. */
+  slots?: Record<string, SlotConfig>;
+  /** Live flags/profile poll interval in ms (0 = off). */
+  pollMs?: number;
+  /** Release channel for the loader snippet (WEB-18). */
+  sdk?: SdkChannel;
+}
+
+export interface SdkChannel {
+  /** Version every visitor gets unless in the candidate rollout. */
+  stable: string;
+  /** Rolled out to `pct` percent of visitors (sticky by anonymous id). Remove to roll back. */
+  candidate?: { version: string; pct: number };
+  /** SRI hash per version (`sha384-…`), from the release manifest. */
+  integrity?: Record<string, string>;
+}
+
+export interface SlotConfig {
+  /** false hides the slot (its fallback content stays). */
+  enabled?: boolean;
+  /** Heading written into the slot's `[data-bv-title]` child. */
+  title?: string;
+  limit?: number;
+  /** Candidate item ids; if absent, ids are read from the slot's `data-bv-candidates`. */
+  candidates?: string[];
+}
+
+export interface AutocaptureRules {
+  pageView?: boolean;
+  click?: boolean;
+  form?: boolean;
+  scroll?: boolean;
+  /** Only elements matching one of these selectors are captured (clicks and forms). */
+  allow?: string[];
+  /** Elements matching one of these selectors (or inside one) are never captured. */
+  deny?: string[];
 }

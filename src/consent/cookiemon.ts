@@ -5,10 +5,20 @@ export interface CookieMonApi {
   onChange?(fn: () => void): (() => void) | undefined;
 }
 
-/** Global Privacy Control: an opt-out signal that forces every purpose to denied. */
+let honour: () => boolean = () => true;
+
+/**
+ * Page-wide GPC policy (init option `respectGpc`): true, false, or a predicate for per-region rules.
+ * Shared by every gate on the page because the signal is page-wide too.
+ */
+export function setGpcPolicy(p: boolean | (() => boolean)): void {
+  honour = typeof p === "function" ? p : () => p;
+}
+
+/** Global Privacy Control: an opt-out signal that forces every purpose to denied (unless the policy says not to honour it). */
 export const gpcActive = (): boolean =>
   (globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl ===
-  true;
+    true && honour();
 
 /** CookieMon adapter: reads state, subscribes to live changes, unknown until the CMP answers (fail closed). */
 export function cookiemonGate(cm?: CookieMonApi): ConsentGate {

@@ -1,0 +1,62 @@
+import { unit } from "../core/rules";
+import type { SdkChannel } from "../core/types";
+
+/** jsDelivr mirrors npm; any static host with the same layout works (`cdn` option). */
+export const DEFAULT_CDN = "https://cdn.jsdelivr.net/npm/@bivrotha/sdk";
+
+export interface Pick {
+  version: string;
+  integrity: string | undefined;
+}
+
+/**
+ * The version the loader loads under a release channel (WEB-18). A visitor with an anonymous id is
+ * bucketed stickily; without one (no consent yet, nothing stored) the bucket is per page load.
+ * A version without an SRI hash in the channel is never loaded: the pinned fallback is used instead.
+ */
+export function pickVersion(ch: SdkChannel | undefined, fallback: Pick, bucket: number): Pick {
+  if (!ch?.stable) return fallback;
+  let v = ch.stable;
+  if (ch.candidate && bucket * 100 < ch.candidate.pct) v = ch.candidate.version;
+  const sri = ch.integrity?.[v];
+  return sri ? { version: v, integrity: sri } : fallback;
+}
+
+/** Same bucket the snippet computes in the browser (FNV-1a 32 of the anonymous id). */
+export const rolloutBucket = (anonymousId: string | null): number =>
+  anonymousId ? unit("sdk-rollout", anonymousId) : Math.random();
+
+export interface SnippetOptions {
+  propertyKey: string;
+  /** Pinned version, e.g. "0.2.0" (from dist/manifest.json). */
+  version: string;
+  /** SRI of `bivrotha.global.js` for that version (manifest `files["bivrotha.global.js"].integrity`). */
+  integrity: string;
+  /** Options passed to init (consent, autocapture…); must be JSON-serialisable. */
+  init?: Record<string, unknown>;
+  /** Follow the property's release channel from the remote config instead of the pinned version. */
+  channel?: boolean;
+  cdn?: string;
+  endpoint?: string;
+}
+
+const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+
+/**
+ * HTML for the async loader (WEB-12): defines `bv(...)`, which queues calls in `bv.q` until the SDK
+ * arrives, then loads the SDK with Subresource Integrity. Calls look like
+ * `bv("track", "signup", { plan: "pro" })`.
+ */
+export function loaderSnippet(o: SnippetOptions): string {
+  const cdn = (o.cdn ?? DEFAULT_CDN).replace(/\/$/, "");
+  const init = js({ propertyKey: o.propertyKey, ...o.init });
+  const stub = `var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
+  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";d.head.appendChild(s)}`;
+  if (!o.channel) {
+    return `<script>!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
+  }
+  const ep = (o.endpoint ?? "https://edge.bivrotha.com").replace(/\/$/, "");
+  // Bucket: FNV-1a 32 of "sdk-rollout\0<aid>" (same as rolloutBucket), else random. Fallback = pinned.
+  const pick = `function H(a){var h=2166136261,t="sdk-rollout\\u0000"+a,n=0;for(;n<t.length;n++){h^=t.charCodeAt(n);h=Math.imul(h,16777619)>>>0}return h/4294967296}`;
+  return `<script>!function(w,d){${stub}${load}${pick}var F=[${js(o.version)},${js(o.integrity)}],a=null;try{a=localStorage.getItem("bvr_aid")}catch(e){}fetch(${js(ep)}+"/v1/sdk-config?k="+encodeURIComponent(${js(o.propertyKey)})).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(c){var s=c&&c.sdk,v=s&&s.stable,u=a?H(a):Math.random(),i;if(v&&s.candidate&&u*100<s.candidate.pct)v=s.candidate.version;i=v&&s.integrity&&s.integrity[v];i?L(v,i):L(F[0],F[1])})}(window,document);</script>`;
+}

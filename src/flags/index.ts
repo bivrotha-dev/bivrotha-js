@@ -64,28 +64,37 @@ export function evaluate(
 
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
+  const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`;
   let doc: Promise<Record<string, Flag>> | undefined;
+  let etag: string | undefined;
   const exposed = new Set<string>();
+
+  const fetchDoc = async (): Promise<Record<string, Flag> | null> => {
+    const r = await fetch(flagsUrl, etag ? { headers: { "if-none-match": etag } } : {});
+    if (r.status === 304) return null;
+    if (!r.ok) throw new Error(`flags: status ${r.status}`);
+    etag = r.headers?.get?.("etag") ?? undefined;
+    const j = (await r.json()) as { flags?: Flag[] };
+    return Object.fromEntries((j.flags ?? []).map((f) => [f.key, f]));
+  };
 
   // Config is one cached JSON document; evaluation never leaves the browser.
   const load = () =>
-    (doc ??= fetch(`${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`flags: status ${r.status}`);
-        return r.json() as Promise<{ flags?: Flag[] }>;
-      })
-      .then((j) => Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])))
+    (doc ??= fetchDoc()
+      .then((d) => d ?? {})
       .catch((e) => {
         doc = undefined;
         throw e;
       }));
 
+  const allowed = () =>
+    ctx.gate.status("personalization") === "granted" ? ctx.subject() : undefined;
+
   /** Variant for `key`; fails closed to `fallback` (or "control") without the personalization purpose. */
   async function variant(key: string, opts: { segments?: string[]; fallback?: string } = {}) {
     const fallback = opts.fallback ?? "control";
-    const granted = ctx.gate.status("personalization") === "granted";
-    const subject = ctx.subject();
-    if (!granted || !subject) return fallback;
+    const subject = allowed();
+    if (!subject) return fallback;
     const flag = (await load())[key];
     if (!flag) return fallback;
     const d = evaluate(flag, subject, true, opts.segments);
@@ -96,5 +105,24 @@ export function createFlags(ctx: FlagsCtx) {
     ctx.trace?.("flag", { key, variant: d.variant });
     return d.variant;
   }
-  return { variant };
+
+  /** Every flag's variant for this visitor, without exposure events (for change detection and the debug overlay). */
+  async function all(segments: string[] = []): Promise<Record<string, string>> {
+    const subject = allowed();
+    const d = subject ? await load() : {};
+    const out: Record<string, string> = {};
+    for (const [k, f] of Object.entries(d)) out[k] = evaluate(f, subject, true, segments).variant;
+    return out;
+  }
+
+  /** Revalidates the document (ETag); true when it changed. Used by live polling. */
+  async function refresh(): Promise<boolean> {
+    if (!allowed()) return false;
+    const next = await fetchDoc();
+    if (!next) return false;
+    doc = Promise.resolve(next);
+    return true;
+  }
+
+  return { variant, all, refresh };
 }

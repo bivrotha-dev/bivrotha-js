@@ -1,0 +1,31 @@
+// Script-tag build (dist/bivrotha.global.js): installs `window.bv` and replays the calls the loader
+// snippet queued in `bv.q`. `bv("track", "signup", {...})` and `bv.track("signup", {...})` both work.
+import * as sdk from "./full";
+
+type Fn = (...a: unknown[]) => unknown;
+type Bv = Fn & typeof sdk & { q?: ArrayLike<unknown>[]; loaded?: boolean };
+
+const w = globalThis as unknown as { bv?: Bv };
+const queued = w.bv?.q ?? [];
+
+function call(method: unknown, ...args: unknown[]): unknown {
+  const f = (sdk as Record<string, unknown>)[String(method)];
+  if (typeof f !== "function") {
+    console.warn("[bivrotha] unknown method", method);
+    return undefined;
+  }
+  try {
+    return (f as Fn)(...args);
+  } catch (e) {
+    console.warn("[bivrotha]", e); // e.g. a call before init: never break the page
+    return undefined;
+  }
+}
+
+const fn = (m: unknown, ...a: unknown[]) => call(m, ...a);
+const bv = Object.assign(fn, sdk, { loaded: true }) as Bv;
+w.bv = bv;
+for (const c of Array.from(queued)) {
+  const [m, ...a] = Array.from(c);
+  call(m, ...a);
+}

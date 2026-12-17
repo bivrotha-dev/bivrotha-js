@@ -1,18 +1,58 @@
-// ESM-only bundles. features.js is the lazy chunk (WP-42 adds src/features/index.ts);
-// until it exists an empty module keeps the size budget entry resolvable.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+// ESM bundles per entry, one IIFE for script tags, then dist/manifest.json: the published size
+// budget and SRI hash of every file (WEB-12). Type declarations are emitted by `tsc -p tsconfig.build.json`.
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 
-const entries = { core: "src/core/index.ts", full: "src/index.ts" };
-if (existsSync("src/features/index.ts")) entries.features = "src/features/index.ts";
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+const entries = {
+  core: "src/core/index.ts",
+  full: "src/index.ts",
+  features: "src/features/index.ts",
+  consent: "src/consent/index.ts",
+  flags: "src/flags/index.ts",
+  plugins: "src/plugins/index.ts",
+  loader: "src/loader/index.ts",
+  vue: "src/vue/index.ts",
+  svelte: "src/svelte/index.ts",
+  codegen: "src/codegen/index.ts",
+};
+const common = { bundle: true, minify: true, target: "es2022", legalComments: "none" };
 mkdirSync("dist", { recursive: true });
+// splitting: shared code (and the lazy features / flags / slots / overlay modules) become chunks,
+// so `@bivrotha/sdk` and `@bivrotha/sdk/vue` share one copy of the SDK.
 await build({
+  ...common,
   entryPoints: entries,
   outdir: "dist",
-  bundle: true,
-  minify: true,
   format: "esm",
-  target: "es2022",
-  legalComments: "none",
+  splitting: true,
+  chunkNames: "chunks/[name]-[hash]",
 });
-if (!entries.features) writeFileSync("dist/features.js", "export {};\n");
+await build({
+  ...common,
+  entryPoints: { "bivrotha.global": "src/global.ts" },
+  outdir: "dist",
+  format: "iife",
+});
+
+const files = {};
+for (const name of [...Object.keys(entries).map((e) => `${e}.js`), "bivrotha.global.js"]) {
+  const buf = readFileSync(`dist/${name}`);
+  files[name] = {
+    bytes: buf.length,
+    gzipBytes: gzipSync(buf, { level: 9 }).length,
+    integrity: `sha384-${createHash("sha384").update(buf).digest("base64")}`,
+  };
+}
+const cdn = `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@${pkg.version}/dist`;
+writeFileSync(
+  "dist/manifest.json",
+  `${JSON.stringify({ version: pkg.version, cdn, files }, null, 2)}\n`,
+);
+console.log(
+  Object.entries(files)
+    .map(([n, f]) => `${n.padEnd(22)} ${String(f.gzipBytes).padStart(6)} B gz  ${f.integrity}`)
+    .join("\n"),
+);

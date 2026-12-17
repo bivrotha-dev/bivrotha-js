@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderTemplate, slots } from "../../src/slots/index";
+
+const tpl = (html: string) => {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  return t;
+};
+
+describe("renderTemplate", () => {
+  it("fills attributes and text, never markup or script URLs", () => {
+    const html = `<a href="{url}" onclick="x()"><img src="/i/{id}.png"><b data-bv-field="name"></b></a>`;
+    const t = tpl(html);
+    const host = document.createElement("div");
+    host.append(
+      renderTemplate(t, [
+        { id: "a b", url: "https://shop.example/a", name: "<i>A</i>" },
+        { id: "c", url: "java\tscript:alert(1)", name: "C" },
+      ]),
+    );
+    const [a, c] = [...host.querySelectorAll("a")];
+    expect(a?.getAttribute("href")).toBe("https://shop.example/a");
+    expect(a?.querySelector("img")?.getAttribute("src")).toBe("/i/a%20b.png");
+    expect(a?.querySelector("b")?.textContent).toBe("<i>A</i>");
+    expect(a?.querySelector("i")).toBeNull();
+    expect(a?.hasAttribute("onclick")).toBe(false);
+    expect(c?.hasAttribute("href")).toBe(false);
+    expect(a?.getAttribute("data-bv-item")).toBe("a b");
+  });
+});
+
+describe("slots", () => {
+  it("fills, applies remote overrides, keeps fallbacks, tracks", async () => {
+    document.body.innerHTML = `
+      <div id="s1" data-bv-slot="home" data-bv-candidates="a,b,c">
+        <h3 data-bv-title>Default</h3><template><a href="/p/{id}" data-bv-field="name"></a></template><p>fallback</p>
+      </div>
+      <div id="s2" data-bv-slot="empty" data-bv-candidates="z"><p>fallback</p></div>
+      <div id="s3" data-bv-slot="off" data-bv-candidates="a"><p>fallback</p></div>`;
+    const recommend = vi.fn(async (o: { candidateIds: string[]; limit?: number }) =>
+      o.candidateIds.includes("z") ? [] : [{ id: "b", score: 1 }],
+    );
+    const track = vi.fn();
+    const s = slots(
+      {
+        recommend,
+        track,
+        config: () => ({ home: { title: "For you", limit: 2 }, off: { enabled: false } }),
+      },
+      { lookup: async (ids) => Object.fromEntries(ids.map((id) => [id, { name: `Item ${id}` }])) },
+    );
+    await s.run();
+    const s1 = document.getElementById("s1");
+    expect(s1?.querySelector("[data-bv-title]")?.textContent).toBe("For you");
+    expect(s1?.querySelector("a")?.textContent).toBe("Item b");
+    expect(s1?.querySelector("p")).toBeNull();
+    expect(recommend).toHaveBeenCalledWith({ candidateIds: ["a", "b", "c"], limit: 2 });
+    expect(document.getElementById("s2")?.textContent).toContain("fallback");
+    expect((document.getElementById("s3") as HTMLElement).hidden).toBe(true);
+    expect(track).toHaveBeenCalledWith("slot_viewed", { slot: "home", items: ["b"] });
+    s1?.querySelector("a")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(track).toHaveBeenCalledWith("slot_clicked", { slot: "home", item: "b" });
+    await s.run(); // filled slots are not refilled; empty ones are retried
+    expect(recommend).toHaveBeenCalledTimes(3);
+    s.stop();
+  });
+});

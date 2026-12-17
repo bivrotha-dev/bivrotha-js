@@ -1,4 +1,7 @@
+import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
+
+export { globMatch };
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
@@ -13,22 +16,17 @@ export interface FeaturesCtx {
 
 export type FeatureMap = Record<string, unknown>;
 export interface RecommendOpts {
+  /** Items to rank (your catalog ids). */
   candidateIds: string[];
+  /** Max items returned. Default 6. */
   limit?: number;
+  /** Items the visitor already saw: excluded, and used as the seed for "similar" scoring. */
+  seenIds?: string[];
 }
 export interface RecItem {
   id: string;
   score?: number;
   [k: string]: unknown;
-}
-
-/** 'interest.*' style glob: '*' matches any run of characters. */
-export function globMatch(pattern: string, s: string): boolean {
-  const re = pattern
-    .split("*")
-    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${re}$`).test(s);
 }
 
 export function createFeatures(ctx: FeaturesCtx) {
@@ -67,6 +65,7 @@ export function createFeatures(ctx: FeaturesCtx) {
         purpose: "PURPOSE_RECOMMENDATIONS",
         candidateIds: o.candidateIds,
         limit: o.limit ?? 6,
+        ...(o.seenIds?.length ? { seenIds: o.seenIds } : {}),
       }),
     });
     if (!res.ok) throw new Error(`recommend: status ${res.status}`);

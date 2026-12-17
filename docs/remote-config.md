@@ -1,0 +1,97 @@
+# Remote config, kill switch, live flags, slots and release channel
+
+Everything here changes at runtime, with no deploy of your site.
+
+## The document
+
+One JSON document per property. The edge serves it publicly at `GET /v1/sdk-config?k=<public key>`
+(origin-checked like `/v1/flags`, `ETag`, `Cache-Control: max-age=30`). The SDK fetches it **after analytics
+consent**, applies the last cached copy first, and re-checks every 60 s while the page is visible, so a
+change reaches open pages within about a minute.
+
+Edit it with the management API (the dashboard and CLI use the same call):
+
+```
+GET /api/v1/sdk-config?orgId=…&propertyId=…
+PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage; prod properties need header x-confirm-environment: prod)
+```
+
+```json
+{
+  "enabled": true,
+  "disabledEvents": ["debug_*"],
+  "disabledSdkVersions": ["0.1"],
+  "allowEvents": [],
+  "denyEvents": ["scroll_depth"],
+  "sampling": { "default": 1, "events": { "click": 0.25 } },
+  "redact": ["email", "address.*", "card.number"],
+  "batch": { "size": 50, "intervalMs": 5000 },
+  "endpoint": "https://eu.edge.bivrotha.com",
+  "autocapture": { "click": true, "deny": [".account"] },
+  "plugins": ["errors", "ecommerce"],
+  "purposes": { "recommendation_*": "personalization" },
+  "slots": { "home-top": { "title": "Picked for you", "limit": 4 }, "pdp-similar": { "enabled": false } },
+  "pollMs": 60000,
+  "sdk": {
+    "stable": "0.2.0",
+    "candidate": { "version": "0.3.0", "pct": 10 },
+    "integrity": { "0.2.0": "sha384-…", "0.3.0": "sha384-…" }
+  }
+}
+```
+
+| Key | Effect |
+|---|---|
+| `enabled: false` | **kill switch**: nothing is sent or held for the property |
+| `disabledEvents` | kill switch per event (globs) |
+| `disabledSdkVersions` | kill switch per SDK version, exact (`0.2.0`) or prefix (`0.1` = every 0.1.x) |
+| `allowEvents` / `denyEvents` | only / never these events (globs) |
+| `sampling` | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled |
+| `redact` | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend` |
+| `batch` | overrides `batchSize` and `flushIntervalMs` |
+| `endpoint` | moves collection to another https host (e.g. a regional edge) |
+| `autocapture` | merged over the code rules |
+| `plugins` | which registered plugins run |
+| `purposes` | event glob to the purpose it needs (default analytics) |
+| `slots` | recommendation slots, below |
+| `pollMs` | live flags and profile interval |
+| `sdk` | release channel for the loader, below |
+
+Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
+deny list, sampling, purpose consent, redaction, `beforeSend`.
+
+## Live flags and profile
+
+With `pollMs` (option or remote), the SDK revalidates the flag document (ETag) and the watched profile
+features on that interval, and also right after consent changes. `onFlagsChange`, `onProfileChange`,
+`instance.on("flags" | "profile", fn)` and the React / Vue / Svelte bindings fire only on a real change.
+
+## Recommendation slots
+
+```html
+<section data-bv-slot="home-top" data-bv-candidates="sku1,sku2,sku3,sku4,sku5" data-bv-limit="4">
+  <h3 data-bv-title>Popular</h3>
+  <template>
+    <a href="/p/{id}"><img src="{image}" alt=""><span data-bv-field="name"></span></a>
+  </template>
+  <p>Fallback content, kept without consent or results.</p>
+</section>
+```
+
+`init({ …, slots: { lookup: (ids) => fetchCatalog(ids) } })` (or any `slots` entry in the remote config)
+fills every `[data-bv-slot]`: it ranks the candidates with `recommend`, merges your `lookup` details, and
+renders the `<template>` once per item. `{field}` placeholders fill attributes (a whole-value placeholder is
+inserted raw, others URL-encoded); `data-bv-field` fills text. Values never become markup, `on*`
+attributes are removed and only `http(s)` or relative URLs are kept. The remote `slots[name]` can disable a
+slot, change its title and limit, or replace its candidates, so marketing changes what a slot shows without a release.
+The SDK sends `slot_viewed` (`slot`, `items`) and `slot_clicked` (`slot`, `item`). Call `fillSlots()` after
+rendering new slots client-side, or pass `render(el, items, name)` to draw them yourself.
+
+## Release channel (latest-stable)
+
+The loader snippet in channel mode (`loaderSnippet({ …, channel: true })`) fetches the remote config,
+loads `sdk.stable`, or `sdk.candidate.version` for `pct` percent of visitors, and always with the SRI hash
+from `sdk.integrity`. Rolling out is raising `pct`; rolling back is removing `candidate` (effective within a
+minute). A version without an SRI hash, or any error, loads the version pinned in the snippet. Visitors with a
+stored anonymous id are bucketed stickily; others per page load. Use `disabledSdkVersions` to stop a bad
+version that is pinned on some pages.
