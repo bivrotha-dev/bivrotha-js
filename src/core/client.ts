@@ -1,4 +1,4 @@
-import { setGpcPolicy } from "../consent/cookiemon";
+import { setGpcPolicy } from "../consent/gate";
 import { resolveGate } from "./consent";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";

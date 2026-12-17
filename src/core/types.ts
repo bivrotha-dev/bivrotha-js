@@ -58,8 +58,12 @@ export interface SdkError {
 export interface InitOptions {
   /** Public property key (pk_…). */
   propertyKey: string;
-  /** "cookiemunch" (or the old name "cookiemon") reads the Cookie Munch global; or pass any gate (see `@bivrotha/sdk/consent`). Omitted = unknown (fail closed). */
-  consent?: "cookiemunch" | "cookiemon" | ConsentGate;
+  /**
+   * A gate (see `@bivrotha/sdk/consent` for the generic `cmpGate` and CMP adapters), or the name of a
+   * window global exposing has(purpose)/onChange(fn). The values "cookiemunch" and "cookiemon" are
+   * deprecated aliases kept for old configs. Omitted = unknown (fail closed).
+   */
+  consent?: string | ConsentGate;
   /** Edge base URL. Default https://edge.bivrotha.com */
   endpoint?: string;
   /** Events per request. Default 20. Remote config `batch.size` overrides. */

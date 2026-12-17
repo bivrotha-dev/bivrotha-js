@@ -1,32 +1,16 @@
-import { gpcActive } from "../consent/cookiemon";
-import type { ConsentGate, ConsentStatus, Purpose } from "./types";
+import { cmpGate, gpcActive } from "../consent/gate";
+import { consentGlobals } from "../consent/legacy";
+import type { ConsentGate } from "./types";
 
-type CM = { CookieMunch?: CookieMonLike; CookieMon?: CookieMonLike };
-const cmGlobal = () => (globalThis as CM).CookieMunch ?? (globalThis as CM).CookieMon;
-
-interface CookieMonLike {
-  has?(purpose: string): boolean | undefined;
-  onChange?(fn: () => void): (() => void) | undefined;
-}
-
-/** Fail closed: unknown until the CMP answers. GPC forces denied (subject to the respectGpc policy). */
-export function resolveGate(c: "cookiemunch" | "cookiemon" | ConsentGate | undefined): ConsentGate {
-  const inner: ConsentGate =
-    c && typeof c === "object"
-      ? c
-      : {
-          status(p: Purpose): ConsentStatus {
-            const cm = c ? cmGlobal() : undefined;
-            const v = cm?.has?.(p);
-            return v === true ? "granted" : v === false ? "denied" : "unknown";
-          },
-          subscribe(fn) {
-            const off = cmGlobal()?.onChange?.(fn);
-            return typeof off === "function" ? off : () => {};
-          },
-        };
+/**
+ * A gate object is used as is (wrapped so GPC wins); a string names the window global of a CMP that
+ * exposes has()/onChange(). Omitted = unknown (fail closed).
+ */
+export function resolveGate(c: string | ConsentGate | undefined): ConsentGate {
+  if (!c) return { status: () => (gpcActive() ? "denied" : "unknown"), subscribe: () => () => {} };
+  if (typeof c === "string") return cmpGate(consentGlobals(c));
   return {
-    status: (p) => (gpcActive() ? "denied" : inner.status(p)),
-    subscribe: (fn) => inner.subscribe(fn),
+    status: (p) => (gpcActive() ? "denied" : c.status(p)),
+    subscribe: (fn) => c.subscribe(fn),
   };
 }

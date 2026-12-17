@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   consentModeGate,
   cookiebotGate,
+  cookieyesGate,
   didomiGate,
   gppGate,
+  iubendaGate,
   onetrustGate,
+  osanoGate,
+  tcfGate,
+  termlyGate,
   usercentricsGate,
 } from "../../src/consent/index";
 
@@ -17,6 +22,11 @@ const KEYS = [
   "Cookiebot",
   "dataLayer",
   "__gpp",
+  "Osano",
+  "Termly",
+  "getCkyConsent",
+  "_iub",
+  "__tcfapi",
 ];
 afterEach(() => {
   for (const k of KEYS) delete g[k];
@@ -101,5 +111,48 @@ describe("CMP gates", () => {
     expect(gate.status("analytics")).toBe("denied");
     sec = { SaleOptOut: 0, SharingOptOut: 2, TargetedAdvertisingOptOut: 2 };
     expect(gate.status("analytics")).toBe("unknown");
+  });
+});
+
+describe("more CMP gates", () => {
+  it("Osano maps ACCEPT/DENY; unknown before the CMP loads", () => {
+    expect(osanoGate().status("analytics")).toBe("unknown");
+    g.Osano = { cm: { getConsent: () => ({ ANALYTICS: "ACCEPT", MARKETING: "DENY" }) } };
+    expect(osanoGate().status("measurement")).toBe("granted");
+    expect(osanoGate().status("advertising")).toBe("denied");
+    expect(osanoGate().status("personalization")).toBe("unknown");
+  });
+  it("Termly reads getConsentState booleans", () => {
+    g.Termly = { getConsentState: () => ({ analytics: true, advertising: false }) };
+    expect(termlyGate().status("analytics")).toBe("granted");
+    expect(termlyGate().status("advertising")).toBe("denied");
+  });
+  it("CookieYes is unknown until the visitor acted", () => {
+    let done = false;
+    g.getCkyConsent = () => ({ isUserActionCompleted: done, categories: { analytics: true } });
+    expect(cookieyesGate().status("analytics")).toBe("unknown");
+    done = true;
+    expect(cookieyesGate().status("analytics")).toBe("granted");
+  });
+  it("iubenda reads purposes once consent was given", () => {
+    g._iub = {
+      cs: {
+        api: {
+          isConsentGiven: () => true,
+          getPreferences: () => ({ purposes: { 4: true, 5: false } }),
+        },
+      },
+    };
+    expect(iubendaGate().status("analytics")).toBe("granted");
+    expect(iubendaGate().status("advertising")).toBe("denied");
+  });
+  it("TCF needs every mapped purpose; unknown before tcData", () => {
+    expect(tcfGate().status("analytics")).toBe("unknown");
+    const consents: Record<number, boolean> = { 1: true, 8: true, 3: true };
+    g.__tcfapi = (_c: string, _v: number, cb: (d: unknown, ok: boolean) => void) =>
+      cb({ eventStatus: "tcloaded", purpose: { consents } }, true);
+    const gate = tcfGate();
+    expect(gate.status("analytics")).toBe("granted");
+    expect(gate.status("advertising")).toBe("denied");
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cookiemonGate, setGpcPolicy } from "../../src/consent/index";
+import { cmpGate, cookiemonGate, setGpcPolicy } from "../../src/consent/index";
+import { resolveGate } from "../../src/core/consent";
 
 afterEach(() => {
   Object.defineProperty(navigator, "globalPrivacyControl", {
@@ -8,15 +9,15 @@ afterEach(() => {
   });
 });
 
-describe("cookiemonGate", () => {
-  it("is unknown without CookieMon (fail closed)", () => {
-    expect(cookiemonGate({}).status("analytics")).toBe("unknown");
+describe("cmpGate", () => {
+  it("is unknown with an empty api (fail closed)", () => {
+    expect(cmpGate({}).status("analytics")).toBe("unknown");
   });
   it("maps has() and reacts to changes, with unsubscribe", () => {
     let v: boolean | undefined = true;
     let cb = () => {};
     const off = vi.fn();
-    const g = cookiemonGate({
+    const g = cmpGate({
       has: () => v,
       onChange: (f) => {
         cb = f;
@@ -34,14 +35,14 @@ describe("cookiemonGate", () => {
   });
   it("GPC overrides granted", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    expect(cookiemonGate({ has: () => true }).status("analytics")).toBe("denied");
+    expect(cmpGate({ has: () => true }).status("analytics")).toBe("denied");
   });
 });
 
 describe("respectGpc policy", () => {
   it("can be switched off or decided per region", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    const g = cookiemonGate({ has: () => true });
+    const g = cmpGate({ has: () => true });
     setGpcPolicy(false);
     expect(g.status("analytics")).toBe("granted");
     let inRegion = true;
@@ -51,6 +52,34 @@ describe("respectGpc policy", () => {
     expect(g.status("analytics")).toBe("granted");
     setGpcPolicy(true);
     expect(g.status("analytics")).toBe("denied");
+  });
+});
+
+describe("cmpGate by global name", () => {
+  it("reads the first present global, looked up on every call", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: false, configurable: true });
+    const g = globalThis as { MyCmp?: unknown };
+    const gate = cmpGate("MyCmp");
+    expect(gate.status("analytics")).toBe("unknown");
+    g.MyCmp = { has: () => true };
+    try {
+      expect(gate.status("analytics")).toBe("granted");
+      expect(resolveGate("MyCmp").status("analytics")).toBe("granted");
+    } finally {
+      delete g.MyCmp;
+    }
+  });
+  it("resolveGate: nothing = unknown; deprecated aliases still resolve", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: false, configurable: true });
+    expect(resolveGate(undefined).status("analytics")).toBe("unknown");
+    const g = globalThis as { CookieMon?: unknown };
+    g.CookieMon = { has: () => false };
+    try {
+      expect(resolveGate("cookiemon").status("analytics")).toBe("denied");
+      expect(cookiemonGate().status("analytics")).toBe("denied");
+    } finally {
+      delete g.CookieMon;
+    }
   });
 });
 

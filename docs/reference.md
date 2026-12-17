@@ -41,7 +41,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `instance()`                                                                                                                                  | the default `Instance` object                                                                                     |
 | `createInstance<E>(options)`                                                                                                                  | an independent instance (see below)                                                                               |
 | `uuidv7()`                                                                                                                                    | a UUIDv7 (the edge requires v7 event ids)                                                                         |
-| `cookiemonGate`, `onetrustGate`, `cookiebotGate`, `usercentricsGate`, `didomiGate`, `consentModeGate`, `gppGate`, `gpcActive`, `setGpcPolicy` | consent, see [consent.md](consent.md)                                                                             |
+| `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`; deprecated: `cookiemonGate`, `cookieMunchGate` | consent, see [consent.md](consent.md)                                                                             |
 | `autocapture(track, rules)`, `capturable(el, rules)`                                                                                          | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                         |
 | `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce`                                                            | plugins                                                                                                           |
 | `proxyEndpoint(base)`                                                                                                                         | validates and normalises a first-party proxy URL (https only)                                                     |
@@ -52,7 +52,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | Option             | Default                                                    | Meaning                                                                                                                                                                               |
 | ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `propertyKey`      | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                  |
-| `consent`          | unknown (fail closed)                                      | `"cookiemon"` or any `ConsentGate`                                                                                                                                                    |
+| `consent`          | unknown (fail closed)                                      | a CMP window global name (has/onChange) or any `ConsentGate`                                                                                                                                                    |
 | `endpoint`         | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                      |
 | `proxy`            | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
 | `batchSize`        | 20                                                         | events per request                                                                                                                                                                    |
@@ -105,6 +105,10 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 - The anonymous id is created in memory at start and **stored only after analytics consent**
   (cookie or localStorage, per `storage`). Revoking consent deletes it and sends one `consent.revoke` event without an identifier store.
 - `identify` attaches `accountId` to this and every later event in the page. The edge links the anonymous id and account id.
+- `bindAuth(provider, instance, { groupPrefix? })` wires any identity provider that exposes
+  `onAuthChange(fn)` (session `{ accountId, orgId? }` or null): sign-in calls `identify` and sets the
+  `group_id` trait (`org:<orgId>` by default), sign-out calls `reset`. `bindAtlas` is a deprecated
+  alias that keeps the `suite-org:` prefix.
 - `alias(previousId)` tells the identity graph that `previousId` and the current subject are the same person.
 - `group(groupId)` is sticky for the page; `reset()` clears it.
 - `reset()` rotates the anonymous id and session and empties the queue. Use it on logout or account switch.
@@ -117,7 +121,7 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 import { createInstance } from "@bivrotha/sdk";
 import type { Events } from "./bivrotha-events";
 
-export const bv = createInstance<Events>({ propertyKey: "bvp_…", consent: "cookiemon" });
+export const bv = createInstance<Events>({ propertyKey: "bvp_…", consent: "MyCmp" });
 bv.track("signup", { plan: "pro" });
 bv.track("sigup", {}); // compile error: unknown event
 bv.track("signup", { plan: 1 }); // compile error: wrong field type

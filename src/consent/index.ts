@@ -1,15 +1,18 @@
 export {
   consentModeGate,
   cookiebotGate,
-  didomiGate,
-  gppGate,
-  onetrustGate,
-  usercentricsGate,
-} from "./adapters";
-export {
   type CookieMonApi,
   cookieMunchGate,
   cookiemonGate,
-  gpcActive,
-  setGpcPolicy,
-} from "./cookiemon";
+  cookieyesGate,
+  didomiGate,
+  gppGate,
+  iubendaGate,
+  onetrustGate,
+  osanoGate,
+  tcfGate,
+  termlyGate,
+  usercentricsGate,
+} from "./adapters";
+export { type CmpApi, cmpGate, gpcActive, setGpcPolicy } from "./gate";
+export { consentGlobals, LEGACY_CONSENT_GLOBALS } from "./legacy";

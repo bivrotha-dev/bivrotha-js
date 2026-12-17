@@ -1,6 +1,7 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
 
-export interface CookieMonApi {
+/** Any CMP that exposes per-purpose answers and a change listener (the generic gate's contract). */
+export interface CmpApi {
   has?(purpose: string): boolean | undefined;
   onChange?(fn: () => void): (() => void) | undefined;
 }
@@ -21,26 +22,24 @@ export const gpcActive = (): boolean =>
     true && honour();
 
 /**
- * Cookie Munch adapter (the suite's consent tool, formerly CookieMon): reads state, subscribes to live
- * changes, unknown until the CMP answers (fail closed). Reads the `CookieMunch` global, then `CookieMon`.
+ * Generic gate over a `CmpApi`: pass the object, or the names of window globals to read (first one
+ * present wins, looked up on every call so a CMP that loads later is picked up). Unknown until the CMP
+ * answers (fail closed); GPC forces denied.
  */
-export function cookieMunchGate(cm?: CookieMonApi): ConsentGate {
-  const api = () => {
-    const g = globalThis as { CookieMunch?: CookieMonApi; CookieMon?: CookieMonApi };
-    return cm ?? g.CookieMunch ?? g.CookieMon;
-  };
+export function cmpGate(api: CmpApi | string | string[]): ConsentGate {
+  const names = typeof api === "string" ? [api] : Array.isArray(api) ? api : [];
+  const g = globalThis as unknown as Record<string, CmpApi | undefined>;
+  const cur = (): CmpApi | undefined =>
+    names.length ? names.map((n) => g[n]).find((x) => x) : (api as CmpApi);
   return {
     status(p: Purpose): ConsentStatus {
       if (gpcActive()) return "denied";
-      const v = api()?.has?.(p);
+      const v = cur()?.has?.(p);
       return v === true ? "granted" : v === false ? "denied" : "unknown";
     },
     subscribe(fn) {
-      const off = api()?.onChange?.(fn);
+      const off = cur()?.onChange?.(fn);
       return typeof off === "function" ? off : () => {};
     },
   };
 }
-
-/** @deprecated Use cookieMunchGate; CookieMon is Cookie Munch's old name. */
-export const cookiemonGate = cookieMunchGate;

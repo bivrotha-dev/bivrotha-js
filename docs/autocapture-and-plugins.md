@@ -8,7 +8,7 @@ Off by default. `autocapture: true` turns everything on; an object sets rules. T
 ```ts
 init({
   propertyKey: "bvp_…",
-  consent: "cookiemon",
+  consent: "MyCmp",
   autocapture: { scroll: false, allow: ["main *", "nav *"], deny: [".account", "[data-private]"] },
 });
 ```
@@ -47,6 +47,6 @@ plugin can be switched off without a release.
 
 ```ts
 import { init, use, errorPlugin, replayLinkPlugin } from "@bivrotha/sdk";
-init({ propertyKey: "bvp_…", consent: "cookiemon", plugins: [errorPlugin()] });
+init({ propertyKey: "bvp_…", consent: "MyCmp", plugins: [errorPlugin()] });
 use(replayLinkPlugin(() => window.LogRocket?.sessionURL));
 ```

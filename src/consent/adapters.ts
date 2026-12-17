@@ -1,5 +1,5 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
-import { gpcActive } from "./cookiemon";
+import { type CmpApi, cmpGate, gpcActive } from "./gate";
 
 // Mapping tables (CMP category -> our purpose); keep in sync with network/internal/consent/adapters.go.
 // Anything the CMP has not explicitly granted is "denied"/"unknown", never granted (fail closed).
@@ -152,3 +152,106 @@ export function gppGate(): ConsentGate {
     },
   );
 }
+
+/** Osano: ANALYTICS / PERSONALIZATION / MARKETING ("ACCEPT" / "DENY"); unknown before a choice. */
+export function osanoGate(): ConsentGate {
+  return make(
+    via(cats("ANALYTICS", "PERSONALIZATION", "MARKETING"), (k) => {
+      const v = win().Osano?.cm?.getConsent?.()?.[k];
+      return v === "ACCEPT" ? true : v === "DENY" ? false : undefined;
+    }),
+    (fn) => {
+      win().Osano?.cm?.addEventListener?.("osano-cm-consent-saved", fn);
+      return () => win().Osano?.cm?.removeEventListener?.("osano-cm-consent-saved", fn);
+    },
+  );
+}
+
+/** Termly: analytics / performance / advertising from getConsentState(). */
+export function termlyGate(): ConsentGate {
+  return make(
+    via(cats("analytics", "performance", "advertising"), (k) => {
+      const v = win().Termly?.getConsentState?.()?.[k];
+      return typeof v === "boolean" ? v : undefined;
+    }),
+    (fn) => {
+      win().Termly?.on?.("consent", fn);
+      return () => win().Termly?.off?.("consent", fn);
+    },
+  );
+}
+
+/** CookieYes: analytics / functional / advertisement ("yes" / "no"); unknown before a choice. */
+export function cookieyesGate(): ConsentGate {
+  return make(
+    via(cats("analytics", "functional", "advertisement"), (k) => {
+      const c = win().getCkyConsent?.() as W | undefined;
+      if (!c?.isUserActionCompleted) return undefined;
+      const v = c.categories?.[k];
+      return typeof v === "boolean" ? v : undefined;
+    }),
+    onEvents(["cookieyes_consent_update"]),
+  );
+}
+
+/** iubenda: purposes 4 (measurement) / 3 (experience) / 5 (marketing) from the cs api. */
+export function iubendaGate(): ConsentGate {
+  return make(
+    via(cats("4", "3", "5"), (id) => {
+      const api = win()._iub?.cs?.api;
+      if (!api?.isConsentGiven?.()) return undefined;
+      const p = api.getPreferences?.()?.purposes as Record<string, boolean> | undefined;
+      const v = p?.[id];
+      return typeof v === "boolean" ? v : undefined;
+    }),
+    onEvents(["iubenda_consent_given", "iubenda_preferences_updated"]),
+  );
+}
+
+/**
+ * IAB TCF v2.2 via __tcfapi: measurement = purposes 1+8, personalization = 1+5+6 (content),
+ * advertising = 1+3+4 (ads). Unknown until tcData is loaded with a user action or a shown UI.
+ */
+export function tcfGate(): ConsentGate {
+  let data: W | undefined;
+  const need: Record<string, number[]> = { a: [1, 8], p: [1, 5, 6], ad: [1, 3, 4] };
+  const pull = () =>
+    win().__tcfapi?.("addEventListener", 2, (d: W, ok: boolean) => {
+      if (ok && (d?.eventStatus === "useractioncomplete" || d?.eventStatus === "tcloaded")) {
+        data = d;
+      }
+    });
+  return make(
+    via(cats("a", "p", "ad"), (k) => {
+      if (!data) pull();
+      if (!data) return undefined;
+      const c = (data.purpose?.consents ?? {}) as Record<string, boolean>;
+      return need[k]?.every((n) => c[n] === true) ?? undefined;
+    }),
+    (fn) => {
+      let id: number | undefined;
+      win().__tcfapi?.("addEventListener", 2, (d: W, ok: boolean) => {
+        id = d?.listenerId;
+        if (ok && d?.eventStatus === "useractioncomplete") {
+          data = d;
+          fn();
+        }
+      });
+      return () => win().__tcfapi?.("removeEventListener", 2, () => {}, id);
+    },
+  );
+}
+
+/**
+ * Cookie Munch (formerly CookieMon): reads the `CookieMunch` global, then `CookieMon`. An ordinary
+ * adapter over the generic `cmpGate`; pass an api object to use one directly.
+ */
+export function cookieMunchGate(api?: CmpApi): ConsentGate {
+  return cmpGate(api ?? ["CookieMunch", "CookieMon"]);
+}
+
+/** @deprecated Use cookieMunchGate (or the generic cmpGate); CookieMon is Cookie Munch's old name. */
+export const cookiemonGate = cookieMunchGate;
+
+/** @deprecated Use CmpApi. */
+export type CookieMonApi = CmpApi;

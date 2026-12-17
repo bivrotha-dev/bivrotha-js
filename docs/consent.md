@@ -4,22 +4,22 @@ The SDK reads consent through a gate: `{ status(purpose), subscribe(fn) }`, wher
 `"analytics"` or `"personalization"` and `status` returns `"granted" | "denied" | "unknown"`.
 Anything but `"granted"` means no storage write and no network request for that purpose.
 
-## Adapters
+## The generic gate
 
-All are named imports from `@bivrotha/sdk` (or `@bivrotha/sdk/consent`), read the CMP's own globals,
-re-read on its change events, and treat Global Privacy Control as denied.
+`consent: "MyCmp"` (or `cmpGate("MyCmp")` / `cmpGate(["NewName", "OldName"])`) reads a window global
+that exposes `has(purpose) -> boolean | undefined` and `onChange(fn) -> unsubscribe`. The global is
+looked up on every check, so a CMP that loads after the SDK is picked up. `cmpGate(api)` also takes
+the API object directly (useful in tests).
 
-| Adapter                                           | CMP                                                          | analytics                   | personalization               |
-| ------------------------------------------------- | ------------------------------------------------------------ | --------------------------- | ----------------------------- |
-| `cookiemonGate(api?)` (or `consent: "cookiemon"`) | CookieMon                                                    | `has("analytics")`          | `has("personalization")`      |
-| `onetrustGate()`                                  | OneTrust                                                     | group `C0002`               | group `C0003`                 |
-| `cookiebotGate()`                                 | Cookiebot                                                    | `statistics`                | `preferences`                 |
-| `usercentricsGate(event?)`                        | Usercentrics                                                 | category `statistics`       | category `functional`         |
-| `didomiGate()`                                    | Didomi                                                       | `audience_measurement`      | `select_personalized_content` |
-| `consentModeGate()`                               | Google Consent Mode v2 (`gtag("consent", …)` in `dataLayer`) | `analytics_storage`         | `personalization_storage`     |
-| `gppGate()`                                       | IAB GPP `usnat`                                              | opt-outs deny; never grants | same                          |
+## CMP adapters
 
-`cookiemonGate` takes an optional API object (`{ has, onChange }`) for tests or a CookieMon instance that is not on `window`.
+Named imports from `@bivrotha/sdk` (or `@bivrotha/sdk/consent`), one per consent management
+platform: each reads that CMP's own globals, re-reads on its change events and treats Global Privacy
+Control as denied. Which adapter maps which CMP category to which purpose is listed in the
+[CMP integration guide](../../../docs/integrations/consent-management-platforms.md).
+
+Deprecated: the `consent` strings `"cookiemunch"` / `"cookiemon"` and the exports `cookiemonGate`,
+`cookieMunchGate` and `CookieMonApi` still work; they are the generic gate over one CMP's globals.
 
 Your own CMP:
 

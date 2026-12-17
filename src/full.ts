@@ -1,5 +1,4 @@
 import { autocapture, type Stop } from "./autocapture/index";
-import { cookieMunchGate } from "./consent/index";
 import { type Client, createClient } from "./core/client";
 import type {
   AnyEvents,
@@ -21,14 +20,21 @@ import type { SlotOptions } from "./slots/index";
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
 export {
   consentModeGate,
+  type CmpApi,
+  cmpGate,
   cookiebotGate,
   cookieMunchGate,
   cookiemonGate,
+  cookieyesGate,
   didomiGate,
   gpcActive,
   gppGate,
+  iubendaGate,
   onetrustGate,
+  osanoGate,
   setGpcPolicy,
+  tcfGate,
+  termlyGate,
   usercentricsGate,
 } from "./consent/index";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
@@ -47,6 +53,13 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
+export {
+  type AuthProvider,
+  type AuthSession,
+  type BindAuthOptions,
+  bindAuth,
+} from "./identity/auth";
+/** @deprecated Atlas adapter; use bindAuth. */
 export { type AtlasAuth, type AtlasSession, bindAtlas } from "./suite/atlas";
 export type { FeatureMap, RecItem, RecommendOpts, SlotOptions };
 
@@ -144,7 +157,7 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
   const c: Client = createClient({
     ...rest,
-    ...(consent ? { consent: typeof consent === "string" ? cookieMunchGate() : consent } : {}),
+    ...(consent ? { consent } : {}),
     ...(endpoint ? { endpoint } : {}),
   });
   const browser = typeof window !== "undefined";

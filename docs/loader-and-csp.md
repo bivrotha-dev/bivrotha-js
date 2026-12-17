@@ -16,7 +16,7 @@ const html = loaderSnippet({
   propertyKey: "bvp_…",
   version: manifest.version,
   integrity: manifest.files["bivrotha.global.js"].integrity,
-  init: { consent: "cookiemon", autocapture: true },
+  init: { consent: "MyCmp", autocapture: true },
   // channel: true,   // follow the property's release channel (remote-config.md)
 });
 ```

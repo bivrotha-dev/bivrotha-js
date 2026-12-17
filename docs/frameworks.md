@@ -16,7 +16,7 @@ import {
   useTrack,
 } from "@bivrotha/react";
 
-<BivrothaProvider options={{ propertyKey: "bvp_…", consent: "cookiemon", pollMs: 60000 }}>
+<BivrothaProvider options={{ propertyKey: "bvp_…", consent: "MyCmp", pollMs: 60000 }}>
   <App />
 </BivrothaProvider>;
 ```
@@ -51,7 +51,7 @@ import * as vue from "vue";
 import { createBivrothaVue } from "@bivrotha/sdk/vue";
 
 export const bv = createBivrothaVue(vue); // no Vue dependency in the SDK: you pass it in
-app.use(bv.plugin, { propertyKey: "bvp_…", consent: "cookiemon" });
+app.use(bv.plugin, { propertyKey: "bvp_…", consent: "MyCmp" });
 
 // in setup():
 const variant = bv.useFlag("checkout"); // Ref<string>
@@ -69,7 +69,7 @@ Stores follow the Svelte store contract, so `$store` works in Svelte 4 and 5:
 <script>
   import { createInstance } from "@bivrotha/sdk";
   import { flagStore, profileStore, recommendationsStore, consentStore } from "@bivrotha/sdk/svelte";
-  const bv = createInstance({ propertyKey: "bvp_…", consent: "cookiemon" });
+  const bv = createInstance({ propertyKey: "bvp_…", consent: "MyCmp" });
   const checkout = flagStore(bv, "checkout");
 </script>
 {#if $checkout === "b"}<NewCheckout />{:else}<Checkout />{/if}
