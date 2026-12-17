@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import vectors from "../../../flags-v2-vectors.json" with { type: "json" };
 import {
   bucket,
   createFlags,
+  type Decision,
+  type EvalContext,
   evaluate,
   evaluateWith,
   type Flag,
@@ -161,5 +164,20 @@ describe("flags ruleset v2", () => {
     await f.variant("new_nav");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(track).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("shared v2 vectors (sdk/flags-v2-vectors.json)", () => {
+  const v = vectors as unknown as {
+    bucket: { salt: string; flag: string; subject: string; value: string }[];
+    flags: Flag[];
+    cases: { name: string; flag: string; ctx: EvalContext; expect: Decision }[];
+  };
+  it.each(v.bucket)("bucket($salt, $flag, $subject)", (b) => {
+    expect(bucket(b.salt, b.flag, b.subject).toFixed(12)).toBe(b.value);
+  });
+  it.each(v.cases)("$name", (c) => {
+    const f = v.flags.find((x) => x.key === c.flag) as Flag;
+    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
   });
 });
