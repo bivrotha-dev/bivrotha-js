@@ -1,4 +1,4 @@
-# Bivrotha JavaScript SDK
+# @bivrotha/sdk
 
 Browser SDK: consent-first event collection, flags, profile features and recommendations.
 Ships TypeScript declarations. Server rendering safe (every call is a no-op without `window`).
