@@ -1,5 +1,5 @@
 import { autocapture, type Stop } from "./autocapture/index";
-import { cookiemonGate } from "./consent/index";
+import { cookieMunchGate } from "./consent/index";
 import { type Client, createClient } from "./core/client";
 import type {
   AnyEvents,
@@ -23,6 +23,7 @@ export {
   consentModeGate,
   cookiebotGate,
   cookiemonGate,
+  cookieMunchGate,
   didomiGate,
   gpcActive,
   gppGate,
@@ -45,6 +46,7 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
+export { type AtlasAuth, type AtlasSession, bindAtlas } from "./suite/atlas";
 export type { FeatureMap, RecItem, RecommendOpts, SlotOptions };
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
@@ -141,7 +143,7 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
   const c: Client = createClient({
     ...rest,
-    ...(consent ? { consent: consent === "cookiemon" ? cookiemonGate() : consent } : {}),
+    ...(consent ? { consent: typeof consent === "string" ? cookieMunchGate() : consent } : {}),
     ...(endpoint ? { endpoint } : {}),
   });
   const browser = typeof window !== "undefined";

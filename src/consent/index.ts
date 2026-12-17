@@ -6,4 +6,4 @@ export {
   onetrustGate,
   usercentricsGate,
 } from "./adapters";
-export { type CookieMonApi, cookiemonGate, gpcActive, setGpcPolicy } from "./cookiemon";
+export { type CookieMonApi, cookiemonGate, cookieMunchGate, gpcActive, setGpcPolicy } from "./cookiemon";

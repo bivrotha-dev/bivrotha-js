@@ -1,28 +1,29 @@
 import { gpcActive } from "../consent/cookiemon";
 import type { ConsentGate, ConsentStatus, Purpose } from "./types";
 
+type CM = { CookieMunch?: CookieMonLike; CookieMon?: CookieMonLike };
+const cmGlobal = () => (globalThis as CM).CookieMunch ?? (globalThis as CM).CookieMon;
+
 interface CookieMonLike {
   has?(purpose: string): boolean | undefined;
   onChange?(fn: () => void): (() => void) | undefined;
 }
 
 /** Fail closed: unknown until the CMP answers. GPC forces denied (subject to the respectGpc policy). */
-export function resolveGate(c: "cookiemon" | ConsentGate | undefined): ConsentGate {
+export function resolveGate(
+  c: "cookiemunch" | "cookiemon" | ConsentGate | undefined,
+): ConsentGate {
   const inner: ConsentGate =
     c && typeof c === "object"
       ? c
       : {
           status(p: Purpose): ConsentStatus {
-            const cm =
-              c === "cookiemon"
-                ? (globalThis as { CookieMon?: CookieMonLike }).CookieMon
-                : undefined;
+            const cm = c ? cmGlobal() : undefined;
             const v = cm?.has?.(p);
             return v === true ? "granted" : v === false ? "denied" : "unknown";
           },
           subscribe(fn) {
-            const cm = (globalThis as { CookieMon?: CookieMonLike }).CookieMon;
-            const off = cm?.onChange?.(fn);
+            const off = cmGlobal()?.onChange?.(fn);
             return typeof off === "function" ? off : () => {};
           },
         };
