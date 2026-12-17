@@ -1,7 +1,7 @@
 export {
+  type CookieMonApi,
   consentModeGate,
   cookiebotGate,
-  type CookieMonApi,
   cookieMunchGate,
   cookiemonGate,
   cookieyesGate,

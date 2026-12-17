@@ -31,14 +31,14 @@ s.integrity="sha384-…";s.crossOrigin="anonymous";d.head.appendChild(s)}(window
 Generate the exact snippet (with the real SRI hash) with `loaderSnippet()` from `@bivrotha/sdk/loader`,
 or copy it from `dist/manifest.json` of the version you pin.
 
-| Doc                                                                | What                                                                                                                                     |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/reference.md](docs/reference.md)                             | every export, every option, hooks, identity, typed events, multiple instances, SSR, offline queue                                        |
-| [docs/consent.md](docs/consent.md)                                 | the generic consent gate, CMP adapters and the held / released / discarded lifecycle |
-| [docs/autocapture-and-plugins.md](docs/autocapture-and-plugins.md) | what autocapture records, allow and deny lists, plugins (page views, errors, e-commerce, replay links)                                   |
-| [docs/remote-config.md](docs/remote-config.md)                     | per-property remote config, kill switch, live flags, `data-bv-slot` recommendation slots, release channel                                |
-| [docs/loader-and-csp.md](docs/loader-and-csp.md)                   | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay                                                 |
-| [docs/frameworks.md](docs/frameworks.md)                           | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue, Svelte                                                                       |
+| Doc                                                                | What                                                                                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| [docs/reference.md](docs/reference.md)                             | every export, every option, hooks, identity, typed events, multiple instances, SSR, offline queue         |
+| [docs/consent.md](docs/consent.md)                                 | the generic consent gate, CMP adapters and the held / released / discarded lifecycle                      |
+| [docs/autocapture-and-plugins.md](docs/autocapture-and-plugins.md) | what autocapture records, allow and deny lists, plugins (page views, errors, e-commerce, replay links)    |
+| [docs/remote-config.md](docs/remote-config.md)                     | per-property remote config, kill switch, live flags, `data-bv-slot` recommendation slots, release channel |
+| [docs/loader-and-csp.md](docs/loader-and-csp.md)                   | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay                  |
+| [docs/frameworks.md](docs/frameworks.md)                           | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue, Svelte                                        |
 
 This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
 
@@ -75,13 +75,13 @@ server with `@bivrotha/node`.
 
 ## Entry points
 
-| Import | Use |
-|---|---|
-| `@bivrotha/sdk` | everything above (`init`, `track`, `identify`, `flag`, `features`, `recommend`, ...) |
-| `@bivrotha/sdk/core` | the smallest client: collection and consent only |
-| `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters |
-| `@bivrotha/sdk/flags` | flag evaluation without the rest of the SDK (server rendering) |
-| `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins |
+| Import                  | Use                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `@bivrotha/sdk`         | everything above (`init`, `track`, `identify`, `flag`, `features`, `recommend`, ...) |
+| `@bivrotha/sdk/core`    | the smallest client: collection and consent only                                     |
+| `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters                                                |
+| `@bivrotha/sdk/flags`   | flag evaluation without the rest of the SDK (server rendering)                       |
+| `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins                                 |
 
 ## Troubleshooting
 

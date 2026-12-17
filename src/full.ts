@@ -19,9 +19,9 @@ import type { SlotOptions } from "./slots/index";
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
 export {
-  consentModeGate,
   type CmpApi,
   cmpGate,
+  consentModeGate,
   cookiebotGate,
   cookieMunchGate,
   cookiemonGate,
@@ -43,6 +43,12 @@ export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export {
+  type AuthProvider,
+  type AuthSession,
+  type BindAuthOptions,
+  bindAuth,
+} from "./identity/auth";
+export {
   commerce,
   ecommercePlugin,
   errorPlugin,
@@ -53,12 +59,6 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-export {
-  type AuthProvider,
-  type AuthSession,
-  type BindAuthOptions,
-  bindAuth,
-} from "./identity/auth";
 /** @deprecated Atlas adapter; use bindAuth. */
 export { type AtlasAuth, type AtlasSession, bindAtlas } from "./suite/atlas";
 export type { FeatureMap, InAppMessage, RecItem, RecommendOpts, SlotOptions };

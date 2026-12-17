@@ -189,7 +189,9 @@ const toDoc = (j: { flags?: Flag[]; environment?: string }): Doc => ({
   environment: j.environment,
 });
 
-type EventSourceCtor = new (url: string) => {
+type EventSourceCtor = new (
+  url: string,
+) => {
   addEventListener(type: string, fn: (e: { data: string; lastEventId: string }) => void): void;
   close(): void;
 };
