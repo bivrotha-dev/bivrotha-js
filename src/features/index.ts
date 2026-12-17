@@ -111,13 +111,15 @@ export function createFeatures(ctx: FeaturesCtx) {
    * identifiers). Null without personalization consent or before an anonymous id exists.
    */
   async function profile(
-    o: { include?: string[]; keys?: string[] } = {},
+    o: { include?: string[]; keys?: string[]; explain?: boolean } = {},
   ): Promise<Record<string, unknown> | null> {
     const subject = allowed();
     if (!subject) return null;
     const q = new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" });
     if (o.include?.length) q.set("include", o.include.join(","));
     if (o.keys?.length) q.set("keys", o.keys.join(","));
+    // Why: the visitor's own events behind each interest, segment and score (PRO-4).
+    if (o.explain) q.set("explain", "1");
     const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
     if (!res.ok) throw new Error(`profile: status ${res.status}`);
     const doc = (await res.json()) as Record<string, unknown>;

@@ -27,6 +27,11 @@ describe("profile", () => {
     expect(url.searchParams.get("k")).toBe("pk");
     expect(url.searchParams.get("include")).toBe("interests");
   });
+  it("asks for the evidence with explain", async () => {
+    const { f, api } = mk("granted");
+    await api.profile({ explain: true });
+    expect(new URL(String(f.mock.calls[0]?.[0])).searchParams.get("explain")).toBe("1");
+  });
   it("is null without consent and makes no call", async () => {
     const { f, api } = mk("denied");
     expect(await api.profile()).toBeNull();
