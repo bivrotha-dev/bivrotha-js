@@ -49,7 +49,11 @@ describe("features", () => {
     }
   });
   it("recommends without a subject when personalization is not granted", async () => {
-    for (const m of [mk("unknown"), mk("granted", null)]) {
+    for (const [status, subject] of [
+      ["unknown", "s1"],
+      ["granted", null],
+    ] as const) {
+      const m = mk(status, subject); // one at a time: mk stubs the global fetch
       expect(await m.api.recommend({ slot: "home" })).toHaveLength(2);
       const body = JSON.parse(String(m.f.mock.calls[0]?.[1]?.body));
       expect(body).toEqual({ slot: "home", limit: 6 });

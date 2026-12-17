@@ -81,9 +81,11 @@ describe("createInstance", () => {
   it("fails closed without personalization consent", async () => {
     const i = createInstance({ propertyKey: "pk", remoteConfig: false });
     expect(await i.flag("checkout", { fallback: "off" })).toBe("off");
-    expect(await i.recommend({ candidateIds: ["a"] })).toEqual([]);
     expect(await i.features(["*"])).toEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
+    // recommend still answers, non-personal: no subject leaves the browser
+    expect(await i.recommend({ candidateIds: ["a"] })).toEqual([]);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty("subject");
     i.destroy();
   });
 
