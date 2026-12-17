@@ -27,7 +27,7 @@ Always pin an exact version with SRI; `@0.2` ranges change under you and break S
 ## Size budget
 
 Every build writes `dist/manifest.json`: per file, bytes, gzip bytes and `sha384` SRI. CI enforces
-`.size-limit.json` (gzip): core 7 KB, full with lazy chunks 16 KB, features chunk 3 KB, script tag 16 KB.
+`.size-limit.json` (gzip): core 7 KB, full with lazy chunks 17 KB, features chunk 3 KB, script tag 16 KB.
 The manifest also carries those limits (`budget`) and is attached to each GitHub release. It ships
 in the npm package, so the budget and the numbers for any version are public at
 `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@<version>/dist/manifest.json`.

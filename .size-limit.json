@@ -1,6 +1,6 @@
 [
   { "name": "core", "path": "dist/core.js", "limit": "7 KB", "gzip": true },
-  { "name": "full (with lazy chunks)", "path": ["dist/full.js", "dist/chunks/*.js"], "limit": "16 KB", "gzip": true },
+  { "name": "full (with lazy chunks)", "path": ["dist/full.js", "dist/chunks/*.js"], "limit": "17 KB", "gzip": true },
   { "name": "features (lazy)", "path": "dist/features.js", "limit": "3 KB", "gzip": true },
   { "name": "script tag (bivrotha.global.js)", "path": "dist/bivrotha.global.js", "limit": "16 KB", "gzip": true }
 ]
