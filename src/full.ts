@@ -116,7 +116,7 @@ export interface Instance<E extends EventMap = AnyEvents> {
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
   recommend(o: RecommendOpts): Promise<RecItem[]>;
   /** The visitor's profile document; null without personalization consent. */
-  profileDocument(o?: { include?: string[]; keys?: string[] }): Promise<unknown>;
+  profileDocument(o?: { include?: string[]; keys?: string[]; explain?: boolean }): Promise<unknown>;
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     get(): Promise<unknown>;
@@ -399,7 +399,8 @@ export const flag = (key: string, o?: FlagOptions & { fallback?: string }): Prom
 export const flagValue = <T>(key: string, fallback: T, o?: FlagOptions): Promise<T> =>
   need().flagValue(key, fallback, o);
 /** The current visitor's profile document; null without personalization consent. */
-export const profile = (o?: { include?: string[]; keys?: string[] }) => need().profileDocument(o);
+export const profile = (o?: { include?: string[]; keys?: string[]; explain?: boolean }) =>
+  need().profileDocument(o);
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
   get: () => need().preferences.get(),
