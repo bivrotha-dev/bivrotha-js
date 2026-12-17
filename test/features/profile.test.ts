@@ -1,0 +1,49 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFeatures } from "../../src/features/index";
+
+const mk = (status: string, subject: string | null = "anon 1") => {
+  const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify({ known: true })));
+  vi.stubGlobal("fetch", f);
+  return {
+    f,
+    api: createFeatures({
+      endpoint: "https://e/",
+      propertyKey: "pk",
+      gate: { status: () => status },
+      subject: () => subject ?? undefined,
+    }),
+  };
+};
+afterEach(() => vi.unstubAllGlobals());
+
+describe("profile", () => {
+  it("reads the visitor's document with the public key", async () => {
+    const { f, api } = mk("granted");
+    expect(await api.profile({ include: ["interests"] })).toEqual({ known: true });
+    const url = new URL(String(f.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/v1/profiles/anon%201");
+    expect(url.searchParams.get("k")).toBe("pk");
+    expect(url.searchParams.get("include")).toBe("interests");
+  });
+  it("is null without consent and makes no call", async () => {
+    const { f, api } = mk("denied");
+    expect(await api.profile()).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("preferences", () => {
+  it("work without personalization consent (the person's own input)", async () => {
+    const { f, api } = mk("denied");
+    await api.preferences.set({ size: ["M"], brand: null });
+    await api.preferences.clear();
+    expect(f.mock.calls[0]?.[1]?.method).toBe("PUT");
+    expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({ values: { size: ["M"], brand: null } });
+    expect(f.mock.calls[1]?.[1]?.method).toBe("DELETE");
+  });
+  it("need an anonymous id", async () => {
+    const { f, api } = mk("granted", null);
+    expect(await api.preferences.get()).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+});

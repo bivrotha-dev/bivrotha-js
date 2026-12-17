@@ -77,5 +77,47 @@ export function createFeatures(ctx: FeaturesCtx) {
     return items;
   }
 
-  return { features, recommend };
+  /**
+   * The current visitor's profile document (browser view: only purposes they granted, never
+   * identifiers). Null without personalization consent or before an anonymous id exists.
+   */
+  async function profile(
+    o: { include?: string[]; keys?: string[] } = {},
+  ): Promise<Record<string, unknown> | null> {
+    const subject = allowed();
+    if (!subject) return null;
+    const q = new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" });
+    if (o.include?.length) q.set("include", o.include.join(","));
+    if (o.keys?.length) q.set("keys", o.keys.join(","));
+    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
+    if (!res.ok) throw new Error(`profile: status ${res.status}`);
+    const doc = (await res.json()) as Record<string, unknown>;
+    ctx.trace?.("profile", { known: doc.known });
+    return doc;
+  }
+
+  // A person can always see, set and clear what they told us: no personalization grant needed,
+  // only an anonymous id (the preference centre works for people who declined profiling).
+  const prefUrl = () => {
+    const s = ctx.subject();
+    return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences?k=${key}` : undefined;
+  };
+  async function prefCall(method: "GET" | "PUT" | "DELETE", body?: unknown) {
+    const url = prefUrl();
+    if (!url) return null;
+    const res = await fetch(url, {
+      method,
+      ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
+    });
+    if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+    return (await res.json()) as Record<string, unknown>;
+  }
+  const preferences = {
+    get: () => prefCall("GET"),
+    /** `null` clears one key. */
+    set: (values: Record<string, unknown>) => prefCall("PUT", { values }),
+    clear: () => prefCall("DELETE"),
+  };
+
+  return { features, recommend, profile, preferences };
 }

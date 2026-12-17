@@ -38,6 +38,16 @@ export const features = (patterns: string[]): Promise<FeatureMap> =>
 export const recommend = (o: RecommendOpts): Promise<RecItem[]> =>
   lazy().then((f) => f.recommend(o));
 
+/** The current visitor's profile document; null without personalization consent. */
+export const profile = (o?: { include?: string[]; keys?: string[] }) =>
+  lazy().then((f) => f.profile(o));
+/** The visitor's stated preferences (get, set with null to clear a key, clear all). */
+export const preferences = {
+  get: () => lazy().then((f) => f.preferences.get()),
+  set: (values: Record<string, unknown>) => lazy().then((f) => f.preferences.set(values)),
+  clear: () => lazy().then((f) => f.preferences.clear()),
+};
+
 const lazyFlags = () =>
   import("./flags/index").then((m) => m.createFlags({ ...featuresCtx(), track } as FlagsCtx));
 /** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */

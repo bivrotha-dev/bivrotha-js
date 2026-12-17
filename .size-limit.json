@@ -1,5 +1,5 @@
 [
   { "name": "core", "path": "dist/core.js", "limit": "6 KB", "gzip": true },
   { "name": "full", "path": "dist/full.js", "limit": "10 KB", "gzip": true },
-  { "name": "features (lazy)", "path": "dist/features.js", "limit": "2.5 KB", "gzip": true }
+  { "name": "features (lazy)", "path": "dist/features.js", "limit": "3 KB", "gzip": true }
 ]
