@@ -3,7 +3,7 @@ import { Queue } from "./queue";
 import type { Attrs, ConsentGate, InitOptions, WireEvent } from "./types";
 import { uuidv7 } from "./uuid";
 
-const SDK_VERSION = "0.1.0";
+const SDK_VERSION = "0.1.1";
 const AID = "bvr_aid";
 const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 
@@ -121,6 +121,7 @@ export function createClient(opts: InitOptions): Client {
       schemaVersion: 1,
       occurredAt: new Date().toISOString(),
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
+      purposes: ["PURPOSE_ANALYTICS"], // the edge rejects events without a purpose; sent only after analytics consent
       context: {
         pageUrl: location.href,
         referrer: document.referrer,

@@ -26,6 +26,7 @@ export interface WireEvent {
   schemaVersion: number;
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
+  purposes: string[];
   context: { pageUrl?: string; referrer?: string; locale?: string };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
