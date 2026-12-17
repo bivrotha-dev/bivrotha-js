@@ -34,6 +34,15 @@ export interface RecommendOpts {
   limit?: number;
   fields?: string[];
 }
+/** An unread in-app message a journey sent to the visitor (the app renders `template`). */
+export interface InAppMessage {
+  id: string;
+  journeyId: string;
+  step: string;
+  template: string;
+  createdAt: string;
+}
+
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
   id: string;
@@ -150,5 +159,38 @@ export function createFeatures(ctx: FeaturesCtx) {
     clear: () => prefCall("DELETE"),
   };
 
-  return { features, recommend, profile, preferences };
+  // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.
+  // Sending already required the journey's consent purpose, so reading needs only a subject.
+  const msgBase = () => {
+    const s = ctx.subject();
+    return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/messages` : undefined;
+  };
+  const messages = {
+    /** Unread messages, newest first; [] before an anonymous id exists. */
+    async list(o: { limit?: number } = {}): Promise<InAppMessage[]> {
+      const url = msgBase();
+      if (!url) return [];
+      const q = new URLSearchParams({ k: ctx.propertyKey });
+      if (o.limit) q.set("limit", String(o.limit));
+      const res = await fetch(`${url}?${q}`);
+      if (!res.ok) throw new Error(`messages: status ${res.status}`);
+      const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
+      ctx.trace?.("messages", { n: list.length });
+      return list;
+    },
+    /** Marks messages read once shown or dismissed; returns how many changed. */
+    async markRead(ids: string[]): Promise<number> {
+      const url = msgBase();
+      if (!url || ids.length === 0) return 0;
+      const res = await fetch(`${url}/read?k=${key}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: ids.slice(0, 100) }),
+      });
+      if (!res.ok) throw new Error(`messages: status ${res.status}`);
+      return ((await res.json()) as { read?: number }).read ?? 0;
+    },
+  };
+
+  return { features, recommend, profile, preferences, messages };
 }

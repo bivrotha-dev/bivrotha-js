@@ -11,7 +11,7 @@ import type {
   RemoteConfig,
 } from "./core/types";
 import { overlayRequested } from "./debug/overlay";
-import type { FeatureMap, RecItem, RecommendOpts } from "./features/index";
+import type { FeatureMap, InAppMessage, RecItem, RecommendOpts } from "./features/index";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
@@ -61,7 +61,7 @@ export {
 } from "./identity/auth";
 /** @deprecated Atlas adapter; use bindAuth. */
 export { type AtlasAuth, type AtlasSession, bindAtlas } from "./suite/atlas";
-export type { FeatureMap, RecItem, RecommendOpts, SlotOptions };
+export type { FeatureMap, InAppMessage, RecItem, RecommendOpts, SlotOptions };
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Edge base URL (ignored when `proxy` is set). */
@@ -122,6 +122,11 @@ export interface Instance<E extends EventMap = AnyEvents> {
     get(): Promise<unknown>;
     set(values: Record<string, unknown>): Promise<unknown>;
     clear(): Promise<unknown>;
+  };
+  /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
+  messages: {
+    list(o?: { limit?: number }): Promise<InAppMessage[]>;
+    markRead(ids: string[]): Promise<number>;
   };
   /** Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure` once. */
   flag(key: string, o?: FlagOptions & { fallback?: string }): Promise<string>;
@@ -334,6 +339,11 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       set: (values) => lazyFeatures().then((f) => f.preferences.set(values)),
       clear: () => lazyFeatures().then((f) => f.preferences.clear()),
     },
+    messages: {
+      list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
+      markRead: (ids) =>
+        browser ? lazyFeatures().then((f) => f.messages.markRead(ids)) : Promise.resolve(0),
+    },
     flags: () => (browser ? flags() : Promise.resolve({})),
     use: (p) => browser && runner.use(p),
     on(event, fn) {
@@ -395,6 +405,11 @@ export const preferences = {
   get: () => need().preferences.get(),
   set: (values: Record<string, unknown>) => need().preferences.set(values),
   clear: () => need().preferences.clear(),
+};
+/** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
+export const messages = {
+  list: (o?: { limit?: number }) => need().messages.list(o),
+  markRead: (ids: string[]) => need().messages.markRead(ids),
 };
 export const use = (p: Plugin) => need().use(p);
 export const fillSlots = (root?: ParentNode) => need().fillSlots(root);
