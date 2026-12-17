@@ -9,7 +9,7 @@ One JSON document per property. The edge serves it publicly at `GET /v1/sdk-conf
 consent**, applies the last cached copy first, and re-checks every 60 s while the page is visible, so a
 change reaches open pages within about a minute.
 
-Edit it with the management API (the dashboard and CLI use the same call):
+Edit it in the dashboard (Properties -> a property -> Browser SDK: kill switch, kill lists, rollout, promote, roll back, full document), with `bivrotha apply` (kind `sdkConfig`, see docs/config-as-code.md), or with the management API directly:
 
 ```
 GET /api/v1/sdk-config?orgId=…&propertyId=…
