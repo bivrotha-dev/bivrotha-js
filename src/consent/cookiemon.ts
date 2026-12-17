@@ -10,9 +10,15 @@ export const gpcActive = (): boolean =>
   (globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl ===
   true;
 
-/** CookieMon adapter: reads state, subscribes to live changes, unknown until the CMP answers (fail closed). */
-export function cookiemonGate(cm?: CookieMonApi): ConsentGate {
-  const api = () => cm ?? (globalThis as { CookieMon?: CookieMonApi }).CookieMon;
+/**
+ * Cookie Munch adapter (the suite's consent tool, formerly CookieMon): reads state, subscribes to live
+ * changes, unknown until the CMP answers (fail closed). Reads the `CookieMunch` global, then `CookieMon`.
+ */
+export function cookieMunchGate(cm?: CookieMonApi): ConsentGate {
+  const api = () => {
+    const g = globalThis as { CookieMunch?: CookieMonApi; CookieMon?: CookieMonApi };
+    return cm ?? g.CookieMunch ?? g.CookieMon;
+  };
   return {
     status(p: Purpose): ConsentStatus {
       if (gpcActive()) return "denied";
@@ -25,3 +31,6 @@ export function cookiemonGate(cm?: CookieMonApi): ConsentGate {
     },
   };
 }
+
+/** @deprecated Use cookieMunchGate; CookieMon is Cookie Munch's old name. */
+export const cookiemonGate = cookieMunchGate;

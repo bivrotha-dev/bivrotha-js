@@ -9,8 +9,8 @@ export interface ConsentGate {
 
 export interface InitOptions {
   propertyKey: string;
-  /** "cookiemon" reads the CookieMon global; or pass any gate. Omitted = unknown (fail closed). */
-  consent?: "cookiemon" | ConsentGate;
+  /** "cookiemunch" (or the old name "cookiemon") reads the Cookie Munch global; or pass any gate. Omitted = unknown (fail closed). */
+  consent?: "cookiemunch" | "cookiemon" | ConsentGate;
   endpoint?: string;
   batchSize?: number;
   flushIntervalMs?: number;

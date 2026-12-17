@@ -37,3 +37,20 @@ describe("cookiemonGate", () => {
     expect(cookiemonGate({ has: () => true }).status("analytics")).toBe("denied");
   });
 });
+
+describe("cookieMunchGate", () => {
+  it("reads the CookieMunch global before the old CookieMon one", async () => {
+    const { cookieMunchGate } = await import("../../src/consent/index");
+    const g = globalThis as { CookieMunch?: unknown; CookieMon?: unknown };
+    g.CookieMon = { has: () => false };
+    g.CookieMunch = { has: () => true };
+    try {
+      expect(cookieMunchGate().status("analytics")).toBe("granted");
+      delete g.CookieMunch;
+      expect(cookieMunchGate().status("analytics")).toBe("denied");
+    } finally {
+      delete g.CookieMunch;
+      delete g.CookieMon;
+    }
+  });
+});
