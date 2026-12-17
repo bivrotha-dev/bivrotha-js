@@ -26,6 +26,26 @@ function make(
   };
 }
 
+/**
+ * CMP category per purpose. Recommendations ride on the personalization category and measurement on
+ * the analytics one (same legal basis); purposes a CMP has no category for stay unknown (fail closed).
+ */
+type Cats = Partial<Record<Purpose, string>>;
+const cats = (analytics: string, personalization: string, advertising: string): Cats => ({
+  analytics,
+  measurement: analytics,
+  personalization,
+  recommendations: personalization,
+  advertising,
+});
+/** Reads one category through `get`, or undefined when the purpose has no category in this CMP. */
+const via =
+  (c: Cats, get: (cat: string) => boolean | undefined) =>
+  (p: Purpose): boolean | undefined => {
+    const k = c[p];
+    return k === undefined ? undefined : get(k);
+  };
+
 const onEvents = (names: string[]) => (fn: () => void) => {
   for (const n of names) win().addEventListener?.(n, fn);
   return () => {
@@ -33,16 +53,13 @@ const onEvents = (names: string[]) => (fn: () => void) => {
   };
 };
 
-/** OneTrust: analytics = C0002, personalization = C0003, read from OnetrustActiveGroups. */
+/** OneTrust (OnetrustActiveGroups): analytics C0002, personalization C0003, advertising C0004. */
 export function onetrustGate(): ConsentGate {
-  const code: Record<Purpose, string> = { analytics: "C0002", personalization: "C0003" };
   return make(
-    (p) => {
+    via(cats("C0002", "C0003", "C0004"), (code) => {
       const g = win().OnetrustActiveGroups;
-      return typeof g === "string" && g
-        ? g.includes(`,${code[p]},`) || g.split(",").includes(code[p])
-        : undefined;
-    },
+      return typeof g === "string" && g ? g.split(",").includes(code) : undefined;
+    }),
     (fn) => {
       win().OneTrust?.OnConsentChanged?.(fn);
       return onEvents(["OneTrustGroupsUpdated"])(fn);
@@ -50,29 +67,27 @@ export function onetrustGate(): ConsentGate {
   );
 }
 
-/** Usercentrics: analytics = statistics, personalization = functional; granted only when ALL_ACCEPTED. */
+/** Usercentrics: statistics / functional / marketing; granted only when ALL_ACCEPTED. */
 export function usercentricsGate(event = "UC_UI_CMP_EVENT"): ConsentGate {
-  const slug: Record<Purpose, string> = { analytics: "statistics", personalization: "functional" };
   return make(
-    (p) => {
-      const cats = (win().UC_UI ?? win().__ucCmp)?.getCategoriesBaseInfo?.() as
+    via(cats("statistics", "functional", "marketing"), (slug) => {
+      const all = (win().UC_UI ?? win().__ucCmp)?.getCategoriesBaseInfo?.() as
         | { slug?: string; id?: string; state?: string }[]
         | undefined;
-      const c = cats?.find((x) => (x.slug ?? x.id) === slug[p]);
+      const c = all?.find((x) => (x.slug ?? x.id) === slug);
       return c?.state === undefined ? undefined : c.state === "ALL_ACCEPTED";
-    },
+    }),
     onEvents([event]),
   );
 }
 
-/** Didomi: analytics = audience_measurement, personalization = select_personalized_content. */
+/** Didomi: audience_measurement / select_personalized_content / select_personalized_ads. */
 export function didomiGate(): ConsentGate {
-  const id: Record<Purpose, string> = {
-    analytics: "audience_measurement",
-    personalization: "select_personalized_content",
-  };
   return make(
-    (p) => win().Didomi?.getUserConsentStatusForPurpose?.(id[p]),
+    via(
+      cats("audience_measurement", "select_personalized_content", "select_personalized_ads"),
+      (id) => win().Didomi?.getUserConsentStatusForPurpose?.(id),
+    ),
     (fn) => {
       win().Didomi?.on?.("consent.changed", fn);
       return () => win().Didomi?.off?.("consent.changed", fn);
@@ -80,33 +95,31 @@ export function didomiGate(): ConsentGate {
   );
 }
 
-/** Cookiebot: analytics = statistics, personalization = preferences; unknown until the visitor responded. */
+/** Cookiebot: statistics / preferences / marketing; unknown until the visitor responded. */
 export function cookiebotGate(): ConsentGate {
-  const key: Record<Purpose, string> = { analytics: "statistics", personalization: "preferences" };
   return make(
-    (p) => {
+    via(cats("statistics", "preferences", "marketing"), (key) => {
       const cb = win().Cookiebot;
-      return cb && (cb.consented || cb.declined) ? cb.consent?.[key[p]] === true : undefined;
-    },
+      return cb && (cb.consented || cb.declined) ? cb.consent?.[key] === true : undefined;
+    }),
     onEvents(["CookiebotOnConsentReady", "CookiebotOnAccept", "CookiebotOnDecline"]),
   );
 }
 
-/** Google Consent Mode v2: analytics = analytics_storage, personalization = personalization_storage. Reads gtag consent calls from dataLayer (later calls win). */
+/**
+ * Google Consent Mode v2: analytics_storage / personalization_storage / ad_personalization.
+ * Reads gtag consent calls from dataLayer (later calls win).
+ */
 export function consentModeGate(): ConsentGate {
-  const key: Record<Purpose, string> = {
-    analytics: "analytics_storage",
-    personalization: "personalization_storage",
-  };
   return make(
-    (p) => {
+    via(cats("analytics_storage", "personalization_storage", "ad_personalization"), (key) => {
       let v: unknown;
       for (const e of (win().dataLayer ?? []) as ArrayLike<unknown>[]) {
-        const s = (e as W)?.[2]?.[key[p]];
+        const s = (e as W)?.[2]?.[key];
         if (e?.[0] === "consent" && s !== undefined) v = s;
       }
       return v === undefined ? undefined : v === "granted";
-    },
+    }),
     (fn) => {
       const dl = win().dataLayer as { push: (...a: unknown[]) => number } | undefined;
       if (!dl) return () => {};

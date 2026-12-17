@@ -14,15 +14,12 @@ import type {
   RemoteConfig,
   WireEvent,
 } from "./types";
+import { PURPOSES, canonicalPurpose, wirePurpose } from "./purpose";
 import { uuidv7 } from "./uuid";
 
 export const SDK_VERSION = "0.2.0";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
-const WIRE_PURPOSE: Record<Purpose, string> = {
-  analytics: "PURPOSE_ANALYTICS",
-  personalization: "PURPOSE_PERSONALIZATION",
-};
 
 export interface Client {
   track(name: string, attrs?: Attrs): void;
@@ -145,9 +142,10 @@ export function createClient(opts: InitOptions): Client {
   const url = (path: string) => `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
-  const purposeOf = (name: string): Purpose => {
+  // undefined = the config names an unknown purpose: fail closed, the event is never sent
+  const purposeOf = (name: string): Purpose | undefined => {
     for (const [glob, p] of Object.entries(cfg.purposes ?? {}))
-      if (matchAny([glob], name)) return p;
+      if (matchAny([glob], name)) return canonicalPurpose(p);
     return "analytics";
   };
 
@@ -271,7 +269,8 @@ export function createClient(opts: InitOptions): Client {
         log.debug("dropped", e.eventName, why);
         continue;
       }
-      if (!granted(purposeOf(e.eventName))) continue;
+      const need = purposeOf(e.eventName);
+      if (!need || !granted(need)) continue;
       let ev: WireEvent | null = { ...e, attributes: redact(e.attributes, cfg.redact) };
       if (opts.beforeSend) {
         try {
@@ -366,15 +365,16 @@ export function createClient(opts: InitOptions): Client {
     }
   }
 
-  const consent = () => ({
-    analytics: gate.status("analytics"),
-    personalization: gate.status("personalization"),
-  });
+  const consent = (): Record<Purpose, ConsentStatus> =>
+    Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<
+      Purpose,
+      ConsentStatus
+    >;
 
   function make(eventName: string, attributes: Attrs): WireEvent {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
     if (groupId !== undefined) attrs.$group_id = groupId;
-    const p = purposeOf(eventName);
+    const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     return {
       eventId: uuidv7(),
       eventName,
@@ -383,7 +383,7 @@ export function createClient(opts: InitOptions): Client {
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
       // the edge rejects events without a purpose; sent only after that purpose's consent
       purposes:
-        p === "analytics" ? [WIRE_PURPOSE.analytics] : [WIRE_PURPOSE.analytics, WIRE_PURPOSE[p]],
+        p === "analytics" ? [wirePurpose(p)] : [wirePurpose("analytics"), wirePurpose(p)],
       context: {
         pageUrl: location.href,
         referrer: document.referrer,

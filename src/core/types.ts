@@ -1,4 +1,6 @@
-export type Purpose = "analytics" | "personalization";
+import type { Purpose } from "./purpose";
+
+export type { Purpose } from "./purpose";
 export type ConsentStatus = "granted" | "denied" | "unknown";
 
 /** Consent gate. Anything but "granted" means no storage write and no network. */
@@ -96,7 +98,7 @@ export interface InitOptions {
    */
   beforeSend?: (event: WireEvent) => WireEvent | null;
   onError?: (err: SdkError) => void;
-  /** Called whenever the consent gate reports a change, with the current analytics and personalization status. */
+  /** Called whenever the consent gate reports a change, with the status of every purpose (CON-1). */
   onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
   /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */
   name?: string;
@@ -139,8 +141,11 @@ export interface RemoteConfig {
   autocapture?: AutocaptureRules;
   /** Plugin names to enable among those registered in code; others are torn down. */
   plugins?: string[];
-  /** Event glob to the purpose it needs; default analytics. */
-  purposes?: Record<string, Purpose>;
+  /**
+   * Event glob to the purpose it needs; default analytics. Any CON-1 spelling is accepted
+   * ("advertising", "ads", "PURPOSE_ADVERTISING"); an unknown name keeps the event unsent.
+   */
+  purposes?: Record<string, string>;
   /** Recommendation slots filled from `data-bv-slot`. */
   slots?: Record<string, SlotConfig>;
   /** Live flags/profile poll interval in ms (0 = off). */

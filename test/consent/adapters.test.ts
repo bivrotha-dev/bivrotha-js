@@ -32,6 +32,10 @@ describe("CMP gates", () => {
     g.OnetrustActiveGroups = ",C0001,C0002,";
     expect(onetrustGate().status("analytics")).toBe("granted");
     expect(onetrustGate().status("personalization")).toBe("denied");
+    expect(onetrustGate().status("measurement")).toBe("granted"); // rides on the analytics group
+    expect(onetrustGate().status("research")).toBe("unknown"); // no OneTrust category: fail closed
+    g.OnetrustActiveGroups = ",C0001,C0004,";
+    expect(onetrustGate().status("advertising")).toBe("granted");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     expect(onetrustGate().status("analytics")).toBe("denied");
   });

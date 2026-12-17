@@ -32,6 +32,7 @@ export {
   usercentricsGate,
 } from "./consent/index";
 export type * from "./core/types";
+export { PURPOSES, canonicalPurpose } from "./core/purpose";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export { globMatch } from "./core/rules";
 export { uuidv7 } from "./core/uuid";
