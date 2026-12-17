@@ -20,6 +20,8 @@ export interface Client {
     propertyKey: string;
     gate: ConsentGate;
     subject(): string | undefined;
+    /** Flag bucketing id: the account id once identified (sticky across devices), else anon. */
+    stickyId(): string | undefined;
   };
 }
 
@@ -178,6 +180,7 @@ export function createClient(opts: InitOptions): Client {
       propertyKey: opts.propertyKey,
       gate,
       subject: () => (granted() ? anon : undefined),
+      stickyId: () => (granted() ? (accountId ?? anon) : undefined),
     }),
     destroy() {
       unsub();
