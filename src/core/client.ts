@@ -323,6 +323,34 @@ export function createClient(opts: InitOptions): Client {
     return session.id;
   }
 
+  /**
+   * Shared-device protection (ID-4): the device remembers the accounts that signed in on it. A new
+   * account beyond the cap gets a fresh anonymous id first, so the edge never links it to the
+   * device's earlier accounts. 0 = no cap.
+   */
+  let devAccounts: string[] = [];
+  function deviceAccount(id: string) {
+    if (wasGranted) {
+      try {
+        const saved = JSON.parse(store.get(`${ns}acc`) ?? "[]");
+        if (Array.isArray(saved)) devAccounts = saved.filter((x) => typeof x === "string");
+      } catch {
+        // corrupt: start over
+      }
+    }
+    const cap = cfg.maxAccountsPerDevice ?? opts.maxAccountsPerDevice ?? 3;
+    if (devAccounts.includes(id)) return;
+    if (cap > 0 && devAccounts.length >= cap) {
+      log.warn(`identify: more than ${cap} accounts on this device; not linking this one`);
+      anon = uuidv7();
+      session = { id: uuidv7(), at: 0 };
+      if (wasGranted) store.set(`${ns}aid`, anon);
+      devAccounts = devAccounts.slice(1); // the oldest is forgotten so the list stays at the cap
+    }
+    devAccounts.push(id);
+    if (wasGranted) store.set(`${ns}acc`, JSON.stringify(devAccounts));
+  }
+
   /** Called on consent change and at init. */
   function onConsent() {
     const g = granted();
@@ -345,7 +373,7 @@ export function createClient(opts: InitOptions): Client {
       wasGranted = false;
       q.persist = false;
       q.purge();
-      for (const k of ["aid", "sid"]) store.remove(`${ns}${k}`);
+      for (const k of ["aid", "sid", "acc"]) store.remove(`${ns}${k}`);
       cfgStore.remove(configKey);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
@@ -422,6 +450,7 @@ export function createClient(opts: InitOptions): Client {
   return {
     track: (name, attrs = {}) => enqueue(name, attrs),
     identify: (ids, traits = {}) => {
+      if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
       enqueue("identify", traits);
     },

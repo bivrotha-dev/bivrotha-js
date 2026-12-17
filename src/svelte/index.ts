@@ -69,3 +69,23 @@ export const recommendationsStore = (i: Instance, o: RecommendOpts): Readable<Re
 
 export const consentStore = (i: Instance): Readable<Record<Purpose, ConsentStatus>> =>
   readable(i.consent(), (set) => i.on("consent", set));
+
+/**
+ * Route tracking from a store of the current location (SvelteKit: `page` from `$app/stores`, or any
+ * readable of a URL or path): `page_view` for the first path and each change of path. Use it with
+ * `autocapture.pageView` off, or each navigation counts twice. Returns the unsubscriber.
+ */
+export function trackPageViews(
+  i: Pick<Instance, "track">,
+  location: Readable<{ url: URL } | URL | string | null | undefined>,
+): () => void {
+  let last: string | undefined;
+  return location.subscribe((v) => {
+    const path =
+      typeof v === "string" ? v.split(/[?#]/)[0] : v instanceof URL ? v.pathname : v?.url?.pathname;
+    if (!path || path === last) return;
+    last = path;
+    const title = typeof document === "undefined" ? undefined : document.title;
+    i.track("page_view", { path, title });
+  });
+}

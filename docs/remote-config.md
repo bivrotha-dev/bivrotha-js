@@ -58,6 +58,8 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
 | `slots`                      | recommendation slots, below                                                                                                                      |
 | `pollMs`                     | live flags and profile interval                                                                                                                  |
+| `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                               |
+| `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                |
 | `sdk`                        | release channel for the loader, below                                                                                                            |
 
 Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
@@ -68,6 +70,12 @@ deny list, sampling, purpose consent, redaction, `beforeSend`.
 With `pollMs` (option or remote), the SDK revalidates the flag document (ETag) and the watched profile
 features on that interval, and also right after consent changes. `onFlagsChange`, `onProfileChange`,
 `instance.on("flags" | "profile", fn)` and the React / Vue / Svelte bindings fire only on a real change.
+
+With `stream: true` (option) or `flagsStream: true` (remote), flags arrive over Server-Sent Events
+(`GET /v1/flags/stream`) within seconds of a change, instead of on the next poll. The stream is open
+only while something listens for flag changes and personalization is granted, and closes when the last
+listener goes. The browser reconnects on its own, resuming from the last document's ETag. Profile
+changes still follow `pollMs`; browsers without `EventSource` fall back to polling.
 
 ## Recommendation slots
 
@@ -96,5 +104,13 @@ The loader snippet in channel mode (`loaderSnippet({ …, channel: true })`) fet
 loads `sdk.stable`, or `sdk.candidate.version` for `pct` percent of visitors, and always with the SRI hash
 from `sdk.integrity`. Rolling out is raising `pct`; rolling back is removing `candidate` (effective within a
 minute). A version without an SRI hash, or any error, loads the version pinned in the snippet. Visitors with a
-stored anonymous id are bucketed stickily; others per page load. Use `disabledSdkVersions` to stop a bad
-version that is pinned on some pages.
+stored anonymous id are bucketed stickily; others per page load.
+
+Setting the versions: in the dashboard (property, Browser SDK), **Set stable** with a blank version
+takes the latest published release, and a blank hash is read from that release's
+`dist/manifest.json` on the CDN; **Roll out** does the same for a candidate. So the integrity map is
+always filled from the release manifests, never typed by hand.
+
+npm and ESM installs bundle a fixed version, so the channel cannot swap their code. Their remote
+rollback is `disabledSdkVersions`: a listed version (exact, or a prefix like `0.3`) stops collecting
+within a minute on every page that runs it, whichever way it was installed, until you ship a fix.

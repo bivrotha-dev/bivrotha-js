@@ -25,6 +25,12 @@ interface AppLike {
   onUnmount?(fn: () => void): void;
 }
 
+/** The slice of a vue-router route location used by `trackRouter`. */
+export interface RouteLike {
+  path: string;
+  matched?: unknown[];
+}
+
 export const BIVROTHA_KEY = "bivrotha";
 
 export function createBivrothaVue(vue: VueLike) {
@@ -52,6 +58,19 @@ export function createBivrothaVue(vue: VueLike) {
       toRef(flagStore(use(), key, fallback), fallback),
     useProfile: (patterns?: string[]) => toRef(profileStore(use(), patterns), {}),
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),
+    /**
+     * vue-router route tracking: `page_view` after each navigation that changes the path. Call it
+     * once after `app.use(router)` with `autocapture.pageView` off. Returns the unsubscriber.
+     */
+    trackRouter: (
+      i: Pick<Instance, "track">,
+      router: { afterEach(fn: (to: RouteLike, from: RouteLike) => void): () => void },
+    ) =>
+      router.afterEach((to, from) => {
+        // the first navigation comes from START_LOCATION (no matched records), also for "/"
+        if (from.matched?.length && to.path === from.path) return;
+        i.track("page_view", { path: to.path, title: document.title });
+      }),
     useConsent: () => {
       const i = use();
       return toRef(consentStore(i), i.consent());
