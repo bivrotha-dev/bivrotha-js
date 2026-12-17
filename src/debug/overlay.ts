@@ -46,12 +46,20 @@ button{float:right;margin:6px;background:#333;color:#eee;border:0;border-radius:
     $("rc").textContent = json(src.config());
     $("e").textContent = sent.join("\n") || "(none yet)";
     src.flags().then(
-      (f) => void ($("f").textContent = json(f)),
-      (e) => void ($("f").textContent = String(e)),
+      (f) => {
+        $("f").textContent = json(f);
+      },
+      (e) => {
+        $("f").textContent = String(e);
+      },
     );
     src.profile().then(
-      (p) => void ($("pr").textContent = json(p)),
-      (e) => void ($("pr").textContent = String(e)),
+      (p) => {
+        $("pr").textContent = json(p);
+      },
+      (e) => {
+        $("pr").textContent = String(e);
+      },
     );
   };
   const off = src.onSent((events) => {
