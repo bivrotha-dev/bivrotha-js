@@ -12,13 +12,39 @@ export interface FeaturesCtx {
 }
 
 export type FeatureMap = Record<string, unknown>;
+/** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
-  candidateIds: string[];
+  /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
+  slot?: string;
+  catalog?: string;
+  /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest (kebab case accepted). */
+  strategy?: string;
+  /** Anchor item for similar / viewed_together / bought_together. */
+  itemId?: string;
+  segmentId?: string;
+  /** Re-rank mode: rank only these ids. */
+  candidateIds?: string[];
+  seenIds?: string[];
+  filters?: Record<string, unknown>;
+  rules?: Record<string, unknown>;
   limit?: number;
+  fields?: string[];
 }
+/** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
   id: string;
   score?: number;
+  title?: string;
+  url?: string;
+  image?: string;
+  price?: number;
+  currency?: string;
+  reason?: { code: string; text: string; itemId?: string };
+  recId?: string;
+  strategy?: string;
+  slot?: string;
+  variant?: string;
   [k: string]: unknown;
 }
 
@@ -56,24 +82,33 @@ export function createFeatures(ctx: FeaturesCtx) {
     return out;
   }
 
-  async function recommend(o: RecommendOpts): Promise<RecItem[]> {
-    const subject = allowed();
-    if (!subject) return [];
+  // Without personalization consent the request carries no subject: the edge answers with
+  // non-personal strategies (trending, popular), so a declined visitor still sees a list.
+  async function recommend(o: RecommendOpts = {}): Promise<RecItem[]> {
+    const subject = allowed() || undefined;
     const res = await fetch(`${base}/v1/recommend?k=${key}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        subjectId: subject,
-        purpose: "PURPOSE_RECOMMENDATIONS",
-        candidateIds: o.candidateIds,
-        limit: o.limit ?? 6,
-      }),
+      body: JSON.stringify({ ...(subject ? { subject } : {}), ...o, limit: o.limit ?? 6 }),
     });
     if (!res.ok) throw new Error(`recommend: status ${res.status}`);
-    const raw =
-      ((await res.json()) as { items?: { itemId: string; score?: number }[] }).items ?? [];
-    const items = raw.map((i) => ({ id: i.itemId, score: i.score ?? 0 }));
-    ctx.trace?.("recommend", { n: items.length });
+    const r = (await res.json()) as {
+      recId?: string;
+      strategy?: string;
+      slot?: string;
+      variant?: string;
+      items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
+    };
+    const items = (r.items ?? []).map(({ itemId, ...i }) => ({
+      ...i,
+      id: i.id ?? String(itemId),
+      score: i.score ?? 0,
+      recId: r.recId,
+      strategy: r.strategy,
+      slot: r.slot ?? o.slot,
+      variant: r.variant,
+    }));
+    ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
     return items;
   }
 
