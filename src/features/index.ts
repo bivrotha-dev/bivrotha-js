@@ -55,10 +55,10 @@ export interface RecItem {
   price?: number;
   currency?: string;
   reason?: { code: string; text: string; itemId?: string };
-  recId?: string;
-  strategy?: string;
-  slot?: string;
-  variant?: string;
+  recId?: string | undefined;
+  strategy?: string | undefined;
+  slot?: string | undefined;
+  variant?: string | undefined;
   [k: string]: unknown;
 }
 

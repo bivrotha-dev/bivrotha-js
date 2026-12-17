@@ -90,7 +90,8 @@ export function noopClient(): Client {
     ready: async () => {},
     config: () => ({}),
     onConfig: () => nop,
-    consent: () => ({ analytics: "unknown", personalization: "unknown" }),
+    consent: () =>
+      Object.fromEntries(PURPOSES.map((p) => [p, "unknown"])) as Record<Purpose, ConsentStatus>,
     onSent: () => nop,
     log: silent,
     reportError: nop,
@@ -100,6 +101,7 @@ export function noopClient(): Client {
       propertyKey: "",
       gate: { status: () => "unknown", subscribe: () => nop },
       subject: () => undefined,
+      stickyId: () => undefined,
     }),
   };
 }
