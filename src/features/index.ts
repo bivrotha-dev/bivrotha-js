@@ -136,7 +136,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!url) return null;
     const res = await fetch(url, {
       method,
-      ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
+      ...(body
+        ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+        : {}),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
     return (await res.json()) as Record<string, unknown>;

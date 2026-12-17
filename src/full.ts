@@ -22,8 +22,8 @@ export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/
 export {
   consentModeGate,
   cookiebotGate,
-  cookiemonGate,
   cookieMunchGate,
+  cookiemonGate,
   didomiGate,
   gpcActive,
   gppGate,
@@ -31,10 +31,10 @@ export {
   setGpcPolicy,
   usercentricsGate,
 } from "./consent/index";
-export type * from "./core/types";
-export { PURPOSES, canonicalPurpose } from "./core/purpose";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
+export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export {
   commerce,

@@ -1,9 +1,9 @@
 import { type Client, createClient } from "./client";
 import type { Attrs, InitOptions } from "./types";
 
-export type * from "./types";
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { globMatch } from "./rules";
+export type * from "./types";
 export { uuidv7 } from "./uuid";
 
 let client: Client | undefined;

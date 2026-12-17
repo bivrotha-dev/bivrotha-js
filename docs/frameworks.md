@@ -7,25 +7,32 @@ and whenever consent is missing. None of them create anything during server rend
 ## React: `@bivrotha/react`
 
 ```tsx
-import { BivrothaProvider, useFlag, useProfile, useRecommendations, useConsent, useTrack } from "@bivrotha/react";
+import {
+  BivrothaProvider,
+  useFlag,
+  useProfile,
+  useRecommendations,
+  useConsent,
+  useTrack,
+} from "@bivrotha/react";
 
 <BivrothaProvider options={{ propertyKey: "bvp_…", consent: "cookiemon", pollMs: 60000 }}>
   <App />
-</BivrothaProvider>
+</BivrothaProvider>;
 ```
 
 `options` creates the instance on mount and destroys it on unmount (re-created only when `propertyKey`
 or `name` changes). Or pass `instance={bv}` to use one you created, for example a typed
 `createInstance<Events>()`; the provider never destroys an instance it did not create.
 
-| Hook | Value |
-|---|---|
-| `useFlag(key, fallback = "control")` | variant |
-| `useProfile(patterns = ["*"])` | feature map |
-| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]` |
-| `useConsent()` | `{ analytics, personalization }` |
-| `useTrack()` | stable `track` (typed with `useTrack<Events>()`) |
-| `useBivrotha()` | the instance or null |
+| Hook                                                   | Value                                            |
+| ------------------------------------------------------ | ------------------------------------------------ |
+| `useFlag(key, fallback = "control")`                   | variant                                          |
+| `useProfile(patterns = ["*"])`                         | feature map                                      |
+| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                |
+| `useConsent()`                                         | `{ analytics, personalization }`                 |
+| `useTrack()`                                           | stable `track` (typed with `useTrack<Events>()`) |
+| `useBivrotha()`                                        | the instance or null                             |
 
 ## Next.js: `@bivrotha/next`
 
@@ -43,11 +50,11 @@ evaluate flags with the same hash as the browser, so the server render matches t
 import * as vue from "vue";
 import { createBivrothaVue } from "@bivrotha/sdk/vue";
 
-export const bv = createBivrothaVue(vue);          // no Vue dependency in the SDK: you pass it in
+export const bv = createBivrothaVue(vue); // no Vue dependency in the SDK: you pass it in
 app.use(bv.plugin, { propertyKey: "bvp_…", consent: "cookiemon" });
 
 // in setup():
-const variant = bv.useFlag("checkout");            // Ref<string>
+const variant = bv.useFlag("checkout"); // Ref<string>
 const profile = bv.useProfile(["interest.*"]);
 const items = bv.useRecommendations({ candidateIds });
 ```

@@ -10,10 +10,10 @@ npm install @bivrotha/sdk
 ```ts
 import { init, track, identify, flag, recommend } from "@bivrotha/sdk";
 
-init({ propertyKey: "bvp_…", consent: "cookiemon" });   // or onetrustGate(), cookiebotGate(), your own gate
-track("signup", { plan: "pro" });                        // held in memory until analytics consent is granted
+init({ propertyKey: "bvp_…", consent: "cookiemon" }); // or onetrustGate(), cookiebotGate(), your own gate
+track("signup", { plan: "pro" }); // held in memory until analytics consent is granted
 identify({ accountId: "u_123" }, { plan: "pro" });
-const variant = await flag("checkout");                  // "control" without personalization consent
+const variant = await flag("checkout"); // "control" without personalization consent
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
 ```
 
@@ -30,14 +30,14 @@ s.integrity="sha384-…";s.crossOrigin="anonymous";d.head.appendChild(s)}(window
 Generate the exact snippet (with the real SRI hash) with `loaderSnippet()` from `@bivrotha/sdk/loader`,
 or copy it from `dist/manifest.json` of the version you pin.
 
-| Doc | What |
-|---|---|
-| [docs/reference.md](docs/reference.md) | every export, every option, hooks, identity, typed events, multiple instances, SSR, offline queue |
-| [docs/consent.md](docs/consent.md) | consent adapters (CookieMon, OneTrust, Cookiebot, Usercentrics, Didomi, Consent Mode, GPP) and the held / released / discarded lifecycle |
-| [docs/autocapture-and-plugins.md](docs/autocapture-and-plugins.md) | what autocapture records, allow and deny lists, plugins (page views, errors, e-commerce, replay links) |
-| [docs/remote-config.md](docs/remote-config.md) | per-property remote config, kill switch, live flags, `data-bv-slot` recommendation slots, release channel |
-| [docs/loader-and-csp.md](docs/loader-and-csp.md) | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay |
-| [docs/frameworks.md](docs/frameworks.md) | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue, Svelte |
+| Doc                                                                | What                                                                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/reference.md](docs/reference.md)                             | every export, every option, hooks, identity, typed events, multiple instances, SSR, offline queue                                        |
+| [docs/consent.md](docs/consent.md)                                 | consent adapters (CookieMon, OneTrust, Cookiebot, Usercentrics, Didomi, Consent Mode, GPP) and the held / released / discarded lifecycle |
+| [docs/autocapture-and-plugins.md](docs/autocapture-and-plugins.md) | what autocapture records, allow and deny lists, plugins (page views, errors, e-commerce, replay links)                                   |
+| [docs/remote-config.md](docs/remote-config.md)                     | per-property remote config, kill switch, live flags, `data-bv-slot` recommendation slots, release channel                                |
+| [docs/loader-and-csp.md](docs/loader-and-csp.md)                   | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay                                                 |
+| [docs/frameworks.md](docs/frameworks.md)                           | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue, Svelte                                                                       |
 
 This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
 
@@ -45,7 +45,7 @@ This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open 
 
 ```js
 import { flag, flagValue } from "@bivrotha/sdk";
-await flag("checkout_v2", { fallback: "control" });                  // variant key
+await flag("checkout_v2", { fallback: "control" }); // variant key
 await flagValue("checkout_limits", { maxItems: 10 }, { traits: { plan: "pro" } }); // typed value
 ```
 

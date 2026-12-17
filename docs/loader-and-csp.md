@@ -33,13 +33,13 @@ The manifest ships in the npm package, so the numbers for any version are public
 
 ## Content-Security-Policy
 
-| Directive | Entry | Needed for |
-|---|---|---|
-| `script-src` | `https://cdn.jsdelivr.net` | the script-tag build (skip if you bundle the npm package) |
-| `script-src` | `'sha256-…'` of your inline snippet, or a `nonce` on its `<script>` | the inline loader snippet |
-| `connect-src` | `https://edge.bivrotha.com` | events (`/v1/batch`), remote config, flags, features, recommendations |
-| `connect-src` | your regional or proxy host, e.g. a regional edge host or `https://t.example.com` | when `endpoint` / `proxy` / remote `endpoint` is set |
-| `img-src` | `https://edge.bivrotha.com` | only with `transport: "image"` |
+| Directive     | Entry                                                                             | Needed for                                                            |
+| ------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `script-src`  | `https://cdn.jsdelivr.net`                                                        | the script-tag build (skip if you bundle the npm package)             |
+| `script-src`  | `'sha256-…'` of your inline snippet, or a `nonce` on its `<script>`               | the inline loader snippet                                             |
+| `connect-src` | `https://edge.bivrotha.com`                                                       | events (`/v1/batch`), remote config, flags, features, recommendations |
+| `connect-src` | your regional or proxy host, e.g. a regional edge host or `https://t.example.com` | when `endpoint` / `proxy` / remote `endpoint` is set                  |
+| `img-src`     | `https://edge.bivrotha.com`                                                       | only with `transport: "image"`                                        |
 
 Example, npm bundle with a first-party proxy:
 

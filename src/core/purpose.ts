@@ -27,7 +27,11 @@ const ALIASES: Record<string, Purpose> = {
 
 /** Short name for any accepted spelling ("PURPOSE_ADVERTISING", "ads", "Clean-Room"); undefined if unknown. */
 export function canonicalPurpose(s: string): Purpose | undefined {
-  const n = s.trim().toLowerCase().replace(/^purpose_/, "").replaceAll("-", "_");
+  const n = s
+    .trim()
+    .toLowerCase()
+    .replace(/^purpose_/, "")
+    .replaceAll("-", "_");
   return ALIASES[n] ?? (PURPOSES as readonly string[]).find((p): p is Purpose => p === n);
 }
 

@@ -30,7 +30,10 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
   "autocapture": { "click": true, "deny": [".account"] },
   "plugins": ["errors", "ecommerce"],
   "purposes": { "recommendation_*": "personalization" },
-  "slots": { "home-top": { "title": "Picked for you", "limit": 4 }, "pdp-similar": { "enabled": false } },
+  "slots": {
+    "home-top": { "title": "Picked for you", "limit": 4 },
+    "pdp-similar": { "enabled": false }
+  },
   "pollMs": 60000,
   "sdk": {
     "stable": "0.2.0",
@@ -40,22 +43,22 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 }
 ```
 
-| Key | Effect |
-|---|---|
-| `enabled: false` | **kill switch**: nothing is sent or held for the property |
-| `disabledEvents` | kill switch per event (globs) |
-| `disabledSdkVersions` | kill switch per SDK version, exact (`0.2.0`) or prefix (`0.1` = every 0.1.x) |
-| `allowEvents` / `denyEvents` | only / never these events (globs) |
-| `sampling` | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled |
-| `redact` | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend` |
-| `batch` | overrides `batchSize` and `flushIntervalMs` |
-| `endpoint` | moves collection to another https host (e.g. a regional edge) |
-| `autocapture` | merged over the code rules |
-| `plugins` | which registered plugins run |
-| `purposes` | event glob to the purpose it needs (default analytics) |
-| `slots` | recommendation slots, below |
-| `pollMs` | live flags and profile interval |
-| `sdk` | release channel for the loader, below |
+| Key                          | Effect                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled: false`             | **kill switch**: nothing is sent or held for the property                                                                                        |
+| `disabledEvents`             | kill switch per event (globs)                                                                                                                    |
+| `disabledSdkVersions`        | kill switch per SDK version, exact (`0.2.0`) or prefix (`0.1` = every 0.1.x)                                                                     |
+| `allowEvents` / `denyEvents` | only / never these events (globs)                                                                                                                |
+| `sampling`                   | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled |
+| `redact`                     | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend`                                                   |
+| `batch`                      | overrides `batchSize` and `flushIntervalMs`                                                                                                      |
+| `endpoint`                   | moves collection to another https host (e.g. a regional edge)                                                                                    |
+| `autocapture`                | merged over the code rules                                                                                                                       |
+| `plugins`                    | which registered plugins run                                                                                                                     |
+| `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
+| `slots`                      | recommendation slots, below                                                                                                                      |
+| `pollMs`                     | live flags and profile interval                                                                                                                  |
+| `sdk`                        | release channel for the loader, below                                                                                                            |
 
 Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
 deny list, sampling, purpose consent, redaction, `beforeSend`.

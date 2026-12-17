@@ -1,5 +1,6 @@
 import { setGpcPolicy } from "../consent/cookiemon";
 import { resolveGate } from "./consent";
+import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { matchAny, redact, rejectReason } from "./rules";
 import { makeStore, persistsQueue } from "./storage";
@@ -14,7 +15,6 @@ import type {
   RemoteConfig,
   WireEvent,
 } from "./types";
-import { PURPOSES, canonicalPurpose, wirePurpose } from "./purpose";
 import { uuidv7 } from "./uuid";
 
 export const SDK_VERSION = "0.2.0";
@@ -203,10 +203,9 @@ export function createClient(opts: InitOptions): Client {
   const readyTimer = setTimeout(() => readyResolve(), 3000);
   let cfgFirst: Promise<void> | undefined;
   const firstConfig = () =>
-    (cfgFirst ??= Promise.race([
-      loadConfig(),
-      new Promise<void>((r) => setTimeout(r, 3000)),
-    ]).then(() => readyResolve()));
+    (cfgFirst ??= Promise.race([loadConfig(), new Promise<void>((r) => setTimeout(r, 3000))]).then(
+      () => readyResolve(),
+    ));
   if (opts.remoteConfig === false) readyResolve();
   // Re-check every minute so a kill switch reaches long-lived pages within a minute (edge caches 30 s).
   const cfgTimer =
@@ -366,10 +365,7 @@ export function createClient(opts: InitOptions): Client {
   }
 
   const consent = (): Record<Purpose, ConsentStatus> =>
-    Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<
-      Purpose,
-      ConsentStatus
-    >;
+    Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
 
   function make(eventName: string, attributes: Attrs): WireEvent {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
@@ -382,8 +378,7 @@ export function createClient(opts: InitOptions): Client {
       occurredAt: new Date().toISOString(),
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
       // the edge rejects events without a purpose; sent only after that purpose's consent
-      purposes:
-        p === "analytics" ? [wirePurpose(p)] : [wirePurpose("analytics"), wirePurpose(p)],
+      purposes: p === "analytics" ? [wirePurpose(p)] : [wirePurpose("analytics"), wirePurpose(p)],
       context: {
         pageUrl: location.href,
         referrer: document.referrer,

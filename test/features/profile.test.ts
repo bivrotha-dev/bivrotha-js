@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFeatures } from "../../src/features/index";
 
 const mk = (status: string, subject: string | null = "anon 1") => {
-  const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify({ known: true })));
+  const f = vi.fn(
+    async (_u: string, _i?: RequestInit) => new Response(JSON.stringify({ known: true })),
+  );
   vi.stubGlobal("fetch", f);
   return {
     f,
@@ -38,7 +40,9 @@ describe("preferences", () => {
     await api.preferences.set({ size: ["M"], brand: null });
     await api.preferences.clear();
     expect(f.mock.calls[0]?.[1]?.method).toBe("PUT");
-    expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({ values: { size: ["M"], brand: null } });
+    expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({
+      values: { size: ["M"], brand: null },
+    });
     expect(f.mock.calls[1]?.[1]?.method).toBe("DELETE");
   });
   it("need an anonymous id", async () => {

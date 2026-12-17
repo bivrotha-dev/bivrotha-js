@@ -10,9 +10,7 @@ interface CookieMonLike {
 }
 
 /** Fail closed: unknown until the CMP answers. GPC forces denied (subject to the respectGpc policy). */
-export function resolveGate(
-  c: "cookiemunch" | "cookiemon" | ConsentGate | undefined,
-): ConsentGate {
+export function resolveGate(c: "cookiemunch" | "cookiemon" | ConsentGate | undefined): ConsentGate {
   const inner: ConsentGate =
     c && typeof c === "object"
       ? c

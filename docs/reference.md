@@ -2,93 +2,93 @@
 
 Entry points:
 
-| Import | Contents |
-|---|---|
-| `@bivrotha/sdk` | everything below (default) |
-| `@bivrotha/sdk/core` | collection only (`init`, `track`, `identify`, …): smallest bundle, no flags or recommendations |
-| `@bivrotha/sdk/consent` | consent adapters |
-| `@bivrotha/sdk/plugins` | plugins |
-| `@bivrotha/sdk/flags` | `evaluate`, `bucket`, `createFlags` (pure flag evaluation, usable on a server) |
-| `@bivrotha/sdk/loader` | `loaderSnippet`, `pickVersion` |
-| `@bivrotha/sdk/codegen` | `eventMapSource` (tracking plan to TypeScript) |
-| `@bivrotha/sdk/vue`, `@bivrotha/sdk/svelte` | framework bindings, see [frameworks.md](frameworks.md) |
-| `@bivrotha/sdk/global` | `dist/bivrotha.global.js`, the script-tag build that installs `window.bv` |
-| `@bivrotha/sdk/manifest.json` | sizes and SRI hashes of every built file |
+| Import                                      | Contents                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `@bivrotha/sdk`                             | everything below (default)                                                                     |
+| `@bivrotha/sdk/core`                        | collection only (`init`, `track`, `identify`, …): smallest bundle, no flags or recommendations |
+| `@bivrotha/sdk/consent`                     | consent adapters                                                                               |
+| `@bivrotha/sdk/plugins`                     | plugins                                                                                        |
+| `@bivrotha/sdk/flags`                       | `evaluate`, `bucket`, `createFlags` (pure flag evaluation, usable on a server)                 |
+| `@bivrotha/sdk/loader`                      | `loaderSnippet`, `pickVersion`                                                                 |
+| `@bivrotha/sdk/codegen`                     | `eventMapSource` (tracking plan to TypeScript)                                                 |
+| `@bivrotha/sdk/vue`, `@bivrotha/sdk/svelte` | framework bindings, see [frameworks.md](frameworks.md)                                         |
+| `@bivrotha/sdk/global`                      | `dist/bivrotha.global.js`, the script-tag build that installs `window.bv`                      |
+| `@bivrotha/sdk/manifest.json`               | sizes and SRI hashes of every built file                                                       |
 
 ## Functions (default instance)
 
 Call `init(options)` once; the bare functions act on that instance. Calling one before `init` throws
 `bivrotha: call init() first` (the script-tag `bv(...)` logs instead of throwing).
 
-| Function | Does |
-|---|---|
-| `init(options)` | starts the default instance (destroys a previous one) |
-| `track(name, attrs?)` | queues an event |
-| `identify({ accountId }, traits?)` | sets the account id on this and later events; sends an `identify` event carrying `traits` |
-| `trait(traits)` | sends a `trait` event (profile traits) |
-| `alias(previousId)` | sends an `alias` event linking `previousId` (e.g. a pre-login account id) to the current subject |
-| `group(groupId, traits?)` | sends a `group` event; later events carry `$group_id` |
-| `getAnonymousId()` | the visitor's anonymous id (a UUIDv7) |
-| `setAnonymousId(id)` | replaces it, e.g. with one your server or another subdomain issued; stored only after consent |
-| `reset()` | forgets account, group and queued events; new anonymous id and session. Call on logout |
-| `flush()` | sends queued events now (resolves when the batch is handed to the network) |
-| `ready()` | resolves once the remote config loaded (or after 3 s) |
-| `features(patterns)` | profile features whose key matches a glob (`"interest.*"`); `{}` without personalization consent |
-| `recommend({ candidateIds, limit?, seenIds? })` | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent |
-| `flag(key, { fallback?, segments? })` | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag |
-| `use(plugin)` | registers a plugin |
-| `fillSlots(root?)` | fills `[data-bv-slot]` elements now |
-| `instance()` | the default `Instance` object |
-| `createInstance<E>(options)` | an independent instance (see below) |
-| `uuidv7()` | a UUIDv7 (the edge requires v7 event ids) |
-| `cookiemonGate`, `onetrustGate`, `cookiebotGate`, `usercentricsGate`, `didomiGate`, `consentModeGate`, `gppGate`, `gpcActive`, `setGpcPolicy` | consent, see [consent.md](consent.md) |
-| `autocapture(track, rules)`, `capturable(el, rules)` | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md) |
-| `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce` | plugins |
-| `proxyEndpoint(base)` | validates and normalises a first-party proxy URL (https only) |
-| `createClient`, `noopClient` | the low-level collection client used by instances |
+| Function                                                                                                                                      | Does                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `init(options)`                                                                                                                               | starts the default instance (destroys a previous one)                                                             |
+| `track(name, attrs?)`                                                                                                                         | queues an event                                                                                                   |
+| `identify({ accountId }, traits?)`                                                                                                            | sets the account id on this and later events; sends an `identify` event carrying `traits`                         |
+| `trait(traits)`                                                                                                                               | sends a `trait` event (profile traits)                                                                            |
+| `alias(previousId)`                                                                                                                           | sends an `alias` event linking `previousId` (e.g. a pre-login account id) to the current subject                  |
+| `group(groupId, traits?)`                                                                                                                     | sends a `group` event; later events carry `$group_id`                                                             |
+| `getAnonymousId()`                                                                                                                            | the visitor's anonymous id (a UUIDv7)                                                                             |
+| `setAnonymousId(id)`                                                                                                                          | replaces it, e.g. with one your server or another subdomain issued; stored only after consent                     |
+| `reset()`                                                                                                                                     | forgets account, group and queued events; new anonymous id and session. Call on logout                            |
+| `flush()`                                                                                                                                     | sends queued events now (resolves when the batch is handed to the network)                                        |
+| `ready()`                                                                                                                                     | resolves once the remote config loaded (or after 3 s)                                                             |
+| `features(patterns)`                                                                                                                          | profile features whose key matches a glob (`"interest.*"`); `{}` without personalization consent                  |
+| `recommend({ candidateIds, limit?, seenIds? })`                                                                                               | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                   |
+| `flag(key, { fallback?, segments? })`                                                                                                         | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag |
+| `use(plugin)`                                                                                                                                 | registers a plugin                                                                                                |
+| `fillSlots(root?)`                                                                                                                            | fills `[data-bv-slot]` elements now                                                                               |
+| `instance()`                                                                                                                                  | the default `Instance` object                                                                                     |
+| `createInstance<E>(options)`                                                                                                                  | an independent instance (see below)                                                                               |
+| `uuidv7()`                                                                                                                                    | a UUIDv7 (the edge requires v7 event ids)                                                                         |
+| `cookiemonGate`, `onetrustGate`, `cookiebotGate`, `usercentricsGate`, `didomiGate`, `consentModeGate`, `gppGate`, `gpcActive`, `setGpcPolicy` | consent, see [consent.md](consent.md)                                                                             |
+| `autocapture(track, rules)`, `capturable(el, rules)`                                                                                          | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                         |
+| `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce`                                                            | plugins                                                                                                           |
+| `proxyEndpoint(base)`                                                                                                                         | validates and normalises a first-party proxy URL (https only)                                                     |
+| `createClient`, `noopClient`                                                                                                                  | the low-level collection client used by instances                                                                 |
 
 ## Options
 
-| Option | Default | Meaning |
-|---|---|---|
-| `propertyKey` | required | public property key (`bvp_…`); never a `bvk_` secret |
-| `consent` | unknown (fail closed) | `"cookiemon"` or any `ConsentGate` |
-| `endpoint` | `https://edge.bivrotha.com` | edge base URL (e.g. the EU host) |
-| `proxy` | none | first-party proxy base URL; replaces `endpoint` |
-| `batchSize` | 20 | events per request |
-| `flushIntervalMs` | 2000 | wait before sending a partial batch |
-| `maxQueue` | 500 | events held (memory and offline storage); oldest dropped first |
-| `retry` | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried |
-| `requestTimeoutMs` | 10000 | abort a send or config fetch after this |
-| `transport` | `"fetch"` | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both) |
-| `storage` | `"localStorage"` | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page) |
-| `cookieDomain` | current host | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`) |
-| `cookieDays` | 365 | cookie lifetime |
-| `sessionTimeoutMs` | 1800000 | inactivity before a new `$session_id` |
-| `sampleRate` | 1 | share of visitors whose events are sent (sticky per anonymous id) |
-| `respectGpc` | `true` | `false`, or a predicate such as `() => visitorInCalifornia()`, to decide per region. Ignoring GPC can be unlawful where it is binding |
-| `debug` | `"warn"` | `true` (= `"debug"`), or `"silent" \| "error" \| "warn" \| "info" \| "debug"` |
-| `logger` | `console` | `{ error, warn, info, debug }` |
-| `name` | `""` | storage namespace; required to differ for a second instance on the page |
-| `remoteConfig` | `true` | fetch the property's remote config after consent ([remote-config.md](remote-config.md)) |
-| `autocapture` | off | `true` or rules ([autocapture-and-plugins.md](autocapture-and-plugins.md)) |
-| `plugins` | `[]` | plugins to start |
-| `pollMs` | 0 | live flags and profile: poll interval (minimum 10000) |
-| `profilePatterns` | `["*"]` | features watched by `onProfileChange` and `profile()` |
-| `segments` | `[]` | segments passed to flag evaluation (audience targeting) |
-| `slots` | off | `true` or `{ lookup, render }` to fill `data-bv-slot` elements |
-| `debugOverlay` | `true` | show the overlay on `?bv_debug=1` |
+| Option             | Default                                                    | Meaning                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `propertyKey`      | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                  |
+| `consent`          | unknown (fail closed)                                      | `"cookiemon"` or any `ConsentGate`                                                                                                                                                    |
+| `endpoint`         | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                      |
+| `proxy`            | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
+| `batchSize`        | 20                                                         | events per request                                                                                                                                                                    |
+| `flushIntervalMs`  | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
+| `maxQueue`         | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                        |
+| `retry`            | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried |
+| `requestTimeoutMs` | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
+| `transport`        | `"fetch"`                                                  | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both)                                    |
+| `storage`          | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page)                                         |
+| `cookieDomain`     | current host                                               | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`)                                                                                                   |
+| `cookieDays`       | 365                                                        | cookie lifetime                                                                                                                                                                       |
+| `sessionTimeoutMs` | 1800000                                                    | inactivity before a new `$session_id`                                                                                                                                                 |
+| `sampleRate`       | 1                                                          | share of visitors whose events are sent (sticky per anonymous id)                                                                                                                     |
+| `respectGpc`       | `true`                                                     | `false`, or a predicate such as `() => visitorInCalifornia()`, to decide per region. Ignoring GPC can be unlawful where it is binding                                                 |
+| `debug`            | `"warn"`                                                   | `true` (= `"debug"`), or `"silent" \| "error" \| "warn" \| "info" \| "debug"`                                                                                                         |
+| `logger`           | `console`                                                  | `{ error, warn, info, debug }`                                                                                                                                                        |
+| `name`             | `""`                                                       | storage namespace; required to differ for a second instance on the page                                                                                                               |
+| `remoteConfig`     | `true`                                                     | fetch the property's remote config after consent ([remote-config.md](remote-config.md))                                                                                               |
+| `autocapture`      | off                                                        | `true` or rules ([autocapture-and-plugins.md](autocapture-and-plugins.md))                                                                                                            |
+| `plugins`          | `[]`                                                       | plugins to start                                                                                                                                                                      |
+| `pollMs`           | 0                                                          | live flags and profile: poll interval (minimum 10000)                                                                                                                                 |
+| `profilePatterns`  | `["*"]`                                                    | features watched by `onProfileChange` and `profile()`                                                                                                                                 |
+| `segments`         | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                               |
+| `slots`            | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                        |
+| `debugOverlay`     | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                     |
 
 ## Hooks
 
-| Hook | Called with | Notes |
-|---|---|---|
-| `beforeSend(event)` | the wire event, after remote redaction | return the event (edited) to send it, `null` to drop it. A hook that throws drops the event and reports `onError({ kind: "hook" })` |
-| `onError(err)` | `{ kind, error, events? }` | `kind` is `send`, `config`, `flags`, `hook`, … |
-| `onConsentChange(state)` | `{ analytics, personalization }` | after every gate change and once at start |
-| `onFlagsChange(flags)` | `{ [key]: variant }` | when any variant changes (after consent, on each poll) |
-| `onProfileChange(profile)` | feature map | when watched features change |
-| `ready()` | promise | remote config loaded or 3 s passed |
+| Hook                       | Called with                            | Notes                                                                                                                               |
+| -------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeSend(event)`        | the wire event, after remote redaction | return the event (edited) to send it, `null` to drop it. A hook that throws drops the event and reports `onError({ kind: "hook" })` |
+| `onError(err)`             | `{ kind, error, events? }`             | `kind` is `send`, `config`, `flags`, `hook`, …                                                                                      |
+| `onConsentChange(state)`   | `{ analytics, personalization }`       | after every gate change and once at start                                                                                           |
+| `onFlagsChange(flags)`     | `{ [key]: variant }`                   | when any variant changes (after consent, on each poll)                                                                              |
+| `onProfileChange(profile)` | feature map                            | when watched features change                                                                                                        |
+| `ready()`                  | promise                                | remote config loaded or 3 s passed                                                                                                  |
 
 `instance.on("flags" | "profile" | "consent", fn)` subscribes the same events at runtime and returns the unsubscriber.
 
@@ -119,7 +119,7 @@ import type { Events } from "./bivrotha-events";
 
 export const bv = createInstance<Events>({ propertyKey: "bvp_…", consent: "cookiemon" });
 bv.track("signup", { plan: "pro" });
-bv.track("sigup", {});           // compile error: unknown event
+bv.track("sigup", {}); // compile error: unknown event
 bv.track("signup", { plan: 1 }); // compile error: wrong field type
 ```
 

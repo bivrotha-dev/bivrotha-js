@@ -60,7 +60,8 @@ export function eventMapSource(schemas: JsonSchema[], typeName = "Events"): stri
     })
     .join("\n");
   // A type alias, not an interface: only aliases satisfy the SDK's `EventMap` index signature.
-  const head = "// Generated from the Bivrotha tracking plan. Do not edit; re-run `bivrotha-events`.\n";
+  const head =
+    "// Generated from the Bivrotha tracking plan. Do not edit; re-run `bivrotha-events`.\n";
   return `${head}\nexport type ${typeName} = {\n${body}\n};\n`;
 }
 

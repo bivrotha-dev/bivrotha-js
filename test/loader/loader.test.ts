@@ -70,16 +70,17 @@ describe("loaderSnippet", () => {
     const pct = rolloutBucket("aid-1") * 100 + 0.001; // just inside the rollout
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            sdk: {
-              stable: "0.2.0",
-              candidate: { version: "0.3.0", pct },
-              integrity: { "0.2.0": "sha384-s", "0.3.0": "sha384-c" },
-            },
-          }),
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              sdk: {
+                stable: "0.2.0",
+                candidate: { version: "0.3.0", pct },
+                integrity: { "0.2.0": "sha384-s", "0.3.0": "sha384-c" },
+              },
+            }),
+          ),
       ),
     );
     new Function(inner(loaderSnippet(chOpts)))();
@@ -88,7 +89,10 @@ describe("loaderSnippet", () => {
   });
 
   it("channel: falls back to the pinned version when the edge fails", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
     new Function(inner(loaderSnippet(chOpts)))();
     await vi.waitFor(() => expect(loaded).toHaveLength(1));
     expect(loaded[0]?.integrity).toBe(SRI);
