@@ -270,14 +270,20 @@ describe("options and hooks", () => {
     c.destroy();
   });
 
-  it("onConsentChange reports both purposes", () => {
+  it("onConsentChange reports every CON-1 purpose", () => {
     const g = gate("unknown");
     const onConsentChange = vi.fn();
     const c = createClient({ ...base, consent: g, onConsentChange });
     g.set("granted");
     expect(onConsentChange).toHaveBeenLastCalledWith({
-      analytics: "granted",
       personalization: "granted",
+      analytics: "granted",
+      advertising: "granted",
+      recommendations: "granted",
+      measurement: "granted",
+      research: "granted",
+      security: "granted",
+      clean_room: "granted",
     });
     c.destroy();
   });
@@ -339,6 +345,23 @@ describe("remote config", () => {
     expect(evs.map((e) => e.eventName)).toEqual(["signup"]);
     expect(evs[0].attributes).toMatchObject({ address: {}, plan: "pro" });
     expect(evs[0].attributes.email).toBeUndefined();
+    c.destroy();
+  });
+
+  it("maps config purposes in any CON-1 spelling; unknown purposes never send", async () => {
+    withConfig({ purposes: { "ad_*": "PURPOSE_ADVERTISING", "odd_*": "tracking" } });
+    const g: ConsentGate = {
+      status: (p) => (p === "analytics" || p === "advertising" ? "granted" : "denied"),
+      subscribe: () => () => {},
+    };
+    const c = createClient({ propertyKey: "pk", consent: g, flushIntervalMs: 1e6 });
+    await c.ready();
+    c.track("ad_click");
+    c.track("odd_thing");
+    await c.flush();
+    const evs = sentEvents();
+    expect(evs.map((e) => e.eventName)).toEqual(["ad_click"]);
+    expect(evs[0].purposes).toEqual(["PURPOSE_ANALYTICS", "PURPOSE_ADVERTISING"]);
     c.destroy();
   });
 
