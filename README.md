@@ -52,3 +52,48 @@ await flagValue("checkout_limits", { maxItems: 10 }, { traits: { plan: "pro" } }
 
 Fail-closed: without the `personalization` purpose both return the fallback and nothing is fetched.
 After `identify()`, assignment follows the account id, so it is the same on every device.
+
+## Consent
+
+Nothing is sent until the visitor grants a purpose. Events tracked before that are held in memory;
+on grant they are sent, on refusal they are discarded.
+`consent` takes any of:
+
+- a window global name of your consent management platform (CMP) that has `has(purpose)` and
+  `onChange(fn)`, such as `consent: "MyCmp"`;
+- a CMP adapter from `@bivrotha/sdk/consent` (one per CMP, see [docs/consent.md](docs/consent.md));
+- your own gate: `{ status(purpose), subscribe(fn) }`.
+
+Purposes: `analytics` gates collection, `personalization` gates flags, features and recommendations.
+
+## Identity
+
+The anonymous id lives in `localStorage` (or a first-party cookie with `storage: "cookie"`, which
+server code can read). `identify({ accountId })` links it to your user id; `reset()` on logout
+starts a new anonymous id. Emails and phones are never accepted from the browser: send them from your
+server with `@bivrotha/node`.
+
+## Entry points
+
+| Import | Use |
+|---|---|
+| `@bivrotha/sdk` | everything above (`init`, `track`, `identify`, `flag`, `features`, `recommend`, ...) |
+| `@bivrotha/sdk/core` | the smallest client: collection and consent only |
+| `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters |
+| `@bivrotha/sdk/flags` | flag evaluation without the rest of the SDK (server rendering) |
+| `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins |
+
+## Troubleshooting
+
+- Nothing arrives: check consent first (the `?bv_debug=1` overlay shows it); events wait for
+  `analytics`.
+- `403 origin_not_allowed`: the page's origin is not a domain of the property.
+- Flags always `control`: no `personalization` consent, or the flag is not live.
+- Known problems and workarounds: [known issues](https://bivrotha.com/docs/known-issues).
+
+## Links
+
+[Quickstart](https://bivrotha.com/docs/quickstart) ·
+[edge API](https://bivrotha.com/docs/edge-api) ·
+[SDK matrix](https://bivrotha.com/docs/sdks) ·
+[stability](https://bivrotha.com/docs/sdk-stability) · [CHANGELOG.md](CHANGELOG.md)
