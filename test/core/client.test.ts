@@ -130,6 +130,30 @@ describe("delivery", () => {
     expect(localStorage.getItem("bvr_q")).toBeNull();
     c.destroy();
   });
+
+  it("caps accounts per device: a new account past the cap gets a fresh anonymous id", () => {
+    const c = createClient({ ...base, consent: gate("granted"), maxAccountsPerDevice: 2 });
+    const first = c.getAnonymousId();
+    c.identify({ accountId: "a" });
+    c.identify({ accountId: "b" });
+    c.identify({ accountId: "a" }); // known account: no rotation
+    expect(c.getAnonymousId()).toBe(first);
+    c.reset(); // logout keeps the device's account list
+    const afterReset = c.getAnonymousId();
+    c.identify({ accountId: "c" });
+    expect(c.getAnonymousId()).not.toBe(afterReset);
+    expect(localStorage.getItem("bvr_aid")).toBe(c.getAnonymousId());
+    expect(JSON.parse(localStorage.getItem("bvr_acc") ?? "[]")).toEqual(["b", "c"]);
+    c.destroy();
+  });
+
+  it("maxAccountsPerDevice 0 turns the cap off", () => {
+    const c = createClient({ ...base, consent: gate("granted"), maxAccountsPerDevice: 0 });
+    const id = c.getAnonymousId();
+    for (const a of ["a", "b", "c", "d", "e"]) c.identify({ accountId: a });
+    expect(c.getAnonymousId()).toBe(id);
+    c.destroy();
+  });
 });
 
 const sentEvents = () =>

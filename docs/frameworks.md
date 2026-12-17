@@ -39,6 +39,27 @@ or `name` changes). Or pass `instance={bv}` to use one you created, for example 
 Client (`"use client"` file): `BivrothaNext` is the provider with page views on load and on every App
 Router and Pages Router navigation; all React hooks are re-exported from `@bivrotha/next/client`.
 
+Pages Router, from the router's own events instead of `history.pushState`:
+
+```tsx
+// pages/_app.tsx
+import { useRouter } from "next/router";
+import { BivrothaNext } from "@bivrotha/next/client";
+
+export default function App({ Component, pageProps }) {
+  const router = useRouter();
+  return (
+    <BivrothaNext router={router} options={{ propertyKey: "bvp_…", consent: "MyCmp" }}>
+      <Component {...pageProps} />
+    </BivrothaNext>
+  );
+}
+```
+
+With `router`, page views come from `routeChangeComplete` (and the first page once the router is
+ready), and autocapture page views are turned off so nothing counts twice. Or call
+`usePagesRouterTracking(router)` yourself inside a provider.
+
 Server: `serverFlag(key, { propertyKey, origin, subject, personalization })` and `serverFlags(...)`
 evaluate flags with the same hash as the browser, so the server render matches the client.
 `anonymousIdFrom(await cookies())` reads the `bvr_aid` cookie (browser `storage: "cookie"`).
@@ -61,6 +82,9 @@ const items = bv.useRecommendations({ candidateIds });
 
 The instance is also `this.$bv` and `inject("bivrotha")`.
 
+Route tracking with vue-router: `bv.trackRouter(instance, router)` after `app.use(router)` sends
+`page_view` after the first navigation and each change of path. Turn `autocapture.pageView` off.
+
 ## Svelte: `@bivrotha/sdk/svelte`
 
 Stores follow the Svelte store contract, so `$store` works in Svelte 4 and 5:
@@ -76,3 +100,5 @@ Stores follow the Svelte store contract, so `$store` works in Svelte 4 and 5:
 ```
 
 SvelteKit: create the instance in a browser-only module or `onMount`; on the server it is inert.
+Route tracking: `trackPageViews(bv, page)` (with `page` from `$app/stores`, or any store of a URL or
+path) sends `page_view` for the first path and each change; turn `autocapture.pageView` off.

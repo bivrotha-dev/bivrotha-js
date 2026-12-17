@@ -106,6 +106,12 @@ export interface InitOptions {
   onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
   /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */
   name?: string;
+  /**
+   * Shared-device protection (ID-4): distinct accounts that may sign in on one device and share its
+   * anonymous id. A further account gets a fresh anonymous id, so it is never linked to the
+   * others. Default 3; 0 = no cap. Remote config `maxAccountsPerDevice` overrides.
+   */
+  maxAccountsPerDevice?: number;
   /** Fetch the remote config document at init (WEB-14). Default true. */
   remoteConfig?: boolean;
 }
@@ -152,8 +158,12 @@ export interface RemoteConfig {
   purposes?: Record<string, string>;
   /** Recommendation slots filled from `data-bv-slot`. */
   slots?: Record<string, SlotConfig>;
+  /** Overrides the `maxAccountsPerDevice` option (ID-4). */
+  maxAccountsPerDevice?: number;
   /** Live flags/profile poll interval in ms (0 = off). */
   pollMs?: number;
+  /** Live flags over Server-Sent Events (overrides the `stream` option). */
+  flagsStream?: boolean;
   /** Release channel for the loader snippet (WEB-18). */
   sdk?: SdkChannel;
 }

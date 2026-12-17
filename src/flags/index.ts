@@ -184,6 +184,16 @@ interface Doc {
   environment?: string | undefined;
 }
 
+const toDoc = (j: { flags?: Flag[]; environment?: string }): Doc => ({
+  flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
+  environment: j.environment,
+});
+
+type EventSourceCtor = new (url: string) => {
+  addEventListener(type: string, fn: (e: { data: string; lastEventId: string }) => void): void;
+  close(): void;
+};
+
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
   const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`;
@@ -197,11 +207,7 @@ export function createFlags(ctx: FlagsCtx) {
     if (r.status === 304) return null;
     if (!r.ok) throw new Error(`flags: status ${r.status}`);
     etag = r.headers?.get?.("etag") ?? undefined;
-    const j = (await r.json()) as { flags?: Flag[]; environment?: string };
-    return {
-      flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
-      environment: j.environment,
-    };
+    return toDoc(await r.json());
   };
 
   // Config is one cached JSON document; evaluation never leaves the browser.
@@ -289,11 +295,34 @@ export function createFlags(ctx: FlagsCtx) {
     return true;
   }
 
+  /**
+   * Live updates over Server-Sent Events (WEB-16): `GET /v1/flags/stream` pushes the document
+   * whenever it changes; the browser reconnects on its own (Last-Event-ID = the ETag). `onChange`
+   * runs after each new document. Returns the closer, or undefined without personalization
+   * consent or without EventSource (the caller keeps polling then).
+   */
+  function stream(onChange: () => void): (() => void) | undefined {
+    const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
+    if (!ES || !allowed()) return undefined;
+    const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}`);
+    es.addEventListener("flags", (e) => {
+      if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
+      try {
+        doc = Promise.resolve(toDoc(JSON.parse(e.data)));
+        etag = e.lastEventId || undefined;
+      } catch {
+        return; // a malformed message: keep the current document
+      }
+      onChange();
+    });
+    return () => es.close();
+  }
+
   /** Drops the cached document and exposure memory (e.g. after identify switches the subject). */
   const reset = () => {
     doc = undefined;
     etag = undefined;
     exposed.clear();
   };
-  return { variant, value, all, refresh, reset };
+  return { variant, value, all, refresh, reset, stream };
 }

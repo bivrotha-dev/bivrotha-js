@@ -47,9 +47,15 @@ for (const name of [...Object.keys(entries).map((e) => `${e}.js`), "bivrotha.glo
   };
 }
 const cdn = `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@${pkg.version}/dist`;
+// The published budget: the .size-limit.json limits (gzip) CI enforces, shipped with every release.
+const budget = JSON.parse(readFileSync(".size-limit.json", "utf8")).map((b) => ({
+  name: b.name,
+  path: b.path,
+  gzipLimit: b.limit,
+}));
 writeFileSync(
   "dist/manifest.json",
-  `${JSON.stringify({ version: pkg.version, cdn, files }, null, 2)}\n`,
+  `${JSON.stringify({ version: pkg.version, cdn, budget, files }, null, 2)}\n`,
 );
 console.log(
   Object.entries(files)

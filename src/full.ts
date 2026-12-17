@@ -77,6 +77,13 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
    * `pollMs` overrides. Change callbacks fire only when something changed.
    */
   pollMs?: number;
+  /**
+   * Live flags over Server-Sent Events (`/v1/flags/stream`): changes arrive within seconds instead
+   * of on the next poll. Default false; remote config `flagsStream` overrides. Opened only while
+   * someone listens for flag changes and personalization is granted; profile changes still follow
+   * `pollMs`. Browsers without EventSource fall back to polling.
+   */
+  stream?: boolean;
   /** Profile feature patterns watched by `onProfileChange` / `profile()`. Default ["*"]. */
   profilePatterns?: string[];
   /** Segments passed to flag evaluation (audience targeting). */
@@ -240,20 +247,23 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       }
     }
   };
+  const wantFlags = () => !!opts.onFlagsChange || subs.flags.size > 0;
+  async function checkFlags(refetch: boolean) {
+    const f = await lazyFlags();
+    if (refetch) await f.refresh();
+    const now = await f.all(opts.segments);
+    const s = JSON.stringify(now);
+    if (s !== lastFlags) {
+      lastFlags = s;
+      opts.onFlagsChange?.(now);
+      emit("flags", now);
+    }
+  }
   async function poll(initial = false) {
     if (c.consent().personalization !== "granted") return;
     try {
-      if (opts.onFlagsChange || subs.flags.size) {
-        const f = await lazyFlags();
-        if (!initial) await f.refresh();
-        const now = await f.all(opts.segments);
-        const s = JSON.stringify(now);
-        if (s !== lastFlags) {
-          lastFlags = s;
-          opts.onFlagsChange?.(now);
-          emit("flags", now);
-        }
-      }
+      // a live stream already holds the latest document: no refetch needed
+      if (wantFlags()) await checkFlags(!initial && !closeStream);
       if (opts.onProfileChange || subs.profile.size) {
         const p = await profile();
         const s = JSON.stringify(p);
@@ -267,6 +277,28 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       c.reportError("flags", e);
     }
   }
+  // ---- flag stream (SSE) ----
+  let closeStream: (() => void) | undefined;
+  let streamGen = 0;
+  const syncStream = () => {
+    const on =
+      browser &&
+      (c.config().flagsStream ?? opts.stream ?? false) &&
+      wantFlags() &&
+      c.consent().personalization === "granted";
+    if (!on) {
+      streamGen++;
+      closeStream?.();
+      closeStream = undefined;
+      return;
+    }
+    if (closeStream) return;
+    const gen = ++streamGen;
+    void lazyFlags().then((f) => {
+      if (gen !== streamGen || closeStream) return; // turned off (or opened) meanwhile
+      closeStream = f.stream(() => void checkFlags(false).catch((e) => c.reportError("flags", e)));
+    });
+  };
   const startPolling = (remote: RemoteConfig) => {
     if (pollTimer !== undefined) clearInterval(pollTimer);
     pollTimer = undefined;
@@ -278,6 +310,7 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
     runner.setRemote(remote.plugins);
     startAutocapture(remote);
     startPolling(remote);
+    syncStream();
     if (opts.slots || remote.slots) void fillSlots();
   };
 
@@ -285,6 +318,7 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
   const offCfg = c.onConfig(applyRemote);
   const offConsent = c.featuresCtx().gate.subscribe(() => {
     emit("consent", c.consent());
+    syncStream();
     void poll(true);
   });
   if (browser) {
@@ -348,8 +382,12 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
     use: (p) => browser && runner.use(p),
     on(event, fn) {
       subs[event].add(fn);
+      if (event === "flags") syncStream();
       if (event !== "consent") void poll(true);
-      return () => void subs[event].delete(fn);
+      return () => {
+        subs[event].delete(fn);
+        if (event === "flags") syncStream();
+      };
     },
     fillSlots,
     destroy() {
@@ -359,6 +397,9 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       slotStop?.();
       closeOverlay?.();
       if (pollTimer !== undefined) clearInterval(pollTimer);
+      streamGen++;
+      closeStream?.();
+      closeStream = undefined;
       runner.destroy();
       c.destroy();
     },

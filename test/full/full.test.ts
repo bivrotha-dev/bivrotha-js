@@ -108,3 +108,66 @@ describe("default instance", () => {
     expect(await flag("checkout")).toBe("b");
   });
 });
+
+describe("live flags over SSE (stream)", () => {
+  class FakeES {
+    static all: FakeES[] = [];
+    fns: ((e: { data: string; lastEventId: string }) => void)[] = [];
+    closed = false;
+    constructor(public url: string) {
+      FakeES.all.push(this);
+    }
+    addEventListener(_t: string, fn: (e: { data: string; lastEventId: string }) => void) {
+      this.fns.push(fn);
+    }
+    send(doc: unknown, id: string) {
+      for (const f of this.fns) f({ data: JSON.stringify(doc), lastEventId: id });
+    }
+    close() {
+      this.closed = true;
+    }
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it("opens while someone listens, emits pushed changes, closes on unsubscribe", async () => {
+    FakeES.all = [];
+    vi.stubGlobal("EventSource", FakeES);
+    const i = createInstance({
+      propertyKey: "pk",
+      consent: granted,
+      remoteConfig: false,
+      stream: true,
+    });
+    const seen: Record<string, string>[] = [];
+    const off = i.on("flags", (f) => seen.push(f));
+    for (let n = 0; n < 5; n++) await tick();
+    const es = FakeES.all[0];
+    expect(es?.url).toContain("/v1/flags/stream?k=pk");
+    expect(seen.at(-1)).toEqual({ checkout: "b" });
+    const variants = [
+      { key: "control", weight: 1 },
+      { key: "b", weight: 0 },
+    ];
+    const flipped = { flags: [{ ...flagsDoc.flags[0], variants }] };
+    es?.send(flipped, '"f2"');
+    for (let n = 0; n < 3; n++) await tick();
+    expect(seen.at(-1)).toEqual({ checkout: "control" });
+    const count = seen.length;
+    es?.send(flipped, '"f2"'); // same ETag: ignored
+    for (let n = 0; n < 3; n++) await tick();
+    expect(seen.length).toBe(count);
+    off();
+    expect(es?.closed).toBe(true);
+    i.destroy();
+  });
+
+  it("stays closed without the option", async () => {
+    FakeES.all = [];
+    vi.stubGlobal("EventSource", FakeES);
+    const i = createInstance({ propertyKey: "pk", consent: granted, remoteConfig: false });
+    i.on("flags", () => {});
+    for (let n = 0; n < 5; n++) await tick();
+    expect(FakeES.all).toHaveLength(0);
+    i.destroy();
+  });
+});
