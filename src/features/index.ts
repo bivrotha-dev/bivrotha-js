@@ -32,6 +32,8 @@ export interface RecommendOpts {
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
   limit?: number;
+  /** Default recommendations; short or PURPOSE_ form. */
+  purpose?: string;
   fields?: string[];
 }
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
