@@ -33,8 +33,20 @@ it("features request/response match the edge fixture", async () => {
 it("recommend request/response match the edge fixture", async () => {
   const w = recommendWire;
   const m = api(w.response);
-  expect(await m.api.recommend({ candidateIds: ["a", "b"], limit: 1 })).toEqual([
-    { id: "a", score: 0.5 },
+  const items = await m.api.recommend({ catalog: "shop", candidateIds: ["a", "b"], limit: 1 });
+  expect(items).toEqual([
+    {
+      id: "a",
+      score: 0.5,
+      reason: { code: "interests", text: "Matches your interests" },
+      title: "Trail boots",
+      url: "https://shop.example/a",
+      price: 89,
+      currency: "USD",
+      available: true,
+      recId: w.response.recId,
+      strategy: "for_you",
+    },
   ]);
   expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body))).toEqual(w.request);
 });

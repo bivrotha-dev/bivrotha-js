@@ -4,7 +4,7 @@ import { createFeatures, globMatch } from "../../src/features/index";
 
 const mk = (status: string, subject: string | null = "s1") => {
   const f = vi.fn(
-    async (_u: string) =>
+    async (_u: string, _i?: RequestInit) =>
       new Response(
         JSON.stringify({
           features: [
@@ -45,8 +45,14 @@ describe("features", () => {
   it("fails closed without consent or subject", async () => {
     for (const m of [mk("unknown"), mk("granted", null)]) {
       expect(await m.api.features(["*"])).toEqual({});
-      expect(await m.api.recommend({ candidateIds: ["a"] })).toEqual([]);
       expect(m.f).not.toHaveBeenCalled();
+    }
+  });
+  it("recommends without a subject when personalization is not granted", async () => {
+    for (const m of [mk("unknown"), mk("granted", null)]) {
+      expect(await m.api.recommend({ slot: "home" })).toHaveLength(2);
+      const body = JSON.parse(String(m.f.mock.calls[0]?.[1]?.body));
+      expect(body).toEqual({ slot: "home", limit: 6 });
     }
   });
   it("recommend maps wire items", async () => {
