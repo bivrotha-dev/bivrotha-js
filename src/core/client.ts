@@ -1,20 +1,58 @@
+import { setGpcPolicy } from "../consent/cookiemon";
 import { resolveGate } from "./consent";
 import { Queue } from "./queue";
-import type { Attrs, ConsentGate, InitOptions, WireEvent } from "./types";
+import { matchAny, redact, rejectReason } from "./rules";
+import { makeStore, persistsQueue } from "./storage";
+import type {
+  Attrs,
+  ConsentGate,
+  ConsentStatus,
+  InitOptions,
+  Logger,
+  LogLevel,
+  Purpose,
+  RemoteConfig,
+  WireEvent,
+} from "./types";
 import { uuidv7 } from "./uuid";
 
-const SDK_VERSION = "0.1.1";
-const AID = "bvr_aid";
-const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
+export const SDK_VERSION = "0.2.0";
+export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
+const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
+const WIRE_PURPOSE: Record<Purpose, string> = {
+  analytics: "PURPOSE_ANALYTICS",
+  personalization: "PURPOSE_PERSONALIZATION",
+};
 
 export interface Client {
   track(name: string, attrs?: Attrs): void;
-  identify(ids: { accountId: string }): void;
+  /** Ties the anonymous id to your account id. Attributes become traits. */
+  identify(ids: { accountId: string }, traits?: Attrs): void;
+  /** Links a previous id (e.g. a pre-login account id) to the current one. */
+  alias(previousId: string): void;
+  /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
+  group(groupId: string, traits?: Attrs): void;
   trait(traits: Attrs): void;
+  getAnonymousId(): string;
+  /** Replaces the anonymous id (e.g. one carried over from your server or another subdomain). */
+  setAnonymousId(id: string): void;
+  getAccountId(): string | undefined;
   flush(): Promise<void>;
+  /** Forgets the account, group, traits and queued events and starts a new anonymous id and session. */
   reset(): void;
+  /** Resolves once the remote config has loaded (or failed, or timed out after 3 s). */
+  ready(): Promise<void>;
+  /** Current remote config document ({} until loaded or when disabled). */
+  config(): RemoteConfig;
+  /** Subscribes to remote config changes; returns the unsubscriber. */
+  onConfig(fn: (c: RemoteConfig) => void): () => void;
+  consent(): Record<Purpose, ConsentStatus>;
+  /** Fires `fn` after each event is handed to the transport (used by the debug overlay). */
+  onSent(fn: (events: WireEvent[]) => void): () => void;
+  log: Logger;
+  reportError(kind: string, error: unknown, events?: number): void;
   destroy(): void;
-  /** Context for the lazy features module. */
+  /** Context for the lazy features / flags modules. */
   featuresCtx(): {
     endpoint: string;
     propertyKey: string;
@@ -25,55 +63,252 @@ export interface Client {
   };
 }
 
+function makeLogger(opts: InitOptions): Logger {
+  const level = opts.debug === true ? "debug" : opts.debug || "warn";
+  const max = LEVELS.indexOf(level);
+  const base = opts.logger ?? console;
+  const at =
+    (l: Exclude<LogLevel, "silent">) =>
+    (...a: unknown[]) => {
+      if (LEVELS.indexOf(l) <= max) base[l]("[bivrotha]", ...a);
+    };
+  return { error: at("error"), warn: at("warn"), info: at("info"), debug: at("debug") };
+}
+
+/** Inert client for server rendering and non-browser runtimes: every call is a no-op. */
+export function noopClient(): Client {
+  const nop = () => {};
+  const silent: Logger = { error: nop, warn: nop, info: nop, debug: nop };
+  return {
+    track: nop,
+    identify: nop,
+    alias: nop,
+    group: nop,
+    trait: nop,
+    getAnonymousId: () => "",
+    setAnonymousId: nop,
+    getAccountId: () => undefined,
+    flush: async () => {},
+    reset: nop,
+    ready: async () => {},
+    config: () => ({}),
+    onConfig: () => nop,
+    consent: () => ({ analytics: "unknown", personalization: "unknown" }),
+    onSent: () => nop,
+    log: silent,
+    reportError: nop,
+    destroy: nop,
+    featuresCtx: () => ({
+      endpoint: DEFAULT_ENDPOINT,
+      propertyKey: "",
+      gate: { status: () => "unknown", subscribe: () => nop },
+      subject: () => undefined,
+    }),
+  };
+}
+
+const b64url = (s: string) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(s)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
 export function createClient(opts: InitOptions): Client {
+  if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
+  if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
+  const log = makeLogger(opts);
   const gate: ConsentGate = resolveGate(opts.consent);
-  const endpoint = (opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
-  const batchSize = opts.batchSize ?? 20;
-  const q = new Queue(opts.maxQueue ?? 500);
-  const log = (...a: unknown[]) => opts.debug && console.debug("[bivrotha]", ...a);
+  const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
+  const storageKind = opts.storage ?? "localStorage";
+  const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
+  const q = new Queue(opts.maxQueue ?? 500, `${ns}q`);
+  const retry = { maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60_000, ...opts.retry };
+  const sessionTimeout = opts.sessionTimeoutMs ?? 30 * 60_000;
+  const configKey = `${ns}cfg`;
+  // The config cache can be a few KB: never in a cookie (sent with every request to the site).
+  const cfgStore = persistsQueue(storageKind) ? makeStore("localStorage") : store;
+  let cfg: RemoteConfig = {};
+  const cfgSubs = new Set<(c: RemoteConfig) => void>();
+  const sentSubs = new Set<(e: WireEvent[]) => void>();
   let anon = uuidv7();
   let accountId: string | undefined;
-  let traits: Attrs = {};
+  let groupId: string | undefined;
+  let session = { id: uuidv7(), at: 0 };
   let wasGranted = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending = false;
+  let destroyed = false;
 
-  const granted = () => gate.status("analytics") === "granted";
-  const url = (path: string) => `${endpoint}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
+  const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
+  const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
+  const url = (path: string) => `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
+  const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
+  const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
+  const purposeOf = (name: string): Purpose => {
+    for (const [glob, p] of Object.entries(cfg.purposes ?? {}))
+      if (matchAny([glob], name)) return p;
+    return "analytics";
+  };
 
+  function reportError(kind: string, error: unknown, events?: number) {
+    log.warn(kind, error);
+    try {
+      opts.onError?.(events === undefined ? { kind, error } : { kind, error, events });
+    } catch (e) {
+      log.error("onError threw", e);
+    }
+  }
+
+  // ---- remote config (WEB-14/15) ----
+  let etag: string | undefined;
+  async function loadConfig(): Promise<void> {
+    if (opts.remoteConfig === false) return;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
+    try {
+      const res = await fetch(url("/v1/sdk-config"), {
+        signal: ctl.signal,
+        headers: etag ? { "if-none-match": etag } : {},
+      });
+      if (res.status === 304) return;
+      if (!res.ok) throw new Error(`sdk-config: status ${res.status}`);
+      etag = res.headers.get("etag") ?? undefined;
+      applyConfig((await res.json()) as RemoteConfig, true);
+    } catch (e) {
+      reportError("config", e);
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  function applyConfig(next: RemoteConfig, fresh: boolean) {
+    cfg = next && typeof next === "object" ? next : {};
+    // config is not personal data, but storage still waits for consent
+    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cfg));
+    for (const f of cfgSubs) f(cfg);
+    log.debug("config", cfg);
+    if (cfg.enabled === false) q.purge(); // kill switch: nothing held either
+  }
+  // Last known config first, so a kill switch applies before the network answers.
+  try {
+    const cached = cfgStore.get(configKey);
+    if (cached) cfg = JSON.parse(cached) as RemoteConfig;
+  } catch {
+    // corrupt cache: wait for the network copy
+  }
+  // Fetched only after analytics consent: before that nothing is sent, so nothing needs the rules,
+  // and an unconsented visitor causes no network request at all.
+  let readyResolve: () => void = () => {};
+  const readyP = new Promise<void>((r) => {
+    readyResolve = r;
+  });
+  const readyTimer = setTimeout(() => readyResolve(), 3000);
+  let cfgFirst: Promise<void> | undefined;
+  const firstConfig = () =>
+    (cfgFirst ??= Promise.race([
+      loadConfig(),
+      new Promise<void>((r) => setTimeout(r, 3000)),
+    ]).then(() => readyResolve()));
+  if (opts.remoteConfig === false) readyResolve();
+  // Re-check every minute so a kill switch reaches long-lived pages within a minute (edge caches 30 s).
+  const cfgTimer =
+    opts.remoteConfig === false
+      ? undefined
+      : setInterval(
+          () => cfgFirst && document.visibilityState !== "hidden" && void loadConfig(),
+          60_000,
+        );
+
+  // ---- delivery ----
   function schedule(ms: number) {
-    if (timer !== undefined) return;
+    if (timer !== undefined || destroyed) return;
     timer = setTimeout(() => {
       timer = undefined;
       void flush();
     }, ms);
   }
 
-  async function flush(): Promise<void> {
-    if (!granted() || sending || q.items.length === 0) return;
-    sending = true;
-    const batch = q.take(batchSize);
+  async function send(batch: WireEvent[]): Promise<boolean> {
+    const body = JSON.stringify({ events: batch });
+    const transport = opts.transport ?? "fetch";
+    if (transport === "beacon" && navigator.sendBeacon?.(url("/v1/batch"), body)) return true;
+    if (transport === "image") {
+      // One request per event keeps the URL well under common 8 KB limits.
+      for (const e of batch) {
+        const img = new Image();
+        img.src = `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}`;
+      }
+      return true;
+    }
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
     try {
       const res = await fetch(url("/v1/batch"), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ events: batch }),
-        keepalive: true,
+        body,
+        keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
+        signal: ctl.signal,
       });
       // 4xx (except 408/429) is permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
-      if (
-        res.ok ||
-        (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
-      ) {
-        q.drop(batch.length);
-        failures = 0;
-      } else throw new Error(`status ${res.status}`);
+      if (res.ok) return true;
+      if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+        reportError("send", new Error(`status ${res.status}`), batch.length);
+        return true;
+      }
+      throw new Error(`status ${res.status}`);
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  /** Applies remote rules, redaction and beforeSend; returns the events to send. */
+  function prepare(batch: WireEvent[]): WireEvent[] {
+    const out: WireEvent[] = [];
+    for (const e of batch) {
+      const why = rejectReason(cfg, e.eventName, SDK_VERSION, anon, opts.sampleRate ?? 1);
+      if (why) {
+        log.debug("dropped", e.eventName, why);
+        continue;
+      }
+      if (!granted(purposeOf(e.eventName))) continue;
+      let ev: WireEvent | null = { ...e, attributes: redact(e.attributes, cfg.redact) };
+      if (opts.beforeSend) {
+        try {
+          ev = opts.beforeSend(ev);
+        } catch (err) {
+          reportError("hook", err, 1);
+          ev = null; // a failing hook must not leak an event it meant to scrub
+        }
+      }
+      if (ev) out.push(ev);
+    }
+    return out;
+  }
+
+  async function flush(): Promise<void> {
+    if (!granted() || sending || q.items.length === 0 || destroyed) return;
+    await firstConfig(); // the kill switch and rules must be known before the first send
+    if (sending || q.items.length === 0 || destroyed) return;
+    // offline: the queue drains on the "online" event
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    sending = true;
+    const head = q.take(batchSize());
+    const batch = prepare(head);
+    try {
+      if (batch.length > 0 && !(await send(batch))) throw new Error("not sent");
+      q.drop(head.length);
+      failures = 0;
+      if (batch.length) for (const f of sentSubs) f(batch);
     } catch (err) {
       failures++;
-      log("send failed", err);
-      // exponential backoff, capped at 60s, full jitter
-      schedule(Math.random() * Math.min(60_000, 1000 * 2 ** failures));
+      if (retry.maxRetries > 0 && failures >= retry.maxRetries) {
+        q.drop(head.length);
+        failures = 0;
+        reportError("send", err, head.length);
+      } else log.info("send failed, will retry", err);
+      // exponential backoff with full jitter
+      schedule(Math.random() * Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures));
       sending = false;
       return;
     }
@@ -81,30 +316,39 @@ export function createClient(opts: InitOptions): Client {
     if (q.items.length > 0) schedule(0);
   }
 
+  // ---- identity and session ----
+  function touchSession(): string {
+    const now = Date.now();
+    if (now - session.at > sessionTimeout) session = { id: uuidv7(), at: now };
+    session.at = now;
+    if (wasGranted) store.set(`${ns}sid`, JSON.stringify(session));
+    return session.id;
+  }
+
   /** Called on consent change and at init. */
   function onConsent() {
     const g = granted();
     if (g && !wasGranted) {
       wasGranted = true;
+      const saved = store.get(`${ns}aid`);
+      if (saved) anon = saved;
+      else store.set(`${ns}aid`, anon);
       try {
-        const saved = localStorage.getItem(AID);
-        if (saved) anon = saved;
-        else localStorage.setItem(AID, anon);
+        const s = JSON.parse(store.get(`${ns}sid`) ?? "null");
+        if (s?.id && Date.now() - s.at < sessionTimeout) session = s;
       } catch {
-        // storage blocked: in-memory id
+        // no session yet
       }
-      q.persist = true;
-      q.load();
+      void firstConfig();
+      q.persist = persistsQueue(storageKind);
+      if (q.persist) q.load();
       schedule(0);
     } else if (!g && wasGranted) {
       wasGranted = false;
       q.persist = false;
       q.purge();
-      try {
-        localStorage.removeItem(AID);
-      } catch {
-        // nothing stored
-      }
+      for (const k of ["aid", "sid"]) store.remove(`${ns}${k}`);
+      cfgStore.remove(configKey);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
       if (!navigator.sendBeacon?.(url("/v1/batch"), body)) {
@@ -114,79 +358,133 @@ export function createClient(opts: InitOptions): Client {
       // never granted: keep nothing but the small in-memory buffer
       q.persist = false;
     }
+    if (gate.status("analytics") === "denied") q.purge(); // held events are discarded on denial
+    try {
+      opts.onConsentChange?.(consent());
+    } catch (e) {
+      reportError("hook", e);
+    }
   }
 
+  const consent = () => ({
+    analytics: gate.status("analytics"),
+    personalization: gate.status("personalization"),
+  });
+
   function make(eventName: string, attributes: Attrs): WireEvent {
+    const attrs: Attrs = { ...attributes, $session_id: touchSession() };
+    if (groupId !== undefined) attrs.$group_id = groupId;
+    const p = purposeOf(eventName);
     return {
       eventId: uuidv7(),
       eventName,
       schemaVersion: 1,
       occurredAt: new Date().toISOString(),
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
-      purposes: ["PURPOSE_ANALYTICS"], // the edge rejects events without a purpose; sent only after analytics consent
+      // the edge rejects events without a purpose; sent only after that purpose's consent
+      purposes:
+        p === "analytics" ? [WIRE_PURPOSE.analytics] : [WIRE_PURPOSE.analytics, WIRE_PURPOSE[p]],
       context: {
         pageUrl: location.href,
         referrer: document.referrer,
         locale: navigator.language,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
-      attributes,
+      attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
     };
   }
 
   function enqueue(name: string, attrs: Attrs) {
-    if (gate.status("analytics") === "denied") return; // denied: drop outright
+    if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
+    if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
     q.push(make(name, attrs));
-    if (granted() && q.items.length >= batchSize) void flush();
-    else if (granted()) schedule(opts.flushIntervalMs ?? 2000);
+    if (granted() && q.items.length >= batchSize()) void flush();
+    else if (granted()) schedule(interval());
   }
 
   const onHide = () => {
     if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0) return;
-    const body = JSON.stringify({ events: q.take(q.items.length) });
+    const head = q.take(q.items.length);
+    const batch = prepare(head);
+    if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (navigator.sendBeacon?.(url("/v1/batch"), body)) q.drop(q.items.length);
+    if (navigator.sendBeacon?.(url("/v1/batch"), JSON.stringify({ events: batch }))) {
+      q.drop(head.length);
+      for (const f of sentSubs) f(batch);
+    }
+  };
+  const onOnline = () => {
+    failures = 0;
+    schedule(0);
   };
   document.addEventListener("visibilitychange", onHide);
+  window.addEventListener("online", onOnline);
   const unsub = gate.subscribe(onConsent);
   onConsent();
 
   return {
     track: (name, attrs = {}) => enqueue(name, attrs),
-    identify: (ids) => {
+    identify: (ids, traits = {}) => {
       accountId = ids.accountId;
-      enqueue("identify", {});
+      enqueue("identify", traits);
     },
-    trait: (t) => {
-      traits = { ...traits, ...t };
-      enqueue("trait", t);
+    alias: (previousId) => enqueue("alias", { previousId }),
+    group: (id, traits = {}) => {
+      groupId = id;
+      enqueue("group", { ...traits, groupId: id });
     },
+    trait: (t) => enqueue("trait", t),
+    getAnonymousId: () => anon,
+    setAnonymousId(id) {
+      if (!id) return;
+      anon = id;
+      if (wasGranted) store.set(`${ns}aid`, anon);
+    },
+    getAccountId: () => accountId,
     flush,
+    ready: () => readyP,
+    config: () => cfg,
+    onConfig(fn) {
+      cfgSubs.add(fn);
+      return () => cfgSubs.delete(fn);
+    },
+    consent,
+    onSent(fn) {
+      sentSubs.add(fn);
+      return () => sentSubs.delete(fn);
+    },
+    log,
+    reportError,
     reset() {
       accountId = undefined;
-      traits = {};
+      groupId = undefined;
       anon = uuidv7();
+      session = { id: uuidv7(), at: 0 };
       q.purge();
-      try {
-        if (wasGranted) localStorage.setItem(AID, anon);
-        else localStorage.removeItem(AID);
-      } catch {
-        // storage blocked
-      }
+      if (wasGranted) store.set(`${ns}aid`, anon);
+      else store.remove(`${ns}aid`);
+      store.remove(`${ns}sid`);
     },
     featuresCtx: () => ({
-      endpoint,
+      endpoint: endpoint(),
       propertyKey: opts.propertyKey,
       gate,
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
     }),
     destroy() {
+      destroyed = true;
       unsub();
       document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", onOnline);
       if (timer !== undefined) clearTimeout(timer);
+      if (cfgTimer !== undefined) clearInterval(cfgTimer);
+      clearTimeout(readyTimer);
       timer = undefined;
+      cfgSubs.clear();
+      sentSubs.clear();
     },
   };
 }

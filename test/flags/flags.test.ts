@@ -157,7 +157,7 @@ describe("flags ruleset v2", () => {
     expect(await f.value("missing", 3)).toBe(3);
     expect(track).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    f.refresh();
+    f.reset();
     await f.variant("new_nav");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(track).toHaveBeenCalledTimes(2);

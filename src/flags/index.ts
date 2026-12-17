@@ -186,30 +186,43 @@ interface Doc {
 
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
+  const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`;
   let doc: Promise<Doc> | undefined;
+  let etag: string | undefined;
   const exposed = new Set<string>();
+
+  /** Fetches the document; null when the server answers 304 to our ETag. */
+  const fetchDoc = async (): Promise<Doc | null> => {
+    const r = await fetch(flagsUrl, etag ? { headers: { "if-none-match": etag } } : {});
+    if (r.status === 304) return null;
+    if (!r.ok) throw new Error(`flags: status ${r.status}`);
+    etag = r.headers?.get?.("etag") ?? undefined;
+    const j = (await r.json()) as { flags?: Flag[]; environment?: string };
+    return {
+      flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
+      environment: j.environment,
+    };
+  };
 
   // Config is one cached JSON document; evaluation never leaves the browser.
   const load = () =>
-    (doc ??= fetch(`${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`flags: status ${r.status}`);
-        return r.json() as Promise<{ flags?: Flag[]; environment?: string }>;
-      })
-      .then((j) => ({
-        flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
-        environment: j.environment,
-      }))
+    (doc ??= fetchDoc()
+      .then((d) => d ?? { flags: {} })
       .catch((e) => {
         doc = undefined;
         throw e;
       }));
 
+  /** The sticky subject when personalization is granted, else undefined. */
+  const allowed = () =>
+    ctx.gate.status("personalization") === "granted"
+      ? (ctx.stickyId?.() ?? ctx.subject())
+      : undefined;
+
   /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
   async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
-    const granted = ctx.gate.status("personalization") === "granted";
-    const subject = ctx.stickyId?.() ?? ctx.subject();
-    if (!granted || !subject) return null;
+    const subject = allowed();
+    if (!subject) return null;
     const d = await load();
     const flag = d.flags[key];
     if (!flag) return null;
@@ -250,10 +263,37 @@ export function createFlags(ctx: FlagsCtx) {
     return same ? (v as T) : fallback;
   }
 
+  /** Every flag's variant for this visitor, without exposure events (for change detection and the debug overlay). */
+  async function all(segments: string[] = []): Promise<Record<string, string>> {
+    const subject = allowed();
+    if (!subject) return {};
+    const d = await load();
+    const out: Record<string, string> = {};
+    for (const [k, f] of Object.entries(d.flags))
+      out[k] = evaluateWith(f, {
+        subject,
+        personalization: true,
+        segments,
+        environment: d.environment,
+        now: Date.now(),
+      }).variant;
+    return out;
+  }
+
+  /** Revalidates the document (ETag); true when it changed. Used by live polling. */
+  async function refresh(): Promise<boolean> {
+    if (!allowed()) return false;
+    const next = await fetchDoc();
+    if (!next) return false;
+    doc = Promise.resolve(next);
+    return true;
+  }
+
   /** Drops the cached document and exposure memory (e.g. after identify switches the subject). */
-  const refresh = () => {
+  const reset = () => {
     doc = undefined;
+    etag = undefined;
     exposed.clear();
   };
-  return { variant, value, refresh };
+  return { variant, value, all, refresh, reset };
 }

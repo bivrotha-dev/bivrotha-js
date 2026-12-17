@@ -1,16 +1,17 @@
 import type { WireEvent } from "./types";
 
-const KEY = "bvr_q";
-
 /** In-memory queue, mirrored to localStorage only while `persist` is true (consent granted). */
 export class Queue {
   items: WireEvent[] = [];
   persist = false;
-  constructor(private max: number) {}
+  constructor(
+    private max: number,
+    private key = "bvr_q",
+  ) {}
 
   load(): void {
     try {
-      const saved: WireEvent[] = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      const saved: WireEvent[] = JSON.parse(localStorage.getItem(this.key) ?? "[]");
       this.items = [...saved, ...this.items].slice(-this.max);
     } catch {
       // storage unavailable or corrupt: memory-only
@@ -20,7 +21,7 @@ export class Queue {
   private save(): void {
     if (!this.persist) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.items));
+      localStorage.setItem(this.key, JSON.stringify(this.items));
     } catch {
       // quota or blocked: memory-only
     }
@@ -44,7 +45,7 @@ export class Queue {
   purge(): void {
     this.items = [];
     try {
-      localStorage.removeItem(KEY);
+      localStorage.removeItem(this.key);
     } catch {
       // nothing to purge
     }

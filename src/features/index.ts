@@ -1,4 +1,7 @@
+import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
+
+export { globMatch };
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
@@ -46,15 +49,6 @@ export interface RecItem {
   slot?: string;
   variant?: string;
   [k: string]: unknown;
-}
-
-/** 'interest.*' style glob: '*' matches any run of characters. */
-export function globMatch(pattern: string, s: string): boolean {
-  const re = pattern
-    .split("*")
-    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${re}$`).test(s);
 }
 
 export function createFeatures(ctx: FeaturesCtx) {

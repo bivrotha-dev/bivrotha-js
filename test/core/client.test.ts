@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createClient } from "../../src/core/client";
+import { createClient, noopClient } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
+
+const base = { propertyKey: "pk", remoteConfig: false } as const;
 
 function gate(initial: ConsentStatus) {
   let s = initial;
@@ -40,7 +42,7 @@ describe("uuidv7", () => {
 
 describe("consent gate", () => {
   it("fails closed when unknown: no storage, no network", async () => {
-    const c = createClient({ propertyKey: "pk" });
+    const c = createClient({ ...base });
     c.track("x");
     await c.flush();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -50,7 +52,7 @@ describe("consent gate", () => {
 
   it("drops events when denied", async () => {
     const g = gate("denied");
-    const c = createClient({ propertyKey: "pk", consent: g });
+    const c = createClient({ ...base, consent: g });
     c.track("x");
     g.set("granted");
     await c.flush();
@@ -60,7 +62,7 @@ describe("consent gate", () => {
 
   it("sends held events once granted", async () => {
     const g = gate("unknown");
-    const c = createClient({ propertyKey: "pk", consent: g });
+    const c = createClient({ ...base, consent: g });
     c.track("page_view", { a: 1 });
     g.set("granted");
     await c.flush();
@@ -73,7 +75,7 @@ describe("consent gate", () => {
 
   it("on revoke purges storage and emits a revoke event", async () => {
     const g = gate("granted");
-    const c = createClient({ propertyKey: "pk", consent: g, flushIntervalMs: 1e6 });
+    const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });
     c.track("x");
     expect(localStorage.getItem("bvr_q")).toBeTruthy();
     g.set("denied");
@@ -86,7 +88,7 @@ describe("consent gate", () => {
 
   it("GPC forces denied", async () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    const c = createClient({ propertyKey: "pk", consent: gate("granted") });
+    const c = createClient({ ...base, consent: gate("granted") });
     c.track("x");
     await c.flush();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -98,7 +100,7 @@ describe("consent gate", () => {
 describe("delivery", () => {
   it("keeps events on 5xx and retries; drops on 4xx", async () => {
     vi.useFakeTimers();
-    const c = createClient({ propertyKey: "pk", consent: gate("granted"), flushIntervalMs: 1e6 });
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
     c.track("x");
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await c.flush();
@@ -111,7 +113,7 @@ describe("delivery", () => {
   });
 
   it("batches by batchSize", async () => {
-    const c = createClient({ propertyKey: "pk", consent: gate("granted"), batchSize: 2 });
+    const c = createClient({ ...base, consent: gate("granted"), batchSize: 2 });
     c.track("a");
     c.track("b");
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -120,12 +122,234 @@ describe("delivery", () => {
   });
 
   it("reset rotates the anonymous id and clears the queue", () => {
-    const c = createClient({ propertyKey: "pk", consent: gate("granted"), flushIntervalMs: 1e6 });
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
     const before = localStorage.getItem("bvr_aid");
     c.track("x");
     c.reset();
     expect(localStorage.getItem("bvr_aid")).not.toBe(before);
     expect(localStorage.getItem("bvr_q")).toBeNull();
+    c.destroy();
+  });
+});
+
+const sentEvents = () =>
+  fetchMock.mock.calls
+    .filter((c) => String(c[0]).includes("/v1/batch"))
+    .flatMap((c) => JSON.parse(c[1].body).events);
+
+describe("options and hooks", () => {
+  it("beforeSend edits and drops events; a throwing hook drops and reports", async () => {
+    const onError = vi.fn();
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      onError,
+      beforeSend: (e) => {
+        if (e.eventName === "drop") return null;
+        if (e.eventName === "boom") throw new Error("x");
+        return { ...e, attributes: { ...e.attributes, edited: true } };
+      },
+    });
+    c.track("keep");
+    c.track("drop");
+    c.track("boom");
+    await c.flush();
+    const evs = sentEvents();
+    expect(evs.map((e) => e.eventName)).toEqual(["keep"]);
+    expect(evs[0].attributes.edited).toBe(true);
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: "hook" }));
+    c.destroy();
+  });
+
+  it("drops a batch after maxRetries and reports it", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => new Response(null, { status: 503 }));
+    const onError = vi.fn();
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      retry: { maxRetries: 2, baseDelayMs: 10, maxDelayMs: 10 },
+      onError,
+    });
+    c.track("x");
+    await c.flush();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: "send", events: 1 }));
+    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(0);
+    c.destroy();
+    vi.useRealTimers();
+  });
+
+  it("stamps session, group and timezone; alias and identify carry ids", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.group("acme");
+    c.identify({ accountId: "u1" }, { plan: "pro" });
+    c.alias("old-id");
+    await c.flush();
+    const [g, id, al] = sentEvents();
+    expect(g.attributes).toMatchObject({ groupId: "acme", $group_id: "acme" });
+    expect(id.subject.accountId).toBe("u1");
+    expect(id.attributes.plan).toBe("pro");
+    expect(al.attributes.previousId).toBe("old-id");
+    expect(g.attributes.$session_id).toBe(al.attributes.$session_id);
+    expect(typeof g.context.timezone).toBe("string");
+    c.destroy();
+  });
+
+  it("setAnonymousId persists only after consent; getAnonymousId returns it", () => {
+    const g = gate("unknown");
+    const c = createClient({ ...base, consent: g });
+    c.setAnonymousId("aid-1");
+    expect(c.getAnonymousId()).toBe("aid-1");
+    expect(localStorage.getItem("bvr_aid")).toBeNull();
+    g.set("granted");
+    expect(localStorage.getItem("bvr_aid")).toBe("aid-1");
+    c.destroy();
+  });
+
+  it("cookie storage writes a first-party cookie with the configured domain", () => {
+    const set = vi.spyOn(document, "cookie", "set");
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      storage: "cookie",
+      cookieDomain: ".example.com",
+      cookieDays: 30,
+    });
+    const call = set.mock.calls.find((a) => String(a[0]).startsWith("bvr_aid="));
+    expect(call?.[0]).toContain("Domain=.example.com");
+    expect(call?.[0]).toContain(`Max-Age=${30 * 86400}`);
+    c.destroy();
+    set.mockRestore();
+  });
+
+  it("memory storage keeps nothing in localStorage", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), storage: "memory" });
+    c.track("x");
+    expect(localStorage.getItem("bvr_aid")).toBeNull();
+    expect(localStorage.getItem("bvr_q")).toBeNull();
+    c.destroy();
+  });
+
+  it("a named instance uses its own storage keys", () => {
+    const c = createClient({
+      ...base,
+      name: "shop",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    c.track("x");
+    expect(localStorage.getItem("bvr_shop_aid")).toBeTruthy();
+    expect(localStorage.getItem("bvr_shop_q")).toBeTruthy();
+    expect(localStorage.getItem("bvr_aid")).toBeNull();
+    c.destroy();
+  });
+
+  it("holds sends while offline and drains on reconnect", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("x");
+    await c.flush();
+    expect(sentEvents()).toHaveLength(0);
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await vi.waitFor(() => expect(sentEvents()).toHaveLength(1));
+    c.destroy();
+    online.mockRestore();
+  });
+
+  it("logger honours the level", () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    const c = createClient({ ...base, logger, debug: "error" });
+    c.log.warn("w");
+    c.log.error("e");
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith("[bivrotha]", "e");
+    c.destroy();
+  });
+
+  it("onConsentChange reports both purposes", () => {
+    const g = gate("unknown");
+    const onConsentChange = vi.fn();
+    const c = createClient({ ...base, consent: g, onConsentChange });
+    g.set("granted");
+    expect(onConsentChange).toHaveBeenLastCalledWith({
+      analytics: "granted",
+      personalization: "granted",
+    });
+    c.destroy();
+  });
+
+  it("noopClient is inert", async () => {
+    const c = noopClient();
+    c.track("x");
+    await c.flush();
+    expect(c.getAnonymousId()).toBe("");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("remote config", () => {
+  const withConfig = (cfg: unknown) =>
+    fetchMock.mockImplementation(async (u: string) =>
+      String(u).includes("/v1/sdk-config")
+        ? new Response(JSON.stringify(cfg), { headers: { etag: '"1"' } })
+        : new Response(null, { status: 202 }),
+    );
+
+  it("is not fetched before analytics consent", async () => {
+    withConfig({});
+    const c = createClient({ propertyKey: "pk" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+    c.destroy();
+  });
+
+  it("kill switch stops sending and purges the queue", async () => {
+    withConfig({ enabled: false });
+    const c = createClient({ propertyKey: "pk", consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("x");
+    await c.ready();
+    await c.flush();
+    c.track("y");
+    expect(sentEvents()).toHaveLength(0);
+    expect(c.config().enabled).toBe(false);
+    c.destroy();
+  });
+
+  it("applies event deny lists, redaction and per-event purposes", async () => {
+    withConfig({
+      denyEvents: ["debug_*"],
+      redact: ["email", "address.*"],
+      purposes: { "reco_*": "personalization" },
+    });
+    const g: ConsentGate = {
+      status: (p) => (p === "analytics" ? "granted" : "denied"),
+      subscribe: () => () => {},
+    };
+    const c = createClient({ propertyKey: "pk", consent: g, flushIntervalMs: 1e6 });
+    await c.ready();
+    c.track("debug_x");
+    c.track("reco_click");
+    c.track("signup", { email: "a@b.c", address: { city: "X", zip: "1" }, plan: "pro" });
+    await c.flush();
+    const evs = sentEvents();
+    expect(evs.map((e) => e.eventName)).toEqual(["signup"]);
+    expect(evs[0].attributes).toMatchObject({ address: {}, plan: "pro" });
+    expect(evs[0].attributes.email).toBeUndefined();
+    c.destroy();
+  });
+
+  it("caches the document once consented and notifies subscribers", async () => {
+    withConfig({ batch: { size: 5 } });
+    const c = createClient({ propertyKey: "pk", consent: gate("granted") });
+    const seen = vi.fn();
+    c.onConfig(seen);
+    await c.ready();
+    expect(seen).toHaveBeenCalledWith({ batch: { size: 5 } });
+    expect(JSON.parse(localStorage.getItem("bvr_cfg") ?? "{}")).toEqual({ batch: { size: 5 } });
     c.destroy();
   });
 });
