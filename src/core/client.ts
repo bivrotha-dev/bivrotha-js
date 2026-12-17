@@ -5,7 +5,7 @@ import { uuidv7 } from "./uuid";
 
 const SDK_VERSION = "0.1.0";
 const AID = "bvr_aid";
-const DEFAULT_ENDPOINT = "https://edge.bivrotha.net";
+const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 
 export interface Client {
   track(name: string, attrs?: Attrs): void;
