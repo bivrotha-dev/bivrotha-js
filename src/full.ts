@@ -11,7 +11,14 @@ import type {
   RemoteConfig,
 } from "./core/types";
 import { overlayRequested } from "./debug/overlay";
-import type { FeatureMap, InAppMessage, RecItem, RecommendOpts } from "./features/index";
+import type {
+  FeatureMap,
+  InAppMessage,
+  LookalikeContext,
+  LookalikeOpts,
+  RecItem,
+  RecommendOpts,
+} from "./features/index";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
@@ -52,7 +59,15 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-export type { FeatureMap, InAppMessage, RecItem, RecommendOpts, SlotOptions };
+export type {
+  FeatureMap,
+  InAppMessage,
+  LookalikeContext,
+  LookalikeOpts,
+  RecItem,
+  RecommendOpts,
+  SlotOptions,
+};
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Edge base URL (ignored when `proxy` is set). */
@@ -115,6 +130,13 @@ export interface Instance<E extends EventMap = AnyEvents> {
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
   recommend(o: RecommendOpts): Promise<RecItem[]>;
+  /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
+  lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<Record<string, unknown>>;
+  /** Similarity to a seed: `{ score, percentile }`. */
+  lookalikeScore(
+    seed: string,
+    o?: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null },
+  ): Promise<Record<string, unknown>>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: { include?: string[]; keys?: string[]; explain?: boolean }): Promise<unknown>;
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
@@ -366,6 +388,14 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
     features: (p) => (browser ? features(p) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) => (browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve([])),
+    lookalike: (x, o) =>
+      browser
+        ? lazyFeatures().then((f) => f.lookalike(x, o))
+        : Promise.resolve({ status: "insufficient_support" }),
+    lookalikeScore: (seed, o) =>
+      browser
+        ? lazyFeatures().then((f) => f.lookalikeScore(seed, o))
+        : Promise.resolve({ score: 0, percentile: 0 }),
     flag: (key, o) =>
       browser
         ? lazyFlags().then((f) => f.variant(key, o))
@@ -476,6 +506,10 @@ export const reset = () => need().reset();
 export const ready = () => need().ready();
 export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
 export const recommend = (o: RecommendOpts): Promise<RecItem[]> => need().recommend(o);
+export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
+  need().lookalike(context, o);
+export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
+  need().lookalikeScore(seed, o);
 /** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */
 export const flag = (key: string, o?: FlagOptions & { fallback?: string }): Promise<string> =>
   need().flag(key, o);

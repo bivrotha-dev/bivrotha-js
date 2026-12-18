@@ -1,3 +1,4 @@
+import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
 
@@ -38,6 +39,19 @@ export interface RecommendOpts {
   purpose?: string;
   fields?: string[];
 }
+/** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
+export interface LookalikeOpts {
+  /** Omit for an anonymous, context-only query (no identifier leaves the browser). */
+  subject?: { anonymousId?: string; accountId?: string } | null;
+  /** The site's consent banner state; without it only non-personal context is used. */
+  consent?: { purposes: string[] } | null;
+  scope?: "site" | "network" | "auto";
+  outcomes?: string[];
+  explain?: boolean;
+}
+/** First request and session: referrer, utm, userAgent, landingUrl, localHour (0-23), events. */
+export type LookalikeContext = Record<string, unknown>;
+
 /** An unread in-app message a journey sent to the visitor (the app renders `template`). */
 export interface InAppMessage {
   id: string;
@@ -128,6 +142,35 @@ export function createFeatures(ctx: FeaturesCtx) {
     }));
     ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
     return items;
+  }
+
+  async function post(route: string, fields: Record<string, unknown>, what: string) {
+    const body = Object.fromEntries(
+      Object.entries(fields).filter(([, v]) => v !== undefined && v !== null),
+    );
+    const res = await fetch(`${base}${route}?k=${key}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`${what}: status ${res.status}`);
+    return (await res.json()) as Record<string, unknown>;
+  }
+
+  /** What visitors like this one went on to do; aggregates over >= 50 neighbours, no ids. */
+  async function lookalike(context?: LookalikeContext, o: LookalikeOpts = {}) {
+    const r = await post(ROUTES.lookalike, { ...o, context }, "lookalike");
+    ctx.trace?.("lookalike", { status: r.status });
+    return r;
+  }
+
+  /** Similarity to a seed: `{ score, percentile }`. */
+  async function lookalikeScore(
+    seed: string,
+    o: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null } = {},
+  ) {
+    if (!seed) throw new Error("lookalikeScore: seed is required");
+    return post(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
   }
 
   /**
@@ -224,5 +267,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, recommend, profile, preferences, messages };
+  return { features, recommend, lookalike, lookalikeScore, profile, preferences, messages };
 }
