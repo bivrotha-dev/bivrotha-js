@@ -1,6 +1,6 @@
 import type { Attrs, RemoteConfig } from "./types";
 
-/** 'interest.*' style glob: '*' matches any run of characters. */
+/** 'affinity:*' style glob: '*' matches any run of characters. */
 export function globMatch(pattern: string, s: string): boolean {
   const re = pattern
     .split("*")
