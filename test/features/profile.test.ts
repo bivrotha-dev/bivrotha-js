@@ -128,7 +128,8 @@ describe("visitor token", () => {
     await api.profile();
     await api.preferences.set({ size: "M" });
     for (const c of f.mock.calls) {
-      expect((c[1]?.headers as Record<string, string>)["x-bivrotha-visitor"]).toBe("v1.9.mac");
+      const headers = c[1]?.headers as Record<string, string>;
+      expect(headers["x-bivrotha-visitor"]).toBe("v1.9.mac");
     }
   });
 });

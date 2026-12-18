@@ -430,7 +430,8 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
 function claimName(name: string | undefined): () => void {
   const g = globalThis as { [k: symbol]: Set<string> | undefined };
   const key = Symbol.for("bivrotha.instances");
-  const live = (g[key] ??= new Set());
+  g[key] ??= new Set();
+  const live = g[key];
   const n = name ?? "";
   if (live.has(n))
     throw new Error(
