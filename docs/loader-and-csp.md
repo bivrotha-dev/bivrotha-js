@@ -18,8 +18,16 @@ const html = loaderSnippet({
   integrity: manifest.files["bivrotha.global.js"].integrity,
   init: { consent: "MyCmp", autocapture: true },
   // channel: true,   // follow the property's release channel (remote-config.md)
+  // nonce: cspNonce,  // CSP nonce for the inline snippet and the SDK script it injects
 });
 ```
+
+With `channel: true` the snippet buckets the visitor with the same anonymous id the SDK stores, so
+the rollout is sticky and matches `rolloutBucket()`: it reads `bvr_<name>_aid` when `init.name` is
+set (`bvr_aid` otherwise), from the cookie when `init.storage` is `"cookie"`, else localStorage.
+
+`nonce` puts `nonce="…"` on the inline `<script>` and sets the same nonce on the injected SDK
+script, so a `script-src 'nonce-…'` policy covers both (characters outside base64 are stripped).
 
 Pinned URL form: `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@<exact version>/dist/bivrotha.global.js`.
 Always pin an exact version with SRI; `@0.2` ranges change under you and break SRI.

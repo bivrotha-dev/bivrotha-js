@@ -60,8 +60,8 @@ export interface InitOptions {
   propertyKey: string;
   /**
    * A gate (see `@bivrotha/sdk/consent` for the generic `cmpGate` and CMP adapters), or the name of a
-   * window global exposing has(purpose)/onChange(fn). The values "cookiemunch" and "cookiemon" are
-   * deprecated aliases kept for old configs. Omitted = unknown (fail closed).
+   * window global exposing has(purpose)/onChange(fn). Integration adapters may register deprecated
+   * alias strings (`registerConsentAlias`). Omitted = unknown (fail closed).
    */
   consent?: string | ConsentGate;
   /** Edge base URL. Default https://edge.bivrotha.com */
@@ -172,6 +172,11 @@ export interface RemoteConfig {
   flagsStream?: boolean;
   /** Release channel for the loader snippet (WEB-18). */
   sdk?: SdkChannel;
+  /**
+   * Origin of the hosted rights portal for this deployment (the preference centre posts access /
+   * deletion requests there). Filled by the edge from its configuration; not set in the dashboard.
+   */
+  rightsPortal?: string;
 }
 
 export interface SdkChannel {
@@ -186,11 +191,29 @@ export interface SdkChannel {
 export interface SlotConfig {
   /** false hides the slot (its fallback content stays). */
   enabled?: boolean;
+  /** "recommendations" (default) ranks candidates; "message" shows content or an in-app message. */
+  type?: "recommendations" | "message";
+  /** Message slot content, written into the template's {title}, {body}, {url}, {image}, {cta}. */
+  message?: SlotMessage;
+  /**
+   * Message slot: show the newest unread in-app message instead (true, or only messages with this
+   * template id), merged over `message`; it is marked read once shown.
+   */
+  inbox?: boolean | string;
   /** Heading written into the slot's `[data-bv-title]` child. */
   title?: string;
   limit?: number;
   /** Candidate item ids; if absent, ids are read from the slot's `data-bv-candidates`. */
   candidates?: string[];
+}
+
+export interface SlotMessage {
+  id?: string;
+  title?: string;
+  body?: string;
+  url?: string;
+  image?: string;
+  cta?: string;
 }
 
 export interface AutocaptureRules {

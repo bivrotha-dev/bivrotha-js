@@ -65,3 +65,43 @@ describe("slots", () => {
     s.stop();
   });
 });
+
+describe("message slots", () => {
+  const tplHtml = `<template><a href="{url}"><b data-bv-field="title"></b>
+    <span data-bv-field="body"></span></a></template><p>fallback</p>`;
+  it("fills from the remote message, then from the newest unread in-app message", async () => {
+    document.body.innerHTML = `
+      <div id="m1" data-bv-slot="promo">${tplHtml}</div>
+      <div id="m2" data-bv-slot="inbox" data-bv-slot-type="message">${tplHtml}</div>
+      <div id="m3" data-bv-slot="none" data-bv-slot-type="message">${tplHtml}</div>`;
+    const track = vi.fn();
+    const markRead = vi.fn(async () => 1);
+    const inbox = { id: "msg1", journeyId: "j", step: "s", template: "welcome", createdAt: "t" };
+    const s = slots({
+      recommend: vi.fn(async () => []),
+      track,
+      config: () => ({
+        promo: {
+          type: "message",
+          message: { title: "Sale", body: "20% off", url: "https://x.test/s" },
+        },
+        inbox: { inbox: "welcome", message: { title: "Hi" } },
+      }),
+      messages: { list: async () => [inbox], markRead },
+    });
+    await s.run();
+    const m1 = document.getElementById("m1");
+    expect(m1?.querySelector("b")?.textContent).toBe("Sale");
+    expect(m1?.querySelector("a")?.getAttribute("href")).toBe("https://x.test/s");
+    expect(m1?.querySelector("p")).toBeNull();
+    expect(track).toHaveBeenCalledWith("slot_viewed", {
+      slot: "promo",
+      type: "message",
+      items: ["promo"],
+    });
+    expect(document.getElementById("m2")?.querySelector("b")?.textContent).toBe("Hi");
+    expect(markRead).toHaveBeenCalledWith(["msg1"]);
+    expect(document.getElementById("m3")?.textContent).toContain("fallback");
+    s.stop();
+  });
+});

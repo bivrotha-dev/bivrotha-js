@@ -1,12 +1,14 @@
 /**
- * Deprecated string values of the `consent` init option, kept so published configs keep working.
- * Each maps to the window globals the generic gate reads. New code passes a gate from
- * `@bivrotha/sdk/consent` or the name of its own CMP global instead.
+ * String values of the `consent` init option that name a CMP rather than its window global. Empty
+ * in the core: integration adapters (`@bivrotha/sdk/integrations`) register their deprecated
+ * aliases here so published configs keep working. New code passes a gate or the global's name.
  */
-export const LEGACY_CONSENT_GLOBALS: Readonly<Record<string, string[]>> = {
-  cookiemunch: ["CookieMunch", "CookieMon"],
-  cookiemon: ["CookieMunch", "CookieMon"],
-};
+export const LEGACY_CONSENT_GLOBALS: Record<string, string[]> = {};
 
-/** Globals to read for a `consent` string: a legacy alias, else the string is the global's name. */
+/** Maps a `consent` string to the window globals to read (first present wins). */
+export function registerConsentAlias(alias: string, globals: string[]): void {
+  LEGACY_CONSENT_GLOBALS[alias] = globals;
+}
+
+/** Globals to read for a `consent` string: a registered alias, else the global's own name. */
 export const consentGlobals = (s: string): string[] => LEGACY_CONSENT_GLOBALS[s] ?? [s];

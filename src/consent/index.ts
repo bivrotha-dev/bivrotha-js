@@ -1,9 +1,6 @@
 export {
-  type CookieMonApi,
   consentModeGate,
   cookiebotGate,
-  cookieMunchGate,
-  cookiemonGate,
   cookieyesGate,
   didomiGate,
   gppGate,
@@ -15,4 +12,4 @@ export {
   usercentricsGate,
 } from "./adapters";
 export { type CmpApi, cmpGate, gpcActive, setGpcPolicy } from "./gate";
-export { consentGlobals, LEGACY_CONSENT_GLOBALS } from "./legacy";
+export { consentGlobals, LEGACY_CONSENT_GLOBALS, registerConsentAlias } from "./legacy";

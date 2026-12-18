@@ -4,15 +4,30 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
-### Added
-
-- `messages.list()` / `messages.markRead(ids)`: the native in-app message channel. Journey send
-  steps with destination `in_app` are stored for the visitor and read here (no third-party tool).
-
 ## [0.2.0] - 2026-12-17
 
+### Changed
+
+- Vendor and owner-product adapters moved out of the core: `cookieMunchGate`, `cookiemonGate`,
+  `CookieMonApi` and `bindAtlas` / `AtlasAuth` / `AtlasSession` are now imported from
+  `@bivrotha/sdk/integrations` (deprecated aliases kept there; the script-tag build still has
+  them). The `consent: "cookiemunch" | "cookiemon"` strings resolve once that entry is imported.
+- `bindAtlas` writes `group_id: "org:<id>"` and keeps the old id as `legacy_group_id`
+  (`suite-org:<id>`); `bindAuth` takes `legacyGroupPrefix` for the same read-both migration.
+
 ### Added
 
+- `init<Events>()` returns the typed default instance; `instance<Events>()` gives it anywhere.
+- `notInterested(ids)` / `hideBrand(brands)` (and on `preferences`): add to the stated
+  `not_interested` / `hidden_brands` lists recommendations honour.
+- Message slots: remote config `slots[name].type: "message"` with `message` content or `inbox`
+  (the newest unread in-app message).
+- Loader: channel mode reads the anonymous id of a named instance and from cookie storage, so the
+  rollout bucket matches `rolloutBucket()`; `nonce` option for CSP.
+- `config()` on the default instance; remote config `rightsPortal` (set by the edge).
+- `registerConsentAlias(alias, globals)` for `consent` string aliases.
+- `messages.list()` / `messages.markRead(ids)`: the native in-app message channel. Journey send
+  steps with destination `in_app` are stored for the visitor and read here (no third-party tool).
 - Typed options, plugins, remote config (`GET /v1/sdk-config`) with kill switch and event kill lists, slots, loader with SRI.
 - Flags, profile features and recommendations (`recommend` sends the one recommend body; non-personal without personalization consent).
 - Dashboard editor for the SDK remote config (rollout, promote, rollback).

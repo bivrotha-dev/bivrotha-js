@@ -23,8 +23,6 @@ export {
   cmpGate,
   consentModeGate,
   cookiebotGate,
-  cookieMunchGate,
-  cookiemonGate,
   cookieyesGate,
   didomiGate,
   gpcActive,
@@ -32,6 +30,7 @@ export {
   iubendaGate,
   onetrustGate,
   osanoGate,
+  registerConsentAlias,
   setGpcPolicy,
   tcfGate,
   termlyGate,
@@ -59,8 +58,6 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-/** @deprecated Atlas adapter; use bindAuth. */
-export { type AtlasAuth, type AtlasSession, bindAtlas } from "./suite/atlas";
 export type { FeatureMap, InAppMessage, RecItem, RecommendOpts, SlotOptions };
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
@@ -129,6 +126,10 @@ export interface Instance<E extends EventMap = AnyEvents> {
     get(): Promise<unknown>;
     set(values: Record<string, unknown>): Promise<unknown>;
     clear(): Promise<unknown>;
+    /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
+    notInterested(ids: string | string[]): Promise<unknown>;
+    /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
+    hideBrand(brands: string | string[]): Promise<unknown>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -220,6 +221,10 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
           recommend: (o: RecommendOpts) => lazyFeatures().then((f) => f.recommend(o)),
           track,
           config: () => c.config().slots,
+          messages: {
+            list: (o?: { limit?: number }) => lazyFeatures().then((f) => f.messages.list(o)),
+            markRead: (ids: string[]) => lazyFeatures().then((f) => f.messages.markRead(ids)),
+          },
         },
         so,
       );
@@ -372,6 +377,8 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       get: () => lazyFeatures().then((f) => f.preferences.get()),
       set: (values) => lazyFeatures().then((f) => f.preferences.set(values)),
       clear: () => lazyFeatures().then((f) => f.preferences.clear()),
+      notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
+      hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -413,13 +420,23 @@ const need = (): Instance => {
   return main;
 };
 
-/** Starts the default instance (replacing any previous one). */
-export function init(opts: FullOptions): void {
+/**
+ * Starts the default instance (replacing any previous one) and returns it typed by your event map:
+ * `const bv = init<MyEvents>({…}); bv.track("signup", { plan: "pro" })` checks names and fields.
+ */
+export function init<E extends EventMap = AnyEvents>(opts: FullOptions): Instance<E> {
   main?.destroy();
   main = createInstance(opts);
+  return main as unknown as Instance<E>;
 }
-/** The default instance, for code that wants an object (framework bindings). */
-export const instance = (): Instance => need();
+/**
+ * The default instance, for code that wants an object (framework bindings). Pass your event map
+ * for a typed handle elsewhere in the app: `instance<MyEvents>().track(…)`.
+ */
+export const instance = <E extends EventMap = AnyEvents>(): Instance<E> =>
+  need() as unknown as Instance<E>;
+/** The default instance's remote config (e.g. `rightsPortal` for the preference centre). */
+export const config = (): RemoteConfig => need().config();
 export const track = (name: string, attrs?: Attrs) => need().track(name, attrs);
 export const identify = (ids: { accountId: string }, traits?: Attrs) =>
   need().identify(ids, traits);
@@ -447,7 +464,13 @@ export const preferences = {
   get: () => need().preferences.get(),
   set: (values: Record<string, unknown>) => need().preferences.set(values),
   clear: () => need().preferences.clear(),
+  notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
+  hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
 };
+/** Adds interests to `not_interested` (shorthand for `preferences.notInterested`). */
+export const notInterested = (ids: string | string[]) => need().preferences.notInterested(ids);
+/** Adds brands to `hidden_brands` (shorthand for `preferences.hideBrand`). */
+export const hideBrand = (brands: string | string[]) => need().preferences.hideBrand(brands);
 /** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
 export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),

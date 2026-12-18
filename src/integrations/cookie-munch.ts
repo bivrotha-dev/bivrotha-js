@@ -1,0 +1,23 @@
+import type { ConsentGate } from "../core/types";
+import { type CmpApi, cmpGate } from "../consent/gate";
+import { registerConsentAlias } from "../consent/legacy";
+
+const GLOBALS = ["CookieMunch", "CookieMon"];
+
+// Deprecated `consent: "cookiemunch" | "cookiemon"` strings keep resolving once this adapter loads.
+registerConsentAlias("cookiemunch", GLOBALS);
+registerConsentAlias("cookiemon", GLOBALS);
+
+/**
+ * Cookie Munch (formerly CookieMon): reads the `CookieMunch` global, then `CookieMon`. An ordinary
+ * adapter over the generic `cmpGate`; pass an api object to use one directly.
+ */
+export function cookieMunchGate(api?: CmpApi): ConsentGate {
+  return cmpGate(api ?? GLOBALS);
+}
+
+/** @deprecated Use cookieMunchGate (or cmpGate); CookieMon is Cookie Munch's old name. */
+export const cookiemonGate = cookieMunchGate;
+
+/** @deprecated Use CmpApi. */
+export type CookieMonApi = CmpApi;

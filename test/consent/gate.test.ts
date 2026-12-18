@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cmpGate, cookiemonGate, setGpcPolicy } from "../../src/consent/index";
+import { cmpGate, setGpcPolicy } from "../../src/consent/index";
+import { cookiemonGate } from "../../src/integrations/index";
 import { resolveGate } from "../../src/core/consent";
 
 afterEach(() => {
@@ -85,7 +86,7 @@ describe("cmpGate by global name", () => {
 
 describe("cookieMunchGate", () => {
   it("reads the CookieMunch global before the old CookieMon one", async () => {
-    const { cookieMunchGate } = await import("../../src/consent/index");
+    const { cookieMunchGate } = await import("../../src/integrations/index");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: false, configurable: true });
     const g = globalThis as { CookieMunch?: unknown; CookieMon?: unknown };
     g.CookieMon = { has: () => false };
@@ -98,5 +99,15 @@ describe("cookieMunchGate", () => {
       delete g.CookieMunch;
       delete g.CookieMon;
     }
+  });
+});
+
+describe("registerConsentAlias", () => {
+  it("maps a consent string to globals; unknown strings name the global", async () => {
+    const { consentGlobals, registerConsentAlias } = await import("../../src/consent/index");
+    expect(consentGlobals("SomeCmp")).toEqual(["SomeCmp"]);
+    registerConsentAlias("somecmp", ["SomeCmp", "OldCmp"]);
+    expect(consentGlobals("somecmp")).toEqual(["SomeCmp", "OldCmp"]);
+    expect(consentGlobals("cookiemon")).toEqual(["CookieMunch", "CookieMon"]); // via integrations
   });
 });

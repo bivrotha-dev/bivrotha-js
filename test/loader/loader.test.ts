@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loaderSnippet, pickVersion, rolloutBucket } from "../../src/loader/index";
+import { aidKey, loaderSnippet, pickVersion, rolloutBucket } from "../../src/loader/index";
 
 const SRI = "sha384-abc";
 const fallback = { version: "0.2.0", integrity: SRI };
 const chOpts = { propertyKey: "pk", version: "0.2.0", integrity: SRI, channel: true };
-const inner = (html: string) => html.replace(/^<script>/, "").replace(/<\/script>$/, "");
+const inner = (html: string) => html.replace(/^<script[^>]*>/, "").replace(/<\/script>$/, "");
 
 // Capture the SDK <script> instead of letting the DOM fetch it.
 let loaded: HTMLScriptElement[] = [];
@@ -97,4 +97,44 @@ describe("loaderSnippet", () => {
     await vi.waitFor(() => expect(loaded).toHaveLength(1));
     expect(loaded[0]?.integrity).toBe(SRI);
   });
+
+  it("channel: reads the named instance's anonymous id", async () => {
+    expect(aidKey("shop")).toBe("bvr_shop_aid");
+    expect(aidKey(undefined)).toBe("bvr_aid");
+    localStorage.setItem("bvr_shop_aid", "aid-1");
+    const pct = rolloutBucket("aid-1") * 100 + 0.001;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(chan(pct)))));
+    new Function(inner(loaderSnippet({ ...chOpts, init: { name: "shop" } })))();
+    await vi.waitFor(() => expect(loaded).toHaveLength(1));
+    expect(loaded[0]?.integrity).toBe("sha384-c");
+  });
+
+  it("channel: reads the anonymous id from the cookie with storage: cookie", async () => {
+    document.cookie = "bvr_aid=aid-1; Path=/";
+    const pct = rolloutBucket("aid-1") * 100 + 0.001;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(chan(pct)))));
+    try {
+      new Function(inner(loaderSnippet({ ...chOpts, init: { storage: "cookie" } })))();
+      await vi.waitFor(() => expect(loaded).toHaveLength(1));
+      expect(loaded[0]?.integrity).toBe("sha384-c");
+    } finally {
+      document.cookie = "bvr_aid=; Path=/; Max-Age=0";
+    }
+  });
+
+  it("nonce: on the inline script and the injected one", () => {
+    const html = loaderSnippet({ ...chOpts, channel: false, nonce: "r4nd0m" });
+    expect(html.startsWith('<script nonce="r4nd0m">')).toBe(true);
+    new Function(inner(html))();
+    expect(loaded[0]?.nonce).toBe("r4nd0m");
+    expect(loaderSnippet({ ...chOpts, nonce: '"><x' }).startsWith('<script nonce="x">')).toBe(true);
+  });
+});
+
+const chan = (pct: number) => ({
+  sdk: {
+    stable: "0.2.0",
+    candidate: { version: "0.3.0", pct },
+    integrity: { "0.2.0": "sha384-s", "0.3.0": "sha384-c" },
+  },
 });

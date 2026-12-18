@@ -11,6 +11,7 @@ const entries = {
   full: "src/index.ts",
   features: "src/features/index.ts",
   consent: "src/consent/index.ts",
+  integrations: "src/integrations/index.ts",
   flags: "src/flags/index.ts",
   plugins: "src/plugins/index.ts",
   loader: "src/loader/index.ts",

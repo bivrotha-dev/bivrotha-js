@@ -38,7 +38,13 @@ export interface SnippetOptions {
   channel?: boolean;
   cdn?: string;
   endpoint?: string;
+  /** CSP nonce: set on the inline `<script>` and on the injected SDK script. */
+  nonce?: string;
 }
+
+/** Storage key of the anonymous id for an init `name` (same namespace as the client). */
+export const aidKey = (name?: unknown): string =>
+  typeof name === "string" && name ? `bvr_${name}_aid` : "bvr_aid";
 
 const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
@@ -50,13 +56,23 @@ const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 export function loaderSnippet(o: SnippetOptions): string {
   const cdn = (o.cdn ?? DEFAULT_CDN).replace(/\/$/, "");
   const init = js({ propertyKey: o.propertyKey, ...o.init });
+  const n = o.nonce ? js(o.nonce) : "";
+  const safeNonce = o.nonce?.replace(/[^A-Za-z0-9+/=_-]/g, "");
+  const open = safeNonce ? `<script nonce="${safeNonce}">` : "<script>";
   const stub = `var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
-  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";d.head.appendChild(s)}`;
+  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
   if (!o.channel) {
-    return `<script>!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
+    return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
   }
   const ep = (o.endpoint ?? "https://edge.bivrotha.com").replace(/\/$/, "");
+  // Read the anonymous id where the client keeps it: `name` namespace, cookie or localStorage.
+  const key = js(aidKey(o.init?.name));
+  const read =
+    o.init?.storage === "cookie"
+      ? `d.cookie.split("; ").forEach(function(c){var i=c.indexOf("=");` +
+        `if(c.slice(0,i)===${key})a=decodeURIComponent(c.slice(i+1))})`
+      : `a=localStorage.getItem(${key})`;
   // Bucket: FNV-1a 32 of "sdk-rollout\0<aid>" (same as rolloutBucket), else random. Fallback = pinned.
   const pick = `function H(a){var h=2166136261,t="sdk-rollout\\u0000"+a,n=0;for(;n<t.length;n++){h^=t.charCodeAt(n);h=Math.imul(h,16777619)>>>0}return h/4294967296}`;
-  return `<script>!function(w,d){${stub}${load}${pick}var F=[${js(o.version)},${js(o.integrity)}],a=null;try{a=localStorage.getItem("bvr_aid")}catch(e){}fetch(${js(ep)}+"/v1/sdk-config?k="+encodeURIComponent(${js(o.propertyKey)})).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(c){var s=c&&c.sdk,v=s&&s.stable,u=a?H(a):Math.random(),i;if(v&&s.candidate&&u*100<s.candidate.pct)v=s.candidate.version;i=v&&s.integrity&&s.integrity[v];i?L(v,i):L(F[0],F[1])})}(window,document);</script>`;
+  return `${open}!function(w,d){${stub}${load}${pick}var F=[${js(o.version)},${js(o.integrity)}],a=null;try{${read}}catch(e){}fetch(${js(ep)}+"/v1/sdk-config?k="+encodeURIComponent(${js(o.propertyKey)})).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(c){var s=c&&c.sdk,v=s&&s.stable,u=a?H(a):Math.random(),i;if(v&&s.candidate&&u*100<s.candidate.pct)v=s.candidate.version;i=v&&s.integrity&&s.integrity[v];i?L(v,i):L(F[0],F[1])})}(window,document);</script>`;
 }

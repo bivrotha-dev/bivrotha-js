@@ -32,6 +32,10 @@
       "types": "./dist/types/consent/index.d.ts",
       "default": "./dist/consent.js"
     },
+    "./integrations": {
+      "types": "./dist/types/integrations/index.d.ts",
+      "default": "./dist/integrations.js"
+    },
     "./flags": {
       "types": "./dist/types/flags/index.d.ts",
       "default": "./dist/flags.js"

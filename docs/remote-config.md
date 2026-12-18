@@ -56,11 +56,12 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `autocapture`                | merged over the code rules                                                                                                                       |
 | `plugins`                    | which registered plugins run                                                                                                                     |
 | `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
-| `slots`                      | recommendation slots, below                                                                                                                      |
+| `slots`                      | recommendation and message slots, below                                                                                                          |
 | `pollMs`                     | live flags and profile interval                                                                                                                  |
 | `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                               |
 | `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                |
 | `sdk`                        | release channel for the loader, below                                                                                                            |
+| `rightsPortal`               | rights portal origin; added by the edge (`BV_RIGHTS_PORTAL_URL`), not edited                                                                     |
 
 Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
 deny list, sampling, purpose consent, redaction, `beforeSend`.
@@ -97,6 +98,21 @@ attributes are removed and only `http(s)` or relative URLs are kept. The remote 
 slot, change its title and limit, or replace its candidates, so marketing changes what a slot shows without a release.
 The SDK sends `slot_viewed` (`slot`, `items`) and `slot_clicked` (`slot`, `item`). Call `fillSlots()` after
 rendering new slots client-side, or pass `render(el, items, name)` to draw them yourself.
+
+### Message slots
+
+A slot with `"type": "message"` (or `data-bv-slot-type="message"` on the element) shows content
+instead of ranked items. Its template is filled once with `message` (`title`, `body`, `url`,
+`image`, `cta`; https images, http(s) links), or, with `"inbox": true` (or a template id), with
+the newest unread in-app message a journey sent the visitor, merged over `message` and marked read
+once shown. With neither, the fallback stays. It sends `slot_viewed` with `type: "message"`.
+
+```json
+{ "slots": {
+  "banner": { "type": "message", "message": { "title": "Spring sale", "url": "https://shop.example/sale" } },
+  "inbox": { "type": "message", "inbox": "welcome", "message": { "title": "Welcome" } }
+} }
+```
 
 ## Release channel (latest-stable)
 
