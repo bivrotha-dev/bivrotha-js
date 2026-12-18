@@ -1,6 +1,6 @@
-import type { ConsentGate } from "../core/types";
 import { type CmpApi, cmpGate } from "../consent/gate";
 import { registerConsentAlias } from "../consent/legacy";
+import type { ConsentGate } from "../core/types";
 
 const GLOBALS = ["CookieMunch", "CookieMon"];
 

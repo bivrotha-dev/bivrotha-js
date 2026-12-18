@@ -104,10 +104,17 @@ works once `for_you` is defined server-side (see [recommendations](../../../docs
 The dashboard (property, Browser SDK) edits these per slot without touching JSON.
 
 ```json
-{ "slots": {
-  "home-top": { "strategy": "trending", "catalog": "products", "limit": 4, "filters": { "inStock": true } },
-  "pdp": { "strategy": "similar", "itemId": "sku1" }
-} }
+{
+  "slots": {
+    "home-top": {
+      "strategy": "trending",
+      "catalog": "products",
+      "limit": 4,
+      "filters": { "inStock": true }
+    },
+    "pdp": { "strategy": "similar", "itemId": "sku1" }
+  }
+}
 ```
 The SDK sends `slot_viewed` (`slot`, `items`) and `slot_clicked` (`slot`, `item`). Call `fillSlots()` after
 rendering new slots client-side, or pass `render(el, items, name)` to draw them yourself.
@@ -121,10 +128,15 @@ the newest unread in-app message a journey sent the visitor, merged over `messag
 once shown. With neither, the fallback stays. It sends `slot_viewed` with `type: "message"`.
 
 ```json
-{ "slots": {
-  "banner": { "type": "message", "message": { "title": "Spring sale", "url": "https://shop.example/sale" } },
-  "inbox": { "type": "message", "inbox": "welcome", "message": { "title": "Welcome" } }
-} }
+{
+  "slots": {
+    "banner": {
+      "type": "message",
+      "message": { "title": "Spring sale", "url": "https://shop.example/sale" }
+    },
+    "inbox": { "type": "message", "inbox": "welcome", "message": { "title": "Welcome" } }
+  }
+}
 ```
 
 ## Release channel (latest-stable)

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cmpGate, setGpcPolicy } from "../../src/consent/index";
-import { cookiemonGate } from "../../src/integrations/index";
 import { resolveGate } from "../../src/core/consent";
+import { cookiemonGate } from "../../src/integrations/index";
 
 afterEach(() => {
   Object.defineProperty(navigator, "globalPrivacyControl", {

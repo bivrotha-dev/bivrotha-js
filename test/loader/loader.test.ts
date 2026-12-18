@@ -125,7 +125,10 @@ describe("loaderSnippet", () => {
     expect(aidKey(undefined)).toBe("bvr_aid");
     localStorage.setItem("bvr_shop_aid", "aid-1");
     const pct = rolloutBucket("aid-1") * 100 + 0.001;
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(chan(pct)))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(chan(pct)))),
+    );
     new Function(inner(loaderSnippet({ ...chOpts, init: { name: "shop" } })))();
     await vi.waitFor(() => expect(loaded).toHaveLength(1));
     expect(loaded[0]?.integrity).toBe("sha384-c");
@@ -134,7 +137,10 @@ describe("loaderSnippet", () => {
   it("channel: reads the anonymous id from the cookie with storage: cookie", async () => {
     document.cookie = "bvr_aid=aid-1; Path=/";
     const pct = rolloutBucket("aid-1") * 100 + 0.001;
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(chan(pct)))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(chan(pct)))),
+    );
     try {
       new Function(inner(loaderSnippet({ ...chOpts, init: { storage: "cookie" } })))();
       await vi.waitFor(() => expect(loaded).toHaveLength(1));

@@ -7,14 +7,7 @@ import { noopClient } from "./core/client";
 import type { AnyEvents, Attrs, EventMap, RemoteConfig } from "./core/types";
 import type { FlagOptions as FlagOptionsLike } from "./flags/index";
 // type-only: erased from the bundle, so the browser code never loads
-import type {
-  FeatureMap,
-  FullOptions,
-  Instance,
-  RecItem,
-  RecommendOpts,
-  TrackFn,
-} from "./full";
+import type { FeatureMap, FullOptions, Instance, RecItem, RecommendOpts, TrackFn } from "./full";
 
 export { capturable } from "./autocapture/index";
 export {
@@ -41,6 +34,17 @@ export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type {
+  FeatureMap,
+  FullOptions,
+  InAppMessage,
+  Instance,
+  InstanceEvents,
+  RecItem,
+  RecommendOpts,
+  SlotOptions,
+  TrackFn,
+} from "./full";
 export {
   type AuthProvider,
   type AuthSession,
@@ -58,17 +62,6 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-export type {
-  FeatureMap,
-  FullOptions,
-  InAppMessage,
-  Instance,
-  InstanceEvents,
-  RecItem,
-  RecommendOpts,
-  SlotOptions,
-  TrackFn,
-} from "./full";
 
 const nop = () => {};
 const none = async (): Promise<null> => null;
@@ -126,8 +119,7 @@ export const reset = nop;
 export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
 export const recommend = (o: RecommendOpts): Promise<RecItem[]> => main.recommend(o);
-export const flag = (key: string, o?: FlagOptionsLike & { fallback?: string }) =>
-  main.flag(key, o);
+export const flag = (key: string, o?: FlagOptionsLike & { fallback?: string }) => main.flag(key, o);
 export const flagValue = <T>(_key: string, fallback: T, _o?: FlagOptionsLike): Promise<T> =>
   Promise.resolve(fallback);
 export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean }) => none();
