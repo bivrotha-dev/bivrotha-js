@@ -1,8 +1,8 @@
 import type { Attrs, SlotConfig } from "../core/types";
-import type { RecItem, RecommendOpts } from "../features/index";
+import type { InAppMessage, RecItem, RecommendOpts } from "../features/index";
 
 /**
- * Server-driven recommendation slots (WEB-17). Markup:
+ * Server-driven slots (WEB-17): recommendations or messages. Recommendation markup:
  *
  * <div data-bv-slot="home-top" data-bv-candidates="sku1,sku2,sku3" data-bv-limit="4">
  *   <h3 data-bv-title></h3>
@@ -11,7 +11,10 @@ import type { RecItem, RecommendOpts } from "../features/index";
  * </div>
  *
  * The remote config `slots[name]` can disable a slot, set its title, limit and candidates, so the
- * strategy changes without a release. Values are written with textContent and attribute setters only;
+ * strategy changes without a release. A message slot (`type: "message"` in the remote config, or
+ * `data-bv-slot-type="message"`) fills the same template once with the remote `message` content
+ * ({title}, {body}, {url}, {image}, {cta}), or with the newest unread in-app message when `inbox`
+ * is set (marked read once shown); with neither, the fallback stays. Values are written with textContent and attribute setters only;
  * `on*` attributes and non-http(s) URLs are never produced.
  */
 export interface SlotOptions {
@@ -25,6 +28,11 @@ interface Deps {
   recommend(o: RecommendOpts): Promise<RecItem[]>;
   track(name: string, attrs?: Attrs): void;
   config(): Record<string, SlotConfig> | undefined;
+  /** In-app messages (message slots with `inbox`); absent = inbox slots keep their fallback. */
+  messages?: {
+    list(o?: { limit?: number }): Promise<InAppMessage[]>;
+    markRead(ids: string[]): Promise<number>;
+  };
 }
 
 const URL_ATTRS = new Set(["href", "src", "action", "formaction", "poster", "srcset"]);
@@ -65,6 +73,41 @@ export function renderTemplate(tpl: HTMLTemplateElement, items: Attrs[]): Docume
   return out;
 }
 
+/** Writes items into the slot (custom render, else the template), then marks it filled. */
+function paint(
+  el: Element,
+  items: Attrs[],
+  name: string,
+  title: string | undefined,
+  o: SlotOptions,
+): boolean {
+  const h = el.querySelector("[data-bv-title]");
+  if (h && title) h.textContent = title;
+  if (o.render) o.render(el, items as (RecItem & Attrs)[], name);
+  else {
+    const tpl = el.querySelector("template");
+    if (!tpl) return false;
+    for (const c of [...el.children]) if (c !== tpl && c !== h) c.remove();
+    el.append(renderTemplate(tpl, items));
+  }
+  el.setAttribute("data-bv-filled", "");
+  return true;
+}
+
+async function fillMessage(el: Element, rc: SlotConfig, name: string, deps: Deps, o: SlotOptions) {
+  let msg: Attrs | undefined = rc.message && { id: rc.message.id ?? name, ...rc.message };
+  let unread: InAppMessage | undefined;
+  if (rc.inbox && deps.messages) {
+    const all = await deps.messages.list({ limit: 20 });
+    const want = typeof rc.inbox === "string" ? rc.inbox : undefined;
+    unread = all.find((m) => !want || m.template === want);
+    if (unread) msg = { ...msg, ...(unread as unknown as Attrs) };
+  }
+  if (!msg || !paint(el, [msg], name, rc.title, o)) return; // keep the fallback content
+  if (unread) await deps.messages?.markRead([unread.id]);
+  deps.track("slot_viewed", { slot: name, type: "message", items: [String(msg.id)] });
+}
+
 async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   const name = el.getAttribute("data-bv-slot") ?? "";
   const rc = deps.config()?.[name] ?? {};
@@ -72,6 +115,8 @@ async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
     (el as HTMLElement).hidden = true;
     return;
   }
+  if ((rc.type ?? el.getAttribute("data-bv-slot-type")) === "message")
+    return fillMessage(el, rc, name, deps, o);
   const candidates =
     rc.candidates ??
     (el.getAttribute("data-bv-candidates") ?? "")
@@ -84,16 +129,7 @@ async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   if (!recs.length) return; // keep the fallback content
   const details = o.lookup ? await o.lookup(recs.map((r) => r.id)) : {};
   const items = recs.map((r) => ({ ...details[r.id], ...r }));
-  const title = el.querySelector("[data-bv-title]");
-  if (title && rc.title) title.textContent = rc.title;
-  if (o.render) o.render(el, items, name);
-  else {
-    const tpl = el.querySelector("template");
-    if (!tpl) return;
-    for (const c of [...el.children]) if (c !== tpl && c !== title) c.remove();
-    el.append(renderTemplate(tpl, items));
-  }
-  el.setAttribute("data-bv-filled", "");
+  if (!paint(el, items, name, rc.title, o)) return;
   deps.track("slot_viewed", { slot: name, items: items.map((i) => i.id) });
 }
 

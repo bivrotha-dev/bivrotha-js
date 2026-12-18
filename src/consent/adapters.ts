@@ -1,5 +1,5 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
-import { type CmpApi, cmpGate, gpcActive } from "./gate";
+import { gpcActive } from "./gate";
 
 // Mapping tables (CMP category -> our purpose); keep in sync with network/internal/consent/adapters.go.
 // Anything the CMP has not explicitly granted is "denied"/"unknown", never granted (fail closed).
@@ -241,17 +241,3 @@ export function tcfGate(): ConsentGate {
     },
   );
 }
-
-/**
- * Cookie Munch (formerly CookieMon): reads the `CookieMunch` global, then `CookieMon`. An ordinary
- * adapter over the generic `cmpGate`; pass an api object to use one directly.
- */
-export function cookieMunchGate(api?: CmpApi): ConsentGate {
-  return cmpGate(api ?? ["CookieMunch", "CookieMon"]);
-}
-
-/** @deprecated Use cookieMunchGate (or the generic cmpGate); CookieMon is Cookie Munch's old name. */
-export const cookiemonGate = cookieMunchGate;
-
-/** @deprecated Use CmpApi. */
-export type CookieMonApi = CmpApi;

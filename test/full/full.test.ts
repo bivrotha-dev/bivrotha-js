@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConsentGate } from "../../src/core/types";
-import { createInstance, flag, init, track } from "../../src/full";
+import { createInstance, flag, init, instance, track } from "../../src/full";
 
 const granted: ConsentGate = { status: () => "granted", subscribe: () => () => {} };
 const flagsDoc = {
@@ -106,6 +106,16 @@ describe("default instance", () => {
     init({ propertyKey: "pk", consent: granted, remoteConfig: false });
     track("x");
     expect(await flag("checkout")).toBe("b");
+  });
+  it("init<E> returns the typed default instance", () => {
+    type Ev = { signup: { plan: string } };
+    const bv = init<Ev>({ propertyKey: "pk", consent: granted, remoteConfig: false });
+    bv.track("signup", { plan: "pro" });
+    // @ts-expect-error unknown event name
+    bv.track("sigup", { plan: "pro" });
+    // @ts-expect-error wrong field type
+    instance<Ev>().track("signup", { plan: 1 });
+    expect(instance()).toBe(bv);
   });
 });
 

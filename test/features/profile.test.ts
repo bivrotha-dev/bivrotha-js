@@ -50,6 +50,32 @@ describe("preferences", () => {
     });
     expect(f.mock.calls[1]?.[1]?.method).toBe("DELETE");
   });
+  it("notInterested and hideBrand merge into the stated lists", async () => {
+    const stored = {
+      preferences: {
+        not_interested: { value: ["a"], source: "stated" },
+        hidden_brands: { value: ["X"], source: "stated" },
+      },
+    };
+    const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(stored)));
+    vi.stubGlobal("fetch", f);
+    const api = createFeatures({
+      endpoint: "https://e/",
+      propertyKey: "pk",
+      gate: { status: () => "denied" },
+      subject: () => "s",
+    });
+    await api.preferences.notInterested(["a", "b"]);
+    await api.preferences.hideBrand("Y");
+    expect(f.mock.calls[1]?.[1]?.method).toBe("PUT");
+    expect(JSON.parse(String(f.mock.calls[1]?.[1]?.body))).toEqual({
+      values: { not_interested: ["a", "b"] },
+    });
+    expect(JSON.parse(String(f.mock.calls[3]?.[1]?.body))).toEqual({
+      values: { hidden_brands: ["X", "Y"] },
+    });
+    expect(await api.preferences.hideBrand([])).toBeNull();
+  });
   it("need an anonymous id", async () => {
     const { f, api } = mk("granted", null);
     expect(await api.preferences.get()).toBeNull();

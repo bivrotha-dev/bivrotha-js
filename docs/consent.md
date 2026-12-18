@@ -18,8 +18,9 @@ platform: each reads that CMP's own globals, re-reads on its change events and t
 Control as denied. Which adapter maps which CMP category to which purpose is listed in the
 [CMP integration guide](../../../docs/integrations/consent-management-platforms.md).
 
-Deprecated: the `consent` strings `"cookiemunch"` / `"cookiemon"` and the exports `cookiemonGate`,
-`cookieMunchGate` and `CookieMonApi` still work; they are the generic gate over one CMP's globals.
+Product-specific adapters (and their deprecated `consent` string aliases) live in
+`@bivrotha/sdk/integrations`, not here; importing that entry registers the aliases. Your own
+aliases: `registerConsentAlias("mycmp", ["MyCmp", "OldCmpName"])`.
 
 Your own CMP:
 

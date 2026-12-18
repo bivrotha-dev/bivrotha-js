@@ -156,11 +156,24 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
     return (await res.json()) as Record<string, unknown>;
   }
+  /** Adds values to a stated list preference (read, merge without duplicates, write). */
+  async function addTo(k: "not_interested" | "hidden_brands", add: string | string[]) {
+    const extra = (Array.isArray(add) ? add : [add]).filter((x) => typeof x === "string" && x);
+    if (!extra.length) return null;
+    const doc = await prefCall("GET");
+    const cur = (doc?.preferences as Record<string, { value?: unknown }> | undefined)?.[k]?.value;
+    const prev = Array.isArray(cur) ? cur.filter((x): x is string => typeof x === "string") : [];
+    return prefCall("PUT", { values: { [k]: [...new Set([...prev, ...extra])] } });
+  }
   const preferences = {
     get: () => prefCall("GET"),
     /** `null` clears one key. */
     set: (values: Record<string, unknown>) => prefCall("PUT", { values }),
     clear: () => prefCall("DELETE"),
+    /** Recommendations exclude these interests / item ids (`not_interested`). */
+    notInterested: (ids: string | string[]) => addTo("not_interested", ids),
+    /** Recommendations never show items of these brands (`hidden_brands`). */
+    hideBrand: (brands: string | string[]) => addTo("hidden_brands", brands),
   };
 
   // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.

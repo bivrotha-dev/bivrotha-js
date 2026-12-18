@@ -13,6 +13,12 @@ export interface AuthProvider {
 export interface BindAuthOptions {
   /** Prefix for the `group_id` trait set from the session's orgId. Default "org:". */
   groupPrefix?: string;
+  /**
+   * Prefix an earlier install stored group ids under. When set, the trait also carries
+   * `legacy_group_id: <legacyGroupPrefix><orgId>` so rules keyed on the old id keep matching
+   * (read-both) while `group_id` uses `groupPrefix` (write-new).
+   */
+  legacyGroupPrefix?: string;
 }
 
 interface Target {
@@ -39,6 +45,9 @@ export function bindAuth(provider: AuthProvider, bv: Target, o: BindAuthOptions 
     if (current !== undefined) bv.reset(); // a different account on the same device
     current = s.accountId;
     bv.identify({ accountId: s.accountId });
-    if (s.orgId) bv.trait({ group_id: `${prefix}${s.orgId}` });
+    if (!s.orgId) return;
+    const t: Record<string, unknown> = { group_id: `${prefix}${s.orgId}` };
+    if (o.legacyGroupPrefix) t.legacy_group_id = `${o.legacyGroupPrefix}${s.orgId}`;
+    bv.trait(t);
   });
 }

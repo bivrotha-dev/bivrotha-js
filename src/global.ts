@@ -1,6 +1,10 @@
 // Script-tag build (dist/bivrotha.global.js): installs `window.bv` and replays the calls the loader
 // snippet queued in `bv.q`. `bv("track", "signup", {...})` and `bv.track("signup", {...})` both work.
-import * as sdk from "./full";
+import * as core from "./full";
+// The script tag keeps the deprecated adapters (and their `consent` string aliases) for old pages.
+import * as integrations from "./integrations/index";
+
+const sdk = { ...core, ...integrations };
 
 type Fn = (...a: unknown[]) => unknown;
 type Bv = Fn & typeof sdk & { q?: ArrayLike<unknown>[]; loaded?: boolean };

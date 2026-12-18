@@ -36,13 +36,16 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `features(patterns)`                                                                                               | profile features whose key matches a glob (`"interest.*"`); `{}` without personalization consent                                                                                                               |
 | `recommend({ candidateIds, limit?, seenIds? })`                                                                    | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                                                                                                                |
 | `messages.list({ limit? })` / `messages.markRead(ids)`                                                             | unread in-app messages journeys sent to this visitor (`{ id, journeyId, step, template, createdAt }[]`, newest first); render `template` yourself and mark read once shown. `[]` before an anonymous id exists |
+| `preferences.get/set/clear()`                                                                                      | the visitor's stated preferences; work without personalization consent (only an anonymous id)                                                                                                                  |
+| `notInterested(ids)` / `hideBrand(brands)`                                                                         | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                          |
+| `config()`                                                                                                         | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                     |
 | `flag(key, { fallback?, segments? })`                                                                              | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                              |
 | `use(plugin)`                                                                                                      | registers a plugin                                                                                                                                                                                             |
 | `fillSlots(root?)`                                                                                                 | fills `[data-bv-slot]` elements now                                                                                                                                                                            |
 | `instance()`                                                                                                       | the default `Instance` object                                                                                                                                                                                  |
 | `createInstance<E>(options)`                                                                                       | an independent instance (see below)                                                                                                                                                                            |
 | `uuidv7()`                                                                                                         | a UUIDv7 (the edge requires v7 event ids)                                                                                                                                                                      |
-| `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`; deprecated: `cookiemonGate`, `cookieMunchGate` | consent, see [consent.md](consent.md)                                                                                                                                                                          |
+| `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`, `registerConsentAlias`                         | consent, see [consent.md](consent.md)                                                                                                                                                                          |
 | `autocapture(track, rules)`, `capturable(el, rules)`                                                               | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                                                                                                                      |
 | `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce`                                 | plugins                                                                                                                                                                                                        |
 | `proxyEndpoint(base)`                                                                                              | validates and normalises a first-party proxy URL (https only)                                                                                                                                                  |
@@ -103,6 +106,14 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 `context` (`pageUrl`, `referrer`, `locale`, `timezone`), `attributes` (yours, plus `$session_id` and
 `$group_id`), `provenance` (`bivrotha-js` and its version). Delivery is at least once; the edge dedupes on `eventId`.
 
+## Integration adapters
+
+Owner-product and vendor adapters live in `@bivrotha/sdk/integrations`, not the root entry:
+`cookieMunchGate` (deprecated alias `cookiemonGate`, type `CookieMonApi`) and `bindAtlas` (types
+`AtlasAuth`, `AtlasSession`). Importing it also registers the deprecated `consent` strings
+`"cookiemunch"` / `"cookiemon"`. The script-tag build includes it. See
+[docs/integrations](../../../docs/integrations/index.md).
+
 ## Identity semantics
 
 - The anonymous id is created in memory at start and **stored only after analytics consent**
@@ -110,8 +121,8 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 - `identify` attaches `accountId` to this and every later event in the page. The edge links the anonymous id and account id.
 - `bindAuth(provider, instance, { groupPrefix? })` wires any identity provider that exposes
   `onAuthChange(fn)` (session `{ accountId, orgId? }` or null): sign-in calls `identify` and sets the
-  `group_id` trait (`org:<orgId>` by default), sign-out calls `reset`. `bindAtlas` is a deprecated
-  alias that keeps the `suite-org:` prefix.
+  `group_id` trait (`org:<orgId>` by default), sign-out calls `reset`. `legacyGroupPrefix` also
+  sets `legacy_group_id` with an older prefix, so rules keyed on previously stored ids keep matching.
 - `alias(previousId)` tells the identity graph that `previousId` and the current subject are the same person.
 - `group(groupId)` is sticky for the page; `reset()` clears it.
 - `reset()` rotates the anonymous id and session and empties the queue. Use it on logout or account switch.
@@ -128,6 +139,16 @@ export const bv = createInstance<Events>({ propertyKey: "bvp_…", consent: "MyC
 bv.track("signup", { plan: "pro" });
 bv.track("sigup", {}); // compile error: unknown event
 bv.track("signup", { plan: 1 }); // compile error: wrong field type
+```
+
+With the default instance, `init` takes the same type parameter and returns the typed instance;
+`instance<Events>()` gives the same typed handle anywhere else in the app (the bare `track`
+function stays untyped):
+
+```ts
+const bv = init<Events>({ propertyKey: "bvp_…", consent: "MyCmp" });
+bv.track("signup", { plan: "pro" });
+instance<Events>().track("sigup", {}); // compile error: unknown event
 ```
 
 `Events` is a type alias `{ [eventName]: { …fields } }`; a field is optional unless `required` in its schema, and extra fields are errors unless the schema sets `additionalProperties: true`.
