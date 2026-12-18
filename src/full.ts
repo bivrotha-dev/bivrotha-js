@@ -37,6 +37,7 @@ export {
   usercentricsGate,
 } from "./consent/index";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
