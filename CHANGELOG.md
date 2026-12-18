@@ -8,6 +8,9 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `predictedTraits: true`: flag rules can target the visitor's prediction scores
   (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
+- Slots: remote `slots[name]` takes `slot`, `strategy`, `catalog`, `itemId`, `filters`, `rules`
+  (markup: `data-bv-strategy`, `data-bv-catalog`, `data-bv-item-id`, `data-bv-server-slot`); a
+  slot without candidates asks the server slot of its name (for_you, trending…).
 
 ## [0.2.0] - 2026-12-17
 

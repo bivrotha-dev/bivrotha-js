@@ -107,6 +107,18 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 `context` (`pageUrl`, `referrer`, `locale`, `timezone`), `attributes` (yours, plus `$session_id` and
 `$group_id`), `provenance` (`bivrotha-js` and its version). Delivery is at least once; the edge dedupes on `eventId`.
 
+## Consent helpers (`@bivrotha/sdk/consent`)
+
+Besides the CMP gates (`tcfGate`, `gppGate`, `onetrustGate`, …, `cmpGate`, `gpcActive`,
+`setGpcPolicy`):
+
+| Export                                    | Is                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `CmpApi`                                  | type of a CMP global `cmpGate` reads: `has?(purpose)`, `onChange?(fn)` (returns unsubscribe) |
+| `LEGACY_CONSENT_GLOBALS`                  | map of deprecated `consent` strings to the window globals they read (filled by `registerConsentAlias`) |
+| `consentGlobals(s)`                       | globals read for a `consent` string: its registered alias, else `[s]`                   |
+| `registerConsentAlias(alias, globals)`    | adds a `consent` string alias (integration packages use it)                             |
+
 ## Integration adapters
 
 Owner-product and vendor adapters live in `@bivrotha/sdk/integrations`, not the root entry:

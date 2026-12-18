@@ -10,8 +10,11 @@ import type { InAppMessage, RecItem, RecommendOpts } from "../features/index";
  *   <p>Fallback content, kept when there is no consent or no result.</p>
  * </div>
  *
- * The remote config `slots[name]` can disable a slot, set its title, limit and candidates, so the
- * strategy changes without a release. A message slot (`type: "message"` in the remote config, or
+ * The remote config `slots[name]` can disable a slot, set its title, limit, candidates, server
+ * `slot`, `strategy`, `catalog`, `itemId`, `filters` and `rules`, so the strategy changes without a
+ * release. Without candidates or strategy the slot name is sent as the server-side slot, so
+ * `<div data-bv-slot="for_you">` works once a `for_you` slot is defined on the server.
+ * A message slot (`type: "message"` in the remote config, or
  * `data-bv-slot-type="message"`) fills the same template once with the remote `message` content
  * ({title}, {body}, {url}, {image}, {cta}), or with the newest unread in-app message when `inbox`
  * is set (marked read once shown); with neither, the fallback stays. Values are written with textContent and attribute setters only;
@@ -108,6 +111,33 @@ async function fillMessage(el: Element, rc: SlotConfig, name: string, deps: Deps
   deps.track("slot_viewed", { slot: name, type: "message", items: [String(msg.id)] });
 }
 
+/** Builds the recommend request for a slot (remote config over markup); null = nothing to ask. */
+export function slotRequest(el: Element, rc: SlotConfig, name: string): RecommendOpts | null {
+  const attr = (a: string) => el.getAttribute(a) || undefined;
+  const candidates =
+    rc.candidates ??
+    (attr("data-bv-candidates") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const strategy = rc.strategy ?? attr("data-bv-strategy");
+  const slot =
+    rc.slot ?? attr("data-bv-server-slot") ?? (candidates.length || strategy ? undefined : name);
+  const o: RecommendOpts = {
+    limit: rc.limit ?? (Number(attr("data-bv-limit")) || 6),
+    ...(candidates.length ? { candidateIds: candidates } : {}),
+    ...(slot ? { slot } : {}),
+    ...(strategy ? { strategy } : {}),
+  };
+  const catalog = rc.catalog ?? attr("data-bv-catalog");
+  const itemId = rc.itemId ?? attr("data-bv-item-id");
+  if (catalog) o.catalog = catalog;
+  if (itemId) o.itemId = itemId;
+  if (rc.filters) o.filters = rc.filters;
+  if (rc.rules) o.rules = rc.rules;
+  return o.candidateIds || o.slot || o.strategy ? o : null;
+}
+
 async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   const name = el.getAttribute("data-bv-slot") ?? "";
   const rc = deps.config()?.[name] ?? {};
@@ -117,15 +147,9 @@ async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   }
   if ((rc.type ?? el.getAttribute("data-bv-slot-type")) === "message")
     return fillMessage(el, rc, name, deps, o);
-  const candidates =
-    rc.candidates ??
-    (el.getAttribute("data-bv-candidates") ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  if (!candidates.length) return;
-  const limit = rc.limit ?? (Number(el.getAttribute("data-bv-limit")) || 6);
-  const recs = await deps.recommend({ candidateIds: candidates, limit });
+  const req = slotRequest(el, rc, name);
+  if (!req) return;
+  const recs = await deps.recommend(req);
   if (!recs.length) return; // keep the fallback content
   const details = o.lookup ? await o.lookup(recs.map((r) => r.id)) : {};
   const items = recs.map((r) => ({ ...details[r.id], ...r }));

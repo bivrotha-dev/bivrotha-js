@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { renderTemplate, slots } from "../../src/slots/index";
+import { renderTemplate, slotRequest, slots } from "../../src/slots/index";
 
 const tpl = (html: string) => {
   const t = document.createElement("template");
@@ -103,5 +103,31 @@ describe("message slots", () => {
     expect(markRead).toHaveBeenCalledWith(["msg1"]);
     expect(document.getElementById("m3")?.textContent).toContain("fallback");
     s.stop();
+  });
+});
+
+describe("slotRequest", () => {
+  const div = (attrs: Record<string, string>) => {
+    const el = document.createElement("div");
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  it("sends the slot name as the server slot when there are no candidates or strategy", () => {
+    expect(slotRequest(div({}), {}, "for_you")).toEqual({ limit: 6, slot: "for_you" });
+  });
+  it("passes strategy, catalog, item, filters and rules from config over markup", () => {
+    const el = div({ "data-bv-strategy": "similar", "data-bv-item-id": "sku1" });
+    const rc = { strategy: "trending", catalog: "shoes", filters: { brand: "x" }, limit: 3 };
+    expect(slotRequest(el, rc, "home")).toEqual({
+      limit: 3,
+      strategy: "trending",
+      catalog: "shoes",
+      itemId: "sku1",
+      filters: { brand: "x" },
+    });
+  });
+  it("keeps candidate re-ranking without a server slot", () => {
+    const el = div({ "data-bv-candidates": "a, b", "data-bv-server-slot": "pdp" });
+    expect(slotRequest(el, {}, "x")).toEqual({ limit: 6, candidateIds: ["a", "b"], slot: "pdp" });
   });
 });
