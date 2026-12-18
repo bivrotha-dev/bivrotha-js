@@ -8,6 +8,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `messages.list()` / `messages.markRead(ids)`: the native in-app message channel. Journey send
   steps with destination `in_app` are stored for the visitor and read here (no third-party tool).
+- `predictedTraits: true`: flag rules can target the visitor's prediction scores
+  (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
 
 ## [0.2.0] - 2026-12-17
 
