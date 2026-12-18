@@ -22,19 +22,11 @@ export {
   type CmpApi,
   cmpGate,
   consentModeGate,
-  cookiebotGate,
-  cookieyesGate,
-  didomiGate,
   gpcActive,
   gppGate,
-  iubendaGate,
-  onetrustGate,
-  osanoGate,
   registerConsentAlias,
   setGpcPolicy,
   tcfGate,
-  termlyGate,
-  usercentricsGate,
 } from "./consent/index";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export { type Money, money } from "./core/money";

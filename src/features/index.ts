@@ -81,8 +81,8 @@ export function createFeatures(ctx: FeaturesCtx) {
   ): Promise<FeatureMap> {
     const subject = allowed();
     if (!subject) return {};
-    // Edge `keys` are exact; globs are applied client-side over all permitted features.
-    const qs = `k=${key}&purpose=${opts.purpose}`;
+    // Edge filters by `keys` (exact or glob); the local match below is a safety net.
+    const qs = `k=${key}&purpose=${opts.purpose}&keys=${encodeURIComponent(patterns.join(","))}`;
     const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
       headers: vt(),
     });
