@@ -30,6 +30,16 @@ export interface RecommendOpts {
   segmentId?: string;
   /** Re-rank mode: rank only these ids. */
   candidateIds?: string[];
+  /** Re-rank with attributes: brand, size, category, price (number or {amount, currency}) and any other attribute. */
+  candidates?: Array<{
+    id: string;
+    brand?: string;
+    size?: string | number;
+    category?: string;
+    price?: number | { amount: number; currency?: string };
+    currency?: string;
+    [attr: string]: unknown;
+  }>;
   seenIds?: string[];
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
