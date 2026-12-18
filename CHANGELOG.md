@@ -2,6 +2,15 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [Unreleased]
+
+### Added
+
+- Lookalikes: `lookalike(context, options)` and `lookalikeScore(seed)`; aggregates over at least
+  50 neighbours (docs/lookalikes.md). The browser sends the visitor token (`X-Bivrotha-Visitor`)
+  and refuses an `accountId` subject before any request: known users need a server key.
+- `lookalikeStore` (`@bivrotha/sdk/svelte`) and `useLookalike` (`@bivrotha/sdk/vue`).
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

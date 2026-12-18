@@ -41,8 +41,9 @@ export interface RecommendOpts {
 }
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
-  /** Omit for an anonymous, context-only query (no identifier leaves the browser). */
-  subject?: { anonymousId?: string; accountId?: string } | null;
+  /** Omit for an anonymous, context-only query (no identifier leaves the browser). Browser keys may
+   * name only the current anonymous visitor (with its visitor token); known users need a server key. */
+  subject?: { anonymousId?: string } | null;
   /** The site's consent banner state; without it only non-personal context is used. */
   consent?: { purposes: string[] } | null;
   scope?: "site" | "network" | "auto";
@@ -150,15 +151,24 @@ export function createFeatures(ctx: FeaturesCtx) {
     );
     const res = await fetch(`${base}${route}?k=${key}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: vt({ "content-type": "application/json" }),
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`${what}: status ${res.status}`);
     return (await res.json()) as Record<string, unknown>;
   }
 
+  // A publishable key may not score a known user: the edge refuses it, so fail before any request.
+  const browserSubject = (s: unknown) => {
+    if (s && typeof s === "object" && "accountId" in s)
+      throw new Error(
+        "lookalike: accountId needs a server key; browsers may name only the current anonymous visitor",
+      );
+  };
+
   /** What visitors like this one went on to do; aggregates over >= 50 neighbours, no ids. */
   async function lookalike(context?: LookalikeContext, o: LookalikeOpts = {}) {
+    browserSubject(o.subject);
     const r = await post(ROUTES.lookalike, { ...o, context }, "lookalike");
     ctx.trace?.("lookalike", { status: r.status });
     return r;
@@ -170,6 +180,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     o: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null } = {},
   ) {
     if (!seed) throw new Error("lookalikeScore: seed is required");
+    browserSubject(o.subject);
     return post(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
   }
 

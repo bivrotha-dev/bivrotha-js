@@ -102,7 +102,9 @@ for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).
       c.call.op === "lookalike"
         ? f.lookalike(c.call.context, c.call.options)
         : f.lookalikeScore(c.call.seed ?? "", c.call.options);
-    if (c.error) {
+    // browser keys never name a known user: the browser SDK refuses accountId before any request
+    const known = JSON.stringify(c.call.options ?? {}).includes('"accountId"');
+    if (c.error || known) {
       await expect(run()).rejects.toThrow();
       expect(fetchMock).not.toHaveBeenCalled();
       return;
