@@ -23,8 +23,6 @@ export {
   cmpGate,
   consentModeGate,
   cookiebotGate,
-  cookieMunchGate,
-  cookiemonGate,
   cookieyesGate,
   didomiGate,
   gpcActive,

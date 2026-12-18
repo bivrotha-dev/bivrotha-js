@@ -28,6 +28,10 @@
       "types": "./dist/types/consent/index.d.ts",
       "default": "./dist/consent.js"
     },
+    "./consent/adapters": {
+      "types": "./dist/types/consent/adapters.d.ts",
+      "default": "./dist/consent-adapters.js"
+    },
     "./flags": {
       "types": "./dist/types/flags/index.d.ts",
       "default": "./dist/flags.js"

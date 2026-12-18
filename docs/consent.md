@@ -18,8 +18,10 @@ platform: each reads that CMP's own globals, re-reads on its change events and t
 Control as denied. Which adapter maps which CMP category to which purpose is listed in the
 [CMP integration guide](../../../docs/integrations/consent-management-platforms.md).
 
-Deprecated: the `consent` strings `"cookiemunch"` / `"cookiemon"` and the exports `cookiemonGate`,
-`cookieMunchGate` and `CookieMonApi` still work; they are the generic gate over one CMP's globals.
+Deprecated: the `consent` strings `"cookiemunch"` / `"cookiemon"` still work. The exports
+`cookiemonGate`, `cookieMunchGate` and `CookieMonApi` moved out of the main module to
+`@bivrotha/sdk/consent/adapters`; they are the generic gate over one CMP's globals and are removed
+on 2027-06-30 (use `cmpGate`).
 
 Your own CMP:
 
