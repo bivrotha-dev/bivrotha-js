@@ -20,6 +20,10 @@
       "types": "./dist/types/index.d.ts",
       "default": "./dist/full.js"
     },
+    "./full": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/full.js"
+    },
     "./core": {
       "types": "./dist/types/core/index.d.ts",
       "default": "./dist/core.js"
