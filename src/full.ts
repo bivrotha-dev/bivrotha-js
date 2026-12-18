@@ -33,6 +33,7 @@ export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
+export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { uuidv7 } from "./core/uuid";
 export {
   type AuthProvider,
