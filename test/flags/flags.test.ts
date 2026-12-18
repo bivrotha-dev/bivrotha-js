@@ -49,6 +49,15 @@ describe("flags", () => {
         subject: () => "u1",
         track,
       });
+    expect(await mk("denied").variant("checkout")).toBe("control");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const f = mk("granted");
+    const v = await f.variant("checkout");
+    await f.variant("checkout");
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("$exposure", { flag: "checkout", variant: v });
+  });
+
   it("uses the edge's prediction scores as traits with predictedTraits (PRD-4)", async () => {
     const scored: Flag = {
       ...flag,
@@ -74,14 +83,6 @@ describe("flags", () => {
     });
     expect(await f.variant("checkout")).toBe("b");
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://x/v1/flags?k=k&subject=u1");
-  });
-    expect(await mk("denied").variant("checkout")).toBe("control");
-    expect(fetchMock).not.toHaveBeenCalled();
-    const f = mk("granted");
-    const v = await f.variant("checkout");
-    await f.variant("checkout");
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("$exposure", { flag: "checkout", variant: v });
   });
 });
 
