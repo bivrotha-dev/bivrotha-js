@@ -66,6 +66,12 @@ export interface InitOptions {
   consent?: string | ConsentGate;
   /** Edge base URL. Default https://edge.bivrotha.com */
   endpoint?: string;
+  /**
+   * Visitor token your server minted for this visitor's anonymous id (POST /v1/visitor-tokens).
+   * Sent on profile, preference, message and feature reads; required when the edge enforces it.
+   * A function is called per request, so a refreshed token is picked up.
+   */
+  visitorToken?: string | (() => string | undefined);
   /** Events per request. Default 20. Remote config `batch.size` overrides. */
   batchSize?: number;
   /** Delay before a partial batch is sent. Default 2000 ms. Remote config `batch.intervalMs` overrides. */

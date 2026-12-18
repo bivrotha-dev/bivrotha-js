@@ -499,6 +499,8 @@ export function createClient(opts: InitOptions): Client {
       gate,
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
+      visitorToken: () =>
+        typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken,
     }),
     destroy() {
       destroyed = true;

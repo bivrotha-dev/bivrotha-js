@@ -87,3 +87,22 @@ describe("in-app messages", () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe("visitor token", () => {
+  it("sends the server-minted token on profile and preference calls", async () => {
+    const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", f);
+    const api = createFeatures({
+      endpoint: "https://e/",
+      propertyKey: "pk",
+      gate: { status: () => "granted" },
+      subject: () => "a1",
+      visitorToken: () => "v1.9.mac",
+    });
+    await api.profile();
+    await api.preferences.set({ size: "M" });
+    for (const c of f.mock.calls) {
+      expect((c[1]?.headers as Record<string, string>)["x-bivrotha-visitor"]).toBe("v1.9.mac");
+    }
+  });
+});

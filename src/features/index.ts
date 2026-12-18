@@ -11,6 +11,8 @@ export interface FeaturesCtx {
   gate: Gate;
   /** Pseudonymous subject id; undefined until one exists. */
   subject(): string | undefined;
+  /** Server-minted proof that this browser is the visitor (X-Bivrotha-Visitor, PRO-6). */
+  visitorToken?: () => string | undefined;
   trace?: Trace;
 }
 
@@ -67,6 +69,11 @@ export function createFeatures(ctx: FeaturesCtx) {
   const key = encodeURIComponent(ctx.propertyKey);
   // Personalization outputs require that purpose; anything else fails closed (no network).
   const allowed = () => ctx.gate.status("personalization") === "granted" && ctx.subject();
+  // the visitor token proves this browser is the visitor it names (PRO-6)
+  const vt = (h: Record<string, string> = {}): Record<string, string> => {
+    const t = ctx.visitorToken?.();
+    return t ? { ...h, "x-bivrotha-visitor": t } : h;
+  };
 
   async function features(
     patterns: string[],
@@ -76,7 +83,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!subject) return {};
     // Edge `keys` are exact; globs are applied client-side over all permitted features.
     const qs = `k=${key}&purpose=${opts.purpose}`;
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`);
+    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
+      headers: vt(),
+    });
     if (!res.ok) throw new Error(`features: status ${res.status}`);
     const list =
       ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
@@ -131,7 +140,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (o.keys?.length) q.set("keys", o.keys.join(","));
     // Why: the visitor's own events behind each interest, segment and score (PRO-4).
     if (o.explain) q.set("explain", "1");
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
+    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
+      headers: vt(),
+    });
     if (!res.ok) throw new Error(`profile: status ${res.status}`);
     const doc = (await res.json()) as Record<string, unknown>;
     ctx.trace?.("profile", { known: doc.known });
@@ -150,8 +161,8 @@ export function createFeatures(ctx: FeaturesCtx) {
     const res = await fetch(url, {
       method,
       ...(body
-        ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
-        : {}),
+        ? { headers: vt({ "content-type": "application/json" }), body: JSON.stringify(body) }
+        : { headers: vt() }),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
     return (await res.json()) as Record<string, unknown>;
@@ -176,7 +187,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       if (!url) return [];
       const q = new URLSearchParams({ k: ctx.propertyKey });
       if (o.limit) q.set("limit", String(o.limit));
-      const res = await fetch(`${url}?${q}`);
+      const res = await fetch(`${url}?${q}`, { headers: vt() });
       if (!res.ok) throw new Error(`messages: status ${res.status}`);
       const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
       ctx.trace?.("messages", { n: list.length });
@@ -188,7 +199,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       if (!url || ids.length === 0) return 0;
       const res = await fetch(`${url}/read?k=${key}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: vt({ "content-type": "application/json" }),
         body: JSON.stringify({ ids: ids.slice(0, 100) }),
       });
       if (!res.ok) throw new Error(`messages: status ${res.status}`);
