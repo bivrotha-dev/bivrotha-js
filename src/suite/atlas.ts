@@ -6,9 +6,9 @@ export type AtlasSession = AuthSession;
 export type AtlasAuth = AuthProvider;
 
 /**
- * @deprecated Use bindAuth(provider, bv, { groupPrefix: "suite-org:" }). Atlas adapter kept for
- * existing installs; its group ids keep the "suite-org:" prefix.
+ * @deprecated Use bindAuth(provider, bv). Adapter kept for existing installs; it now writes the
+ * neutral "org:" group prefix (the legacy "suite-org:" ids are still read and were migrated).
  */
 export function bindAtlas(atlas: AuthProvider, bv: Parameters<typeof bindAuth>[1]): () => void {
-  return bindAuth(atlas, bv, { groupPrefix: "suite-org:" });
+  return bindAuth(atlas, bv, { groupPrefix: "org:" });
 }
