@@ -111,7 +111,7 @@ Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion
 - `bindAuth(provider, instance, { groupPrefix? })` wires any identity provider that exposes
   `onAuthChange(fn)` (session `{ accountId, orgId? }` or null): sign-in calls `identify` and sets the
   `group_id` trait (`org:<orgId>` by default), sign-out calls `reset`. `bindAtlas` is a deprecated
-  alias that keeps the `suite-org:` prefix.
+  alias with the same `org:` prefix.
 - `alias(previousId)` tells the identity graph that `previousId` and the current subject are the same person.
 - `group(groupId)` is sticky for the page; `reset()` clears it.
 - `reset()` rotates the anonymous id and session and empties the queue. Use it on logout or account switch.
