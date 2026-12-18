@@ -20,9 +20,9 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
+export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { noopClient, SDK_VERSION } from "./core/client";
 export { type Money, money } from "./core/money";
-export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
