@@ -1,0 +1,81 @@
+// The browser section of the one SDK conformance file (MOB-5): sdk/conformance.json.
+// The public mirror copies it to testdata/conformance.json and repoints this import (overlay.py).
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import suite from "../../../conformance.json" with { type: "json" };
+import { createClient } from "../../src/core/client";
+import type { ConsentGate, ConsentStatus } from "../../src/core/types";
+
+type Step = { do: string; name?: string; state?: string; times?: number };
+type Case = { name: string; steps: Step[]; expect: { sent?: string[][]; storageEmpty?: boolean } };
+const { browser, mobile } = suite as unknown as {
+  browser: { cases: Case[] };
+  mobile: { invariants: { eventId: string; purpose: string; schemaVersion: number } };
+};
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  localStorage.clear();
+  fetchMock = vi.fn(async () => new Response(null, { status: 202 }));
+  vi.stubGlobal("fetch", fetchMock);
+  Object.defineProperty(navigator, "sendBeacon", { value: vi.fn(() => false), configurable: true });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function gate() {
+  let s: ConsentStatus = "unknown";
+  const subs = new Set<() => void>();
+  const g: ConsentGate & { set(v: ConsentStatus): void } = {
+    status: () => s,
+    subscribe: (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    set(v) {
+      s = v;
+      for (const f of subs) f();
+    },
+  };
+  return g;
+}
+
+const sentBatches = () =>
+  fetchMock.mock.calls.map(
+    (c) => (JSON.parse(String(c[1]?.body ?? "{}")).events ?? []) as Record<string, unknown>[],
+  );
+
+for (const c of browser.cases) {
+  it(c.name, async () => {
+    const g = gate();
+    const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g });
+    for (const s of c.steps) {
+      if (s.do === "track") for (let i = 0; i < (s.times ?? 1); i++) cl.track(s.name ?? "e");
+      else if (s.do === "consent") g.set(s.state as ConsentStatus);
+      else if (s.do === "flush") await cl.flush();
+      else throw new Error(`unknown step ${s.do}`);
+    }
+    await cl.flush();
+    if (c.expect.sent) {
+      const names = sentBatches().map((b) =>
+        b.map((e) => e.eventName).filter((n) => !String(n).startsWith("$")),
+      );
+      expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
+    }
+    if (c.expect.storageEmpty) expect(localStorage.length).toBe(0);
+    cl.destroy();
+  });
+}
+
+it("every accepted event meets the shared invariants", async () => {
+  const g = gate();
+  const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g });
+  g.set("granted");
+  cl.track("a");
+  await cl.flush();
+  const events = sentBatches().flat();
+  expect(events.length).toBeGreaterThan(0);
+  for (const e of events) {
+    expect(String(e.eventId)).toMatch(new RegExp(mobile.invariants.eventId));
+    expect(e.schemaVersion).toBe(mobile.invariants.schemaVersion);
+  }
+  cl.destroy();
+});

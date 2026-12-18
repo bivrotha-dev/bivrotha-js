@@ -82,7 +82,11 @@ export function createFeatures(ctx: FeaturesCtx) {
     const subject = allowed();
     if (!subject) return {};
     // Edge filters by `keys` (exact or glob); the local match below is a safety net.
-    const qs = `k=${key}&purpose=${opts.purpose}&keys=${encodeURIComponent(patterns.join(","))}`;
+    const qs = [
+      `k=${key}`,
+      `purpose=${opts.purpose}`,
+      ...patterns.map((p) => `keys=${encodeURIComponent(p)}`),
+    ].join("&");
     const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
       headers: vt(),
     });

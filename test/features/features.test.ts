@@ -41,6 +41,7 @@ describe("features", () => {
       intent: 2,
     });
     expect(String(f.mock.calls[0]?.[0])).toContain("https://e/v1/profiles/s1/features?k=k");
+    expect(String(f.mock.calls[0]?.[0])).toContain("&keys=interest.*&keys=intent");
   });
   it("fails closed without consent or subject", async () => {
     for (const m of [mk("unknown"), mk("granted", null)]) {
