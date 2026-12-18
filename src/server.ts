@@ -1,0 +1,139 @@
+// No-op build for server rendering and non-browser runtimes (WEB-7). package.json points the
+// `node`, `react-server`, `worker` and `deno` conditions of "." and "./full" here, so SSR imports
+// the same API without the browser SDK: every call is inert and promises resolve to empty values
+// (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
+// the real ones, so config built on the server is identical.
+import { noopClient } from "./core/client";
+import type { AnyEvents, Attrs, EventMap, RemoteConfig } from "./core/types";
+import type { FlagOptions as FlagOptionsLike } from "./flags/index";
+// type-only: erased from the bundle, so the browser code never loads
+import type {
+  FeatureMap,
+  FullOptions,
+  Instance,
+  RecItem,
+  RecommendOpts,
+  TrackFn,
+} from "./full";
+
+export { capturable } from "./autocapture/index";
+export {
+  type CmpApi,
+  cmpGate,
+  consentModeGate,
+  cookiebotGate,
+  cookieyesGate,
+  didomiGate,
+  gpcActive,
+  gppGate,
+  iubendaGate,
+  onetrustGate,
+  osanoGate,
+  registerConsentAlias,
+  setGpcPolicy,
+  tcfGate,
+  termlyGate,
+  usercentricsGate,
+} from "./consent/index";
+export { noopClient, SDK_VERSION } from "./core/client";
+export { type Money, money } from "./core/money";
+export { canonicalPurpose, PURPOSES } from "./core/purpose";
+export { globMatch } from "./core/rules";
+export type * from "./core/types";
+export { uuidv7 } from "./core/uuid";
+export {
+  type AuthProvider,
+  type AuthSession,
+  type BindAuthOptions,
+  bindAuth,
+} from "./identity/auth";
+export {
+  commerce,
+  ecommercePlugin,
+  errorPlugin,
+  type Plugin,
+  type PluginHost,
+  type Product,
+  pageViewPlugin,
+  replayLinkPlugin,
+} from "./plugins/index";
+export { proxyEndpoint } from "./proxy/index";
+export type {
+  FeatureMap,
+  FullOptions,
+  InAppMessage,
+  Instance,
+  InstanceEvents,
+  RecItem,
+  RecommendOpts,
+  SlotOptions,
+  TrackFn,
+} from "./full";
+
+const nop = () => {};
+const none = async (): Promise<null> => null;
+
+export const createClient = (_o?: unknown) => noopClient();
+export const autocapture = (_track?: unknown, _o?: unknown) => nop;
+
+/** Inert instance: same shape as the browser one. */
+export function createInstance<E extends EventMap = AnyEvents>(_o?: FullOptions): Instance<E> {
+  const c = noopClient();
+  return {
+    track: nop as TrackFn<E>,
+    identify: nop,
+    alias: nop,
+    group: nop,
+    trait: nop,
+    getAnonymousId: () => "",
+    setAnonymousId: nop,
+    flush: c.flush,
+    reset: nop,
+    ready: c.ready,
+    consent: c.consent,
+    config: () => ({}),
+    features: async () => ({}),
+    profile: async () => ({}),
+    recommend: async () => [],
+    profileDocument: none,
+    preferences: { get: none, set: none, clear: none, notInterested: none, hideBrand: none },
+    messages: { list: async () => [], markRead: async () => 0 },
+    flag: async (_k, o) => o?.fallback ?? "control",
+    flagValue: async (_k, fallback) => fallback,
+    flags: async () => ({}),
+    use: nop,
+    on: () => nop,
+    fillSlots: async () => {},
+    destroy: nop,
+  };
+}
+
+const main = createInstance();
+export const init = <E extends EventMap = AnyEvents>(_o?: FullOptions): Instance<E> =>
+  main as unknown as Instance<E>;
+export const instance = <E extends EventMap = AnyEvents>(): Instance<E> =>
+  main as unknown as Instance<E>;
+export const config = (): RemoteConfig => ({});
+export const track = (_name: string, _attrs?: Attrs) => {};
+export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
+export const alias = (_previousId: string) => {};
+export const group = (_groupId: string, _traits?: Attrs) => {};
+export const trait = (_t: Attrs) => {};
+export const getAnonymousId = () => "";
+export const setAnonymousId = (_id: string) => {};
+export const flush = main.flush;
+export const reset = nop;
+export const ready = main.ready;
+export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
+export const recommend = (o: RecommendOpts): Promise<RecItem[]> => main.recommend(o);
+export const flag = (key: string, o?: FlagOptionsLike & { fallback?: string }) =>
+  main.flag(key, o);
+export const flagValue = <T>(_key: string, fallback: T, _o?: FlagOptionsLike): Promise<T> =>
+  Promise.resolve(fallback);
+export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean }) => none();
+export const preferences = main.preferences;
+export const notInterested = (_ids: string | string[]) => none();
+export const hideBrand = (_brands: string | string[]) => none();
+export const messages = main.messages;
+export const use = (_p: unknown) => {};
+export const fillSlots = (_root?: unknown) => Promise.resolve();

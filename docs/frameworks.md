@@ -65,11 +65,13 @@ evaluate flags with the same hash as the browser, so the server render matches t
 `anonymousIdFrom(await cookies())` reads the `bvr_aid` cookie (browser `storage: "cookie"`).
 `personalization` must come from your own consent record; anything but `true` returns defaults.
 
-## Vue 3: `@bivrotha/sdk/vue`
+## Vue 3: `@bivrotha/vue`
+
+`npm install @bivrotha/vue @bivrotha/sdk` (the same bindings are also `@bivrotha/sdk/vue`).
 
 ```ts
 import * as vue from "vue";
-import { createBivrothaVue } from "@bivrotha/sdk/vue";
+import { createBivrothaVue } from "@bivrotha/vue";
 
 export const bv = createBivrothaVue(vue); // no Vue dependency in the SDK: you pass it in
 app.use(bv.plugin, { propertyKey: "bvp_…", consent: "MyCmp" });
@@ -85,9 +87,20 @@ The instance is also `this.$bv` and `inject("bivrotha")`.
 Route tracking with vue-router: `bv.trackRouter(instance, router)` after `app.use(router)` sends
 `page_view` after the first navigation and each change of path. Turn `autocapture.pageView` off.
 
-## Svelte: `@bivrotha/sdk/svelte`
+## Svelte: `@bivrotha/svelte`
 
-Stores follow the Svelte store contract, so `$store` works in Svelte 4 and 5:
+`npm install @bivrotha/svelte @bivrotha/sdk` (the stores are also `@bivrotha/sdk/svelte`). Stores
+follow the Svelte store contract, so `$store` works in Svelte 4 and 5. Shortest form:
+
+```svelte
+<script>
+  import { bivrotha } from "@bivrotha/svelte";
+  const bv = bivrotha({ propertyKey: "bvp_…", consent: "MyCmp" });
+  const checkout = bv.flag("checkout");
+</script>
+```
+
+Or with the stores directly:
 
 ```svelte
 <script>

@@ -170,13 +170,14 @@ export interface InstanceEvents {
  */
 export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions): Instance<E> {
   const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
+  const browser = typeof window !== "undefined";
+  const release = browser ? claimName(opts.name) : () => {};
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
   const c: Client = createClient({
     ...rest,
     ...(consent ? { consent } : {}),
     ...(endpoint ? { endpoint } : {}),
   });
-  const browser = typeof window !== "undefined";
   const track = (n: string, a?: Attrs) => c.track(n, a);
 
   const lazyFeatures = () =>
@@ -416,7 +417,31 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       closeStream = undefined;
       runner.destroy();
       c.destroy();
+      release();
     },
+  };
+}
+
+/**
+ * Two live instances with one `name` would share storage keys (`bvr_aid`, `bvr_q`…) and corrupt
+ * each other's queue and ids, so the second one throws. The registry is on globalThis so separate
+ * script-tag copies (one per `window` global, see the loader `global` option) see each other too.
+ */
+function claimName(name: string | undefined): () => void {
+  const g = globalThis as { [k: symbol]: Set<string> | undefined };
+  const key = Symbol.for("bivrotha.instances");
+  const live = (g[key] ??= new Set());
+  const n = name ?? "";
+  if (live.has(n))
+    throw new Error(
+      `bivrotha: an instance named "${n || "(default)"}" is already running; give each ` +
+        "property its own `name`, or destroy() the old instance first",
+    );
+  live.add(n);
+  let done = false;
+  return () => {
+    if (!done) live.delete(n);
+    done = true;
   };
 }
 

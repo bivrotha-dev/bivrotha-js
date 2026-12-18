@@ -19,8 +19,14 @@ const html = loaderSnippet({
   init: { consent: "MyCmp", autocapture: true },
   // channel: true,   // follow the property's release channel (remote-config.md)
   // nonce: cspNonce,  // CSP nonce for the inline snippet and the SDK script it injects
+  // global: "bvShop", // a second property on the page (needs its own init.name)
 });
 ```
+
+Two properties on one page: give the second snippet its own `global` and `init.name`, e.g.
+`{ global: "bvShop", init: { name: "shop" } }`. It defines `window.bvShop` (calls: `bvShop("track",
+…)`) and loads its own SDK copy with `data-bv-global="bvShop"`, which installs there instead of
+`window.bv`; storage keys are `bvr_shop_*`. A plain script tag can set `data-bv-global` itself.
 
 With `channel: true` the snippet buckets the visitor with the same anonymous id the SDK stores, so
 the rollout is sticky and matches `rolloutBucket()`: it reads `bvr_<name>_aid` when `init.name` is
@@ -35,7 +41,7 @@ Always pin an exact version with SRI; `@0.2` ranges change under you and break S
 ## Size budget
 
 Every build writes `dist/manifest.json`: per file, bytes, gzip bytes and `sha384` SRI. CI enforces
-`.size-limit.json` (gzip): core 7 KB, full with lazy chunks 17 KB, features chunk 3 KB, script tag 16 KB.
+`.size-limit.json` (gzip): core 7 KB, full with lazy chunks 16 KB, features chunk 3 KB, script tag 16 KB.
 The manifest also carries those limits (`budget`) and is attached to each GitHub release. It ships
 in the npm package, so the budget and the numbers for any version are public at
 `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@<version>/dist/manifest.json`.

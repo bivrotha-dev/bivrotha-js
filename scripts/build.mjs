@@ -18,6 +18,8 @@ const entries = {
   vue: "src/vue/index.ts",
   svelte: "src/svelte/index.ts",
   codegen: "src/codegen/index.ts",
+  // no-op build for SSR / non-browser runtimes (package.json node, react-server, worker, deno)
+  server: "src/server.ts",
 };
 const common = { bundle: true, minify: true, target: "es2022", legalComments: "none" };
 mkdirSync("dist", { recursive: true });
