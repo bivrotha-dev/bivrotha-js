@@ -95,7 +95,20 @@ fills every `[data-bv-slot]`: it ranks the candidates with `recommend`, merges y
 renders the `<template>` once per item. `{field}` placeholders fill attributes (a whole-value placeholder is
 inserted raw, others URL-encoded); `data-bv-field` fills text. Values never become markup, `on*`
 attributes are removed and only `http(s)` or relative URLs are kept. The remote `slots[name]` can disable a
-slot, change its title and limit, or replace its candidates, so marketing changes what a slot shows without a release.
+slot, change its title and limit, replace its candidates, or set `strategy` (`for_you`, `trending`,
+`similar`, …), `catalog`, `itemId` (anchor item), `filters`, `rules` and `slot` (the server-side
+slot), so marketing changes what a slot shows without a release. Markup equivalents:
+`data-bv-strategy`, `data-bv-catalog`, `data-bv-item-id`, `data-bv-server-slot`. A slot with no
+candidates and no strategy asks the server slot of the same name, so `<div data-bv-slot="for_you">`
+works once `for_you` is defined server-side (see [recommendations](../../../docs/recommendations.md)).
+The dashboard (property, Browser SDK) edits these per slot without touching JSON.
+
+```json
+{ "slots": {
+  "home-top": { "strategy": "trending", "catalog": "products", "limit": 4, "filters": { "inStock": true } },
+  "pdp": { "strategy": "similar", "itemId": "sku1" }
+} }
+```
 The SDK sends `slot_viewed` (`slot`, `items`) and `slot_clicked` (`slot`, `item`). Call `fillSlots()` after
 rendering new slots client-side, or pass `render(el, items, name)` to draw them yourself.
 

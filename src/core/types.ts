@@ -205,6 +205,16 @@ export interface SlotConfig {
   limit?: number;
   /** Candidate item ids; if absent, ids are read from the slot's `data-bv-candidates`. */
   candidates?: string[];
+  /** Server-side slot (catalog, strategy, filters, rules, experiment). Default: the slot name
+   * when neither candidates nor strategy are set. Markup: `data-bv-server-slot`. */
+  slot?: string;
+  /** Recommendation strategy (for_you, trending, similar…). Markup: `data-bv-strategy`. */
+  strategy?: string;
+  catalog?: string;
+  /** Anchor item for similar / viewed_together / bought_together. Markup: `data-bv-item-id`. */
+  itemId?: string;
+  filters?: Record<string, unknown>;
+  rules?: Record<string, unknown>;
 }
 
 export interface SlotMessage {
