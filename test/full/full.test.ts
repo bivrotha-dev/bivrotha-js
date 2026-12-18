@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConsentGate } from "../../src/core/types";
 import { createInstance, flag, init, instance, track } from "../../src/full";
 
@@ -68,6 +68,17 @@ describe("createInstance", () => {
     b.destroy();
   });
 
+  it("refuses a second live instance with the same name until the first is destroyed", () => {
+    const o = { propertyKey: "pk", name: "dup", consent: granted, remoteConfig: false };
+    const a = createInstance(o);
+    expect(() => createInstance({ ...o, propertyKey: "pk_other" })).toThrow(/already running/);
+    a.destroy();
+    a.destroy(); // idempotent: does not free a name someone else holds
+    const b = createInstance(o);
+    expect(() => createInstance(o)).toThrow(/dup/);
+    b.destroy();
+  });
+
   it("flags: variant, all, and change events", async () => {
     const i = createInstance({ propertyKey: "pk", consent: granted, remoteConfig: false });
     expect(await i.flag("checkout")).toBe("b");
@@ -102,6 +113,7 @@ describe("createInstance", () => {
 });
 
 describe("default instance", () => {
+  afterAll(() => instance().destroy()); // frees the default name for the next suites
   it("bare functions need init and then delegate", async () => {
     init({ propertyKey: "pk", consent: granted, remoteConfig: false });
     track("x");

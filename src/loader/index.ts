@@ -40,6 +40,12 @@ export interface SnippetOptions {
   endpoint?: string;
   /** CSP nonce: set on the inline `<script>` and on the injected SDK script. */
   nonce?: string;
+  /**
+   * Window global for this property (default "bv"). A second property on the same page uses its
+   * own global and its own `init.name`, e.g. `{ global: "bvShop", init: { name: "shop" } }`, then
+   * `bvShop("track", …)`. Each loads its own SDK copy with separate storage.
+   */
+  global?: string;
 }
 
 /** Storage key of the anonymous id for an init `name` (same namespace as the client). */
@@ -54,13 +60,19 @@ const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
  * `bv("track", "signup", { plan: "pro" })`.
  */
 export function loaderSnippet(o: SnippetOptions): string {
+  const g = o.global ?? "bv";
+  if (!/^[A-Za-z_$][\w$]*$/.test(g)) throw new Error(`loaderSnippet: invalid global "${g}"`);
+  // two properties under one storage namespace would share ids and queues
+  if (g !== "bv" && !(typeof o.init?.name === "string" && o.init.name))
+    throw new Error("loaderSnippet: a `global` other than bv needs its own `init.name`");
   const cdn = (o.cdn ?? DEFAULT_CDN).replace(/\/$/, "");
   const init = js({ propertyKey: o.propertyKey, ...o.init });
   const n = o.nonce ? js(o.nonce) : "";
   const safeNonce = o.nonce?.replace(/[^A-Za-z0-9+/=_-]/g, "");
   const open = safeNonce ? `<script nonce="${safeNonce}">` : "<script>";
-  const stub = `var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
-  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
+  const G = js(g);
+  const stub = `var b=w[${G}]=w[${G}]||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
+  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
   if (!o.channel) {
     return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
   }

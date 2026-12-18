@@ -55,6 +55,28 @@ describe("loaderSnippet", () => {
     expect(loaded[0]?.integrity).toBe(SRI);
   });
 
+  it("second property: own global, own name, data-bv-global on the SDK script", () => {
+    const html = loaderSnippet({
+      propertyKey: "pk_shop",
+      version: "0.2.0",
+      integrity: SRI,
+      global: "bvShop",
+      init: { name: "shop" },
+    });
+    new Function(inner(html))();
+    const w = window as unknown as Record<string, { q: IArguments[] } | undefined>;
+    expect(Array.from(w.bvShop?.q[0] ?? [])).toEqual([
+      "init",
+      { propertyKey: "pk_shop", name: "shop" },
+    ]);
+    expect(w.bv).toBeUndefined();
+    expect(loaded[0]?.getAttribute("data-bv-global")).toBe("bvShop");
+    Reflect.deleteProperty(window, "bvShop");
+    const base = { propertyKey: "pk", version: "0.2.0", integrity: SRI };
+    expect(() => loaderSnippet({ ...base, global: "bvShop" })).toThrow(/init.name/);
+    expect(() => loaderSnippet({ ...base, global: "x;alert(1)", init: { name: "a" } })).toThrow();
+  });
+
   it("escapes </script> in init options", () => {
     const html = loaderSnippet({
       propertyKey: "pk",

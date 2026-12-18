@@ -175,8 +175,16 @@ const blog = createInstance({ propertyKey: "bvp_blog", consent: gate, name: "blo
 ```
 
 Each instance has its own queue, anonymous id, config and plugins; `name` keeps their storage keys apart
-(`bvr_blog_aid`, `bvr_blog_q`). On the server (`typeof window === "undefined"`) `createInstance` and
-`init` return an inert instance: tracking is a no-op, `flag` resolves to the fallback, `features` to `{}` and `recommend` to `[]`.
+(`bvr_blog_aid`, `bvr_blog_q`). Two live instances with the same `name` (or both without one) would
+share those keys, so the second `createInstance` throws until the first is `destroy()`ed (`init`
+replaces the default instance, which frees its name).
+
+On the server, `import "@bivrotha/sdk"` resolves to a separate no-op build (`dist/server.js`, also
+`@bivrotha/sdk/server`) through the `node`, `react-server`, `worker`, `workerd` and `deno` export
+conditions; bundlers targeting the browser take the `browser` condition and get the full SDK. The
+no-op build exports the same API without the browser code: tracking does nothing, `flag` resolves
+to the fallback, `features` to `{}` and `recommend` to `[]`. The browser build also stays inert when
+there is no `window`.
 
 ## Offline queue
 

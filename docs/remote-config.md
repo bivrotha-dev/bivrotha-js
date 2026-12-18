@@ -129,6 +129,9 @@ once shown. With neither, the fallback stays. It sends `slot_viewed` with `type:
 
 ## Release channel (latest-stable)
 
+Every stable release (no prerelease suffix) moves the npm `latest-stable` dist-tag; prereleases
+never get it, and the dashboard refuses a prerelease even if the tag pointed at one.
+
 The loader snippet in channel mode (`loaderSnippet({ …, channel: true })`) fetches the remote config,
 loads `sdk.stable`, or `sdk.candidate.version` for `pct` percent of visitors, and always with the SRI hash
 from `sdk.integrity`. Rolling out is raising `pct`; rolling back is removing `candidate` (effective within a
@@ -136,7 +139,7 @@ minute). A version without an SRI hash, or any error, loads the version pinned i
 stored anonymous id are bucketed stickily; others per page load.
 
 Setting the versions: in the dashboard (property, Browser SDK), **Set stable** with a blank version
-takes the latest published release, and a blank hash is read from that release's
+takes the `latest-stable` release, and a blank hash is read from that release's
 `dist/manifest.json` on the CDN; **Roll out** does the same for a candidate. So the integrity map is
 always filled from the release manifests, never typed by hand.
 

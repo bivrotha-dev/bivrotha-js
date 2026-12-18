@@ -6,6 +6,16 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- No-op server build `dist/server.js` (`@bivrotha/sdk/server`), picked by the `node`,
+  `react-server`, `worker`, `workerd` and `deno` export conditions, so SSR never loads the browser SDK.
+- A second live instance with the same `name` now throws (they would share storage keys).
+- Loader `global` option and `data-bv-global` on the script tag: a second property on the page
+  through the snippet (`window.bvShop`, own `init.name`).
+
+### Changed
+
+- Full-bundle size budget back to 16 KB gzip (0.2.0 measures 14.5 KB).
+
 - `predictedTraits: true`: flag rules can target the visitor's prediction scores
   (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
 - Slots: remote `slots[name]` takes `slot`, `strategy`, `catalog`, `itemId`, `filters`, `rules`

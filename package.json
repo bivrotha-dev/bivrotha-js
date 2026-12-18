@@ -18,11 +18,27 @@
   "exports": {
     ".": {
       "types": "./dist/types/index.d.ts",
+      "browser": "./dist/full.js",
+      "react-server": "./dist/server.js",
+      "worker": "./dist/server.js",
+      "workerd": "./dist/server.js",
+      "deno": "./dist/server.js",
+      "node": "./dist/server.js",
       "default": "./dist/full.js"
     },
     "./full": {
       "types": "./dist/types/index.d.ts",
+      "browser": "./dist/full.js",
+      "react-server": "./dist/server.js",
+      "worker": "./dist/server.js",
+      "workerd": "./dist/server.js",
+      "deno": "./dist/server.js",
+      "node": "./dist/server.js",
       "default": "./dist/full.js"
+    },
+    "./server": {
+      "types": "./dist/types/server.d.ts",
+      "default": "./dist/server.js"
     },
     "./core": {
       "types": "./dist/types/core/index.d.ts",
