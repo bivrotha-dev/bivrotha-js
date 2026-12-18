@@ -86,6 +86,8 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   profilePatterns?: string[];
   /** Segments passed to flag evaluation (audience targeting). */
   segments?: string[];
+  /** Flags: the edge adds the visitor's prediction scores as `predicted.<model>` traits. */
+  predictedTraits?: boolean;
   onFlagsChange?: (flags: Record<string, string>) => void;
   onProfileChange?: (profile: FeatureMap) => void;
   /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
@@ -182,7 +184,11 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
   let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
   const lazyFlags = () =>
     (flagsMod ??= import("./flags/index").then((m) =>
-      m.createFlags({ ...c.featuresCtx(), track } as FlagsCtx),
+      m.createFlags({
+        ...c.featuresCtx(),
+        track,
+        predictedTraits: opts.predictedTraits,
+      } as FlagsCtx),
     ));
   const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
   const profile = () => features(opts.profilePatterns ?? ["*"]);

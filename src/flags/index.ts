@@ -171,6 +171,12 @@ export interface FlagsCtx {
   /** Emits the auto `$exposure` event. */
   track(name: string, props: Record<string, unknown>): void;
   trace?: Trace;
+  /**
+   * PRD-4: fetch the document with `&subject=` so the edge adds this visitor's prediction scores
+   * (`predicted.<model>`) as traits for `trait.predicted.<model>` rules. The response is then
+   * per visitor and not CDN-cached; caller-passed traits win over these.
+   */
+  predictedTraits?: boolean;
 }
 
 export interface FlagOptions {
@@ -182,11 +188,18 @@ export interface FlagOptions {
 interface Doc {
   flags: Record<string, Flag>;
   environment?: string | undefined;
+  /** The subject's server-held traits (prediction scores), when fetched with `?subject=`. */
+  traits?: Record<string, unknown> | undefined;
 }
 
-const toDoc = (j: { flags?: Flag[]; environment?: string }): Doc => ({
+const toDoc = (j: {
+  flags?: Flag[];
+  environment?: string;
+  traits?: Record<string, unknown>;
+}): Doc => ({
   flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
   environment: j.environment,
+  traits: j.traits,
 });
 
 type EventSourceCtor = new (
@@ -205,7 +218,9 @@ export function createFlags(ctx: FlagsCtx) {
 
   /** Fetches the document; null when the server answers 304 to our ETag. */
   const fetchDoc = async (): Promise<Doc | null> => {
-    const r = await fetch(flagsUrl, etag ? { headers: { "if-none-match": etag } } : {});
+    const subj = ctx.predictedTraits ? allowed() : undefined;
+    const url = subj ? `${flagsUrl}&subject=${encodeURIComponent(subj)}` : flagsUrl;
+    const r = await fetch(url, etag ? { headers: { "if-none-match": etag } } : {});
     if (r.status === 304) return null;
     if (!r.ok) throw new Error(`flags: status ${r.status}`);
     etag = r.headers?.get?.("etag") ?? undefined;
@@ -238,7 +253,7 @@ export function createFlags(ctx: FlagsCtx) {
       subject,
       personalization: true,
       segments: opts.segments,
-      traits: opts.traits,
+      traits: { ...d.traits, ...opts.traits },
       environment: d.environment,
       now: Date.now(),
     });
@@ -282,6 +297,7 @@ export function createFlags(ctx: FlagsCtx) {
         subject,
         personalization: true,
         segments,
+        traits: d.traits,
         environment: d.environment,
         now: Date.now(),
       }).variant;
@@ -310,7 +326,15 @@ export function createFlags(ctx: FlagsCtx) {
     es.addEventListener("flags", (e) => {
       if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
       try {
-        doc = Promise.resolve(toDoc(JSON.parse(e.data)));
+        const prev = doc;
+        const next = toDoc(JSON.parse(e.data));
+        // the stream is shared per property: keep this visitor's scores from the last fetch
+        doc = prev
+          ? prev.then(
+              (p) => ({ ...next, traits: p.traits }),
+              () => next,
+            )
+          : Promise.resolve(next);
         etag = e.lastEventId || undefined;
       } catch {
         return; // a malformed message: keep the current document

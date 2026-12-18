@@ -4,6 +4,11 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- `predictedTraits: true`: flag rules can target the visitor's prediction scores
+  (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
+
 ## [0.2.0] - 2026-12-17
 
 ### Changed

@@ -49,6 +49,32 @@ describe("flags", () => {
         subject: () => "u1",
         track,
       });
+  it("uses the edge's prediction scores as traits with predictedTraits (PRD-4)", async () => {
+    const scored: Flag = {
+      ...flag,
+      rules: [
+        {
+          conditions: [{ attr: "trait.predicted.churn", op: "gt", value: 0.5 }],
+          variant: "b",
+        },
+      ],
+    };
+    const fetchMock = vi.fn(async (_url: string) => ({
+      ok: true,
+      json: async () => ({ flags: [scored], traits: { "predicted.churn": 0.9 } }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: () => "granted" },
+      subject: () => "u1",
+      track: vi.fn(),
+      predictedTraits: true,
+    });
+    expect(await f.variant("checkout")).toBe("b");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://x/v1/flags?k=k&subject=u1");
+  });
     expect(await mk("denied").variant("checkout")).toBe("control");
     expect(fetchMock).not.toHaveBeenCalled();
     const f = mk("granted");
