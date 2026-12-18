@@ -33,6 +33,8 @@ export type {
   InAppMessage,
   Instance,
   InstanceEvents,
+  LookalikeContext,
+  LookalikeOpts,
   RecItem,
   RecommendOpts,
   SlotOptions,
@@ -81,6 +83,8 @@ export function createInstance<E extends EventMap = AnyEvents>(_o?: FullOptions)
     features: async () => ({}),
     profile: async () => ({}),
     recommend: async () => [],
+    lookalike: async () => ({ status: "insufficient_support" }),
+    lookalikeScore: async () => ({ score: 0, percentile: 0 }),
     profileDocument: none,
     preferences: { get: none, set: none, clear: none, notInterested: none, hideBrand: none },
     messages: { list: async () => [], markRead: async () => 0 },
@@ -112,6 +116,9 @@ export const reset = nop;
 export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
 export const recommend = (o: RecommendOpts): Promise<RecItem[]> => main.recommend(o);
+export const lookalike = (context?: unknown, o?: unknown) =>
+  main.lookalike(context as never, o as never);
+export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);
 export const flag = (key: string, o?: FlagOptionsLike & { fallback?: string }) => main.flag(key, o);
 export const flagValue = <T>(_key: string, fallback: T, _o?: FlagOptionsLike): Promise<T> =>
   Promise.resolve(fallback);

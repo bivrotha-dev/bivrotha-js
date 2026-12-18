@@ -4,10 +4,18 @@
 //   export const bv = createBivrothaVue(vue);
 //   app.use(bv.plugin, { propertyKey: "pk_…", consent: cmpGate("MyCmp") });
 //   const variant = bv.useFlag("checkout");          // Ref<string>
-import { createInstance, type FullOptions, type Instance, type RecommendOpts } from "../full";
+import {
+  createInstance,
+  type FullOptions,
+  type Instance,
+  type LookalikeContext,
+  type LookalikeOpts,
+  type RecommendOpts,
+} from "../full";
 import {
   consentStore,
   flagStore,
+  lookalikeStore,
   profileStore,
   type Readable,
   recommendationsStore,
@@ -58,6 +66,8 @@ export function createBivrothaVue(vue: VueLike) {
       toRef(flagStore(use(), key, fallback), fallback),
     useProfile: (patterns?: string[]) => toRef(profileStore(use(), patterns), {}),
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),
+    useLookalike: (context?: LookalikeContext, o?: LookalikeOpts) =>
+      toRef<Record<string, unknown> | null>(lookalikeStore(use(), context, o), null),
     /**
      * vue-router route tracking: `page_view` after each navigation that changes the path. Call it
      * once after `app.use(router)` with `autocapture.pageView` off. Returns the unsubscriber.

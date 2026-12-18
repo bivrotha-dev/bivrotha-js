@@ -79,3 +79,43 @@ it("every accepted event meets the shared invariants", async () => {
   }
   cl.destroy();
 });
+
+type LookalikeCase = {
+  name: string;
+  call: { op: string; seed?: string; context?: Record<string, unknown>; options?: object };
+  request?: { method: string; path: string; body: unknown };
+  response?: unknown;
+  result?: unknown;
+  error?: boolean;
+};
+for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).lookalike.cases) {
+  it(`lookalike: ${c.name}`, async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
+    const { createFeatures } = await import("../../src/features/index");
+    const f = createFeatures({
+      endpoint: "https://e",
+      propertyKey: "pk",
+      gate: { status: () => "granted" },
+      subject: () => "anon_1",
+    });
+    const run = () =>
+      c.call.op === "lookalike"
+        ? f.lookalike(c.call.context, c.call.options)
+        : f.lookalikeScore(c.call.seed ?? "", c.call.options);
+    // browser keys never name a known user: the browser SDK refuses accountId before any request
+    const known = JSON.stringify(c.call.options ?? {}).includes('"accountId"');
+    if (c.error || known) {
+      await expect(run()).rejects.toThrow();
+      expect(fetchMock).not.toHaveBeenCalled();
+      return;
+    }
+    expect(await run()).toEqual(c.result);
+    expect(
+      fetchMock.mock.calls.map(([u, i]) => ({
+        method: i?.method,
+        path: new URL(String(u)).pathname,
+        body: JSON.parse(String(i?.body)),
+      })),
+    ).toEqual([c.request]);
+  });
+}

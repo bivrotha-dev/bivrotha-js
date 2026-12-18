@@ -2,7 +2,14 @@
 // ({ subscribe(run) => unsubscribe }), so `$flag` works in components and in Svelte 5 runes mode.
 // The same readables back the Vue composables.
 import type { ConsentStatus, Purpose } from "../core/types";
-import type { FeatureMap, Instance, RecItem, RecommendOpts } from "../full";
+import type {
+  FeatureMap,
+  Instance,
+  LookalikeContext,
+  LookalikeOpts,
+  RecItem,
+  RecommendOpts,
+} from "../full";
 
 export interface Readable<T> {
   subscribe(run: (v: T) => void): () => void;
@@ -63,6 +70,21 @@ export const profileStore = (i: Instance, patterns: string[] = ["*"]): Readable<
 export const recommendationsStore = (i: Instance, o: RecommendOpts): Readable<RecItem[]> =>
   readable<RecItem[]>([], (set) => {
     const read = () => void i.recommend(o).then(set, () => set([]));
+    read();
+    return i.on("consent", read);
+  });
+
+/**
+ * Lookalike answer for this anonymous visitor (POST /v1/lookalike); null until loaded or on error.
+ * Re-asks when consent changes. Browser keys never name a known user (use a server key for that).
+ */
+export const lookalikeStore = (
+  i: Instance,
+  context?: LookalikeContext,
+  o?: LookalikeOpts,
+): Readable<Record<string, unknown> | null> =>
+  readable<Record<string, unknown> | null>(null, (set) => {
+    const read = () => void i.lookalike(context, o).then(set, () => set(null));
     read();
     return i.on("consent", read);
   });

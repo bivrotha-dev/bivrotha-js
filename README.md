@@ -8,7 +8,7 @@ npm install @bivrotha/sdk
 ```
 
 ```ts
-import { init, track, identify, flag, recommend } from "@bivrotha/sdk";
+import { init, track, identify, flag, recommend, lookalike } from "@bivrotha/sdk";
 
 // consent: the window global of your CMP (has/onChange), a CMP adapter, or your own gate
 init({ propertyKey: "bvp_…", consent: "MyCmp" });
@@ -16,6 +16,8 @@ track("signup", { plan: "pro" }); // held in memory until analytics consent is g
 identify({ accountId: "u_123" }, { plan: "pro" });
 const variant = await flag("checkout"); // "control" without personalization consent
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
+// visitors like this one (docs/lookalikes.md); browsers never name a known user (server key only)
+const like = await lookalike({ landingUrl: location.href }, { scope: "site" });
 ```
 
 Script tag (async loader, Subresource Integrity, `bv.q` queue):
