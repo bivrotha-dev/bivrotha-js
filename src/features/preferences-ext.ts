@@ -33,10 +33,33 @@ export interface PreferenceConsent {
   noticeVersion?: string;
 }
 
+/** One key of the org's preference vocabulary (`get({definitions: true})`). */
+export interface PreferenceDefinition {
+  key: string;
+  type: string;
+  /** What to call the key; empty when none is set (use the key with underscores as spaces). */
+  label: string;
+  /** BCP 47 tag -> label: look up the page language, its language part, then `label`. */
+  labels: Record<string, string>;
+  /** Heading to list the key under; empty for none. */
+  displayGroup: string;
+  /** Position within the group, lowest first, then by key. */
+  order: number;
+  allowed: string[];
+  /** Most entries a list value may hold; null means 100. */
+  maxItems: number | null;
+  /** `object_list` only: the declared fields of one entry. */
+  fields: { name: string; type: string; label?: string; labels?: Record<string, string> }[] | null;
+  /** True for a built-in key. */
+  standard: boolean;
+}
+
 /** `group` stores or reads the values for one group; `consent` goes with a group channel opt-in. */
 export interface PreferenceOptions {
   group?: string;
   consent?: PreferenceConsent;
+  /** `get` only: also return `definitions`, the org's keys with label, translations, group and order (PF-79). */
+  definitions?: boolean;
 }
 
 /**
@@ -66,7 +89,8 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
   ): Promise<T | null> {
     const u = url("", o.group);
     if (!u) return null;
-    const res = await http("preferences", u, {
+    const withDefs = method === "GET" && o.definitions && !o.group ? "&include=definitions" : "";
+    const res = await http("preferences", `${u}${withDefs}`, {
       method,
       headers: body ? vt({ "content-type": "application/json" }) : vt(),
       ...(body ? { body: JSON.stringify(body) } : {}),

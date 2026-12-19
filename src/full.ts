@@ -154,6 +154,8 @@ export type {
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;
 
+export type { PreferenceDefinition } from "./features/preferences-ext";
+
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Edge base URL (ignored when `proxy` is set). */
   endpoint?: string;
