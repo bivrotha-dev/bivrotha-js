@@ -14,10 +14,10 @@ export const PURPOSES = [
 
 export type Purpose = (typeof PURPOSES)[number];
 
+// functional is not an alias (CS-26): it is a CMP category name, ambiguous as a purpose.
 const ALIASES: Record<string, Purpose> = {
   personalisation: "personalization",
   personalize: "personalization",
-  functional: "security",
   necessary: "security",
   ads: "advertising",
   marketing: "advertising",

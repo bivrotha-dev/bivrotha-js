@@ -119,6 +119,13 @@ export interface InitOptions {
    * alias strings (`registerConsentAlias`). Omitted = unknown (fail closed).
    */
   consent?: string | ConsentGate;
+  /**
+   * Your CMP's category names mapped to the purposes they stand for (`{ statistics: ["analytics"] }`),
+   * used when `consent` names a window global. Set the same map on the property
+   * (`PUT /v1/consent/settings` `categoryMap`) so the server agrees. A gate object builds its own
+   * with `cmpGate(api, { categoryMap })`.
+   */
+  consentCategoryMap?: Record<string, string[]>;
   /** Edge base URL. Default https://edge.bivrotha.com */
   endpoint?: string;
   /**

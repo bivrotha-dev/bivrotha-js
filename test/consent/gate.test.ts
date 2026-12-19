@@ -34,6 +34,29 @@ describe("cmpGate", () => {
     un();
     expect(off).toHaveBeenCalled();
   });
+  it("answers a purpose from the CMP categories mapped to it", () => {
+    const answers: Record<string, boolean | undefined> = { statistics: true, marketing: undefined };
+    const g = cmpGate(
+      { has: (n) => answers[n] },
+      { categoryMap: { Statistics: ["analytics"], Marketing: ["advertising", "analytics"] } },
+    );
+    expect(g.status("analytics")).toBe("unknown"); // statistics yes, marketing not answered
+    answers.marketing = true;
+    expect(g.status("analytics")).toBe("granted");
+    answers.statistics = false;
+    expect(g.status("analytics")).toBe("denied");
+    expect(g.status("advertising")).toBe("granted");
+    // a purpose no category maps to is asked by its own name
+    answers.measurement = true;
+    expect(g.status("measurement")).toBe("granted");
+    expect(g.status("research")).toBe("unknown");
+  });
+  it("init-style resolveGate forwards the map to a named global", () => {
+    (globalThis as Record<string, unknown>).MyCmp = { has: (n: string) => n === "statistics" };
+    const g = resolveGate("MyCmp", { statistics: ["analytics"] });
+    expect(g.status("analytics")).toBe("granted");
+    delete (globalThis as Record<string, unknown>).MyCmp;
+  });
   it("GPC overrides granted", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     expect(cmpGate({ has: () => true }).status("analytics")).toBe("denied");
