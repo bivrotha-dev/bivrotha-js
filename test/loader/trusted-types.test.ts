@@ -84,4 +84,12 @@ describe("trustedScriptUrl (core build add-ons)", () => {
     expect(trustedScriptUrl("https://cdn.example/sdk/bivrotha.flags.global.js", "https://cdn.example/sdk/")).toContain("flags");
     expect(created.map((c) => c.name)).toEqual(["bivrotha"]);
   });
+  it("shares one registry with a loader snippet on the same page", () => {
+    new Function(inner(loaderSnippet({ propertyKey: "pk", version: "0.5.0", integrity: "sha384-x" })))();
+    const base = `${DEFAULT_CDN}@0.5.0/dist/`;
+    const url = trustedScriptUrl(`${base}bivrotha.x.global.js`, base);
+    expect(url).toBe(`${base}bivrotha.x.global.js`);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.rules.createScriptURL(url)).toBe(url);
+  });
 });

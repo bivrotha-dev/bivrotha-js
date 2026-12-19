@@ -108,10 +108,10 @@ export function loaderSnippet(o: SnippetOptions): string {
   const trust =
     tt === false
       ? "function(u){return u}"
-      : `function(u,p){var t=w.trustedTypes,r;if(!t||!t.createPolicy)return u;r=w.__bvTrustedTypes=w.__bvTrustedTypes||{a:[]};` +
-        `r.a.indexOf(p)<0&&r.a.push(p);try{r.p=r.p||t.createPolicy(${js(tt)},{createScriptURL:function(x){` +
-        `for(var i=0;i<r.a.length;i++)if(x.indexOf(r.a[i])===0)return x;throw new TypeError("bivrotha: script URL not allowed")}});` +
-        `return r.p.createScriptURL(u)}catch(e){return u}}`;
+      : `function(u,p){var t=w.trustedTypes,r;if(!t||!t.createPolicy)return u;r=w.__bvTrustedTypes=w.__bvTrustedTypes||{allowed:[]};` +
+        `r.allowed.indexOf(p)<0&&r.allowed.push(p);try{r.policy=r.policy||t.createPolicy(${js(tt)},{createScriptURL:function(x){` +
+        `for(var i=0;i<r.allowed.length;i++)if(x.indexOf(r.allowed[i])===0)return x;throw new TypeError("bivrotha: script URL not allowed")}});` +
+        `return r.policy.createScriptURL(u)}catch(e){return u}}`;
   const load = `var T=${trust};function L(v,i){var s=d.createElement("script");s.async=1;s.src=T(${js(cdn)}+"@"+v+"/dist/${file}",${js(cdn)}+"@");s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
   if (!o.channel) {
     return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
