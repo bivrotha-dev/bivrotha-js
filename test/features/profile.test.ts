@@ -45,6 +45,16 @@ describe("profile", () => {
     await expect(api.profile({ interests: { limit: 501 } })).rejects.toThrow(RangeError);
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it("waits for an event with afterEvent and is never sent as no-store (PF-7)", async () => {
+    const { f, api } = mk("granted");
+    await api.profile({ afterEvent: "e1", waitMs: 800 });
+    const q = new URL(String(f.mock.calls[0]?.[0])).searchParams;
+    expect([q.get("afterEvent"), q.get("waitMs")]).toEqual(["e1", "800"]);
+    // the browser may keep the answer under the edge's own cache headers: no `cache` override
+    expect(f.mock.calls[0]?.[1]?.cache).toBeUndefined();
+    await expect(api.profile({ afterEvent: "e1", waitMs: 5000 })).rejects.toThrow(RangeError);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it("is null without consent and makes no call", async () => {
     const { f, api } = mk("denied");
     expect(await api.profile()).toBeNull();

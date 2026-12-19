@@ -76,6 +76,14 @@ export interface ProfileDocumentOptions {
   interests?: InterestOptions;
   /** `lastEvents` in the `activity` section. */
   lastEvents?: { limit?: number };
+  /**
+   * An event id (the `id` of an event you sent): the read waits until that event is processed before
+   * the document is built, so a page can show what the visitor just did (PF-7). The answer carries
+   * `consistent` and `consistency`; a wait that runs out is `consistent: false`, never an error.
+   */
+  afterEvent?: string;
+  /** With `afterEvent`: the longest wait in ms. 0..2000, default 500. */
+  waitMs?: number;
 }
 
 const SECTIONS: readonly string[] = [
@@ -141,4 +149,8 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
   }
   if (o.lastEvents?.limit !== undefined)
     q.set("lastEvents.limit", int("lastEvents.limit", o.lastEvents.limit, 0, 50));
+  if (o.afterEvent) {
+    q.set("afterEvent", o.afterEvent);
+    if (o.waitMs !== undefined) q.set("waitMs", int("waitMs", o.waitMs, 0, 2000));
+  }
 }
