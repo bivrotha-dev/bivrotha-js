@@ -241,3 +241,28 @@ export function tcfGate(): ConsentGate {
     },
   );
 }
+
+/**
+ * The page's IAB TCF purpose consents (purposes 1 to 10, index 0 = purpose 1), the first proof a
+ * handoff accepts. Resolves undefined when the page has no CMP, it has not decided yet, or it does
+ * not answer within `timeoutMs`; the handoff then relies on stored consent.
+ */
+export function tcfPurposeConsents(timeoutMs = 200): Promise<boolean[] | undefined> {
+  const api = win().__tcfapi;
+  if (typeof api !== "function") return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(undefined), timeoutMs);
+    try {
+      api("getTCData", 2, (d: W, ok: boolean) => {
+        clearTimeout(t);
+        if (!ok || (d?.eventStatus !== "useractioncomplete" && d?.eventStatus !== "tcloaded"))
+          return resolve(undefined);
+        const c = (d.purpose?.consents ?? {}) as Record<string, boolean>;
+        resolve(Array.from({ length: 10 }, (_, i) => c[i + 1] === true));
+      });
+    } catch {
+      clearTimeout(t);
+      resolve(undefined);
+    }
+  });
+}
