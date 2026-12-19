@@ -1,3 +1,4 @@
+import { failed } from "../core/errors";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
@@ -51,9 +52,9 @@ export interface RecommendOpts {
 }
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
-  /** Omit for an anonymous, context-only query (no identifier leaves the browser). Browser keys may
-   * name only the current anonymous visitor (with its visitor token); known users need a server key. */
-  subject?: { anonymousId?: string } | null;
+  /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
+   * (accountId) needs the visitor token; without one the edge answers 403 `server_only` (BivrothaError). */
+  subject?: { anonymousId?: string; accountId?: string } | null;
   /** The site's consent banner state; without it only non-personal context is used. */
   consent?: { purposes: string[] } | null;
   scope?: "site" | "network" | "auto";
@@ -71,6 +72,14 @@ export interface InAppMessage {
   template: string;
   createdAt: string;
 }
+
+/** A candidate the edge left out of a recommendation, and why. */
+export interface RemovedItem {
+  id: string;
+  reason: "seen" | "viewed" | "purchased" | "hidden" | "excluded" | "filtered" | (string & {});
+}
+/** recommend()'s items; `removed` lists the candidates left out (re-rank mode). */
+export type RecItems = RecItem[] & { removed?: RemovedItem[] };
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -127,20 +136,21 @@ export function createFeatures(ctx: FeaturesCtx) {
 
   // Without personalization consent the request carries no subject: the edge answers with
   // non-personal strategies (trending, popular), so a declined visitor still sees a list.
-  async function recommend(o: RecommendOpts = {}): Promise<RecItem[]> {
+  async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
     const res = await fetch(`${base}/v1/recommend?k=${key}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...(subject ? { subject } : {}), ...o, limit: o.limit ?? 6 }),
     });
-    if (!res.ok) throw new Error(`recommend: status ${res.status}`);
+    if (!res.ok) return failed(res, "recommend");
     const r = (await res.json()) as {
       recId?: string;
       strategy?: string;
       slot?: string;
       variant?: string;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
+      removed?: RemovedItem[];
     };
     const items = (r.items ?? []).map(({ itemId, ...i }) => ({
       ...i,
@@ -152,7 +162,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant: r.variant,
     }));
     ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
-    return items;
+    return r.removed ? Object.assign(items, { removed: r.removed }) : items;
   }
 
   async function post(route: string, fields: Record<string, unknown>, what: string) {
@@ -164,21 +174,12 @@ export function createFeatures(ctx: FeaturesCtx) {
       headers: vt({ "content-type": "application/json" }),
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`${what}: status ${res.status}`);
+    if (!res.ok) return failed(res, what);
     return (await res.json()) as Record<string, unknown>;
   }
 
-  // A publishable key may not score a known user: the edge refuses it, so fail before any request.
-  const browserSubject = (s: unknown) => {
-    if (s && typeof s === "object" && "accountId" in s)
-      throw new Error(
-        "lookalike: accountId needs a server key; browsers may name only the current anonymous visitor",
-      );
-  };
-
   /** What visitors like this one went on to do; aggregates over >= 50 neighbours, no ids. */
   async function lookalike(context?: LookalikeContext, o: LookalikeOpts = {}) {
-    browserSubject(o.subject);
     const r = await post(ROUTES.lookalike, { ...o, context }, "lookalike");
     ctx.trace?.("lookalike", { status: r.status });
     return r;
@@ -190,7 +191,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     o: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null } = {},
   ) {
     if (!seed) throw new Error("lookalikeScore: seed is required");
-    browserSubject(o.subject);
     return post(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
   }
 

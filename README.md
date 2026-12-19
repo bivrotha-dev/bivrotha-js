@@ -16,8 +16,10 @@ track("signup", { plan: "pro" }); // held in memory until analytics consent is g
 identify({ accountId: "u_123" }, { plan: "pro" });
 const variant = await flag("checkout"); // "control" without personalization consent
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
-// visitors like this one (docs/lookalikes.md); browsers never name a known user (server key only)
+// visitors like this one (docs/lookalikes.md); sends the visitor token as X-Bivrotha-Visitor
 const like = await lookalike({ landingUrl: location.href }, { scope: "site" });
+// items.removed: candidates the edge left out ({ id, reason }); edge failures throw BivrothaError
+// with .status and .code (403 "server_only": a known user without a visitor token)
 ```
 
 Script tag (async loader, Subresource Integrity, `bv.q` queue):

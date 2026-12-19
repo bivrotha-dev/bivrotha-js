@@ -17,7 +17,9 @@ import type {
   LookalikeContext,
   LookalikeOpts,
   RecItem,
+  RecItems,
   RecommendOpts,
+  RemovedItem,
 } from "./features/index";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
 import { type Plugin, pluginRunner } from "./plugins/index";
@@ -37,6 +39,7 @@ export {
 } from "./consent/index";
 export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { BivrothaError } from "./core/errors";
 export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
@@ -65,7 +68,9 @@ export type {
   LookalikeContext,
   LookalikeOpts,
   RecItem,
+  RecItems,
   RecommendOpts,
+  RemovedItem,
   SlotOptions,
 };
 
@@ -129,7 +134,7 @@ export interface Instance<E extends EventMap = AnyEvents> {
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
-  recommend(o: RecommendOpts): Promise<RecItem[]>;
+  recommend(o: RecommendOpts): Promise<RecItems>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<Record<string, unknown>>;
   /** Similarity to a seed: `{ score, percentile }`. */
@@ -505,7 +510,7 @@ export const flush = () => need().flush();
 export const reset = () => need().reset();
 export const ready = () => need().ready();
 export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
-export const recommend = (o: RecommendOpts): Promise<RecItem[]> => need().recommend(o);
+export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
 export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>

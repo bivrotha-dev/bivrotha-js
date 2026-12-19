@@ -82,40 +82,79 @@ it("every accepted event meets the shared invariants", async () => {
 
 type LookalikeCase = {
   name: string;
-  call: { op: string; seed?: string; context?: Record<string, unknown>; options?: object };
-  request?: { method: string; path: string; body: unknown };
+  call: {
+    op: string;
+    seed?: string;
+    context?: Record<string, unknown>;
+    options?: object;
+    body?: object;
+  };
+  request?: { method: string; path: string; body: unknown; headers?: Record<string, string> };
   response?: unknown;
   result?: unknown;
-  error?: boolean;
+  status?: number;
+  visitorToken?: string;
+  error?: boolean | { status: number; code: string };
 };
+const sentRequests = (withHeaders: boolean) =>
+  fetchMock.mock.calls.map(([u, i]) => ({
+    method: i?.method,
+    path: new URL(String(u)).pathname,
+    body: JSON.parse(String(i?.body)),
+    ...(withHeaders ? { headers: i?.headers } : {}),
+  }));
 for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).lookalike.cases) {
   it(`lookalike: ${c.name}`, async () => {
-    fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify(c.response ?? {}), { status: c.status ?? 200 }),
+    );
     const { createFeatures } = await import("../../src/features/index");
     const f = createFeatures({
       endpoint: "https://e",
       propertyKey: "pk",
       gate: { status: () => "granted" },
       subject: () => "anon_1",
+      visitorToken: () => c.visitorToken,
     });
     const run = () =>
       c.call.op === "lookalike"
         ? f.lookalike(c.call.context, c.call.options)
         : f.lookalikeScore(c.call.seed ?? "", c.call.options);
-    // browser keys never name a known user: the browser SDK refuses accountId before any request
-    const known = JSON.stringify(c.call.options ?? {}).includes('"accountId"');
-    if (c.error || known) {
+    if (typeof c.error === "object") {
+      await expect(run()).rejects.toMatchObject({ status: c.error.status, code: c.error.code });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      return;
+    }
+    if (c.error) {
       await expect(run()).rejects.toThrow();
       expect(fetchMock).not.toHaveBeenCalled();
       return;
     }
     expect(await run()).toEqual(c.result);
-    expect(
-      fetchMock.mock.calls.map(([u, i]) => ({
-        method: i?.method,
-        path: new URL(String(u)).pathname,
-        body: JSON.parse(String(i?.body)),
-      })),
-    ).toEqual([c.request]);
+    const { headers, ...want } = c.request ?? { method: "", path: "", body: null };
+    const sent = sentRequests(true);
+    expect(sent.map(({ headers: _, ...r }) => r)).toEqual([want]);
+    // header names are case-insensitive; the SDK sends them lower-case
+    for (const [k, v] of Object.entries(headers ?? {}))
+      expect((sent[0]?.headers as Record<string, string>)[k.toLowerCase()]).toBe(v);
+  });
+}
+
+// recommend returns the items array (ids normalised) with the edge's `removed` attached
+for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).recommend.cases) {
+  it(`recommend: ${c.name}`, async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
+    const { createFeatures } = await import("../../src/features/index");
+    const f = createFeatures({
+      endpoint: "https://e",
+      propertyKey: "pk",
+      gate: { status: () => "granted" },
+      subject: () => "anon-1",
+    });
+    const items = await f.recommend(c.call.body as never);
+    const want = c.result as { items: { id: string }[]; removed: unknown };
+    expect(items.map((i) => i.id)).toEqual(want.items.map((i) => i.id));
+    expect(items.removed).toEqual(want.removed);
+    expect(sentRequests(false)).toEqual([c.request]);
   });
 }

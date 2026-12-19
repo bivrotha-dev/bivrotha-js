@@ -4,11 +4,19 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
 ### Added
 
 - Lookalikes: `lookalike(context, options)` and `lookalikeScore(seed)`; aggregates over at least
-  50 neighbours (docs/lookalikes.md). The browser sends the visitor token (`X-Bivrotha-Visitor`)
-  and refuses an `accountId` subject before any request: known users need a server key.
+  50 neighbours (docs/lookalikes.md). Both send the visitor token (`X-Bivrotha-Visitor`). An
+  `accountId` subject is no longer refused locally: the edge accepts it with a valid visitor token
+  and answers 403 `server_only` without one.
+- `BivrothaError` (`status`, `code`, `body`): lookalike, lookalikeScore and recommend failures carry
+  the edge's error code (`server_only`, `visitor_token_invalid`, `network_not_enabled`, ...).
+- `recommend()` results carry `removed` (`RemovedItem[]`: candidates left out and why); new types
+  `RecItems`, `RemovedItem`. `candidates` with attributes were already accepted.
+- `lookalikeScoreStore` (`@bivrotha/sdk/svelte`) and `useLookalikeScore` (`@bivrotha/sdk/vue`).
 - `lookalikeStore` (`@bivrotha/sdk/svelte`) and `useLookalike` (`@bivrotha/sdk/vue`).
 
 ## [0.3.0] - 2026-12-18

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BivrothaError } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -23,11 +24,23 @@ describe("lookalike in the browser", () => {
     const h = f.mock.calls[0]?.[1]?.headers as Record<string, string>;
     expect(h["x-bivrotha-visitor"]).toBe("v1.9.mac");
   });
-  it("refuses a known user before any request", async () => {
+  it("sends the visitor token on lookalikeScore too", async () => {
     const { f, api } = mk();
-    const known = { subject: { accountId: "u" } } as never;
-    await expect(api.lookalike({}, known)).rejects.toThrow(/server key/);
-    await expect(api.lookalikeScore("best_customers", known)).rejects.toThrow(/server key/);
-    expect(f).not.toHaveBeenCalled();
+    await api.lookalikeScore("best_customers");
+    const h = f.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(h["x-bivrotha-visitor"]).toBe("v1.9.mac");
+  });
+  it("surfaces the edge's 403 server_only as a typed BivrothaError", async () => {
+    const { f, api } = mk();
+    f.mockImplementation(
+      async () => new Response('{"error":"server_only","message":"x"}', { status: 403 }),
+    );
+    const err = await api.lookalike({}, { subject: { accountId: "u" } }).catch((e) => e);
+    expect(err).toBeInstanceOf(BivrothaError);
+    expect(err).toMatchObject({
+      status: 403,
+      code: "server_only",
+      message: "lookalike: status 403",
+    });
   });
 });

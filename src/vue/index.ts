@@ -15,6 +15,7 @@ import {
 import {
   consentStore,
   flagStore,
+  lookalikeScoreStore,
   lookalikeStore,
   profileStore,
   type Readable,
@@ -68,6 +69,8 @@ export function createBivrothaVue(vue: VueLike) {
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),
     useLookalike: (context?: LookalikeContext, o?: LookalikeOpts) =>
       toRef<Record<string, unknown> | null>(lookalikeStore(use(), context, o), null),
+    useLookalikeScore: (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
+      toRef<Record<string, unknown> | null>(lookalikeScoreStore(use(), seed, o), null),
     /**
      * vue-router route tracking: `page_view` after each navigation that changes the path. Call it
      * once after `app.use(router)` with `autocapture.pageView` off. Returns the unsubscriber.

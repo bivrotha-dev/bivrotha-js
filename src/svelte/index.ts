@@ -89,6 +89,18 @@ export const lookalikeStore = (
     return i.on("consent", read);
   });
 
+/** Similarity of this visitor to a seed (POST /v1/lookalike/score): `{ score, percentile }`; null until loaded or on error. */
+export const lookalikeScoreStore = (
+  i: Instance,
+  seed: string,
+  o?: Parameters<Instance["lookalikeScore"]>[1],
+): Readable<Record<string, unknown> | null> =>
+  readable<Record<string, unknown> | null>(null, (set) => {
+    const read = () => void i.lookalikeScore(seed, o).then(set, () => set(null));
+    read();
+    return i.on("consent", read);
+  });
+
 export const consentStore = (i: Instance): Readable<Record<Purpose, ConsentStatus>> =>
   readable(i.consent(), (set) => i.on("consent", set));
 
