@@ -12,8 +12,20 @@ Entry points:
 | `@bivrotha/sdk/loader`                      | `loaderSnippet`, `pickVersion`                                                                 |
 | `@bivrotha/sdk/codegen`                     | `eventMapSource` (tracking plan to TypeScript)                                                 |
 | `@bivrotha/sdk/vue`, `@bivrotha/sdk/svelte` | framework bindings, see [frameworks.md](frameworks.md)                                         |
+| `@bivrotha/sdk/full.single`                 | `dist/full.single.js`: the full entry as one file with no chunks, to copy to your own host     |
+| `@bivrotha/sdk/aspects`                     | types only: `AspectKey`, `AspectDomain`, `AspectTraits` (no longer exported by the root entry) |
 | `@bivrotha/sdk/global`                      | `dist/bivrotha.global.js`, the script-tag build that installs `window.bv`                      |
 | `@bivrotha/sdk/manifest.json`               | sizes and SRI hashes of every built file                                                       |
+
+Not an export, but on the CDN: `dist/bivrotha.core.global.js` (the small script-tag build; its
+add-ons `dist/bivrotha.<name>.global.js` load on first use, see
+[loader-and-csp.md](loader-and-csp.md#core-script-tag-build)).
+
+Module formats: ESM only (`"type": "module"`) plus the IIFE script-tag files; every `.js` file ships
+a `.js.map` (with the sources). Jest cannot load an ESM-only package by default: add
+`@bivrotha/sdk` to `transformIgnorePatterns`, or run Jest with `--experimental-vm-modules`; Vitest
+needs nothing. `AspectKey` and its siblings come from the types-only subpath:
+`import type { AspectKey } from "@bivrotha/sdk/aspects"`.
 
 ## Functions (default instance)
 

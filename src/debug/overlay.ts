@@ -10,14 +10,8 @@ export interface OverlaySource {
   profile(): Promise<Record<string, unknown>>;
 }
 
-/** True when the page URL carries `bv_debug=1`. */
-export const overlayRequested = (href = globalThis.location?.href ?? ""): boolean => {
-  try {
-    return new URL(href).searchParams.get("bv_debug") === "1";
-  } catch {
-    return false;
-  }
-};
+// Defined in ./index so the full entry can ask without loading this module (it stays a lazy chunk).
+export { overlayRequested } from "./index";
 
 /**
  * `?bv_debug=1` panel: events sent (newest first), consent, anonymous id, flags, profile features and

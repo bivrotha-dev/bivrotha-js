@@ -22,6 +22,30 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   `--profile <name>`; follows `X-Next-Cursor`, so a plan of more than one page is complete.
 - `@bivrotha/sdk/codegen`: `eventMapSource(schemas, typeName, { register })`, `registryRows()`,
   `DEFAULT_API`, `eventsCli()`.
+- `dist/full.single.js` (export `@bivrotha/sdk/full.single`): the full entry as one self-contained
+  file, with the lazy modules (features, flags, slots, debug overlay) inlined. Copy that one file to
+  your own host or first-party proxy path; `dist/full.js` still needs its `./chunks/` folder. Its SRI
+  hash is `files["full.single.js"].integrity` in `dist/manifest.json`, and it has a size budget.
+- `dist/bivrotha.core.global.js`: a small script-tag build (collection, consent, identify,
+  autocapture, plugins). Flags, features, slots and the debug overlay load as separate
+  `bivrotha.<name>.global.js` add-on files on first use, each pinned with an SRI hash embedded in the
+  core file; `bv.load("integrations")` adds the deprecated adapters. `bivrotha.global.js` is unchanged
+  (all in one file), so pinned snippets keep working. `loaderSnippet({ build: "core" })` picks the
+  core file (default `"full"`; not with `channel`). The manifest lists all six script-tag files.
+- `dist/manifest.json`: per ESM entry `chunks`, `lazyChunks`, `totalBytes`, `totalGzipBytes`,
+  `totalWithLazyBytes` and `totalWithLazyGzipBytes` (what a page downloads, chunks included), a
+  top-level `chunks` map with the size and SRI hash of every chunk, `types` (declaration files and
+  bytes each export reaches) and `typesBudget`. The build fails when `core.js` with its static chunks
+  is over its gzip budget, or when the root type graph is over 60000 bytes.
+- `@bivrotha/sdk/aspects`: the aspect key types (`AspectKey`, `AspectDomain`, `AspectTraits`).
+- Source maps (linked, with sources) for every `.js` file, including chunks and the script-tag files.
+- Two copies of the SDK: an instance whose `name` is already held by another copy of the package
+  throws `two copies of @bivrotha/sdk are loaded (<a> and <b>); dedupe so the framework packages and
+  your app resolve one copy`. The registry on `globalThis` now maps name to SDK version.
+- Docs: loader-and-csp.md covers self-hosting under a strict CSP (single file, `dist/` folder, script
+  tag), the core script-tag build, bytes versus totals and the type budget, and states that
+  `bivrotha.global.js` is one file that loads nothing else, with the release-channel and overlay rows
+  of the CSP table.
 
 ### Changed
 
@@ -36,6 +60,13 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   writes the file; without it, it works as before from `BIVROTHA_TOKEN` and `BIVROTHA_ORG`.
 - The generated file now sets `Register["events"]` by default, so the bare `track` is typed once
   the file is in the project. `--no-register` keeps the old output (the `Events` type only).
+- Every JS file now ends with a `//# sourceMappingURL=` comment, so the SRI hash of every file of
+  this release differs from what the same code would have hashed to before: re-read the hashes from
+  the new `dist/manifest.json` (the loader snippet generator does).
+- `createClient` (not only `createInstance`) claims the instance name, so the default-instance
+  `@bivrotha/sdk/core` entry and a second client of the same name now clash too. `destroy()` frees it.
+- `@bivrotha/react`, `@bivrotha/next`, `@bivrotha/vue` and `@bivrotha/svelte` take this package as a
+  peer dependency (`>=0.4.0 <1`); see their changelogs.
 
 ### Fixed
 
@@ -44,6 +75,23 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   `BIVROTHA_API_URL` still overrides it. A failed request prints the URL, the status, the error
   code and the request id. The header comment named the token prefix `bvr_pat_`; tokens are
   `bvpat_`.
+
+### Breaking (types only)
+
+- `AspectKey`, `AspectDomain` and `AspectTraits` are no longer exported by `@bivrotha/sdk` or
+  `@bivrotha/sdk/server`: the 580 KB of declarations they need were part of every project that
+  imported the root. Import them from the new subpath: `import type { AspectKey } from
+  "@bivrotha/sdk/aspects"`. Nothing changes at run time.
+
+### Migration
+
+- Aspect types: change `import type { AspectKey } from "@bivrotha/sdk"` to
+  `import type { AspectKey } from "@bivrotha/sdk/aspects"` (the same for `AspectDomain` and
+  `AspectTraits`).
+- Framework packages: install `@bivrotha/sdk` yourself next to the binding (`npm i @bivrotha/sdk
+  @bivrotha/react`), and keep one copy (`npm ls @bivrotha/sdk`).
+- Own copy of the SDK files: copy `dist/full.single.js` instead of `dist/full.js` (or the whole
+  `dist/`), and re-pin SRI hashes.
 
 ## [0.4.0] - 2026-12-18
 

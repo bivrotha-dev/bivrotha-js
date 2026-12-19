@@ -1,9 +1,14 @@
-// ESM bundles per entry, one IIFE for script tags, then dist/manifest.json: the published size
-// budget and SRI hash of every file (WEB-12). Type declarations are emitted by `tsc -p tsconfig.build.json`.
+// ESM bundles per entry (plus dist/full.single.js, the whole full entry in one file), the script-tag
+// IIFEs (bivrotha.global.js all-in-one; bivrotha.core.global.js plus one add-on file per lazy
+// module) and dist/manifest.json: the published size budget and SRI hash of every file (WEB-12).
+// Every JS file has a linked source map. Type declarations are emitted by
+// `tsc -p tsconfig.build.json`, then scripts/types-manifest.mjs adds their sizes to the manifest.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
+import { entryTotals } from "./manifest.mjs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const entries = {
@@ -18,20 +23,41 @@ const entries = {
   vue: "src/vue/index.ts",
   svelte: "src/svelte/index.ts",
   codegen: "src/codegen/index.ts",
+  // aspect key types only (the root entry no longer re-exports them): an empty module at run time
+  aspects: "src/aspects.ts",
   // no-op build for SSR / non-browser runtimes (package.json node, react-server, worker, deno)
   server: "src/server.ts",
 };
-const common = { bundle: true, minify: true, target: "es2022", legalComments: "none" };
+// sourcemap "linked" adds a trailing `//# sourceMappingURL=` comment (so every SRI hash changed once,
+// in 0.5.0) and writes <file>.map next to each file; sourcesContent lets a debugger show the code.
+const common = {
+  bundle: true,
+  minify: true,
+  target: "es2022",
+  legalComments: "none",
+  sourcemap: "linked",
+  sourcesContent: true,
+};
 mkdirSync("dist", { recursive: true });
 // splitting: shared code (and the lazy features / flags / slots / overlay modules) become chunks,
 // so `@bivrotha/sdk` and `@bivrotha/sdk/vue` share one copy of the SDK.
-await build({
+const esm = await build({
   ...common,
   entryPoints: entries,
   outdir: "dist",
   format: "esm",
   splitting: true,
   chunkNames: "chunks/[name]-[hash]",
+  metafile: true,
+});
+// The full entry as one self-contained file: the lazy modules are inlined, so it can be copied to a
+// static host or a first-party proxy path on its own (docs/guides/identity.md).
+await build({
+  ...common,
+  entryPoints: { "full.single": "src/index.ts" },
+  outdir: "dist",
+  format: "esm",
+  splitting: false,
 });
 await build({
   ...common,
@@ -39,15 +65,82 @@ await build({
   outdir: "dist",
   format: "iife",
 });
+// Script-tag core build: the lazy modules are separate IIFE add-ons, built first so their SRI
+// hashes can be embedded in the core file (src/lazy.global.ts loads them on first use).
+const addons = ["features", "flags", "slots", "overlay", "integrations"];
+const addonFile = (n) => `bivrotha.${n}.global.js`;
+await build({
+  ...common,
+  entryPoints: Object.fromEntries(addons.map((n) => [`bivrotha.${n}.global`, `src/addons/${n}.ts`])),
+  outdir: "dist",
+  format: "iife",
+});
+const sriOf = (buf) => `sha384-${createHash("sha384").update(buf).digest("base64")}`;
+const addonSri = Object.fromEntries(
+  addons.map((n) => [n, sriOf(readFileSync(`dist/${addonFile(n)}`))]),
+);
+await build({
+  ...common,
+  entryPoints: { "bivrotha.core.global": "src/global-core.ts" },
+  outdir: "dist",
+  format: "iife",
+  define: { __BV_SRI__: JSON.stringify(addonSri) },
+  plugins: [
+    {
+      // full.ts imports the lazy loaders from ./lazy; the core build gets the script-injecting ones
+      name: "lazy-global",
+      setup: (b) =>
+        b.onResolve({ filter: /^\.\/lazy$/ }, () => ({ path: resolve("src/lazy.global.ts") })),
+    },
+  ],
+});
+
+const sizes = new Map();
+const sizeOf = (path) => {
+  let s = sizes.get(path);
+  if (!s) {
+    const buf = readFileSync(path);
+    s = {
+      bytes: buf.length,
+      gzipBytes: gzipSync(buf, { level: 9 }).length,
+      integrity: sriOf(buf),
+    };
+    sizes.set(path, s);
+  }
+  return s;
+};
+// One file is its own total; the core script-tag file also lists the add-ons it can pull in.
+const standalone = (name, lazy = []) => {
+  const own = sizeOf(`dist/${name}`);
+  const extra = (k) => lazy.reduce((n, f) => n + sizeOf(`dist/${f}`)[k], 0);
+  return {
+    ...own,
+    chunks: [],
+    lazyChunks: lazy,
+    totalBytes: own.bytes,
+    totalGzipBytes: own.gzipBytes,
+    totalWithLazyBytes: own.bytes + extra("bytes"),
+    totalWithLazyGzipBytes: own.gzipBytes + extra("gzipBytes"),
+  };
+};
 
 const files = {};
-for (const name of [...Object.keys(entries).map((e) => `${e}.js`), "bivrotha.global.js"]) {
-  const buf = readFileSync(`dist/${name}`);
-  files[name] = {
-    bytes: buf.length,
-    gzipBytes: gzipSync(buf, { level: 9 }).length,
-    integrity: `sha384-${createHash("sha384").update(buf).digest("base64")}`,
-  };
+for (const e of Object.keys(entries)) {
+  const name = `${e}.js`;
+  files[name] = { ...sizeOf(`dist/${name}`), ...entryTotals(esm.metafile, name, sizeOf) };
+}
+files["full.single.js"] = standalone("full.single.js");
+files["bivrotha.global.js"] = standalone("bivrotha.global.js");
+files["bivrotha.core.global.js"] = standalone(
+  "bivrotha.core.global.js",
+  ["features", "flags", "slots", "overlay"].map(addonFile),
+);
+for (const n of addons) files[addonFile(n)] = standalone(addonFile(n));
+// Every chunk too, so module-preload users can pin them with SRI.
+const chunks = {};
+for (const out of Object.keys(esm.metafile.outputs).sort()) {
+  if (out.startsWith("dist/chunks/") && out.endsWith(".js"))
+    chunks[out.slice("dist/".length)] = sizeOf(out);
 }
 const cdn = `https://cdn.jsdelivr.net/npm/@bivrotha/sdk@${pkg.version}/dist`;
 // The published budget: the .size-limit.json limits (gzip) CI enforces, shipped with every release.
@@ -58,10 +151,19 @@ const budget = JSON.parse(readFileSync(".size-limit.json", "utf8")).map((b) => (
 }));
 writeFileSync(
   "dist/manifest.json",
-  `${JSON.stringify({ version: pkg.version, cdn, budget, files }, null, 2)}\n`,
+  `${JSON.stringify({ version: pkg.version, cdn, budget, files, chunks }, null, 2)}\n`,
 );
 console.log(
   Object.entries(files)
-    .map(([n, f]) => `${n.padEnd(22)} ${String(f.gzipBytes).padStart(6)} B gz  ${f.integrity}`)
+    .map(([n, f]) => `${n.padEnd(34)} ${String(f.gzipBytes).padStart(6)} B gz  ${f.integrity}`)
     .join("\n"),
 );
+
+// size-limit cannot list the static chunks of dist/core.js (their names are hashed), so the build
+// holds the core entry, as a page downloads it (entry + static chunks, each gzipped), to its budget.
+const coreLimit = 7 * 1024;
+const core = files["core.js"];
+if (core.totalGzipBytes > coreLimit)
+  throw new Error(
+    `core.js with its static chunks is ${core.totalGzipBytes} B gzip, over the ${coreLimit} B budget`,
+  );

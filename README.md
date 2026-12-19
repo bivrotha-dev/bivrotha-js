@@ -32,6 +32,13 @@ s.integrity="sha384-…";s.crossOrigin="anonymous";d.head.appendChild(s)}(window
 <script>bv("track", "page_view");</script>
 ```
 
+Smaller script tag: `loaderSnippet({ build: "core", ... })` loads `bivrotha.core.global.js` and fetches
+flags, features and slots as separate files only when used. Hosting the SDK yourself under a strict
+CSP (one file, the whole `dist/` folder, or the script tag): see [docs/loader-and-csp.md](docs/loader-and-csp.md#self-hosting-under-a-strict-csp).
+
+Formats: ESM only, plus the IIFE script-tag files; source maps ship with every file. Aspect key types:
+`import type { AspectKey } from "@bivrotha/sdk/aspects"`.
+
 Generate the exact snippet (with the real SRI hash) with `loaderSnippet()` from `@bivrotha/sdk/loader`,
 or copy it from `dist/manifest.json` of the version you pin.
 

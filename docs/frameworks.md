@@ -4,7 +4,27 @@ All bindings share one model: an `Instance` (from `createInstance`), and reactiv
 profile features, recommendations and consent that return safe fallbacks until the instance exists
 and whenever consent is missing. None of them create anything during server rendering.
 
+## One copy of the SDK
+
+`@bivrotha/react`, `@bivrotha/next`, `@bivrotha/vue` and `@bivrotha/svelte` take `@bivrotha/sdk` as a
+peer dependency (`>=0.4.0 <1`), so you install both and your app and the binding share one copy.
+Two copies would each keep their own queue, consent state and storage keys. When two copies start an
+instance with the same `name`, the second one throws
+`two copies of @bivrotha/sdk are loaded (0.4.0 and 0.5.0); dedupe so the framework packages and your app resolve one copy`.
+
+Find the copies with `pnpm why @bivrotha/sdk` or `npm ls @bivrotha/sdk`. With pnpm, force one
+version for the whole workspace:
+
+```json
+{ "pnpm": { "overrides": { "@bivrotha/sdk": "0.5.0" } } }
+```
+
+(npm: `"overrides": { "@bivrotha/sdk": "0.5.0" }`; Yarn: `"resolutions"`.) The script-tag build keeps
+its own copy per window global; give each its own `name` (see [loader-and-csp.md](loader-and-csp.md)).
+
 ## React: `@bivrotha/react`
+
+`npm i @bivrotha/sdk @bivrotha/react`
 
 ```tsx
 import {
@@ -35,6 +55,8 @@ or `name` changes). Or pass `instance={bv}` to use one you created, for example 
 | `useBivrotha()`                                        | the instance or null                             |
 
 ## Next.js: `@bivrotha/next`
+
+`npm i @bivrotha/sdk @bivrotha/react @bivrotha/next`
 
 Client (`"use client"` file): `BivrothaNext` is the provider with page views on load and on every App
 Router and Pages Router navigation; all React hooks are re-exported from `@bivrotha/next/client`.
@@ -67,7 +89,7 @@ evaluate flags with the same hash as the browser, so the server render matches t
 
 ## Vue 3: `@bivrotha/vue`
 
-`npm install @bivrotha/vue @bivrotha/sdk` (the same bindings are also `@bivrotha/sdk/vue`).
+`npm i @bivrotha/sdk @bivrotha/vue` (the same bindings are also `@bivrotha/sdk/vue`).
 
 ```ts
 import * as vue from "vue";
@@ -89,7 +111,7 @@ Route tracking with vue-router: `bv.trackRouter(instance, router)` after `app.us
 
 ## Svelte: `@bivrotha/svelte`
 
-`npm install @bivrotha/svelte @bivrotha/sdk` (the stores are also `@bivrotha/sdk/svelte`). Stores
+`npm i @bivrotha/sdk @bivrotha/svelte` (the stores are also `@bivrotha/sdk/svelte`). Stores
 follow the Svelte store contract, so `$store` works in Svelte 4 and 5. Shortest form:
 
 ```svelte
