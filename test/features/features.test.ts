@@ -9,7 +9,7 @@ const mk = (status: string, subject: string | null = "s1") => {
       new Response(
         JSON.stringify({
           features: [
-            { key: "interest.travel", value: 0.9 },
+            { key: "affinity:commerce.travel", value: 0.9 },
             { key: "intent", value: 2 },
             { key: "other", value: 1 },
           ],
@@ -33,17 +33,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("features", () => {
   it("globs", () => {
-    expect(globMatch("interest.*", "interest.travel")).toBe(true);
-    expect(globMatch("interest.*", "interestXtravel")).toBe(false);
+    expect(globMatch("interest.*", "affinity:commerce.travel")).toBe(true);
+    expect(globMatch("affinity:*", "affinityXtravel")).toBe(false);
   });
   it("filters by pattern and calls the profile endpoint", async () => {
     const { f, api } = mk("granted");
-    expect(await api.features(["interest.*", "intent"])).toEqual({
-      "interest.travel": 0.9,
+    expect(await api.features(["affinity:*", "intent"])).toEqual({
+      "affinity:commerce.travel": 0.9,
       intent: 2,
     });
     expect(String(f.mock.calls[0]?.[0])).toContain("https://e/v1/profiles/s1/features?k=k");
-    expect(String(f.mock.calls[0]?.[0])).toContain("&keys=interest.*&keys=intent");
+    expect(String(f.mock.calls[0]?.[0])).toContain("&keys=affinity%3A*&keys=intent");
   });
   it("fails closed without consent or subject", async () => {
     for (const m of [mk("unknown"), mk("granted", null)]) {

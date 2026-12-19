@@ -62,8 +62,12 @@ ready), and autocapture page views are turned off so nothing counts twice. Or ca
 
 Server: `serverFlag(key, { propertyKey, origin, subject, personalization })` and `serverFlags(...)`
 evaluate flags with the same hash as the browser, so the server render matches the client.
-`anonymousIdFrom(await cookies())` reads the `bvr_aid` cookie (browser `storage: "cookie"`).
-`personalization` must come from your own consent record; anything but `true` returns defaults.
+`anonymousIdFrom(await cookies())` reads the `bvr_aid` cookie (browser `storage: "cookie"`) and
+`consentFrom(await cookies())` returns the granted purposes from the `bvr_consent` cookie (browser
+`consentCookie: true`, see [consent](consent.md#sharing-the-choice-with-your-server)).
+`personalization` must come from a consent record: `consentFrom(...).includes("personalization")` or your own;
+anything but `true` returns defaults. Every framework's `init` takes the same options, so
+`consentCookie` works in React, Next, Vue and Svelte as in plain JS.
 
 ## Vue 3: `@bivrotha/vue`
 
@@ -78,7 +82,7 @@ app.use(bv.plugin, { propertyKey: "bvp_…", consent: "MyCmp" });
 
 // in setup():
 const variant = bv.useFlag("checkout"); // Ref<string>
-const profile = bv.useProfile(["interest.*"]);
+const profile = bv.useProfile(["affinity:*", "intent"]);
 const items = bv.useRecommendations({ candidateIds });
 ```
 

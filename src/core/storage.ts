@@ -40,7 +40,10 @@ const local = (): Store => ({
   },
 });
 
-export function cookieStore(domain?: string, days = 365): Store {
+/** `raw`: commas stay readable (`analytics,personalization`), not `%2C`; decoding is the same. */
+export function cookieStore(domain?: string, days = 365, raw = false): Store {
+  const enc = (v: string) =>
+    raw ? encodeURIComponent(v).replace(/%2C/gi, ",") : encodeURIComponent(v);
   const attrs = (maxAge: number) =>
     `; Path=/; Max-Age=${maxAge}; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}${
       domain ? `; Domain=${domain}` : ""
@@ -54,7 +57,7 @@ export function cookieStore(domain?: string, days = 365): Store {
       return null;
     },
     set: (k, v) => {
-      document.cookie = `${k}=${encodeURIComponent(v)}${attrs(Math.round(days * 86400))}`;
+      document.cookie = `${k}=${enc(v)}${attrs(Math.round(days * 86400))}`;
     },
     remove: (k) => {
       document.cookie = `${k}=${attrs(0)}`;

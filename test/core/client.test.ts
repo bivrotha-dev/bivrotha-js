@@ -3,7 +3,7 @@ import { createClient, noopClient } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
 
-const base = { propertyKey: "pk", remoteConfig: false } as const;
+const base = { propertyKey: "bvp_test", remoteConfig: false } as const;
 
 function gate(initial: ConsentStatus) {
   let s = initial;
@@ -357,7 +357,7 @@ describe("remote config", () => {
 
   it("is not fetched before analytics consent", async () => {
     withConfig({});
-    const c = createClient({ propertyKey: "pk" });
+    const c = createClient({ propertyKey: "bvp_test" });
     await new Promise((r) => setTimeout(r, 0));
     expect(fetchMock).not.toHaveBeenCalled();
     c.destroy();
@@ -365,7 +365,11 @@ describe("remote config", () => {
 
   it("kill switch stops sending and purges the queue", async () => {
     withConfig({ enabled: false });
-    const c = createClient({ propertyKey: "pk", consent: gate("granted"), flushIntervalMs: 1e6 });
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
     c.track("x");
     await c.ready();
     await c.flush();
@@ -385,7 +389,7 @@ describe("remote config", () => {
       status: (p) => (p === "analytics" ? "granted" : "denied"),
       subscribe: () => () => {},
     };
-    const c = createClient({ propertyKey: "pk", consent: g, flushIntervalMs: 1e6 });
+    const c = createClient({ propertyKey: "bvp_test", consent: g, flushIntervalMs: 1e6 });
     await c.ready();
     c.track("debug_x");
     c.track("reco_click");
@@ -404,7 +408,7 @@ describe("remote config", () => {
       status: (p) => (p === "analytics" || p === "advertising" ? "granted" : "denied"),
       subscribe: () => () => {},
     };
-    const c = createClient({ propertyKey: "pk", consent: g, flushIntervalMs: 1e6 });
+    const c = createClient({ propertyKey: "bvp_test", consent: g, flushIntervalMs: 1e6 });
     await c.ready();
     c.track("ad_click");
     c.track("odd_thing");
@@ -417,12 +421,152 @@ describe("remote config", () => {
 
   it("caches the document once consented and notifies subscribers", async () => {
     withConfig({ batch: { size: 5 } });
-    const c = createClient({ propertyKey: "pk", consent: gate("granted") });
+    const c = createClient({ propertyKey: "bvp_test", consent: gate("granted") });
     const seen = vi.fn();
     c.onConfig(seen);
     await c.ready();
     expect(seen).toHaveBeenCalledWith({ batch: { size: 5 } });
     expect(JSON.parse(localStorage.getItem("bvr_cfg") ?? "{}")).toEqual({ batch: { size: 5 } });
+    c.destroy();
+  });
+});
+
+describe("consent cookie (DX-4)", () => {
+  const clearCookies = () => {
+    for (const c of document.cookie.split("; ")) {
+      const n = c.split("=")[0];
+      if (n) document.cookie = `${n}=; Path=/; Max-Age=0`;
+    }
+  };
+  /** A gate whose per-purpose answers can change. */
+  function purposeGate(initial: Record<string, ConsentStatus>) {
+    let s = initial;
+    const subs = new Set<() => void>();
+    const g: ConsentGate & { set(v: Record<string, ConsentStatus>): void } = {
+      status: (p) => s[p] ?? "denied",
+      subscribe: (f) => {
+        subs.add(f);
+        return () => subs.delete(f);
+      },
+      set(v) {
+        s = v;
+        for (const f of subs) f();
+      },
+    };
+    return g;
+  }
+  beforeEach(clearCookies);
+  afterEach(clearCookies);
+
+  it("is written when a purpose is granted and removed on revoke", () => {
+    const g = purposeGate({ analytics: "unknown" });
+    const c = createClient({ ...base, consent: g, storage: "cookie", consentCookie: true });
+    expect(document.cookie).not.toContain("bvr_consent");
+    g.set({ analytics: "granted" });
+    expect(document.cookie).toContain("bvr_consent=analytics");
+    expect(document.cookie).toContain("bvr_aid=");
+    g.set({ analytics: "denied" });
+    expect(document.cookie).not.toContain("bvr_consent");
+    c.destroy();
+  });
+
+  it("lists every granted purpose as short names, commas readable", () => {
+    const g = purposeGate({
+      analytics: "granted",
+      personalization: "granted",
+      advertising: "denied",
+    });
+    const set = vi.spyOn(document, "cookie", "set");
+    const c = createClient({ ...base, consent: g, consentCookie: true });
+    const call = set.mock.calls.find((a) => String(a[0]).startsWith("bvr_consent="));
+    expect(String(call?.[0])).toContain("bvr_consent=personalization,analytics;");
+    set.mockRestore();
+    c.destroy();
+  });
+
+  it("works with the default storage and holds no identifier", () => {
+    const c = createClient({
+      ...base,
+      consent: purposeGate({ analytics: "granted" }),
+      consentCookie: true,
+    });
+    expect(document.cookie).toContain("bvr_consent=analytics");
+    expect(document.cookie).not.toContain("bvr_aid");
+    c.destroy();
+  });
+
+  it("uses bvr_<name>_consent for a named instance and the given name for a string", () => {
+    const a = createClient({
+      ...base,
+      name: "shop",
+      consent: purposeGate({ analytics: "granted" }),
+      consentCookie: true,
+    });
+    expect(document.cookie).toContain("bvr_shop_consent=analytics");
+    a.destroy();
+    const b = createClient({
+      ...base,
+      consent: purposeGate({ analytics: "granted" }),
+      consentCookie: "my_consent",
+    });
+    expect(document.cookie).toContain("my_consent=analytics");
+    b.destroy();
+  });
+
+  it("applies cookieDomain and cookieDays", () => {
+    const set = vi.spyOn(document, "cookie", "set");
+    const c = createClient({
+      ...base,
+      consent: purposeGate({ analytics: "granted" }),
+      consentCookie: true,
+      cookieDomain: ".example.com",
+      cookieDays: 30,
+    });
+    const call = String(set.mock.calls.find((a) => String(a[0]).startsWith("bvr_consent="))?.[0]);
+    expect(call).toContain("Domain=.example.com");
+    expect(call).toContain("Path=/");
+    expect(call).toContain("SameSite=Lax");
+    expect(call).toContain(`Max-Age=${30 * 86400}`);
+    set.mockRestore();
+    c.destroy();
+  });
+
+  it("is off by default", () => {
+    const c = createClient({ ...base, consent: purposeGate({ analytics: "granted" }) });
+    expect(document.cookie).not.toContain("consent");
+    c.destroy();
+  });
+});
+
+describe("credential prefix (DX-11)", () => {
+  it.each(["bvk_x", "bvpat_x"])("refuses %s in a client SDK", (key) => {
+    expect(() => createClient({ propertyKey: key, remoteConfig: false })).toThrowError(
+      expect.objectContaining({ code: "secret_key_in_client" }),
+    );
+  });
+
+  it("never prints the key it refused", () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    try {
+      createClient({ propertyKey: "bvk_topsecret", logger });
+    } catch (e) {
+      expect(String((e as Error).message)).not.toContain("topsecret");
+    }
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain("topsecret");
+  });
+
+  it("warns once for a key that is not bvp_ and still initialises", () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    const c = createClient({ propertyKey: "pk_live_x", remoteConfig: false, logger });
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith("[bivrotha]", "propertyKey should start with bvp_");
+    c.destroy();
+  });
+
+  it("does not warn for a bvp_ key", () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    const c = createClient({ propertyKey: "bvp_x", remoteConfig: false, logger });
+    expect(logger.warn).not.toHaveBeenCalled();
     c.destroy();
   });
 });

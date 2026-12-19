@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
-import { redact, rejectReason } from "../../src/core/rules";
+import { globMatch, redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
 type Step = { do: string; name?: string; state?: string; times?: number };
@@ -225,3 +225,34 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
     cl.destroy();
   });
 }
+
+// DX-5: feature-key globs and DX-11: credential prefixes (client SDKs), from the shared file.
+const dx = suite as unknown as {
+  featureGlob: { cases: { name: string; pattern: string; key: string; matches: boolean }[] };
+  credentialPrefix: {
+    cases: {
+      name: string;
+      client: string;
+      key: string;
+      throws?: string;
+      warnings?: number;
+      warning?: string;
+    }[];
+  };
+};
+for (const c of dx.featureGlob.cases)
+  it(`feature glob: ${c.name}`, () => {
+    expect(globMatch(c.pattern, c.key)).toBe(c.matches);
+  });
+for (const c of dx.credentialPrefix.cases.filter((x) => x.client === "browser"))
+  it(`credential prefix: ${c.name}`, () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    const init = () => createClient({ propertyKey: c.key, remoteConfig: false, logger });
+    if (c.throws) {
+      expect(init).toThrowError(expect.objectContaining({ code: c.throws }));
+      return;
+    }
+    init().destroy();
+    expect(logger.warn).toHaveBeenCalledTimes(c.warnings ?? 0);
+    if (c.warning) expect(logger.warn.mock.calls[0]?.[1]).toContain(c.warning);
+  });

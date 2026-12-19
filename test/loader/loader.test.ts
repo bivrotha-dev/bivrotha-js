@@ -55,6 +55,21 @@ describe("loaderSnippet", () => {
     expect(loaded[0]?.integrity).toBe(SRI);
   });
 
+  it("passes consentCookie to init so the full bundle writes the cookie", () => {
+    const html = loaderSnippet({
+      propertyKey: "bvp_1",
+      version: "0.2.0",
+      integrity: SRI,
+      init: { storage: "cookie", consentCookie: true },
+    });
+    new Function(inner(html))();
+    const w = window as unknown as { bv: { q: IArguments[] } };
+    expect(Array.from(w.bv.q[0] ?? [])).toEqual([
+      "init",
+      { propertyKey: "bvp_1", storage: "cookie", consentCookie: true },
+    ]);
+  });
+
   it("second property: own global, own name, data-bv-global on the SDK script", () => {
     const html = loaderSnippet({
       propertyKey: "pk_shop",

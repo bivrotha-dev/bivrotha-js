@@ -1,9 +1,10 @@
 import { setGpcPolicy } from "../consent/gate";
 import { resolveGate } from "./consent";
+import { BivrothaError } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { matchAny, redact, rejectReason } from "./rules";
-import { makeStore, persistsQueue } from "./storage";
+import { cookieStore, makeStore, persistsQueue } from "./storage";
 import type {
   Attrs,
   ConsentGate,
@@ -126,7 +127,22 @@ const b64url = (s: string) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
+/**
+ * Credential kind by prefix (DX-11): a secret (`bvk_`) or management (`bvpat_`) token in a client SDK
+ * is refused; anything but a public `bvp_` key is warned about once. Never prints the key.
+ */
+function checkPropertyKey(key: string, warn: (msg: string) => void): void {
+  if (key.startsWith("bvk_") || key.startsWith("bvpat_"))
+    throw new BivrothaError(
+      "a secret key was passed to a client SDK; use the public bvp_ key and rotate this secret",
+      0,
+      "secret_key_in_client",
+    );
+  if (!key.startsWith("bvp_")) warn("propertyKey should start with bvp_");
+}
+
 export function createClient(opts: InitOptions): Client {
+  checkPropertyKey(opts.propertyKey ?? "", (m) => makeLogger(opts).warn(m));
   if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
   if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
   const log = makeLogger(opts);
@@ -134,6 +150,13 @@ export function createClient(opts: InitOptions): Client {
   const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
   const storageKind = opts.storage ?? "localStorage";
   const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
+  // The consent choice for the server (DX-4): its own cookie, whatever `storage` is.
+  const consentCookieName =
+    opts.consentCookie === true ? `${ns}consent` : opts.consentCookie || undefined;
+  const consentCookie = consentCookieName
+    ? cookieStore(opts.cookieDomain, opts.cookieDays, true)
+    : undefined;
+  let consentCookieValue: string | undefined;
   const q = new Queue(opts.maxQueue ?? 500, `${ns}q`);
   const retry = { maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60_000, ...opts.retry };
   const sessionTimeout = opts.sessionTimeoutMs ?? 30 * 60_000;
@@ -410,6 +433,14 @@ export function createClient(opts: InitOptions): Client {
       q.persist = false;
     }
     if (gate.status("analytics") === "denied") q.purge(); // held events are discarded on denial
+    if (consentCookie && consentCookieName) {
+      const v = PURPOSES.filter((p) => granted(p)).join(",");
+      if (v !== consentCookieValue) {
+        consentCookieValue = v;
+        if (v) consentCookie.set(consentCookieName, v);
+        else consentCookie.remove(consentCookieName);
+      }
+    }
     try {
       opts.onConsentChange?.(consent());
     } catch (e) {

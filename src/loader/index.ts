@@ -32,7 +32,10 @@ export interface SnippetOptions {
   version: string;
   /** SRI of `bivrotha.global.js` for that version (manifest `files["bivrotha.global.js"].integrity`). */
   integrity: string;
-  /** Options passed to init (consent, autocapture…); must be JSON-serialisable. */
+  /**
+   * Options passed to init (consent, autocapture…); must be JSON-serialisable. To share the consent
+   * choice with your server before any app code runs, set `consentCookie: true` here (DX-4).
+   */
   init?: Record<string, unknown>;
   /** Follow the property's release channel from the remote config instead of the pinned version. */
   channel?: boolean;
