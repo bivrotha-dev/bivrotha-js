@@ -14,6 +14,8 @@ import {
   type LookalikeContext,
   type LookalikeOpts,
   type RecItem,
+  type LookalikeResponse,
+  type LookalikeScoreResponse,
   type RecommendOpts,
 } from "../full";
 import type { FlagOptions } from "../flags/index";
@@ -112,9 +114,9 @@ export function createBivrothaVue(vue: VueLike) {
       ),
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),
     useLookalike: (context?: LookalikeContext, o?: LookalikeOpts) =>
-      toRef<Record<string, unknown> | null>(lookalikeStore(use(), context, o), null),
+      toRef<LookalikeResponse | null>(lookalikeStore(use(), context, o), null),
     useLookalikeScore: (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
-      toRef<Record<string, unknown> | null>(lookalikeScoreStore(use(), seed, o), null),
+      toRef<LookalikeScoreResponse | null>(lookalikeScoreStore(use(), seed, o), null),
     /**
      * vue-router route tracking: `page_view` after each navigation that changes the path. Call it
      * once after `app.use(router)` with `autocapture.pageView` off. Returns the unsubscriber.

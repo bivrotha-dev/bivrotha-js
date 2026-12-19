@@ -9,6 +9,8 @@ import type {
   Instance,
   LookalikeContext,
   LookalikeOpts,
+  LookalikeResponse,
+  LookalikeScoreResponse,
   RecItem,
   RecommendOpts,
 } from "../full";
@@ -256,20 +258,20 @@ export const lookalikeStore = (
   i: Instance,
   context?: LookalikeContext,
   o?: LookalikeOpts,
-): Readable<Record<string, unknown> | null> =>
-  readable<Record<string, unknown> | null>(null, (set) => {
+): Readable<LookalikeResponse | null> =>
+  readable<LookalikeResponse | null>(null, (set) => {
     const read = () => void i.lookalike(context, o).then(set, () => set(null));
     read();
     return i.on("consent", read);
   });
 
-/** Similarity of this visitor to a seed (POST /v1/lookalike/score): `{ score, percentile }`; null until loaded or on error. */
+/** Similarity of this visitor to a seed (POST /v1/lookalike/score): `{ status, score, percentile }`; null until loaded or on error. */
 export const lookalikeScoreStore = (
   i: Instance,
   seed: string,
   o?: Parameters<Instance["lookalikeScore"]>[1],
-): Readable<Record<string, unknown> | null> =>
-  readable<Record<string, unknown> | null>(null, (set) => {
+): Readable<LookalikeScoreResponse | null> =>
+  readable<LookalikeScoreResponse | null>(null, (set) => {
     const read = () => void i.lookalikeScore(seed, o).then(set, () => set(null));
     read();
     return i.on("consent", read);

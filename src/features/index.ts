@@ -1,3 +1,10 @@
+import type {
+  LookalikeResponse,
+  LookalikeScoreResponse,
+  Preferences,
+  PreferencesCleared,
+  Profile,
+} from "../core/edge-types.gen";
 import type { failed } from "../core/errors";
 import { withResponse } from "../core/recs";
 import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
@@ -39,7 +46,7 @@ export type PreferenceWarning = {
   suggestion?: string;
 };
 /** The answer to a preference write: the stored preferences and any warnings. */
-export type PreferenceWrite = Record<string, unknown> & { warnings?: PreferenceWarning[] };
+export type PreferenceWrite = Preferences & { warnings?: PreferenceWarning[] };
 
 /** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
 export interface RecommendPreferenceRule {
@@ -357,7 +364,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     }) as RecItems;
   }
 
-  async function post(route: string, fields: Record<string, unknown>, what: string) {
+  async function post<T>(route: string, fields: Record<string, unknown>, what: string): Promise<T> {
     const body = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v !== undefined && v !== null),
     );
@@ -367,39 +374,40 @@ export function createFeatures(ctx: FeaturesCtx) {
       body: JSON.stringify(body),
     });
     if (!res.ok) return failed(res, what);
-    return (await res.json()) as Record<string, unknown>;
+    return (await res.json()) as T;
   }
 
   /** What visitors like this one went on to do; aggregates over >= 50 neighbours, no ids. */
-  async function lookalike(context?: LookalikeContext, o: LookalikeOpts = {}) {
-    const r = await post(ROUTES.lookalike, { ...o, context }, "lookalike");
+  async function lookalike(
+    context?: LookalikeContext,
+    o: LookalikeOpts = {},
+  ): Promise<LookalikeResponse> {
+    const r = await post<LookalikeResponse>(ROUTES.lookalike, { ...o, context }, "lookalike");
     ctx.trace?.("lookalike", { status: r.status });
     return r;
   }
 
-  /** Similarity to a seed: `{ score, percentile }`. */
+  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
   async function lookalikeScore(
     seed: string,
     o: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null } = {},
-  ) {
+  ): Promise<LookalikeScoreResponse> {
     if (!seed) throw new Error("lookalikeScore: seed is required");
-    return post(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
+    return post<LookalikeScoreResponse>(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
   }
 
   /**
    * The current visitor's profile document (browser view: only purposes they granted, never
    * identifiers). Null without personalization consent or before an anonymous id exists.
    */
-  async function profile(
-    o: ProfileDocumentOptions = {},
-  ): Promise<Record<string, unknown> | null> {
+  async function profile(o: ProfileDocumentOptions = {}): Promise<Profile | null> {
     const subject = allowed();
     if (!subject) return null;
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
     const res = await send(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
     if (!res.ok) throw new Error(`profile: status ${res.status}`);
-    const doc = (await res.json()) as Record<string, unknown>;
+    const doc = (await res.json()) as Profile;
     ctx.trace?.("profile", { known: doc.known });
     return doc;
   }
@@ -410,11 +418,11 @@ export function createFeatures(ctx: FeaturesCtx) {
     const s = ctx.subject();
     return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences?k=${key}` : undefined;
   };
-  async function prefCall(
+  async function prefCall<T = Preferences>(
     method: "GET" | "PUT" | "DELETE",
     body?: unknown,
     query: Record<string, string> = {},
-  ) {
+  ): Promise<T | null> {
     const base = prefUrl();
     if (!base) return null;
     const url = `${base}${Object.entries(query)
@@ -427,34 +435,34 @@ export function createFeatures(ctx: FeaturesCtx) {
         : {}),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
-    return (await res.json()) as PreferenceWrite;
+    return (await res.json()) as T;
   }
   /** Adds values to a stated list preference (read, merge without duplicates, write). */
   async function addTo(k: "not_interested" | "hidden_brands", add: string | string[]) {
     const extra = (Array.isArray(add) ? add : [add]).filter((x) => typeof x === "string" && x);
     if (!extra.length) return null;
     const doc = await prefCall("GET");
-    const cur = (doc?.preferences as Record<string, { value?: unknown }> | undefined)?.[k]?.value;
+    const cur = doc?.preferences?.[k]?.value;
     const prev = Array.isArray(cur) ? cur.filter((x): x is string => typeof x === "string") : [];
     return prefCall("PUT", { values: { [k]: [...new Set([...prev, ...extra])] } });
   }
   const preferences = {
-    get: () => prefCall("GET"),
+    get: (): Promise<Preferences | null> => prefCall("GET"),
     /** `null` clears one key. A write answers `warnings` for node-like entries that are not nodes. */
-    set: (values: Record<string, unknown>): Promise<PreferenceWrite | null> =>
+    set: (values: Record<string, unknown>): Promise<Preferences | null> =>
       prefCall("PUT", { values }),
     /**
      * Clears what the person told us (`stated`, the default), or `source`: `inferred`, `network`,
      * `all`, or a list such as `inferred,network`. Interests and the read-time inferred category
      * are not touched.
      */
-    clear: (o: { source?: string } = {}) =>
-      prefCall("DELETE", undefined, o.source ? { source: o.source } : {}),
+    clear: (o: { source?: string } = {}): Promise<PreferencesCleared | null> =>
+      prefCall<PreferencesCleared>("DELETE", undefined, o.source ? { source: o.source } : {}),
     /** Recommendations exclude these interests / item ids (`not_interested`). */
-    notInterested: (ids: string | string[]): Promise<PreferenceWrite | null> =>
+    notInterested: (ids: string | string[]): Promise<Preferences | null> =>
       addTo("not_interested", ids),
     /** Recommendations never show items of these brands (`hidden_brands`). */
-    hideBrand: (brands: string | string[]): Promise<PreferenceWrite | null> =>
+    hideBrand: (brands: string | string[]): Promise<Preferences | null> =>
       addTo("hidden_brands", brands),
   };
 
