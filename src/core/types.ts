@@ -194,6 +194,12 @@ export interface WireEvent {
   purposes: string[];
   context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
   attributes: Attrs;
+  /**
+   * Your sequence number for this event within one subject (EV-26): a non-negative whole number
+   * that grows with each event you send for that subject. When two writes of one trait carry one,
+   * the higher wins whatever their `occurredAt`. Never set by the SDK; a `beforeSend` hook can add it.
+   */
+  seq?: number;
   provenance: { sdk: string; sdkVersion: string };
 }
 
