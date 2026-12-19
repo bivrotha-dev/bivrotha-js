@@ -12,6 +12,8 @@ export interface RecResponse {
   persisted?: { keys?: string[]; error?: string } | undefined;
   searchId?: string | undefined;
   total?: number | undefined;
+  toppedUp?: number | undefined;
+  available?: number | undefined;
 }
 
 /**

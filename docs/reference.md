@@ -221,6 +221,13 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `scope` | ? |
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
+| `RecommendBatchOpts` | `requests` | ? |
+| `RecommendBatchOpts` | `dedupe` | ? |
+| `RecommendBatchOpts` | `seenIds` | ? |
+| `RecommendBatchOpts` | `purpose` | ? |
+| `RecommendBatchOpts` | `context` | ? |
+| `RecommendBatchOpts` | `consent` | ? |
+| `RecommendBatchOpts` | `client` | ? |
 | `RecommendOpts` | `slot` | 0.3.0 |
 | `RecommendOpts` | `catalog` | 0.3.0 |
 | `RecommendOpts` | `strategy` | 0.3.0 |
@@ -245,6 +252,9 @@ exported symbol has no release.
 | `RecommendOpts` | `fields` | 0.3.0 |
 | `RecommendOpts` | `context` | ? |
 | `RecommendOpts` | `consent` | ? |
+| `RecommendOpts` | `fallbacks` | ? |
+| `RecommendOpts` | `minItems` | ? |
+| `RecommendOpts` | `topUp` | ? |
 | `RegistryOptions` | `token` | 0.4.1 |
 | `RegistryOptions` | `org` | 0.4.1 |
 | `RegistryOptions` | `base` | 0.4.1 |
