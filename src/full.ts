@@ -27,8 +27,11 @@ import type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  HiddenItemsPage,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
+  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -94,8 +97,11 @@ export type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  HiddenItemsPage,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
+  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -198,6 +204,18 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     notInterested(ids: string | string[]): Promise<PreferenceWrite | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
     hideBrand(brands: string | string[]): Promise<PreferenceWrite | null>;
+    /** Adds entries (a value, or `{value, weight, expiresAt, note}`) to a list preference. */
+    add(
+      key: string,
+      entries: PreferenceEntry | PreferenceEntry[],
+      o?: { ttlDays?: number },
+    ): Promise<PreferenceWrite | null>;
+    /** Removes values from a list preference. */
+    remove(key: string, values: string | string[]): Promise<PreferenceWrite | null>;
+    /** Hides items: they are never recommended to this visitor again (until `ttlDays`, default 90). */
+    hide(ids: string | string[], o?: { ttlDays?: number }): Promise<PreferenceWrite | null>;
+    /** A page of the visitor's hide list. */
+    hiddenItems(o?: { cursor?: string; limit?: number }): Promise<HiddenItemsPage | null>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -495,6 +513,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       resume: () => lazyPrefs().then((p) => p.resume()),
       notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
       hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
+      add: (key, entries, o) => lazyFeatures().then((f) => f.preferences.add(key, entries, o)),
+      remove: (key, values) => lazyFeatures().then((f) => f.preferences.remove(key, values)),
+      hide: (ids, o) => lazyFeatures().then((f) => f.preferences.hide(ids, o)),
+      hiddenItems: (o) => lazyFeatures().then((f) => f.preferences.hiddenItems(o)),
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -600,7 +622,15 @@ export const preferences = {
   resume: () => need().preferences.resume(),
   notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
   hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
+  add: (key: string, entries: PreferenceEntry | PreferenceEntry[], o?: { ttlDays?: number }) =>
+    need().preferences.add(key, entries, o),
+  remove: (key: string, values: string | string[]) => need().preferences.remove(key, values),
+  hide: (ids: string | string[], o?: { ttlDays?: number }) => need().preferences.hide(ids, o),
+  hiddenItems: (o?: { cursor?: string; limit?: number }) => need().preferences.hiddenItems(o),
 };
+/** Hides items for this visitor: recommendations never show them (shorthand for `preferences.hide`). */
+export const hide = (ids: string | string[], o?: { ttlDays?: number }) =>
+  need().preferences.hide(ids, o);
 /** Adds interests to `not_interested` (shorthand for `preferences.notInterested`). */
 export const notInterested = (ids: string | string[]) => need().preferences.notInterested(ids);
 /** Adds brands to `hidden_brands` (shorthand for `preferences.hideBrand`). */

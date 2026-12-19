@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `preferences.add(key, entries, {ttlDays})`, `preferences.remove`, `preferences.hide(ids)` (also exported as `hide`) and `preferences.hiddenItems({cursor, limit})` (PF-73, PF-75): list preference entries carry their own `weight`, `expiresAt` and `note`; a list past its cap is truncated and the answer's `warnings` has a `truncated` entry. Types `PreferenceEntry`, `TruncatedWarning`, `HiddenItemsPage`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 
