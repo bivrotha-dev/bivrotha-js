@@ -138,6 +138,8 @@ export interface Client {
   featuresCtx(): {
     endpoint: string;
     propertyKey: string;
+    /** The SDK version, for the `X-Bivrotha-Client` header of recommend calls. */
+    version?: string;
     gate: ConsentGate;
     subject(): string | undefined;
     /** Flag bucketing id: the account id once identified (sticky across devices), else anon. */
@@ -1014,6 +1016,7 @@ export function createClient(opts: InitOptions): Client {
     featuresCtx: () => ({
       endpoint: endpoint(),
       propertyKey: opts.propertyKey,
+      version: SDK_VERSION,
       gate,
       test: opts.test === true,
       subject: () => (granted() ? anon : undefined),

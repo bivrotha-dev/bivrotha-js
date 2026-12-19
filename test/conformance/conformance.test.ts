@@ -213,6 +213,37 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
   });
 }
 
+// RC-78: no subject and options a query can carry is GET /v1/recommend; anything else stays a POST.
+for (const c of (suite as unknown as { recommendGet: { cases: LookalikeCase[] } }).recommendGet
+  .cases) {
+  it(`recommendGet: ${c.name}`, async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
+    const { createFeatures } = await import("../../src/features/index");
+    const f = createFeatures({
+      failed,
+      endpoint: "https://e",
+      propertyKey: "pk",
+      gate: { status: () => "unknown" },
+      subject: () => undefined,
+    });
+    const items = await f.recommend(c.call.body as never);
+    const want = c.result as { items: { id: string }[] } & Record<string, unknown>;
+    expect(items.map((i) => i.id)).toEqual(want.items.map((i) => i.id));
+    expect(items.recId).toBe(want.recId);
+    const sent = fetchMock.mock.calls.map(([u, i]) => {
+      const url = new URL(String(u));
+      url.searchParams.delete("k");
+      return {
+        method: i?.method ?? "GET",
+        path: url.pathname,
+        ...(i?.body === undefined ? {} : { body: JSON.parse(String(i.body)) }),
+        ...(url.search ? { query: Object.fromEntries(url.searchParams) } : {}),
+      };
+    });
+    expect(sent).toEqual([c.request]);
+  });
+}
+
 // EV-70: the app id header. `header` is what every request to the edge carries (null = absent).
 type AppIdCase = Omit<Case, "expect"> & {
   appId: string | null;
