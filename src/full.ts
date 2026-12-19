@@ -109,6 +109,8 @@ export type {
   SlotOptions,
 };
 
+export type { PreferenceDefinition } from "./features/preferences-ext";
+
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Edge base URL (ignored when `proxy` is set). */
   endpoint?: string;

@@ -64,6 +64,14 @@ describe("preferences", () => {
     expect(f.mock.calls[1]?.[1]?.method).toBe("DELETE");
     expect(new URL(String(f.mock.calls[1]?.[0])).searchParams.has("source")).toBe(false);
   });
+  it("get asks for the org's definitions only when told to", async () => {
+    const { f, api } = mk("denied");
+    await api.preferences.get();
+    await api.preferences.get({ definitions: true });
+    expect(new URL(String(f.mock.calls[0]?.[0])).searchParams.has("include")).toBe(false);
+    expect(new URL(String(f.mock.calls[1]?.[0])).searchParams.get("include")).toBe("definitions");
+    expect(f.mock.calls[1]?.[1]?.method).toBe("GET");
+  });
   it("clear can name the source to forget (stated is the default)", async () => {
     const { f, api } = mk("denied");
     await api.preferences.clear({ source: "inferred,network" });

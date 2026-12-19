@@ -439,7 +439,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     return prefCall("PUT", { values: { [k]: [...new Set([...prev, ...extra])] } });
   }
   const preferences = {
-    get: () => prefCall("GET"),
+    /** `{definitions: true}` also returns the org's preference vocabulary (labels, groups, order). */
+    get: (o: { definitions?: boolean } = {}) =>
+      prefCall("GET", undefined, o.definitions ? { include: "definitions" } : {}),
     /** `null` clears one key. A write answers `warnings` for node-like entries that are not nodes. */
     set: (values: Record<string, unknown>): Promise<PreferenceWrite | null> =>
       prefCall("PUT", { values }),
