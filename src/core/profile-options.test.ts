@@ -8,6 +8,15 @@ const q = (o: Parameters<typeof applyProfileOptions>[1]) => {
 };
 
 describe("profile options", () => {
+  it("scope is merged or property, and anything else fails before the call (PF-17)", () => {
+    expect(q({ scope: "property" })).toEqual({ scope: "property" });
+    expect(q({ scope: "merged", include: ["behavior"] })).toEqual({
+      scope: "merged",
+      include: "behavior",
+    });
+    expect(() => q({ scope: "tenant" as never })).toThrow(/scope is/);
+  });
+
   it("become the API's query parameters", () => {
     expect(
       q({
