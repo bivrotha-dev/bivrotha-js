@@ -11,6 +11,8 @@ const budget = { ".": 60 * 1000 };
 
 const entries = {};
 for (const [name, target] of Object.entries(pkg.exports)) {
+  // `./aspects/*` is a pattern: one declaration file per domain, type-only (PF-58)
+  if (name.includes("*")) continue;
   const t = typeof target === "object" ? target.types : undefined;
   if (typeof t === "string" && t.startsWith(`./${TYPES_DIR}/`))
     entries[name] = t.slice(`./${TYPES_DIR}/`.length);

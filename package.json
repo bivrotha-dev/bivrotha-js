@@ -48,6 +48,10 @@
       "types": "./dist/types/aspects.d.ts",
       "default": "./dist/aspects.js"
     },
+    "./aspects/*": {
+      "types": "./dist/types/aspects/*.d.ts",
+      "default": "./dist/aspects.js"
+    },
     "./server": {
       "types": "./dist/types/server.d.ts",
       "default": "./dist/server.js"
