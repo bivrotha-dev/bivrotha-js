@@ -606,6 +606,7 @@ export function createClient(opts: InitOptions): Client {
       eventId: uuidv7(),
       eventName,
       ...(pin !== undefined && Number.isInteger(pin) && pin > 0 ? { schemaVersion: pin } : {}),
+      ...(to?.dedupeKey ? { dedupeKey: to.dedupeKey } : {}),
       occurredAt: new Date().toISOString(),
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
       // the edge rejects events without a purpose; sent only after that purpose's consent
