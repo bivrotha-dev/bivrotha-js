@@ -1064,6 +1064,8 @@ export function createClient(opts: InitOptions): Client {
       } finally {
         quietRevoke = false;
       }
+      // only the revoke notice is skipped: a CMP that still answers is written for the new person
+      if (opts.recordConsent) recordConsentNow();
     },
     flagCache: {
       get: () => (wasGranted ? cfgStore.get(`${ns}flg`) : null),
