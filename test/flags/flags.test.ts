@@ -37,7 +37,7 @@ describe("flags", () => {
     });
     expect(evaluate({ ...flag, audience: "vip" }, "u1", true).exposure).toBe(false);
   });
-  it("emits one exposure and no network without consent", async () => {
+  it("emits one exposure, and nothing personal without consent", async () => {
     const track = vi.fn();
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) }));
     vi.stubGlobal("fetch", fetchMock);
@@ -50,7 +50,9 @@ describe("flags", () => {
         track,
       });
     expect(await mk("denied").variant("checkout")).toBe("control");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+    // the flag document is configuration: it is fetched without consent, with no subject in the URL
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("http://x/v1/flags?k=k");
     const f = mk("granted");
     const v = await f.variant("checkout");
     await f.variant("checkout");
@@ -194,6 +196,138 @@ describe("flags ruleset v2", () => {
   });
 });
 
+describe("flags v3: purpose, bucket id, preferences (AJ-67, AJ-68, AJ-69)", () => {
+  const two = [
+    { key: "control", weight: 50 },
+    { key: "b", weight: 50 },
+  ];
+  const doc = (flags: Flag[], extra: object = {}) => {
+    const fetchMock = vi.fn(async (_u: string) => ({
+      ok: true,
+      json: async () => ({ version: 2, flags, ...extra }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  type Opts = Partial<Parameters<typeof createFlags>[0]> & { personalization?: string };
+  const mk = (o: Opts = {}) => {
+    const track = vi.fn();
+    const { personalization = "denied", ...rest } = o;
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: (p: string) => (p === "personalization" ? personalization : "denied") },
+      subject: () => undefined,
+      track,
+      ...rest,
+    });
+    return { f, track };
+  };
+  const nec: Flag = {
+    key: "release",
+    enabled: true,
+    default_variant: "control",
+    purpose: "necessary",
+    variants: two,
+  };
+
+  it("serves a necessary flag without consent, from the id the caller gives", async () => {
+    doc([nec]);
+    const { f, track } = mk();
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) seen.add(await f.variant("release", { bucketId: `id${i}` }));
+    expect([...seen].sort()).toEqual(["b", "control"]);
+    // exposures need analytics consent, which is denied here
+    expect(track).not.toHaveBeenCalled();
+  });
+  it("serves a necessary flag's exposure when analytics is granted", async () => {
+    doc([nec]);
+    const track = vi.fn();
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: (p: string) => (p === "analytics" ? "granted" : "denied") },
+      subject: () => undefined,
+      track,
+    });
+    const v = await f.variant("release", { bucketId: "id1" });
+    await f.variant("release", { bucketId: "id1" });
+    const expected = evaluateWith(nec, { subject: "id1", personalization: false }).exposure;
+    expect(track).toHaveBeenCalledTimes(expected ? 1 : 0);
+    if (expected) expect(track).toHaveBeenCalledWith("$exposure", { flag: "release", variant: v });
+  });
+  it("uses only fixed rules and the kill switch when there is no id", async () => {
+    const fixed: Flag = {
+      ...nec,
+      key: "fixed",
+      rollout_pct: 100,
+      rules: [{ conditions: [{ attr: "environment", op: "eq", value: "prod" }], variant: "b" }],
+    };
+    doc([nec, fixed], { environment: "prod" });
+    const { f } = mk();
+    expect(await f.variant("fixed")).toBe("b");
+    expect(await f.variant("release")).toBe("control"); // a split needs an id
+    doc([{ ...nec, enabled: false }]);
+    f.reset();
+    expect(await f.variant("release", { bucketId: "id1" })).toBe("control");
+  });
+  it("leaves personalization flags closed without consent", async () => {
+    doc([{ ...nec, key: "plain", purpose: "personalization" }]);
+    const { f, track } = mk();
+    expect(await f.variant("plain", { bucketId: "id1" })).toBe("control");
+    expect(track).not.toHaveBeenCalled();
+  });
+  it("hashes first_seen_id flags on the browser's first id, not the account id", async () => {
+    const fsi: Flag = {
+      ...nec,
+      key: "fsi",
+      purpose: "personalization",
+      bucket_by: "first_seen_id",
+    };
+    doc([fsi]);
+    let sticky = "anon-1";
+    const { f } = mk({
+      personalization: "granted",
+      subject: () => "anon-1",
+      stickyId: () => sticky,
+      firstSeenId: () => "anon-1",
+    });
+    const before = await f.variant("fsi");
+    sticky = "account-9"; // identify()
+    expect(await f.variant("fsi")).toBe(before);
+    // a server-known first id fills in on a device that never saw the first one
+    doc([fsi], { bucketId: "anon-1" });
+    const { f: other } = mk({
+      personalization: "granted",
+      subject: () => "anon-2",
+      stickyId: () => "account-9",
+      predictedTraits: true,
+    });
+    expect(await other.variant("fsi")).toBe(before);
+  });
+  it("reads audiences and preferences from the document; explicit options win", async () => {
+    const vip: Flag = {
+      ...nec,
+      key: "vip",
+      purpose: "personalization",
+      rollout_pct: 0,
+      rules: [
+        { conditions: [{ attr: "audience", op: "in", value: ["seg-1"] }], variant: "b" },
+        { conditions: [{ attr: "preference.tier", op: "eq", value: "gold" }], variant: "b" },
+      ],
+    };
+    doc([vip], { segments: ["seg-1"], preferences: { tier: "basic" } });
+    const { f } = mk({
+      personalization: "granted",
+      subject: () => "u1",
+      predictedTraits: true,
+    });
+    expect(await f.variant("vip")).toBe("b"); // the audience from the document
+    expect(await f.variant("vip", { segments: [] })).toBe("control"); // explicit options win
+    expect(await f.variant("vip", { segments: [], preferences: { tier: "gold" } })).toBe("b");
+  });
+});
+
 describe("shared v2 vectors (sdk/flags-v2-vectors.json)", () => {
   const v = vectors as unknown as {
     bucket: { salt: string; flag: string; subject: string; value: string }[];
@@ -205,6 +339,12 @@ describe("shared v2 vectors (sdk/flags-v2-vectors.json)", () => {
   });
   it.each(v.cases)("$name", (c) => {
     const f = v.flags.find((x) => x.key === c.flag) as Flag;
+    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
+  });
+  // v3: purpose, bucket_by with bucket_id, preference.<key>
+  const v3 = (vectors as unknown as { v3: { flags: Flag[]; cases: typeof v.cases } }).v3;
+  it.each(v3.cases)("v3: $name", (c) => {
+    const f = v3.flags.find((x) => x.key === c.flag) as Flag;
     expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
   });
 });
