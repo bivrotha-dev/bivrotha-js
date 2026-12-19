@@ -4,13 +4,32 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
-import type { ConsentGate, ConsentStatus } from "../../src/core/types";
+import { redact, rejectReason } from "../../src/core/rules";
+import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
 type Step = { do: string; name?: string; state?: string; times?: number };
-type Case = { name: string; steps: Step[]; expect: { sent?: string[][]; storageEmpty?: boolean } };
+type Case = {
+  name: string;
+  /** Runner abilities the case needs (for example "timer"); this runner has none. */
+  requires?: string[];
+  steps: Step[];
+  expect: { sent?: string[][]; storageEmpty?: boolean };
+};
+type RuleVector = {
+  name: string;
+  config: RemoteConfig;
+  sdkVersion: string;
+  visitor: string;
+  sampleRate?: number;
+  events: { name: string; attributes?: Attrs }[];
+  expect: { name: string; attributes: Attrs }[];
+};
 const { browser, mobile } = suite as unknown as {
   browser: { cases: Case[] };
-  mobile: { invariants: { eventId: string; purpose: string; schemaVersion: number } };
+  mobile: {
+    invariants: { eventId: string; purpose: string; schemaVersion: number };
+    rules: RuleVector[];
+  };
 };
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -44,7 +63,7 @@ const sentBatches = () =>
     (c) => (JSON.parse(String(c[1]?.body ?? "{}")).events ?? []) as Record<string, unknown>[],
   );
 
-for (const c of browser.cases) {
+for (const c of browser.cases.filter((x) => !x.requires?.length)) {
   it(c.name, async () => {
     const g = gate();
     const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g });
@@ -80,6 +99,17 @@ it("every accepted event meets the shared invariants", async () => {
   }
   cl.destroy();
 });
+
+// Remote-config rules, shared with the mobile SDKs (`mobile.rules`): one config drops and redacts
+// the same events in a browser and in an app. These are the functions the client sends through.
+for (const v of mobile.rules) {
+  it(`rules: ${v.name}`, () => {
+    const sent = v.events
+      .filter((e) => !rejectReason(v.config, e.name, v.sdkVersion, v.visitor, v.sampleRate ?? 1))
+      .map((e) => ({ name: e.name, attributes: redact(e.attributes ?? {}, v.config.redact) }));
+    expect(sent).toEqual(v.expect);
+  });
+}
 
 type LookalikeCase = {
   name: string;
