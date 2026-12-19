@@ -136,6 +136,8 @@ export interface TrackOptions extends SendOptions {
    * whatever their eventId. 1 to 256 characters.
    */
   dedupeKey?: string;
+  /** Where this event happened (`context.surface`), in place of the `surface` of `init`. */
+  surface?: string;
 }
 
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
@@ -325,10 +327,11 @@ export interface InitOptions {
    */
   sessionId?: () => string;
   /**
-   * Which kind of client this is, sent as `context.surface`. Default "web"; a browser extension or
-   * a desktop shell sets "extension" or "desktop".
+   * Which kind of client this is, sent as `context.surface`: 1 to 32 characters of a-z, 0-9, _ and
+   * -. Default "web"; a browser extension, a desktop shell or an embed sets "extension", "desktop"
+   * or "embed". `track` takes it per call too.
    */
-  surface?: "web" | "extension" | "desktop";
+  surface?: string;
   /** The host app of an extension or desktop shell, sent as `context.app`. */
   app?: AppContext;
   /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
@@ -427,7 +430,7 @@ export interface WireEvent {
     referrer?: string;
     locale?: string;
     timezone?: string;
-    surface?: "web" | "extension" | "desktop";
+    surface?: string;
     sessionId?: string;
     app?: AppContext;
     campaign?: CampaignContext;

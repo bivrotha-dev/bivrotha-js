@@ -232,6 +232,7 @@ exported symbol has no release.
 | `RecommendOpts` | `strategy` | 0.3.0 |
 | `RecommendOpts` | `itemId` | 0.3.0 |
 | `RecommendOpts` | `segmentId` | 0.3.0 |
+| `RecommendOpts` | `surface` | ? |
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
@@ -307,6 +308,7 @@ exported symbol has no release.
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
 | `TrackOptions` | `dedupeKey` | ? |
+| `TrackOptions` | `surface` | ? |
 | `WorkerOptions` | `key` | 0.4.1 |
 | `WorkerOptions` | `endpoint` | 0.4.1 |
 | `WorkerOptions` | `storage` | 0.4.1 |

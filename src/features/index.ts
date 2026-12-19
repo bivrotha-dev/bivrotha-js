@@ -95,6 +95,8 @@ export interface RecommendOpts {
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
   segmentId?: string;
+  /** Where the answer is shown (MK-86): the word of `context.surface`, for example `embed` or `world`. */
+  surface?: string;
   /** Re-rank mode: rank only these ids. */
   candidateIds?: string[];
   /** Re-rank with attributes: brand, size, category, price (number or {amount, currency}) and any other attribute. */
