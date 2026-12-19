@@ -1,6 +1,16 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
 
 /** Any CMP that exposes per-purpose answers and a change listener (the generic gate's contract). */
+/** Purpose -> the banner category (or all of several) the CMP is asked about instead of the purpose name. */
+export type CategoryMap = Partial<Record<Purpose, string | string[]>>;
+
+export interface CmpGateOptions {
+  /** Ask the CMP for these categories instead of the purpose names; a purpose needs every one granted. */
+  map?: CategoryMap;
+  /** Ask `has(<purpose>)` first and use the category map only when the CMP gives no boolean (a CMP that already speaks purpose names keeps working). */
+  nativeFirst?: boolean;
+}
+
 export interface CmpApi {
   has?(purpose: string): boolean | undefined;
   onChange?(fn: () => void): (() => void) | undefined;
@@ -21,12 +31,26 @@ export const gpcActive = (): boolean =>
   (globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl ===
     true && honour();
 
+/** One purpose: its categories when the map names them, else the purpose name. Denied if any is denied, unknown if any is unknown. */
+function answer(cmp: CmpApi | undefined, p: Purpose, opts: CmpGateOptions): boolean | undefined {
+  const cats = opts.map?.[p];
+  if (cats === undefined) return cmp?.has?.(p);
+  if (opts.nativeFirst) {
+    const native = cmp?.has?.(p);
+    if (typeof native === "boolean") return native;
+  }
+  const answers = (Array.isArray(cats) ? cats : [cats]).map((c) => cmp?.has?.(c));
+  if (answers.includes(false)) return false;
+  return answers.length > 0 && answers.every((a) => a === true) ? true : undefined;
+}
+
 /**
  * Generic gate over a `CmpApi`: pass the object, or the names of window globals to read (first one
  * present wins, looked up on every call so a CMP that loads later is picked up). Unknown until the CMP
- * answers (fail closed); GPC forces denied.
+ * answers (fail closed); GPC forces denied. `opts.map` asks the CMP for banner categories instead of
+ * purpose names (a CMP whose categories are "statistics", "preferences", "marketing").
  */
-export function cmpGate(api: CmpApi | string | string[]): ConsentGate {
+export function cmpGate(api: CmpApi | string | string[], opts: CmpGateOptions = {}): ConsentGate {
   const names = typeof api === "string" ? [api] : Array.isArray(api) ? api : [];
   const g = globalThis as unknown as Record<string, CmpApi | undefined>;
   const cur = (): CmpApi | undefined =>
@@ -34,7 +58,7 @@ export function cmpGate(api: CmpApi | string | string[]): ConsentGate {
   return {
     status(p: Purpose): ConsentStatus {
       if (gpcActive()) return "denied";
-      const v = cur()?.has?.(p);
+      const v = answer(cur(), p, opts);
       return v === true ? "granted" : v === false ? "denied" : "unknown";
     },
     subscribe(fn) {
