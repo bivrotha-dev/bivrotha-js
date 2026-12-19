@@ -1,5 +1,12 @@
 import { type Client, createClient } from "./client";
-import type { Attrs, InitOptions, RegisteredEvents, TrackFn, TrackOptions } from "./types";
+import type {
+  Attrs,
+  InitOptions,
+  RegisteredEvents,
+  SendOptions,
+  TrackFn,
+  TrackOptions,
+} from "./types";
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { globMatch } from "./rules";
@@ -24,18 +31,19 @@ export function init(opts: InitOptions): void {
 export const track: TrackFn<RegisteredEvents> = (
   name: string,
   attrs?: Attrs,
-  opts?: TrackOptions,
+  options?: TrackOptions,
 ) => {
   const c = need();
   const schema = schemas?.[name];
   // development check only: warns, never blocks or changes the event
   if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
-  c.track(name, attrs, opts);
+  c.track(name, attrs, options);
 };
-export const identify = (ids: { accountId: string }, traits?: Attrs) =>
-  need().identify(ids, traits);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: SendOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
-export const group = (groupId: string, traits?: Attrs) => need().group(groupId, traits);
+export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
+  need().group(groupId, traits, options);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);

@@ -69,8 +69,28 @@ export type ExcludeFrom =
   | "lookalike_outcomes"
   | "predictions";
 
+/** Who caused an event: the `kind` of actor, with its own `id` and who it acted `onBehalfOf`. */
+export type ActorKind = "person" | "staff" | "system" | "automation" | "agent";
+export interface Actor {
+  kind: ActorKind;
+  /** The actor's own id (a staff member, an agent); at most 128 bytes. */
+  id?: string;
+  /** The account or profile the actor acted for. */
+  onBehalfOf?: string;
+}
+
+/** Per-call options of `track`, `identify` and `group`. */
+export interface SendOptions {
+  /**
+   * Who caused this event, in place of the client's `actor` option. An event with no actor is by a
+   * person; events by staff, system, automation or agent actors do not count as the visitor's
+   * own activity (last seen, sessions, frequency).
+   */
+  actor?: Actor;
+}
+
 /** Per-call options of `track`. */
-export interface TrackOptions {
+export interface TrackOptions extends SendOptions {
   /**
    * The group (store, team, account) this event is about, 1-256 characters; overrides the
    * `groupId` of `init`. It is a label: it does not add the visitor to the group.
@@ -152,6 +172,11 @@ export interface InitOptions {
    * serves one store sets it once). Sent as the event's `groupId`.
    */
   groupId?: string;
+  /**
+   * Who causes the events of this client, for a client that runs on behalf of staff, a system or an
+   * agent (a person's own browser leaves it unset). A call's `options.actor` overrides it.
+   */
+  actor?: Actor;
   /**
    * Visitor token your server minted for this visitor's anonymous id (POST /v1/visitor-tokens).
    * Sent on profile, preference, message and feature reads; required when the edge enforces it.
@@ -274,6 +299,7 @@ export interface WireEvent {
   provenance: { sdk: string; sdkVersion: string };
   /** Test mode: the edge keeps this event out of profiles, destinations, billing and the network. */
   test?: boolean;
+  actor?: Actor;
 }
 
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */

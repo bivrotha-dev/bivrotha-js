@@ -14,6 +14,7 @@ import type {
   Purpose,
   RegisteredEvents,
   RemoteConfig,
+  SendOptions,
   TrackFn,
   TrackOptions,
   UndeclaredFlagKey,
@@ -123,9 +124,9 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
  */
 export interface Instance<E extends EventMap = RegisteredEvents> {
   track: TrackFn<E>;
-  identify(ids: { accountId: string }, traits?: Attrs): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
   alias(previousId: string): void;
-  group(groupId: string, traits?: Attrs): void;
+  group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
@@ -535,12 +536,13 @@ export const config = (): RemoteConfig => need().config();
 export const track: TrackFn<RegisteredEvents> = (
   name: string,
   attrs?: Attrs,
-  opts?: TrackOptions,
-) => need().track(name, attrs, opts);
-export const identify = (ids: { accountId: string }, traits?: Attrs) =>
-  need().identify(ids, traits);
+  options?: TrackOptions,
+) => need().track(name, attrs, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: SendOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
-export const group = (groupId: string, traits?: Attrs) => need().group(groupId, traits);
+export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
+  need().group(groupId, traits, options);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);

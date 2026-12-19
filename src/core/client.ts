@@ -15,6 +15,7 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  SendOptions,
   TrackOptions,
   WireEvent,
 } from "./types";
@@ -47,13 +48,13 @@ export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
-  track(name: string, attrs?: Attrs, opts?: TrackOptions): void;
+  track(name: string, attrs?: Attrs, options?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
-  identify(ids: { accountId: string }, traits?: Attrs): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
   /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
-  group(groupId: string, traits?: Attrs): void;
+  group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   /** Replaces the anonymous id (e.g. one carried over from your server or another subdomain). */
@@ -502,6 +503,7 @@ export function createClient(opts: InitOptions): Client {
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
       ...(opts.test ? { test: true } : {}),
+      ...((to?.actor ?? opts.actor) ? { actor: to?.actor ?? opts.actor } : {}),
     };
   }
 
@@ -536,15 +538,15 @@ export function createClient(opts: InitOptions): Client {
 
   return {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
-    identify: (ids, traits = {}) => {
+    identify: (ids, traits = {}, o) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
-      enqueue("identify", traits);
+      enqueue("identify", traits, o);
     },
     alias: (previousId) => enqueue("alias", { previousId }),
-    group: (id, traits = {}) => {
+    group: (id, traits = {}, o) => {
       groupId = id;
-      enqueue("group", { ...traits, groupId: id });
+      enqueue("group", { ...traits, groupId: id }, o);
     },
     trait: (t) => enqueue("trait", t),
     getAnonymousId: () => anon,

@@ -561,3 +561,35 @@ describe("excludeFrom (MK-104)", () => {
     c.destroy();
   });
 });
+
+describe("actor (F-P10)", () => {
+  const sent = async (c: ReturnType<typeof createClient>) => {
+    await c.flush();
+    return JSON.parse(fetchMock.mock.calls[0]?.[1].body).events as { actor?: unknown }[];
+  };
+
+  it("sends no actor unless one is set: an event with none is by a person", async () => {
+    const c = createClient({ ...base, consent: gate("granted") });
+    c.track("page_view");
+    expect((await sent(c))[0]?.actor).toBeUndefined();
+    c.destroy();
+  });
+
+  it("the client's actor goes on every event, and a call's actor replaces it", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      actor: { kind: "automation", id: "rule_1" },
+    });
+    c.track("a");
+    c.track("b", {}, { actor: { kind: "agent", id: "agt_1", onBehalfOf: "acct_1" } });
+    c.identify({ accountId: "acct_1" }, {}, { actor: { kind: "staff", id: "st_9" } });
+    c.group("store-1", {}, { actor: { kind: "system" } });
+    const [a, b, i, g] = await sent(c);
+    expect(a?.actor).toEqual({ kind: "automation", id: "rule_1" });
+    expect(b?.actor).toEqual({ kind: "agent", id: "agt_1", onBehalfOf: "acct_1" });
+    expect(i?.actor).toEqual({ kind: "staff", id: "st_9" });
+    expect(g?.actor).toEqual({ kind: "system" });
+    c.destroy();
+  });
+});
