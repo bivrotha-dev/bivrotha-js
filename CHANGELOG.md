@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `@bivrotha/sdk/aspects/<domain>`: one type-only module per aspect domain with the value type of every key (`import type { ApparelAspects } from "@bivrotha/sdk/aspects/apparel"`; `{ "apparel.top_size": "m" } satisfies ApparelAspects`), and `@bivrotha/sdk/aspects/index` with `AspectValues`, the intersection of all of them (opt in: the type checker pays for every key). `AspectKey`, `AspectDomain` and `AspectTraits` do not change. The cost is measured and stated in docs/sdks.md.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

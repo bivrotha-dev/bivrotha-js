@@ -37,7 +37,9 @@ flags, features and slots as separate files only when used. Hosting the SDK your
 CSP (one file, the whole `dist/` folder, or the script tag): see [docs/loader-and-csp.md](docs/loader-and-csp.md#self-hosting-under-a-strict-csp).
 
 Formats: ESM only, plus the IIFE script-tag files; source maps ship with every file. Aspect key types:
-`import type { AspectKey } from "@bivrotha/sdk/aspects"`.
+`import type { AspectKey } from "@bivrotha/sdk/aspects"`. Typed values, one domain at a time:
+`import type { ApparelAspects } from "@bivrotha/sdk/aspects/apparel"` (types only; the opt-in
+`@bivrotha/sdk/aspects/index` has them all as `AspectValues`).
 
 The snippet above pins the exact version and carries that version's real SRI hash. For another
 version, generate the snippet with `loaderSnippet()` from `@bivrotha/sdk/loader`, or copy the hash from
