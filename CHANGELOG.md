@@ -6,6 +6,13 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `@bivrotha/sdk/worker`: `createWorkerClient` for a browser extension's service worker (no
+  `window`, `document` or `localStorage`, no auto-capture; async storage you pass in; nothing stored
+  or sent before consent; `onAlarm` flush). Size budget 5 KB gzip.
+- Every batch carries `sentAt`, stamped when it is sent (not when it was queued).
+- `maxEventAgeMs` (default 30 days) and `droppedExpired()`: events the edge would refuse as
+  `max_age` are dropped at flush and counted.
+
 - `Register`: one generated file types every call with no type parameter. A
   `declare module "@bivrotha/sdk" { interface Register { events: Events } }` block types `track`,
   `instance()`, `init()`, `createInstance()`, the `track` of a plugin (`PluginHost`) and the

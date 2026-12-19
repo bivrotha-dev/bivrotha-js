@@ -42,6 +42,14 @@ export class Queue {
     this.save();
   }
 
+  /** Removes events that happened before `oldest` (epoch ms); returns how many. */
+  expire(oldest: number): number {
+    const n = this.items.length;
+    this.items = this.items.filter((e) => !(Date.parse(e.occurredAt) < oldest));
+    if (this.items.length !== n) this.save();
+    return n - this.items.length;
+  }
+
   purge(): void {
     this.items = [];
     try {

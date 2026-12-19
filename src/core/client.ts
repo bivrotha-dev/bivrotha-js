@@ -28,6 +28,12 @@ declare module "./types" {
      * fetch (a beacon cannot carry the header); the `image` transport cannot carry it at all.
      */
     appId?: string;
+    /**
+     * Oldest event, in ms, that is still sent. Default 30 days: the edge refuses an older one as
+     * `max_age`, a permanent error. Older queued events are dropped at flush and counted in
+     * `droppedExpired()`.
+     */
+    maxEventAgeMs?: number;
   }
 }
 
@@ -49,6 +55,11 @@ export interface Client {
   setAnonymousId(id: string): void;
   getAccountId(): string | undefined;
   flush(): Promise<void>;
+  /**
+   * Events dropped at flush because they were older than the edge accepts (`maxEventAgeMs`,
+   * default 30 days, the edge's `max_age`). History older than that goes through POST /v1/import.
+   */
+  droppedExpired(): number;
   /** Forgets the account, group, traits and queued events and starts a new anonymous id and session. */
   reset(): void;
   /** Resolves once the remote config has loaded (or failed, or timed out after 3 s). */
@@ -100,6 +111,7 @@ export function noopClient(): Client {
     setAnonymousId: nop,
     getAccountId: () => undefined,
     flush: async () => {},
+    droppedExpired: () => 0,
     reset: nop,
     ready: async () => {},
     config: () => ({}),
@@ -152,6 +164,7 @@ export function createClient(opts: InitOptions): Client {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending = false;
   let destroyed = false;
+  let expired = 0;
 
   const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
@@ -245,8 +258,15 @@ export function createClient(opts: InitOptions): Client {
     }, ms);
   }
 
+  /**
+   * The request body. `sentAt` is stamped here, when the batch leaves, never when an event was
+   * queued: the edge shifts each event's occurredAt by (its clock - sentAt), so an event held offline
+   * for a week keeps its time and a skewed device clock is corrected.
+   */
+  const wire = (events: WireEvent[]) => JSON.stringify({ events, sentAt: new Date().toISOString() });
+
   async function send(batch: WireEvent[]): Promise<boolean> {
-    const body = JSON.stringify({ events: batch });
+    const body = wire(batch);
     const transport = opts.transport ?? "fetch";
     if (transport === "beacon" && beacon(body)) return true;
     if (transport === "image") {
@@ -278,6 +298,11 @@ export function createClient(opts: InitOptions): Client {
       clearTimeout(t);
     }
   }
+
+  /** Drops queued events the edge would refuse as `max_age`; they are counted in droppedExpired(). */
+  const expire = () => {
+    expired += q.expire(Date.now() - (opts.maxEventAgeMs ?? 30 * 864e5));
+  };
 
   /** Applies remote rules, redaction and beforeSend; returns the events to send. */
   function prepare(batch: WireEvent[]): WireEvent[] {
@@ -311,6 +336,7 @@ export function createClient(opts: InitOptions): Client {
     // offline: the queue drains on the "online" event
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     sending = true;
+    expire();
     const head = q.take(batchSize());
     const batch = prepare(head);
     try {
@@ -454,11 +480,12 @@ export function createClient(opts: InitOptions): Client {
 
   const onHide = () => {
     if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0) return;
+    expire();
     const head = q.take(q.items.length);
     const batch = prepare(head);
     if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (beacon(JSON.stringify({ events: batch }))) {
+    if (beacon(wire(batch))) {
       q.drop(head.length);
       for (const f of sentSubs) f(batch);
     }
@@ -493,6 +520,7 @@ export function createClient(opts: InitOptions): Client {
     },
     getAccountId: () => accountId,
     flush,
+    droppedExpired: () => expired,
     ready: () => readyP,
     config: () => cfg,
     onConfig(fn) {

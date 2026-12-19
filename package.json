@@ -43,6 +43,10 @@
       "types": "./dist/types/server.d.ts",
       "default": "./dist/server.js"
     },
+    "./worker": {
+      "types": "./dist/types/worker.d.ts",
+      "default": "./dist/worker.js"
+    },
     "./core": {
       "types": "./dist/types/core/index.d.ts",
       "default": "./dist/core.js"
