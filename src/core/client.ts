@@ -13,6 +13,7 @@ import type {
   CampaignContext,
   ConsentGate,
   ConsentStatus,
+  IdentifyOptions,
   InitOptions,
   Logger,
   LogLevel,
@@ -59,7 +60,7 @@ const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 export interface Client {
   track(name: string, attrs?: Attrs, options?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
-  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
   /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
@@ -591,7 +592,11 @@ export function createClient(opts: InitOptions): Client {
     return campaign;
   }
 
-  function make(eventName: string, attributes: Attrs, to?: TrackOptions): WireEvent {
+  function make(
+    eventName: string,
+    attributes: Attrs,
+    to?: TrackOptions & IdentifyOptions,
+  ): WireEvent {
     const sessionId = touchSession();
     // `$session_id` stays for one more minor version for consumers that read the attribute; the
     // edge and engine read context.sessionId first.
@@ -622,6 +627,11 @@ export function createClient(opts: InitOptions): Client {
       },
       ...(group ? { groupId: group } : {}),
       attributes: attrs,
+      ...(to?.setOnce ? { $setOnce: to.setOnce } : {}),
+      ...(to?.inc ? { $inc: to.inc } : {}),
+      ...(to?.append ? { $append: to.append } : {}),
+      ...(to?.remove ? { $remove: to.remove } : {}),
+      ...(to?.unset ? { $unset: to.unset } : {}),
       ...(to?.excludeFrom?.length ? { excludeFrom: to.excludeFrom } : {}),
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
@@ -630,7 +640,7 @@ export function createClient(opts: InitOptions): Client {
     };
   }
 
-  function enqueue(name: string, attrs: Attrs, to?: TrackOptions) {
+  function enqueue(name: string, attrs: Attrs, to?: TrackOptions & IdentifyOptions) {
     if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives

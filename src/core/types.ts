@@ -92,6 +92,30 @@ export interface SendOptions {
   actor?: Actor;
 }
 
+/** A trait value an operator takes: a string up to 1024 characters, a number or a boolean. */
+export type TraitScalar = string | number | boolean;
+
+/**
+ * Trait operators (EV-74) of `identify`. Within one call they apply after the plain traits, in the
+ * order setOnce, inc, append, remove, unset; one key may be named by one operator. Each applies
+ * once per event id, so a retry never counts twice.
+ */
+export interface TraitOps {
+  /** Set a trait only when it has no value yet. */
+  setOnce?: Record<string, TraitScalar | TraitScalar[]>;
+  /** Add a number to a trait (a missing trait counts as 0). */
+  inc?: Record<string, number>;
+  /** Add values to a list trait, as a set (up to 100 values). */
+  append?: Record<string, TraitScalar | TraitScalar[]>;
+  /** Take values out of a list trait. */
+  remove?: Record<string, TraitScalar | TraitScalar[]>;
+  /** Remove traits (the same as sending null for each). */
+  unset?: string[];
+}
+
+/** Per-call options of `identify`: the send options plus the trait operators. */
+export interface IdentifyOptions extends SendOptions, TraitOps {}
+
 /** Per-call options of `track`. */
 export interface TrackOptions extends SendOptions {
   /**
@@ -336,6 +360,12 @@ export interface WireEvent {
   /** The group the event is about (`track` option or the `groupId` of init). */
   groupId?: string;
   attributes: Attrs;
+  /** Trait operators of an identify event (EV-74), as the edge reads them. */
+  $setOnce?: Record<string, unknown>;
+  $inc?: Record<string, number>;
+  $append?: Record<string, unknown>;
+  $remove?: Record<string, unknown>;
+  $unset?: string[];
   /**
    * Your sequence number for this event within one subject (EV-26): a non-negative whole number
    * that grows with each event you send for that subject. When two writes of one trait carry one,

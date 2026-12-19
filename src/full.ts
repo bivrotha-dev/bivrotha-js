@@ -12,6 +12,7 @@ import type {
   FlagKey,
   FlagValue,
   FlagVariant,
+  IdentifyOptions,
   InitOptions,
   Purpose,
   RegisteredEvents,
@@ -156,7 +157,7 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
  */
 export interface Instance<E extends EventMap = RegisteredEvents> {
   track: TrackFn<E>;
-  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
   alias(previousId: string): void;
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
@@ -564,8 +565,11 @@ export const track: TrackFn<RegisteredEvents> = (
   attrs?: Attrs,
   options?: TrackOptions,
 ) => need().track(name, attrs, options);
-export const identify = (ids: { accountId: string }, traits?: Attrs, options?: SendOptions) =>
-  need().identify(ids, traits, options);
+export const identify = (
+  ids: { accountId: string },
+  traits?: Attrs,
+  options?: IdentifyOptions,
+) => need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
