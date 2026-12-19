@@ -48,6 +48,16 @@ declare module "./types" {
      * `droppedExpired()`.
      */
     maxEventAgeMs?: number;
+    /**
+     * Write proof (EV-23): returns the visitor token your server minted for this anonymous id
+     * (POST /v1/visitor-tokens; your backend decides whether to mint it). Called when the client
+     * has no token, when it has expired, and once after the edge answers 401 visitor_token_required
+     * or 403 visitor_token_invalid, after which the batch is retried once. Events stay queued
+     * meanwhile. The token is sent as `X-Bivrotha-Visitor` (as `vt` on the beacon and image
+     * transports, which cannot set a header). Needed when the property's writeProof is
+     * `visitor_token`; harmless otherwise. A static `visitorToken` is used when this is not set.
+     */
+    visitorTokenProvider?: (anonymousId: string) => string | Promise<string>;
   }
 }
 
@@ -265,8 +275,33 @@ export function createClient(opts: InitOptions): Client {
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
   // A beacon cannot carry the app id header: with an app id the caller's fetch path is used.
-  const beacon = (body: string) =>
-    !opts.appId && navigator.sendBeacon?.(url("/v1/batch"), body) === true;
+  // `vt` is the write-proof token where a header cannot be set (EV-23).
+  const vtq = (t?: string) => (t ? `&vt=${encodeURIComponent(t)}` : "");
+  const beacon = (body: string, t?: string) =>
+    !opts.appId && navigator.sendBeacon?.(url("/v1/batch") + vtq(t), body) === true;
+
+  // ---- write proof (EV-23) ----
+  let proofToken: string | undefined;
+  // "v1.<expiry seconds>.<mac>": expired (or about to) tokens are asked for again
+  const stale = (t: string) =>
+    Number(/^v1\.(\d+)\./.exec(t)?.[1] ?? Number.POSITIVE_INFINITY) * 1000 < Date.now() + 3e4;
+  const staticProof = () => {
+    const t = typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken;
+    return t || undefined;
+  };
+  /** The token to send right now without asking (the page-hide beacon cannot wait). */
+  const heldProof = () => (proofToken && !stale(proofToken) ? proofToken : staticProof());
+  async function writeProof(renew?: boolean): Promise<string | undefined> {
+    if (proofToken && !renew && !stale(proofToken)) return proofToken;
+    if (!opts.visitorTokenProvider) return staticProof();
+    try {
+      proofToken = (await opts.visitorTokenProvider(anon)) || undefined;
+    } catch (e) {
+      proofToken = undefined;
+      reportError("visitorTokenProvider", e);
+    }
+    return proofToken;
+  }
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -362,25 +397,51 @@ export function createClient(opts: InitOptions): Client {
   async function send(batch: WireEvent[]): Promise<boolean> {
     const body = wire(batch);
     const transport = opts.transport ?? "fetch";
-    if (transport === "beacon" && beacon(body)) return true;
+    let tok = await writeProof();
+    if (transport === "beacon" && beacon(body, tok)) return true;
     if (transport === "image") {
-      // One request per event keeps the URL well under common 8 KB limits.
+      // One request per event keeps the URL well under the edge's 8,192-byte cap.
       for (const e of batch) {
         const img = new Image();
-        img.src = `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}`;
+        // the Referer's origin is what the edge checks on an image request that has no Origin
+        img.referrerPolicy = "origin";
+        img.src = `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}${vtq(tok)}`;
       }
       return true;
     }
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
-    try {
-      const res = await fetch(url("/v1/batch"), {
+    const post = (proof?: string) =>
+      fetch(url("/v1/batch"), {
         method: "POST",
-        headers: { "content-type": "application/json", ...appHeaders },
+        headers: {
+          "content-type": "application/json",
+          ...appHeaders,
+          ...(proof ? { "X-Bivrotha-Visitor": proof } : {}),
+        },
         body,
         keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
         signal: ctl.signal,
       });
+    // the property asks for write proof and the token is missing or wrong
+    const proofRefused = (r: Response) => r.status === 401 || r.status === 403;
+    try {
+      let res = await post(tok);
+      let err: BivrothaError | undefined;
+      if (!res.ok && proofRefused(res)) {
+        err = await failed(res.clone(), "send").catch((e: BivrothaError) => e);
+        if (err.code === "visitor_token_required" || err.code === "visitor_token_invalid") {
+          if (opts.visitorTokenProvider) {
+            tok = await writeProof(true); // once: a fresh token, then the same batch
+            res = await post(tok);
+            err = res.ok
+              ? undefined
+              : await failed(res.clone(), "send").catch((e: BivrothaError) => e);
+          }
+          // events stay queued and are retried with backoff: the app can still supply a token
+          if (err) throw err;
+        }
+      }
       // an answer with nothing left, or a 429, says how long until a request passes
       if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
         const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
@@ -389,9 +450,9 @@ export function createClient(opts: InitOptions): Client {
       // An answer that is not retryable (the body says so; else a 4xx other than 408/429) is
       // permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
       if (res.ok) return true;
-      const err = await failed(res, "send").catch((e: BivrothaError) => e);
-      if (res.status < 400 || err.retryable) throw err;
-      reportError("send", err, batch.length);
+      const e = await failed(res, "send").catch((x: BivrothaError) => x);
+      if (res.status < 400 || e.retryable) throw e;
+      reportError("send", e, batch.length);
       return true;
     } finally {
       clearTimeout(t);
@@ -639,12 +700,14 @@ export function createClient(opts: InitOptions): Client {
 
   const onHide = () => {
     if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0) return;
+    // no valid token: the events stay queued, a beacon the edge refuses would be lost
+    if (opts.visitorTokenProvider && !heldProof()) return;
     expire();
     const head = q.take(q.items.length);
     const batch = prepare(head);
     if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (beacon(wire(batch))) {
+    if (beacon(wire(batch), heldProof())) {
       q.drop(head.length);
       for (const f of sentSubs) f(batch);
     }
