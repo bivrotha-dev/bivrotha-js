@@ -15,6 +15,7 @@ import type {
   RegisteredEvents,
   RemoteConfig,
   TrackFn,
+  TrackOptions,
   UndeclaredFlagKey,
 } from "./core/types";
 import { overlayRequested } from "./debug/overlay";
@@ -221,11 +222,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ...(endpoint ? { endpoint } : {}),
   });
   const schemas = opts.validate === "warn" ? opts.schemas : undefined;
-  const track = (n: string, a?: Attrs) => {
+  const track = (n: string, a?: Attrs, o?: TrackOptions) => {
     const schema = schemas?.[n];
     // development check only: warns, never blocks or changes the event
     if (schema) void import("./core/validate").then((m) => m.warnInvalid(schema, n, a, c.log));
-    c.track(n, a);
+    c.track(n, a, o);
   };
 
   const lazyFeatures = () =>
@@ -530,8 +531,11 @@ export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =
 /** The default instance's remote config (e.g. `rightsPortal` for the preference centre). */
 export const config = (): RemoteConfig => need().config();
 /** Typed by `Register["events"]` when the app declares it; any name and attributes otherwise. */
-export const track: TrackFn<RegisteredEvents> = (name: string, attrs?: Attrs) =>
-  need().track(name, attrs);
+export const track: TrackFn<RegisteredEvents> = (
+  name: string,
+  attrs?: Attrs,
+  options?: TrackOptions,
+) => need().track(name, attrs, options);
 export const identify = (ids: { accountId: string }, traits?: Attrs) =>
   need().identify(ids, traits);
 export const alias = (previousId: string) => need().alias(previousId);
