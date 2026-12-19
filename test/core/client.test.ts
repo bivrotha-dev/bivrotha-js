@@ -426,3 +426,20 @@ describe("remote config", () => {
     c.destroy();
   });
 });
+
+describe("excludeFrom (MK-104)", () => {
+  it("rides on the event that sets it and on no other", async () => {
+    const c = createClient({ ...base, consent: gate("granted") });
+    c.track("item_viewed", {}, { excludeFrom: ["popularity", "reputation"] });
+    c.track("item_viewed", {}, { excludeFrom: [] });
+    c.track("item_viewed");
+    await c.flush();
+    const sent = fetchMock.mock.calls.flatMap((call) => {
+      const b = JSON.parse(String((call[1] as RequestInit).body));
+      return (b.events ?? [b]) as Record<string, unknown>[];
+    });
+    const lists = sent.filter((e) => e.eventName === "item_viewed").map((e) => e.excludeFrom);
+    expect(lists).toEqual([["popularity", "reputation"], undefined, undefined]);
+    c.destroy();
+  });
+});

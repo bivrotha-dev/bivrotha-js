@@ -56,10 +56,31 @@ export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
 /** The value type of flag `K`. */
 export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
 
+/**
+ * The aggregates an event can be kept out of (MK-104): popularity (trending, popular,
+ * popular_in_segment, viewed_together), co_purchase, reputation (computed traits and the counters
+ * audiences read), lookalike_outcomes and predictions. The event is still stored and stays in the
+ * person's own history.
+ */
+export type ExcludeFrom =
+  | "popularity"
+  | "co_purchase"
+  | "reputation"
+  | "lookalike_outcomes"
+  | "predictions";
+
+/** What `track` takes besides the attributes. */
+export interface TrackOptions {
+  /** Keep this event out of these aggregates (MK-104). */
+  excludeFrom?: ExcludeFrom[];
+}
+
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
 export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
   name: K,
-  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
+  ...args: Partial<E[K]> extends E[K]
+    ? [attrs?: E[K], opts?: TrackOptions]
+    : [attrs: E[K], opts?: TrackOptions]
 ) => void;
 
 /**
@@ -192,6 +213,8 @@ export interface WireEvent {
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
   purposes: string[];
+  /** The aggregates the event is kept out of (MK-104); absent when none. */
+  excludeFrom?: ExcludeFrom[];
   context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };

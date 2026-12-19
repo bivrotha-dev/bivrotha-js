@@ -13,6 +13,7 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  TrackOptions,
   WireEvent,
 } from "./types";
 import { uuidv7 } from "./uuid";
@@ -36,7 +37,7 @@ export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
-  track(name: string, attrs?: Attrs): void;
+  track(name: string, attrs?: Attrs, opts?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
   identify(ids: { accountId: string }, traits?: Attrs): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
@@ -420,7 +421,7 @@ export function createClient(opts: InitOptions): Client {
   const consent = (): Record<Purpose, ConsentStatus> =>
     Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
 
-  function make(eventName: string, attributes: Attrs): WireEvent {
+  function make(eventName: string, attributes: Attrs, opts?: TrackOptions): WireEvent {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
     if (groupId !== undefined) attrs.$group_id = groupId;
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
@@ -439,15 +440,16 @@ export function createClient(opts: InitOptions): Client {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       attributes: attrs,
+      ...(opts?.excludeFrom?.length ? { excludeFrom: opts.excludeFrom } : {}),
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
     };
   }
 
-  function enqueue(name: string, attrs: Attrs) {
+  function enqueue(name: string, attrs: Attrs, opts?: TrackOptions) {
     if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
-    q.push(make(name, attrs));
+    q.push(make(name, attrs, opts));
     if (granted() && q.items.length >= batchSize()) void flush();
     else if (granted()) schedule(interval());
   }
@@ -473,7 +475,7 @@ export function createClient(opts: InitOptions): Client {
   onConsent();
 
   return {
-    track: (name, attrs = {}) => enqueue(name, attrs),
+    track: (name, attrs = {}, opts) => enqueue(name, attrs, opts),
     identify: (ids, traits = {}) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
