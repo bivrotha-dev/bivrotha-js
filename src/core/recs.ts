@@ -7,6 +7,9 @@ export interface RecResponse {
   fallback?: string | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
+  /** The wearer the ranking used (PF-20) and how fresh its sizes are, 0..1. */
+  wearer?: string | undefined;
+  wearerConfidence?: number | undefined;
 }
 
 /**

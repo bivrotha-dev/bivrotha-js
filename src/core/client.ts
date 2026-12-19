@@ -74,6 +74,8 @@ export interface Client {
    * default 30 days, the edge's `max_age`). History older than that goes through POST /v1/import.
    */
   droppedExpired(): number;
+  /** Sets (or with no argument clears) the role sent as `context.role` on later events. */
+  setRole(role?: string): void;
   /** Forgets the account, group, traits and queued events and starts a new anonymous id and session. */
   reset(): void;
   /** Resolves once the remote config has loaded (or failed, or timed out after 3 s). */
@@ -131,6 +133,7 @@ export function noopClient(): Client {
     flush: async () => {},
     droppedExpired: () => 0,
     reset: nop,
+    setRole: nop,
     ready: async () => {},
     config: () => ({}),
     onConfig: () => nop,
@@ -241,6 +244,7 @@ export function createClient(opts: InitOptions): Client {
   let fid: string | undefined;
   let accountId: string | undefined;
   let groupId: string | undefined;
+  let role: string | undefined = opts.role;
   let session = { id: uuidv7(), at: 0 };
   // utm_* of the landing URL, kept for the session (EV-21); cleared when the session rolls.
   let campaign: CampaignContext | undefined;
@@ -617,6 +621,10 @@ export function createClient(opts: InitOptions): Client {
         sessionId,
         ...(opts.app ? { app: opts.app } : {}),
         ...(landing ? { campaign: landing } : {}),
+        ...((to?.role ?? role) ? { role: to?.role ?? role } : {}),
+        ...(to?.forSelf !== undefined ? { forSelf: to.forSelf } : {}),
+        ...(to?.recipient ? { recipient: to.recipient } : {}),
+        ...(to?.wearer ? { wearer: to.wearer } : {}),
       },
       ...(group ? { groupId: group } : {}),
       attributes: attrs,
@@ -693,9 +701,13 @@ export function createClient(opts: InitOptions): Client {
     },
     log,
     reportError,
+    setRole(r) {
+      role = r || undefined;
+    },
     reset() {
       accountId = undefined;
       groupId = undefined;
+      role = opts.role;
       anon = uuidv7();
       session = { id: uuidv7(), at: 0 };
       campaign = undefined;

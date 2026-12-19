@@ -92,8 +92,29 @@ export interface SendOptions {
   actor?: Actor;
 }
 
+/** Who an event was about, when not the person themselves (`context.recipient`). */
+export type Recipient =
+  | "partner"
+  | "children"
+  | "parents"
+  | "friends"
+  | "colleagues"
+  | "pets"
+  | "clients";
+
 /** Per-call options of `track`. */
 export interface TrackOptions extends SendOptions {
+  /** The capacity the person acted in (`context.role`): seller, buyer, staff. Overrides `setRole` and `init`. */
+  role?: string;
+  /**
+   * false: the event is about someone else (a gift, a child's shoes). It builds no size or body
+   * interest for the person and counts at half weight for taste. Sent as `context.forSelf`.
+   */
+  forSelf?: boolean;
+  /** Whom it was for (`context.recipient`). */
+  recipient?: Recipient;
+  /** The id of one of the person's wearers (`context.wearer`): the event builds that wearer's sizes. */
+  wearer?: string;
   /**
    * The group (store, team, account) this event is about, 1-256 characters; overrides the
    * `groupId` of `init`. It is a label: it does not add the visitor to the group.
@@ -251,6 +272,8 @@ export interface InitOptions {
   surface?: "web" | "extension" | "desktop";
   /** The host app of an extension or desktop shell, sent as `context.app`. */
   app?: AppContext;
+  /** The capacity this visitor acts in on every event (`context.role`); change it with `setRole`. */
+  role?: string;
   /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
   sampleRate?: number;
   /**
@@ -330,6 +353,10 @@ export interface WireEvent {
     sessionId?: string;
     app?: AppContext;
     campaign?: CampaignContext;
+    role?: string;
+    forSelf?: boolean;
+    recipient?: Recipient;
+    wearer?: string;
   };
   /** The aggregates the event is kept out of (MK-104); absent when none. */
   excludeFrom?: ExcludeFrom[];

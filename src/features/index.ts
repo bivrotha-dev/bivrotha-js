@@ -67,6 +67,8 @@ export interface RecommendOpts {
     vector?: number[];
     [attr: string]: unknown;
   }>;
+  /** Rank for one of the visitor's wearers (PF-20): its sizes stand in for the visitor's own. */
+  wearer?: string;
   seenIds?: string[];
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
    * excludePurchased, excludeIds, and `knownOnly` (re-rank: drop ids the catalog does not hold). */
@@ -260,6 +262,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant?: string;
       fallback?: string;
       personalized?: boolean;
+      wearer?: string;
+      wearerConfidence?: number;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
       removed?: RemovedItem[];
     };
@@ -281,6 +285,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       fallback: r.fallback,
       personalized: r.personalized,
       removed: r.removed,
+      wearer: r.wearer,
+      wearerConfidence: r.wearerConfidence,
     }) as RecItems;
   }
 
