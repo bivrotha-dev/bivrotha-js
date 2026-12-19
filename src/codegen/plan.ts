@@ -112,3 +112,17 @@ export function checkEvents(
     }
   return { sites, files: files.length, unknown };
 }
+
+/**
+ * Every tracked call site under `dir` as `{ event, file, line }`, in file then line order. The
+ * list `bivrotha schema review` prints per changed event and the one lint rules reuse.
+ */
+export function eventCallSites(
+  dir: string,
+  io: PlanIo,
+  calls: string[] = [],
+): { event: string; file: string; line: number }[] {
+  return sourceFiles(dir, io).flatMap((file) =>
+    trackedCallSites(io.read(file), calls).map((s) => ({ event: s.name, file, line: s.line })),
+  );
+}
