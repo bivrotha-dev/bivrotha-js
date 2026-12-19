@@ -51,6 +51,15 @@ describe("preferences", () => {
       values: { size: ["M"], brand: null },
     });
     expect(f.mock.calls[1]?.[1]?.method).toBe("DELETE");
+    expect(new URL(String(f.mock.calls[1]?.[0])).searchParams.has("source")).toBe(false);
+  });
+  it("clear can name the source to forget (stated is the default)", async () => {
+    const { f, api } = mk("denied");
+    await api.preferences.clear({ source: "inferred,network" });
+    expect(f.mock.calls[0]?.[1]?.method).toBe("DELETE");
+    expect(new URL(String(f.mock.calls[0]?.[0])).searchParams.get("source")).toBe(
+      "inferred,network",
+    );
   });
   it("notInterested and hideBrand merge into the stated lists", async () => {
     const stored = {
