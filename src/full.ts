@@ -92,7 +92,12 @@ export {
 } from "./consent/index";
 export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export type {
+  AspectAffinity,
+  AspectSource,
+  AspectValue,
   InterestOptions,
+  ProfileAffinities,
+  ProfileAspects,
   ProfileDocumentOptions,
   ProfileSection,
 } from "./core/profile-options";
