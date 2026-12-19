@@ -694,6 +694,17 @@ export function createClient(opts: InitOptions): Client {
     log,
     reportError,
     reset() {
+      // CS-79: the old anonymous id's visitor tokens stop working. Fire and forget: reset never waits
+      // on the network, and the token expires on its own if this call is lost.
+      const vt = typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken;
+      if (vt && granted()) {
+        fetch(url("/v1/visitor-tokens/revoke"), {
+          method: "POST",
+          keepalive: true,
+          headers: { ...appHeaders, "content-type": "application/json", "x-bivrotha-visitor": vt },
+          body: JSON.stringify({ subject: anon }),
+        }).catch(() => {});
+      }
       accountId = undefined;
       groupId = undefined;
       anon = uuidv7();

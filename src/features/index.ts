@@ -270,10 +270,25 @@ export function createFeatures(ctx: FeaturesCtx) {
   };
   // Personalization outputs require that purpose; anything else fails closed (no network).
   const allowed = () => ctx.gate.status("personalization") === "granted" && ctx.subject();
-  // the visitor token proves this browser is the visitor it names (PRO-6)
-  const vt = (h: Record<string, string> = {}): Record<string, string> => {
-    const t = ctx.visitorToken?.();
-    return t ? { ...h, "x-bivrotha-visitor": t } : h;
+  // The visitor token proves this browser is the visitor it names (PRO-6). One that expired or was
+  // revoked is answered 403 visitor_token_invalid / visitor_token_revoked: the app's token function
+  // is asked again and the call is retried once, only when it now returns a different token.
+  type Init = RequestInit & { headers?: Record<string, string> };
+  const send = async (url: string, init: Init = {}) => {
+    const go = (t?: string) =>
+      fetch(url, t ? { ...init, headers: { ...init.headers, "x-bivrotha-visitor": t } } : init);
+    const old = ctx.visitorToken?.();
+    const res = await go(old);
+    if (res.status !== 403 || !old) return res;
+    try {
+      const code = ((await res.clone().json()) as { error?: string }).error;
+      const fresh = ctx.visitorToken?.();
+      const stale = code === "visitor_token_invalid" || code === "visitor_token_revoked";
+      if (stale && fresh && fresh !== old) return await go(fresh);
+    } catch {
+      // an unreadable body is not a stale-token answer: the 403 stands
+    }
+    return res;
   };
 
   async function features(
@@ -288,9 +303,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       `purpose=${opts.purpose}`,
       ...patterns.map((p) => `keys=${encodeURIComponent(p)}`),
     ].join("&");
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
-      headers: vt(),
-    });
+    const res = await send(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`);
     if (!res.ok) throw new Error(`features: status ${res.status}`);
     const list =
       ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
@@ -348,9 +361,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     const body = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v !== undefined && v !== null),
     );
-    const res = await fetch(`${base}${route}?k=${key}`, {
+    const res = await send(`${base}${route}?k=${key}`, {
       method: "POST",
-      headers: vt({ "content-type": "application/json" }),
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
     if (!res.ok) return failed(res, what);
@@ -384,9 +397,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!subject) return null;
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
-      headers: vt(),
-    });
+    const res = await send(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
     if (!res.ok) throw new Error(`profile: status ${res.status}`);
     const doc = (await res.json()) as Record<string, unknown>;
     ctx.trace?.("profile", { known: doc.known });
@@ -409,11 +420,11 @@ export function createFeatures(ctx: FeaturesCtx) {
     const url = `${base}${Object.entries(query)
       .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
       .join("")}`;
-    const res = await fetch(url, {
+    const res = await send(url, {
       method,
       ...(body
-        ? { headers: vt({ "content-type": "application/json" }), body: JSON.stringify(body) }
-        : { headers: vt() }),
+        ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+        : {}),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
     return (await res.json()) as PreferenceWrite;
@@ -460,7 +471,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       if (!url) return [];
       const q = withTest(new URLSearchParams({ k: ctx.propertyKey }));
       if (o.limit) q.set("limit", String(o.limit));
-      const res = await fetch(`${url}?${q}`, { headers: vt() });
+      const res = await send(`${url}?${q}`);
       if (!res.ok) throw new Error(`messages: status ${res.status}`);
       const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
       ctx.trace?.("messages", { n: list.length });
@@ -470,9 +481,9 @@ export function createFeatures(ctx: FeaturesCtx) {
     async markRead(ids: string[]): Promise<number> {
       const url = msgBase();
       if (!url || ids.length === 0) return 0;
-      const res = await fetch(`${url}/read?k=${key}`, {
+      const res = await send(`${url}/read?k=${key}`, {
         method: "POST",
-        headers: vt({ "content-type": "application/json" }),
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ ids: ids.slice(0, 100) }),
       });
       if (!res.ok) throw new Error(`messages: status ${res.status}`);
