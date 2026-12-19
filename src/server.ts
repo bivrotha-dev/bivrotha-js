@@ -37,6 +37,8 @@ export type {
   LookalikeOpts,
   RecItem,
   RecItems,
+  RecommendationClickedProps,
+  RecommendationShownProps,
   RecommendOpts,
   RemovedItem,
   SlotOptions,
