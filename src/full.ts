@@ -110,6 +110,14 @@ export {
   bindAuth,
 } from "./identity/auth";
 export {
+  createFirstPartyHandoff,
+  FIRST_PARTY_PARAM,
+  type FirstPartyClient,
+  type FirstPartyHandoff,
+  type FirstPartyHandoffOptions,
+  type FirstPartyRedeemed,
+} from "./identity/handoff";
+export {
   commerce,
   ecommercePlugin,
   errorPlugin,

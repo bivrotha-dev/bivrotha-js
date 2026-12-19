@@ -145,6 +145,12 @@ exported symbol has no release.
 | `CmpGateOptions` | `map` | 0.4.1 |
 | `CmpGateOptions` | `nativeFirst` | 0.4.1 |
 | `CmpGateOptions` | `categoryMap` | 0.4.1 |
+| `FirstPartyHandoffOptions` | `client` | ? |
+| `FirstPartyHandoffOptions` | `propertyKey` | ? |
+| `FirstPartyHandoffOptions` | `endpoint` | ? |
+| `FirstPartyHandoffOptions` | `appId` | ? |
+| `FirstPartyHandoffOptions` | `fetch` | ? |
+| `FirstPartyHandoffOptions` | `param` | ? |
 | `FlagOptions` | `exposure` | ? |
 | `FlagOptions` | `segments` | 0.3.0 |
 | `FlagOptions` | `traits` | 0.3.0 |
