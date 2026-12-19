@@ -235,6 +235,11 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     o?: FlagOptions,
   ): Promise<FlagValue<K>>;
   flagValue<T>(key: UndeclaredFlagKey, fallback: T, o?: FlagOptions): Promise<T>;
+  /**
+   * Records the exposure of a flag now, for a variant read earlier with `{ exposure: false }`.
+   * Resolves true when a `$exposure` event was sent.
+   */
+  exposed(key: string, o?: FlagOptions): Promise<boolean>;
   /** Every flag's variant (no exposure events). */
   flags(): Promise<Record<string, string>>;
   /** Registers (and, unless the remote config excludes it, starts) a plugin. */
@@ -506,6 +511,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser
         ? lazyFlags().then((f) => f.value(key, fallback, o))
         : Promise.resolve(fallback)) as Instance<E>["flagValue"],
+    exposed: (key, o) =>
+      browser ? lazyFlags().then((f) => f.exposed(key, o)) : Promise.resolve(false),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     preferences: {
@@ -609,6 +616,8 @@ export const flag: Instance["flag"] = (key, o) => need().flag(key, o);
 /** Typed flag value (boolean, number, string or JSON config); `fallback` without consent. */
 export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
   need().flagValue(key, fallback, o)) as Instance["flagValue"];
+/** Records the exposure of a flag now (after reading it with `{ exposure: false }`). */
+export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */

@@ -89,6 +89,13 @@ describe("createInstance", () => {
     i.destroy();
   });
 
+  it("exposed(key) is on the public instance and sends no event without consent", async () => {
+    const i = createInstance({ propertyKey: "pk", remoteConfig: false });
+    expect(typeof i.exposed).toBe("function");
+    expect(await i.exposed("checkout")).toBe(false);
+    i.destroy();
+  });
+
   it("fails closed without personalization consent", async () => {
     const i = createInstance({ propertyKey: "pk", remoteConfig: false });
     expect(await i.flag("checkout", { fallback: "off" })).toBe("off");

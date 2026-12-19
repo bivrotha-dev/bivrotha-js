@@ -54,6 +54,12 @@ export interface Decision {
   value: unknown;
   /** True only for a random assignment: one `$exposure` event is due. */
   exposure: boolean;
+  /**
+   * What decided (AJ-71): the matched rule's `id` (`rule_<n>` for a rule saved without one, n
+   * counting from 0) or `fallthrough`; absent when the default was served before any rule applied.
+   * Sent in `$exposure` as `rule_id`.
+   */
+  rule_id?: string;
 }
 export interface EvalContext {
   /** Account id once known (sticky across devices), else the anonymous id. */
@@ -214,10 +220,11 @@ export function bucketIdOf(flag: Flag, ctx: EvalContext): string | undefined {
 
 /** Pure local evaluation of ruleset v2; mirrors the engine so server and SDK agree. */
 export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
-  const decide = (variant: string, exposure: boolean): Decision => ({
+  const decide = (variant: string, exposure: boolean, rule_id?: string): Decision => ({
     variant,
     value: variantValue(flag, variant),
     exposure,
+    ...(rule_id !== undefined && { rule_id }),
   });
   const def = decide(flag.default_variant, false);
   const total = flag.variants.reduce((s, v) => s + v.weight, 0);
@@ -233,22 +240,27 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
     const end = flag.end_at ? Date.parse(flag.end_at) : Number.NaN;
     if (ctx.now < start || ctx.now >= end) return def; // NaN compares false: no bound
   }
-  const split = (pct: number): Decision => {
+  const split = (pct: number, rule: string): Decision => {
     if (!hashId || bucket("rollout", flag.key, hashId) * 100 >= Math.min(100, Math.max(0, pct)))
       return def;
     let at = bucket("variant", flag.key, hashId) * total;
     for (const v of flag.variants) {
-      if (at < v.weight) return decide(v.key, true);
+      if (at < v.weight) return decide(v.key, true, rule);
       at -= v.weight;
     }
     return def;
   };
-  for (const r of flag.rules ?? []) {
-    if ((r.conditions ?? []).every((c) => matches(c, ctx)))
-      return r.variant !== undefined ? decide(r.variant, false) : split(r.rollout_pct ?? 100);
+  const rules = flag.rules ?? [];
+  for (const [i, r] of rules.entries()) {
+    if ((r.conditions ?? []).every((c) => matches(c, ctx))) {
+      const id = r.id ?? `rule_${i}`;
+      return r.variant !== undefined
+        ? decide(r.variant, false, id)
+        : split(r.rollout_pct ?? 100, id);
+    }
   }
   if (flag.audience && !(ctx.segments ?? []).includes(flag.audience)) return def;
-  return split(flag.rollout_pct ?? 100);
+  return split(flag.rollout_pct ?? 100, "fallthrough");
 }
 
 /**
@@ -338,6 +350,11 @@ export const FLAGS_MAX_AGE_MS = 30_000;
 export const FLAGS_MAX_AGE_MIN_MS = 5_000;
 
 export interface FlagOptions {
+  /**
+   * Send the `$exposure` event for a random assignment (default true). `false` reads the variant
+   * without recording that the visitor saw it; call `exposed(key)` at the moment it is shown.
+   */
+  exposure?: boolean;
   segments?: string[];
   /** Profile traits for `trait.<name>` conditions. */
   traits?: Record<string, unknown>;
@@ -400,8 +417,11 @@ export function createFlags(ctx: FlagsCtx) {
   let revalidating = false;
   /** True while the change stream is open: it already pushes every change. */
   let live = false;
-  /** One exposure per flag, variant and bucket id: a post-login variant, or a new group, is exposed too. */
-  const exposed = new Set<string>();
+  /**
+   * Exposure memory (AJ-71): one `$exposure` per flag, variant and bucket id for this page load, so
+   * a changed variant or a new bucket id after identify is exposed again. No time window.
+   */
+  const exposedKeys = new Set<string>();
   const warned = new Set<string>();
 
   /** Fetches the document; null when the server answers 304 to our ETag. */
@@ -495,8 +515,8 @@ export function createFlags(ctx: FlagsCtx) {
     };
   }
 
-  /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
-  async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
+  /** Decision for `key` with what an exposure needs, or null (no consent, no subject, unknown flag). */
+  async function evaluateFlag(key: string, opts: FlagOptions) {
     const d = await load();
     const flag = d.flags[key];
     if (!flag) return null;
@@ -508,23 +528,54 @@ export function createFlags(ctx: FlagsCtx) {
         `flag "${key}" needs flags SDK level ${flag.min_sdk} and this SDK is level ${FLAGS_SDK_LEVEL}: serving its default variant; update the SDK`,
       );
     }
-    const out = evaluateWith(flag, ectx);
+    return { flag, ectx, out: evaluateWith(flag, ectx) };
+  }
+
+  /**
+   * Sends the `$exposure` of a random assignment once per flag, variant and bucket id. True when it
+   * was sent now: false for a fixed rule, a default, no analytics consent for a `necessary` flag, or
+   * an exposure already sent.
+   */
+  function expose(key: string, flag: Flag, ectx: EvalContext, out: Decision): boolean {
     // A necessary flag may be served without consent, but its exposure still needs analytics.
     const mayExpose = flag.purpose !== "necessary" || ctx.gate.status("analytics") === "granted";
-    // A group flag is exposed per group (AJ-70): the attributes say which, the key follows the bucket id.
-    const kind = flag.bucket_by?.startsWith("group:") ? flag.bucket_by.slice(6) : undefined;
-    const groupId = kind ? ectx.groups?.[kind] : undefined;
-    const seen = `${key}\u0000${out.variant}\u0000${groupId ?? ""}`;
-    if (out.exposure && mayExpose && !exposed.has(seen)) {
-      exposed.add(seen);
-      ctx.track("$exposure", {
-        flag: key,
-        variant: out.variant,
-        ...(kind && groupId ? { group_kind: kind, group_id: groupId } : {}),
-      });
-    }
-    ctx.trace?.("flag", { key, variant: out.variant });
-    return out;
+    if (!out.exposure || !mayExpose) return false;
+    const by = flag.bucket_by ?? "subject";
+    const bucketId = bucketIdOf(flag, ectx) ?? ""; // a group flag: the group id, never the subject
+    const seen = `${key}\u0000${out.variant}\u0000${bucketId}`;
+    if (exposedKeys.has(seen)) return false;
+    exposedKeys.add(seen);
+    const group =
+      by.startsWith("group:") && bucketId !== ""
+        ? { group_kind: by.slice(6), group_id: bucketId }
+        : {};
+    ctx.track("$exposure", {
+      flag: key,
+      variant: out.variant,
+      ...(out.rule_id !== undefined && { rule_id: out.rule_id }),
+      ...group,
+    });
+    return true;
+  }
+
+  /** Decision for `key`, or null. Emits `$exposure` once unless `exposure: false`. */
+  async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
+    const r = await evaluateFlag(key, opts);
+    if (!r) return null;
+    if (opts.exposure !== false) expose(key, r.flag, r.ectx, r.out);
+    ctx.trace?.("flag", { key, variant: r.out.variant });
+    return r.out;
+  }
+
+  /**
+   * Records the exposure of `key` now (AJ-71): the visitor has just been shown the variant. Pair it
+   * with `flag(key, { exposure: false })` read earlier. Re-evaluates locally and sends one
+   * `$exposure` when the decision is a random assignment, with the same once-per-page-load rule as
+   * `flag()`. Resolves true when an event was sent.
+   */
+  async function exposed(key: string, opts: FlagOptions = {}): Promise<boolean> {
+    const r = await evaluateFlag(key, opts);
+    return r ? expose(key, r.flag, r.ectx, r.out) : false;
   }
 
   /** Variant for `key`; fails closed to `fallback` (or "control") without the personalization purpose. */
@@ -627,7 +678,7 @@ export function createFlags(ctx: FlagsCtx) {
     doc = undefined;
     etag = undefined;
     fetchedAt = 0;
-    exposed.clear();
+    exposedKeys.clear();
   };
-  return { variant, itemVariant, value, all, refresh, reset, stream, touch };
+  return { variant, itemVariant, value, exposed, all, refresh, reset, stream, touch };
 }

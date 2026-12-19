@@ -21,6 +21,9 @@ const flag: Flag = {
   ],
 };
 
+// the shared vectors predate `rule_id` (AJ-71); they pin variant, value and exposure
+const withoutRule = ({ rule_id: _r, ...d }: Decision): Decision => d;
+
 describe("flags", () => {
   it("matches the engine hash", () => {
     expect(bucket("variant", "checkout", "u1").toFixed(12)).toBe("0.224690276589");
@@ -57,7 +60,81 @@ describe("flags", () => {
     const v = await f.variant("checkout");
     await f.variant("checkout");
     expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("$exposure", { flag: "checkout", variant: v });
+    expect(track).toHaveBeenCalledWith("$exposure", {
+      flag: "checkout",
+      variant: v,
+      rule_id: "fallthrough",
+    });
+  });
+
+  it("exposure: false reads the variant; exposed() records it once (AJ-71)", async () => {
+    const track = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) })),
+    );
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: () => "granted" },
+      subject: () => "u1",
+      track,
+    });
+    const v = await f.variant("checkout", { exposure: false });
+    await f.value("checkout", "x", { exposure: false });
+    expect(track).not.toHaveBeenCalled();
+    expect(await f.exposed("checkout")).toBe(true);
+    expect(await f.exposed("checkout")).toBe(false);
+    expect(await f.variant("checkout")).toBe(v); // already exposed: nothing more is sent
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("$exposure", {
+      flag: "checkout",
+      variant: v,
+      rule_id: "fallthrough",
+    });
+    expect(await f.exposed("nope")).toBe(false);
+  });
+
+  it("a changed bucket id or variant is exposed again; reset forgets (AJ-71)", async () => {
+    const track = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) })),
+    );
+    let id = "u1";
+    const f = createFlags({
+      endpoint: "http://x",
+      propertyKey: "k",
+      gate: { status: () => "granted" },
+      subject: () => id,
+      track,
+    });
+    await f.variant("checkout");
+    id = "u2"; // identify: the account id replaces the anonymous id
+    await f.variant("checkout");
+    expect(track).toHaveBeenCalledTimes(2);
+    f.reset();
+    await f.variant("checkout");
+    expect(track).toHaveBeenCalledTimes(3);
+  });
+
+  it("names the rule that decided in the exposure (AJ-71)", () => {
+    const ruled: Flag = {
+      ...flag,
+      rules: [
+        { id: "vip", conditions: [{ attr: "audience", op: "in", value: ["vip"] }] },
+        { conditions: [{ attr: "subject", op: "eq", value: "u2" }], variant: "b" },
+      ],
+    };
+    const d = evaluateWith(ruled, { subject: "u1", personalization: true, segments: ["vip"] });
+    expect(d.exposure).toBe(true);
+    expect(d.rule_id).toBe("vip");
+    const fixed = evaluateWith(ruled, { subject: "u2", personalization: true });
+    expect(fixed).toMatchObject({ variant: "b", exposure: false, rule_id: "rule_1" });
+    expect(evaluateWith(ruled, { subject: "u3", personalization: true }).rule_id).toBe(
+      "fallthrough",
+    );
+    expect(evaluateWith(ruled, { subject: "u1", personalization: false }).rule_id).toBeUndefined();
   });
 
   it("uses the edge's prediction scores as traits with predictedTraits (PRD-4)", async () => {
@@ -339,12 +416,12 @@ describe("shared v2 vectors (sdk/flags-v2-vectors.json)", () => {
   });
   it.each(v.cases)("$name", (c) => {
     const f = v.flags.find((x) => x.key === c.flag) as Flag;
-    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
+    expect(withoutRule(evaluateWith(f, c.ctx))).toEqual(c.expect);
   });
   // v3: purpose, bucket_by with bucket_id, preference.<key>
   const v3 = (vectors as unknown as { v3: { flags: Flag[]; cases: typeof v.cases } }).v3;
   it.each(v3.cases)("v3: $name", (c) => {
     const f = v3.flags.find((x) => x.key === c.flag) as Flag;
-    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
+    expect(withoutRule(evaluateWith(f, c.ctx))).toEqual(c.expect);
   });
 });
