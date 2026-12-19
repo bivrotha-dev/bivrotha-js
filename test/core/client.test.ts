@@ -626,6 +626,21 @@ describe("typed context and the session (EV-21, EV-22)", () => {
   });
 });
 
+describe("dedupeKey (EV-18)", () => {
+  it("travels in the envelope of the event that sets it and no other", async () => {
+    const c = createClient({ ...base, consent: gate("granted") });
+    c.track("purchase", {}, { dedupeKey: "order:o-1" });
+    c.track("purchase");
+    await c.flush();
+    const sent = fetchMock.mock.calls.flatMap((call) => {
+      const b = JSON.parse(String((call[1] as RequestInit).body));
+      return (b.events ?? [b]) as Record<string, unknown>[];
+    });
+    expect(sent.map((e) => e.dedupeKey)).toEqual(["order:o-1", undefined]);
+    c.destroy();
+  });
+});
+
 describe("excludeFrom (MK-104)", () => {
   it("rides on the event that sets it and on no other", async () => {
     const c = createClient({ ...base, consent: gate("granted") });

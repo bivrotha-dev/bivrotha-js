@@ -32,6 +32,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   else the one sent); the debug overlay shows each batch's id with a copy button.
 - The remote config's `urlStripParams` (the property's event policy; case-insensitive names): the parameters are removed from `context.pageUrl` and `context.referrer`, in the query and in a `key=value` fragment, before an event is sent, so a reset token or a sign-in code never leaves the page. The edge removes the same ones. `stripUrlParams(url, names)` is in `core/url-strip`.
 - `recommend()` sends `GET /v1/recommend` when it sends no subject (no personalization consent) and every option fits a query (slot, catalog, strategy, itemId, segmentId, limit, fields, and the filters categories, brands, owners, priceMin, priceMax, currency, locale, inStock); the answer is the same for everyone, so a browser or CDN keeps it for 60 seconds and the widgets' anonymous rails become CDN hits. Candidates, seenIds, rules, weights, a purpose or a subject keep it a `POST`. Every recommend call sends `X-Bivrotha-Client: sdk/<version>` (option `client` names another caller, such as `widgets`); the edge allows the header in CORS preflights. Exports `recommendQuery` from `@bivrotha/sdk/features`.
+- `track(name, attrs, { dedupeKey })` (EV-18): one fact, one event whichever system reports it. The key travels in the event envelope; the first event with it is stored and later ones come back `duplicate` (reason `dedupe_key`).
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 
@@ -49,7 +50,6 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - Every batch carries `sentAt`, stamped when it is sent (not when it was queued).
 - `maxEventAgeMs` (default 30 days) and `droppedExpired()`: events the edge would refuse as
   `max_age` are dropped at flush and counted.
-
 - `recommend()` returns the whole response on the items array: `recs.items`, `recs.recId`,
   `recs.strategy`, `recs.slot`, `recs.variant`, `recs.fallback`, `recs.personalized` and
   `recs.removed` read the same as in the Node SDK, and `for (const i of recs)` / `recs.map` still
@@ -177,7 +177,6 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Changed
 
 - Full-bundle size budget back to 16 KB gzip (0.2.0 measures 14.5 KB).
-
 - `predictedTraits: true`: flag rules can target the visitor's prediction scores
   (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
 - Slots: remote `slots[name]` takes `slot`, `strategy`, `catalog`, `itemId`, `filters`, `rules`

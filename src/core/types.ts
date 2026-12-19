@@ -130,6 +130,12 @@ export interface TrackOptions extends SendOptions {
    * the latest active version. Overrides `InitOptions.schemaVersions` for this call.
    */
   schemaVersion?: number;
+  /**
+   * One fact, one event whichever system reports it (EV-18): the first event of the property with
+   * this key and event name is stored, later ones come back `duplicate` with reason `dedupe_key`,
+   * whatever their eventId. 1 to 256 characters.
+   */
+  dedupeKey?: string;
 }
 
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
@@ -411,6 +417,8 @@ export interface WireEvent {
   eventName: string;
   /** Left off unless pinned (`schemaVersions` or the `track` option). */
   schemaVersion?: number;
+  /** The `dedupeKey` track option (EV-18); the edge reads and removes it. */
+  dedupeKey?: string;
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
   purposes: string[];

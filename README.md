@@ -13,6 +13,7 @@ import { init, track, identify, flag, recommend, lookalike } from "@bivrotha/sdk
 // consent: the window global of your CMP (has/onChange), a CMP adapter, or your own gate
 init({ propertyKey: "bvp_…", consent: "MyCmp" });
 track("signup", { plan: "pro" }); // held in memory until analytics consent is granted
+track("purchase", {}, { dedupeKey: "order:o-1" }); // one fact, one event whichever system reports it
 identify({ accountId: "u_123" }, { plan: "pro" });
 const variant = await flag("checkout"); // "control" without personalization consent
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
