@@ -2,6 +2,7 @@ import { setGpcPolicy } from "../consent/gate";
 import { resolveGate } from "./consent";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
+import { REGIONS } from "./routes.gen";
 import { matchAny, redact, rejectReason } from "./rules";
 import { makeStore, persistsQueue } from "./storage";
 import { eventTraceparent } from "./trace";
@@ -183,7 +184,14 @@ export function createClient(opts: InitOptions): Client {
   let destroyed = false;
   let expired = 0;
 
-  const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
+  // explicit endpoint (remote config first) > region > default
+  const endpoint = () =>
+    (
+      cfg.endpoint ??
+      opts.endpoint ??
+      (opts.region ? REGIONS[opts.region] : undefined) ??
+      DEFAULT_ENDPOINT
+    ).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;

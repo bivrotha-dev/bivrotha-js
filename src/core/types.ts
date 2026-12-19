@@ -1,6 +1,9 @@
 import type { Purpose } from "./purpose";
+import type { REGIONS } from "./routes.gen";
 
 export type { Purpose } from "./purpose";
+/** A region of the generated REGIONS table (sdk/surface.json "regions"). */
+export type Region = keyof typeof REGIONS;
 export type ConsentStatus = "granted" | "denied" | "unknown";
 
 /** Consent gate. Anything but "granted" means no storage write and no network. */
@@ -165,8 +168,10 @@ export interface InitOptions {
    * alias strings (`registerConsentAlias`). Omitted = unknown (fail closed).
    */
   consent?: string | ConsentGate;
-  /** Edge base URL. Default https://edge.bivrotha.com */
+  /** Edge base URL. Wins over `region`. Default https://edge.bivrotha.com */
   endpoint?: string;
+  /** Regional edge host (`edge-<region>.bivrotha.com`); `endpoint` and a remote `endpoint` win. */
+  region?: Region;
   /**
    * The group every event is about unless `track` names another (a storefront script that
    * serves one store sets it once). Sent as the event's `groupId`.
