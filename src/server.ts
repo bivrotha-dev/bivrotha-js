@@ -4,10 +4,9 @@
 // (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client";
-import type { AnyEvents, Attrs, EventMap, RemoteConfig } from "./core/types";
-import type { FlagOptions as FlagOptionsLike } from "./flags/index";
+import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from "./core/types";
 // type-only: erased from the bundle, so the browser code never loads
-import type { FeatureMap, FullOptions, Instance, RecItem, RecommendOpts, TrackFn } from "./full";
+import type { FeatureMap, FullOptions, Instance, RecItem, RecommendOpts } from "./full";
 
 export { capturable } from "./autocapture/index";
 export {
@@ -41,7 +40,6 @@ export type {
   RecommendOpts,
   RemovedItem,
   SlotOptions,
-  TrackFn,
 } from "./full";
 export {
   type AuthProvider,
@@ -68,7 +66,9 @@ export const createClient = (_o?: unknown) => noopClient();
 export const autocapture = (_track?: unknown, _o?: unknown) => nop;
 
 /** Inert instance: same shape as the browser one. */
-export function createInstance<E extends EventMap = AnyEvents>(_o?: FullOptions): Instance<E> {
+export function createInstance<E extends EventMap = RegisteredEvents>(
+  _o?: FullOptions,
+): Instance<E> {
   const c = noopClient();
   return {
     track: nop as TrackFn<E>,
@@ -91,8 +91,9 @@ export function createInstance<E extends EventMap = AnyEvents>(_o?: FullOptions)
     profileDocument: none,
     preferences: { get: none, set: none, clear: none, notInterested: none, hideBrand: none },
     messages: { list: async () => [], markRead: async () => 0 },
-    flag: async (_k, o) => o?.fallback ?? "control",
-    flagValue: async (_k, fallback) => fallback,
+    flag: (async (_k: string, o?: { fallback?: string }) =>
+      o?.fallback ?? "control") as Instance<E>["flag"],
+    flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
     flags: async () => ({}),
     use: nop,
     on: () => nop,
@@ -102,12 +103,12 @@ export function createInstance<E extends EventMap = AnyEvents>(_o?: FullOptions)
 }
 
 const main = createInstance();
-export const init = <E extends EventMap = AnyEvents>(_o?: FullOptions): Instance<E> =>
+export const init = <E extends EventMap = RegisteredEvents>(_o?: FullOptions): Instance<E> =>
   main as unknown as Instance<E>;
-export const instance = <E extends EventMap = AnyEvents>(): Instance<E> =>
+export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =>
   main as unknown as Instance<E>;
 export const config = (): RemoteConfig => ({});
-export const track = (_name: string, _attrs?: Attrs) => {};
+export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs) => {};
 export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
@@ -122,9 +123,8 @@ export const recommend = (o: RecommendOpts): Promise<RecItem[]> => main.recommen
 export const lookalike = (context?: unknown, o?: unknown) =>
   main.lookalike(context as never, o as never);
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);
-export const flag = (key: string, o?: FlagOptionsLike & { fallback?: string }) => main.flag(key, o);
-export const flagValue = <T>(_key: string, fallback: T, _o?: FlagOptionsLike): Promise<T> =>
-  Promise.resolve(fallback);
+export const flag: Instance["flag"] = (key, o) => main.flag(key, o);
+export const flagValue: Instance["flagValue"] = main.flagValue;
 export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean }) => none();
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();

@@ -31,7 +31,7 @@ or `name` changes). Or pass `instance={bv}` to use one you created, for example 
 | `useProfile(patterns = ["*"])`                         | feature map                                      |
 | `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                |
 | `useConsent()`                                         | `{ analytics, personalization }`                 |
-| `useTrack()`                                           | stable `track` (typed with `useTrack<Events>()`) |
+| `useTrack()`                                           | stable `track`, typed by `bivrotha generate`     |
 | `useBivrotha()`                                        | the instance or null                             |
 
 ## Next.js: `@bivrotha/next`

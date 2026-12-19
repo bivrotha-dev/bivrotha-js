@@ -6,6 +6,7 @@
 //   const variant = bv.useFlag("checkout");          // Ref<string>
 import {
   createInstance,
+  type FlagKey,
   type FullOptions,
   type Instance,
   type LookalikeContext,
@@ -63,7 +64,7 @@ export function createBivrothaVue(vue: VueLike) {
       },
     },
     useBivrotha: use,
-    useFlag: (key: string, fallback = "control") =>
+    useFlag: (key: FlagKey, fallback = "control") =>
       toRef(flagStore(use(), key, fallback), fallback),
     useProfile: (patterns?: string[]) => toRef(profileStore(use(), patterns), {}),
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),

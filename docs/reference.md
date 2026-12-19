@@ -43,7 +43,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `use(plugin)`                                                                              | registers a plugin                                                                                                                                                                                             |
 | `fillSlots(root?)`                                                                         | fills `[data-bv-slot]` elements now                                                                                                                                                                            |
 | `instance()`                                                                               | the default `Instance` object                                                                                                                                                                                  |
-| `createInstance<E>(options)`                                                               | an independent instance (see below)                                                                                                                                                                            |
+| `createInstance(options)`                                                                  | an independent instance (see below)                                                                                                                                                                            |
 | `uuidv7()`                                                                                 | a UUIDv7 (the edge requires v7 event ids)                                                                                                                                                                      |
 | `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`, `registerConsentAlias` | consent, see [consent.md](consent.md)                                                                                                                                                                          |
 | `autocapture(track, rules)`, `capturable(el, rules)`                                       | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                                                                                                                      |
@@ -85,6 +85,8 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                               |
 | `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                        |
 | `debugOverlay`         | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                     |
+| `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                              |
+| `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                            |
 
 ## Hooks
 
@@ -144,28 +146,72 @@ Owner-product and vendor adapters live in `@bivrotha/sdk/integrations`, not the 
 
 ## Typed events
 
-```ts
-// npx bivrotha-events --api src/bivrotha-events.ts   (BIVROTHA_TOKEN, BIVROTHA_ORG; or a saved schemas.json)
-import { createInstance } from "@bivrotha/sdk";
-import type { Events } from "./bivrotha-events";
+One generated file types every call in the app, with no type parameter and no import:
 
-export const bv = createInstance<Events>({ propertyKey: "bvp_…", consent: "MyCmp" });
-bv.track("signup", { plan: "pro" });
-bv.track("sigup", {}); // compile error: unknown event
-bv.track("signup", { plan: 1 }); // compile error: wrong field type
+```sh
+npm i -D @bivrotha/cli
+npx bivrotha login                                           # once
+npx bivrotha generate --live --format ts-augment --out src   # writes src/bivrotha-events.d.ts
 ```
 
-With the default instance, `init` takes the same type parameter and returns the typed instance;
-`instance<Events>()` gives the same typed handle anywhere else in the app (the bare `track`
-function stays untyped):
+Keep the file inside a folder your `tsconfig.json` includes. It holds the `Events` type and a
+`declare module "@bivrotha/sdk" { interface Register { events: Events } }` block, which the SDK
+reads:
 
 ```ts
-const bv = init<Events>({ propertyKey: "bvp_…", consent: "MyCmp" });
-bv.track("signup", { plan: "pro" });
-instance<Events>().track("sigup", {}); // compile error: unknown event
+import { init, track } from "@bivrotha/sdk";
+
+init({ propertyKey: "bvp_…", consent: "MyCmp" });
+track("signup", { plan: "pro" });
+track("sigup", {}); // compile error: unknown event
+track("signup", { plan: 1 }); // compile error: wrong field type
 ```
 
-`Events` is a type alias `{ [eventName]: { …fields } }`; a field is optional unless `required` in its schema, and extra fields are errors unless the schema sets `additionalProperties: true`.
+The same file types `instance().track`, `createInstance()`, the `track` a plugin receives, and
+`useTrack()` of `@bivrotha/react` and `@bivrotha/next`. `--register=@bivrotha/sdk,@bivrotha/node,@bivrotha/react-native`
+adds a block for each package named (each must be installed), so a monorepo types its web app,
+mobile apps and API from one file. Without the file nothing changes: any event name and
+attributes compile.
+
+`Events` is a type alias `{ [eventName]: { …fields } }`; a field is optional unless `required` in
+its schema, and extra fields are errors unless the schema sets `additionalProperties: true`. To
+type one instance only, pass the map yourself: `createInstance<Events>({…})`, `init<Events>({…})`
+or `instance<Events>()`.
+
+`npx bivrotha-events --api [out.ts]` is the older name of the same generator and still works. It
+prints `bivrotha-events is now: bivrotha generate --live --format ts-augment` and uses the CLI when
+it is installed. It signs in with your `bivrotha login` profile (`--profile <name>` picks one), or
+with `BIVROTHA_TOKEN` (a `bvpat_…` token) and `BIVROTHA_ORG`. `BIVROTHA_API_URL` sets the
+management API host; the default is `https://app.bivrotha.com`. Up to 0.4.0 the default was
+`https://bivrotha.com`, which answers the same request today but is not an API host: set the
+variable or upgrade. A failed request prints the URL it called, the status, the error code and the
+request id. `--no-register` writes only the `Events` type.
+
+### Typed flags
+
+`bivrotha generate flags --live --property <id> --out src` writes `flags.ts`: the `FlagKey` union
+and each flag's variant keys and value type, merged into `Register["flags"]`. After that
+`flag("checkuot")` is a compile error, `flag("checkout")` resolves to that flag's variants, and
+`flagValue("checkout_limits", fallback)` takes and returns the flag's value type. `flagValue<T>()`
+with a type of your own stays available while no flags file is in the project.
+
+### Checking events in development
+
+`validate: "warn"` checks each tracked event against its JSON Schema and logs one warning that
+lists the wrong fields. The event is always sent; nothing is blocked or changed. It is off by
+default, and the checker is loaded only when the option is set.
+
+```ts
+// bivrotha generate --live --format ts-augment --validators --out src
+import { schemas } from "./events.validators";
+
+init({
+  propertyKey: "bvp_…",
+  validate: process.env.NODE_ENV !== "production" ? "warn" : false,
+  schemas,
+});
+track("signup", { plan: 1 }); // [bivrotha] "signup" does not match its schema: $.plan: expected string
+```
 
 ## Multiple instances and SSR
 

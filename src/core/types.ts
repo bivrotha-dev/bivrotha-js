@@ -13,12 +13,67 @@ export type Attrs = Record<string, unknown>;
 
 /**
  * Map of event name to its attribute shape, e.g. generated from the tracking plan
- * (`net schemas codegen --lang ts`). Used as `createInstance<MyEvents>()` so a wrong
- * event name or field fails at compile time.
+ * (`bivrotha generate --live --format ts`). Set it once for the whole app through `Register`,
+ * or pass it as `createInstance<MyEvents>()`, so a wrong event name or field fails at compile time.
  */
 export type EventMap = Record<string, Attrs>;
 /** Loose map used when no tracking plan is given: any name, any attributes. */
 export type AnyEvents = Record<string, Attrs>;
+
+/**
+ * The one place an app declares its tracking plan and flags. Empty here; a generated file merges
+ * into it (`bivrotha generate --live --format ts-augment`, `bivrotha generate flags`):
+ *
+ *     declare module "@bivrotha/sdk" {
+ *       interface Register { events: Events; flags: Flags }
+ *     }
+ *
+ * After that `track`, `useTrack`, plugins, `flag` and `flagValue` are typed with no type parameter.
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: filled by declaration merging in the app
+export interface Register {}
+
+/** The event map of `Register`, or any name with any attributes when the app declares none. */
+export type RegisteredEvents = Register extends { events: infer E extends EventMap } ? E : EventMap;
+
+/** What a flag resolves to: its variant keys and the type of its value. */
+export interface FlagShape {
+  variant: string;
+  value: unknown;
+}
+/** The flags of `Register`, or any key when the app declares none. */
+export type RegisteredFlags = Register extends { flags: infer F } ? F : Record<string, FlagShape>;
+/** A flag key: the keys of `Register["flags"]`, or any string. */
+export type FlagKey = keyof RegisteredFlags & string;
+/** Flag keys the app declared; `never` without `Register["flags"]`. */
+export type DeclaredFlagKey = Register extends { flags: infer F } ? keyof F & string : never;
+/** Any key while the app declares no flags; `never` once it does, so every key is checked. */
+export type UndeclaredFlagKey = Register extends { flags: unknown } ? never : string;
+type Variant<F> = F extends { variant: infer V extends string } ? V : string;
+type Value<F> = F extends { value: infer V } ? V : unknown;
+/** The variant keys of flag `K`. */
+export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
+/** The value type of flag `K`. */
+export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
+
+/** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
+export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
+  name: K,
+  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
+) => void;
+
+/**
+ * An event's JSON Schema as the registry stores it (the subset the edge validates), in the shape
+ * `bivrotha generate --validators` writes. Read-only so an `as const` object is accepted.
+ */
+export interface EventSchema {
+  readonly type?: string;
+  readonly properties?: { readonly [field: string]: EventSchema };
+  readonly required?: readonly string[];
+  readonly items?: EventSchema;
+  readonly enum?: readonly (string | number)[];
+  readonly additionalProperties?: boolean;
+}
 
 export type Transport = "fetch" | "beacon" | "image";
 /**
@@ -120,6 +175,14 @@ export interface InitOptions {
   maxAccountsPerDevice?: number;
   /** Fetch the remote config document at init (WEB-14). Default true. */
   remoteConfig?: boolean;
+  /**
+   * "warn": check each tracked event against `schemas` and log the field errors. The event is
+   * always sent; nothing is blocked or dropped. Default false. For development builds:
+   * `validate: process.env.NODE_ENV !== "production" ? "warn" : false`.
+   */
+  validate?: "warn" | false;
+  /** JSON Schemas by event name for `validate` (`bivrotha generate --validators`). */
+  schemas?: { readonly [event: string]: EventSchema };
 }
 
 export interface WireEvent {

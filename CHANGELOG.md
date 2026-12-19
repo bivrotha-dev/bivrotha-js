@@ -4,6 +4,25 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- `Register`: one generated file types every call with no type parameter. A
+  `declare module "@bivrotha/sdk" { interface Register { events: Events } }` block types `track`,
+  `instance()`, `init()`, `createInstance()`, the `track` of a plugin (`PluginHost`) and the
+  wrappers (`useTrack` of `@bivrotha/react` and `@bivrotha/next`). New types `Register`,
+  `RegisteredEvents`, `TrackFn` (now exported from the core types too). Without the block nothing
+  changes: any event name and attributes compile.
+- Typed flags: `Register["flags"]` (written by `bivrotha generate flags`) types the key and the
+  variant of `flag()` and the key and value of `flagValue()`; `flagStore` and `useFlag` check the
+  key. New types `RegisteredFlags`, `FlagKey`, `FlagVariant`, `FlagValue`.
+- `validate: "warn"` and `schemas` options: each tracked event is checked against its JSON Schema
+  (`bivrotha generate --validators`) and the field errors are logged. The event is always sent.
+  Off by default; the checker is a lazy chunk, so the default bundle is unchanged.
+- `bivrotha-events`: `--register[=pkg,pkg]` (default `@bivrotha/sdk`) and `--no-register`;
+  `--profile <name>`; follows `X-Next-Cursor`, so a plan of more than one page is complete.
+- `@bivrotha/sdk/codegen`: `eventMapSource(schemas, typeName, { register })`, `registryRows()`,
+  `DEFAULT_API`, `eventsCli()`.
+
 ### Changed
 
 - Docs: the full-bundle size budget (full with lazy chunks) is 20 KB gzip since 0.4.0, as
@@ -12,6 +31,19 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   generated from `.size-limit.json`.
 - `engines.node` is `>=20`: the minimum for the `bivrotha-events` command and the build tooling
   (the SDK itself runs in the browser).
+- `bivrotha-events` is now an alias of `bivrotha generate --live --format ts-augment` (it says so
+  on stderr). With `@bivrotha/cli` installed it uses your `bivrotha login` profile and the CLI
+  writes the file; without it, it works as before from `BIVROTHA_TOKEN` and `BIVROTHA_ORG`.
+- The generated file now sets `Register["events"]` by default, so the bare `track` is typed once
+  the file is in the project. `--no-register` keeps the old output (the `Events` type only).
+
+### Fixed
+
+- `bivrotha-events --api` defaulted to `https://bivrotha.com`; the default is now
+  `https://app.bivrotha.com`, like the CLI, the Node admin client and the MCP server.
+  `BIVROTHA_API_URL` still overrides it. A failed request prints the URL, the status, the error
+  code and the request id. The header comment named the token prefix `bvr_pat_`; tokens are
+  `bvpat_`.
 
 ## [0.4.0] - 2026-12-18
 

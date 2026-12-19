@@ -1,34 +1,32 @@
 #!/usr/bin/env node
-// Generates a TypeScript event map from the tracking plan (WEB-6):
-//   bivrotha-events schemas.json [out.ts]          from a saved GET /api/v1/schemas response
-//   BIVROTHA_TOKEN=bvr_pat_… BIVROTHA_ORG=<org uuid> bivrotha-events --api [out.ts]
-// Then: createInstance<Events>({ propertyKey }) — unknown events and wrong fields fail to compile.
+// Typed events from the tracking plan. A thin alias of the CLI's generator
+// (`bivrotha generate --live --format ts-augment`), kept so existing scripts go on working:
+//   bivrotha-events --api [out.ts] [--register[=@bivrotha/sdk,@bivrotha/node] | --no-register] [--profile name]
+//   bivrotha-events schemas.json [out.ts]      from a saved GET /api/v1/schemas response
+// --api reads the registry with BIVROTHA_TOKEN (bvpat_…) and BIVROTHA_ORG, else with your
+// `bivrotha login` profile (asked from the CLI: `bivrotha auth token --json`). The host is
+// BIVROTHA_API_URL, default https://app.bivrotha.com.
+// The file exports `Events` and sets Register["events"] of @bivrotha/sdk (or of the --register
+// packages), so track(), useTrack() and plugins are typed with no type parameter.
+// The logic is src/codegen/events-cli.ts; this file only hands it Node's APIs.
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { eventMapSource, fromRegistry } from "../dist/codegen.js";
+import { eventsCli } from "../dist/codegen.js";
 
-const [src = "", out = "bivrotha-events.ts"] = process.argv.slice(2);
-let rows;
-if (src === "--api") {
-  const base = (process.env.BIVROTHA_API_URL ?? "https://bivrotha.com").replace(/\/$/, "");
-  const { BIVROTHA_TOKEN: token, BIVROTHA_ORG: org } = process.env;
-  if (!token || !org) {
-    console.error("set BIVROTHA_TOKEN and BIVROTHA_ORG");
-    process.exit(2);
-  }
-  const res = await fetch(`${base}/api/v1/schemas?orgId=${encodeURIComponent(org)}`, {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    console.error(`schemas: HTTP ${res.status}`);
-    process.exit(1);
-  }
-  rows = await res.json();
-} else if (src) {
-  rows = JSON.parse(readFileSync(src, "utf8"));
-} else {
-  console.error("usage: bivrotha-events <schemas.json | --api> [out.ts]");
-  process.exit(2);
-}
-const list = Array.isArray(rows) ? rows : (rows.schemas ?? []);
-writeFileSync(out, eventMapSource(fromRegistry(list)));
-console.log(`wrote ${out} (${new Set(list.map((r) => r.eventName ?? r.title)).size} events)`);
+process.exit(
+  await eventsCli(process.argv.slice(2), {
+    env: process.env,
+    spawn(cmd, args, inherit) {
+      const r = spawnSync(cmd, args, {
+        encoding: "utf8",
+        shell: process.platform === "win32", // npm's .cmd shims need a shell there
+        stdio: inherit ? "inherit" : "pipe",
+      });
+      return { status: r.error ? null : r.status, stdout: r.stdout ?? "" };
+    },
+    read: (path) => readFileSync(path, "utf8"),
+    write: writeFileSync,
+    out: (line) => console.log(line),
+    err: (line) => console.error(line),
+  }),
+);
