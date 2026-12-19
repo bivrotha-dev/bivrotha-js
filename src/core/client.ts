@@ -424,6 +424,7 @@ export function createClient(opts: InitOptions): Client {
   function make(eventName: string, attributes: Attrs, eventGroup?: string): WireEvent {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
     if (groupId !== undefined) attrs.$group_id = groupId;
+    const group = eventGroup ?? opts.groupId ?? groupId; // per call, then init, then group()
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     return {
       eventId: uuidv7(),
@@ -439,7 +440,7 @@ export function createClient(opts: InitOptions): Client {
         locale: navigator.language,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
-      ...((eventGroup ?? opts.groupId) ? { groupId: eventGroup ?? opts.groupId } : {}),
+      ...(group ? { groupId: group } : {}),
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
     };
