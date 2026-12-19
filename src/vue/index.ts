@@ -2,7 +2,7 @@
 //   import * as vue from "vue";
 //   import { createBivrothaVue } from "@bivrotha/sdk/vue";
 //   export const bv = createBivrothaVue(vue);
-//   app.use(bv.plugin, { propertyKey: "pk_…", consent: cmpGate("MyCmp") });
+//   app.use(bv.plugin, { propertyKey: "bvp_…", consent: cmpGate("MyCmp") });
 //   const variant = bv.useFlag("checkout");          // Ref<string>
 import {
   createInstance,

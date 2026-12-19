@@ -169,7 +169,7 @@ export type ConsentOption =
   | { global: string; categoryMap?: Record<string, string[]> };
 
 export interface InitOptions {
-  /** Public property key (pk_…). */
+  /** Public property key (bvp_…). */
   propertyKey: string;
   /**
    * A gate (see `@bivrotha/sdk/consent` for the generic `cmpGate` and CMP adapters), or the name of a
@@ -220,6 +220,14 @@ export interface InitOptions {
   cookieDomain?: string;
   /** Cookie lifetime in days. Default 365. */
   cookieDays?: number;
+  /**
+   * Write the visitor's consent choice to a first-party cookie your server can read (DX-4). `true` =
+   * `bvr_consent` (`bvr_<name>_consent` for a named instance), or the cookie name to use. The value
+   * is the granted purposes as short names, comma separated (`analytics,personalization`); the
+   * cookie is removed when no purpose is granted. It holds no identifier and does not depend on
+   * `storage`. `cookieDomain` and `cookieDays` apply. Default false.
+   */
+  consentCookie?: boolean | string;
   /**
    * Inactivity after which a new session id starts. Default 30 min. The property's
    * `sessionTimeoutSeconds` (event policy, served in the remote config) overrides it, so the

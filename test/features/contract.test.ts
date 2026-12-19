@@ -25,8 +25,8 @@ const api = (body: unknown) => {
 it("features request/response match the edge fixture", async () => {
   const w = featuresWire;
   const m = api(w.response);
-  expect(await m.api.features(["interest.*", "intent"])).toEqual({
-    "interest.travel": 0.9,
+  expect(await m.api.features(["affinity:*", "intent"])).toEqual({
+    "affinity:commerce.travel": 0.9,
     intent: 2,
   });
   expect(m.f.mock.calls[0]?.[0]).toBe(`https://e${w.request}`);

@@ -4,6 +4,11 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
+- `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
+
 ## [0.4.1] - 2026-12-19
 
 ### Added
@@ -72,6 +77,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- A secret key (`bvk_`) or management token (`bvpat_`) passed as the property key is refused with the error code `secret_key_in_client`; a key that does not start with `bvp_` logs one warning, `propertyKey should start with bvp_`. The key is never printed. Docs and examples spell the keys `bvp_...` (public), `bvk_...` (secret) and `bvpat_...` (management).
+- Feature-key examples use `features(["affinity:*", "intent"])` and a result like `{ "affinity:commerce.fashion": 0.7, intent: 2 }` instead of `interest.*`, which the edge never served. Glob rule: `*` matches any run of characters, including `/`, `.` and `:`.
 - Docs: the full-bundle size budget (full with lazy chunks) is 20 KB gzip since 0.4.0, as
   `.size-limit.json` and `dist/manifest.json` (`budget`) say. The 0.3.0 entry below and
   docs/sdks.md said 16 KB; 16 KB is the script-tag budget. The budget tables in the docs are now

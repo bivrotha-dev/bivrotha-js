@@ -9,7 +9,7 @@ import {
 } from "../../../conformance-kit/src/compare";
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
-import { redact, rejectReason } from "../../src/core/rules";
+import { globMatch, redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
 // What a case expects of the requests is compared by the conformance kit (one implementation for this
@@ -316,5 +316,37 @@ for (const c of (suite as unknown as { regions: { cases: RegionCase[] } }).regio
     expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
     for (const [u] of fetchMock.mock.calls) expect(new URL(String(u)).host).toBe(c.host);
     cl.destroy();
+  });
+}
+
+// DX-5: feature-key globs and DX-11: credential prefixes (client SDKs), from the shared file.
+const dx = suite as unknown as {
+  featureGlob: { cases: { name: string; pattern: string; key: string; matches: boolean }[] };
+  credentialPrefix: {
+    cases: {
+      name: string;
+      client: string;
+      key: string;
+      throws?: string;
+      warnings?: number;
+      warning?: string;
+    }[];
+  };
+};
+for (const c of dx.featureGlob.cases)
+  it(`feature glob: ${c.name}`, () => {
+    expect(globMatch(c.pattern, c.key)).toBe(c.matches);
+  });
+for (const c of dx.credentialPrefix.cases.filter((x) => x.client === "browser"))
+  it(`credential prefix: ${c.name}`, () => {
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+    const init = () => createClient({ propertyKey: c.key, remoteConfig: false, logger });
+    if (c.throws) {
+      expect(init).toThrowError(expect.objectContaining({ code: c.throws }));
+      return;
+    }
+    init().destroy();
+    expect(logger.warn).toHaveBeenCalledTimes(c.warnings ?? 0);
+    if (c.warning) expect(logger.warn.mock.calls[0]?.[1]).toContain(c.warning);
   });
 }

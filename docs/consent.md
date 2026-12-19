@@ -58,6 +58,25 @@ init({
 Per purpose: an event mapped to `personalization` in the remote config (`purposes`) is sent only when that purpose is granted as well, and is dropped at send time otherwise.
 Flags, profile features and recommendations need `personalization`; without it they return the fallback, `{}` and `[]` and make no request.
 
+## Sharing the choice with your server
+
+The SDK keeps the consent state in memory and gives it to your app through `onConsentChange`. To let
+your own server see the choice (for example `@bivrotha/node/middleware`, `consentFrom()` in
+`@bivrotha/next/server`), have the SDK write it to a first-party cookie:
+
+```ts
+init({ propertyKey: "bvp_…", storage: "cookie", consentCookie: true });
+```
+
+`consentCookie: true` writes `bvr_consent` (`bvr_<name>_consent` for a named instance; a string sets
+the name) every time the consent gate reports a change, and once at init. The value is the granted
+purposes as short names, comma separated: `analytics,personalization`. `Path=/; SameSite=Lax`,
+plus `Secure` on https; `Domain` comes from `cookieDomain` and the lifetime from `cookieDays`. When no
+purpose is granted the cookie is deleted. It records only the visitor's choice, never an identifier, and
+works with any `storage` value. With `storage: "cookie"` the anonymous id is in `bvr_aid`; the server
+helpers read both names by default. A `consentCookie` set through the loader snippet
+(`loaderSnippet({ init: { consentCookie: true } })`) reaches the full bundle with the other options.
+
 ## Global Privacy Control
 
 GPC (`navigator.globalPrivacyControl === true`) forces every purpose to denied. To honour it only where
