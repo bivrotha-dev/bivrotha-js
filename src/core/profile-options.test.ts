@@ -11,14 +11,14 @@ describe("profile options", () => {
   it("become the API's query parameters", () => {
     expect(
       q({
-        include: ["interests", "audience", "groups"],
+        include: ["interests", "audience", "groups", "automation"],
         keys: ["interest.private/brand/*"],
         explain: true,
         interests: { limit: 5, minScore: 0.5, prefix: ["private/brand/", "fashion/"] },
         lastEvents: { limit: 0 },
       }),
     ).toEqual({
-      include: "interests,audience,groups",
+      include: "interests,audience,groups,automation",
       keys: "interest.private/brand/*",
       explain: "1",
       "interests.limit": "5",
