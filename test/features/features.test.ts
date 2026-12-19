@@ -10,7 +10,7 @@ const mk = (status: string, subject: string | null = "s1") => {
         JSON.stringify({
           features: [
             { key: "affinity:commerce.travel", value: 0.9 },
-            { key: "intent", value: 2 },
+            { key: "intent", value: 2, label: "Ready to buy" },
             { key: "other", value: 1 },
           ],
           items: [{ itemId: "a", score: 0.5 }, { itemId: "b" }],
@@ -44,6 +44,13 @@ describe("features", () => {
     });
     expect(String(f.mock.calls[0]?.[0])).toContain("https://e/v1/profiles/s1/features?k=k");
     expect(String(f.mock.calls[0]?.[0])).toContain("&keys=affinity%3A*&keys=intent");
+  });
+  it("featuresLabelled keeps the org's label next to the number", async () => {
+    const { api } = mk("granted");
+    expect(await api.featuresLabelled(["affinity:*", "intent"])).toEqual({
+      "affinity:commerce.travel": { value: 0.9 },
+      intent: { value: 2, label: "Ready to buy" },
+    });
   });
   it("fails closed without consent or subject", async () => {
     for (const m of [mk("unknown"), mk("granted", null)]) {

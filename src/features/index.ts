@@ -36,6 +36,9 @@ export interface FeaturesCtx {
 }
 
 export type FeatureMap = Record<string, unknown>;
+/** A feature with its number and, for `intent` and `lifecycle`, the org's `label` (PF-3). */
+export type LabelledFeature = { value: number; label?: string };
+export type LabelledFeatureMap = Record<string, LabelledFeature>;
 
 /**
  * A `not_interested` or `category` entry that looks like a node but is neither a network node
@@ -455,27 +458,50 @@ export function createFeatures(ctx: FeaturesCtx) {
     return res;
   };
 
-  async function features(
+  async function fetchFeatures(
     patterns: string[],
-    opts: { purpose: "personalization" } = { purpose: "personalization" },
-  ): Promise<FeatureMap> {
+    purpose: "personalization",
+  ): Promise<LabelledFeatureMap> {
     const subject = allowed();
     if (!subject) return {};
     // Edge filters by `keys` (exact or glob); the local match below is a safety net.
     const qs = [
       `k=${key}`,
-      `purpose=${opts.purpose}`,
+      `purpose=${purpose}`,
       ...patterns.map((p) => `keys=${encodeURIComponent(p)}`),
     ].join("&");
     const res = await send("features", `${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`);
     if (!res.ok) return failed(res, "features");
     const list =
-      ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
-    const out: FeatureMap = {};
-    // protojson omits zero-valued doubles
-    for (const f of list) if (patterns.some((p) => globMatch(p, f.key))) out[f.key] = f.value ?? 0;
+      (
+        (await res.json()) as {
+          features?: { key: string; value?: number; label?: string }[];
+        }
+      ).features ?? [];
+    const out: LabelledFeatureMap = {};
+    for (const f of list) {
+      // protojson omits zero-valued doubles
+      if (patterns.some((p) => globMatch(p, f.key)))
+        out[f.key] = { value: f.value ?? 0, ...(f.label ? { label: f.label } : {}) };
+    }
     ctx.trace?.("features", { patterns, keys: Object.keys(out) });
     return out;
+  }
+
+  async function features(
+    patterns: string[],
+    opts: { purpose: "personalization" } = { purpose: "personalization" },
+  ): Promise<FeatureMap> {
+    const got = await fetchFeatures(patterns, opts.purpose);
+    return Object.fromEntries(Object.entries(got).map(([k, f]) => [k, f.value]));
+  }
+
+  /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
+  async function featuresLabelled(
+    patterns: string[],
+    opts: { purpose: "personalization" } = { purpose: "personalization" },
+  ): Promise<LabelledFeatureMap> {
+    return fetchFeatures(patterns, opts.purpose);
   }
 
   // Without personalization consent the request carries no subject: the edge answers with
@@ -675,5 +701,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, recommend, lookalike, lookalikeScore, profile, preferences, messages };
+  return { features, featuresLabelled, recommend, lookalike, lookalikeScore, profile, preferences, messages };
 }

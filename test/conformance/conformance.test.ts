@@ -430,3 +430,25 @@ for (const c of (suite as unknown as { cmpCategoryMap: { cases: CmpMapCase[] } }
     expect(gate.status(c.purpose as Parameters<typeof gate.status>[0])).toBe(c.expect);
   });
 }
+
+// PF-3: a feature's label survives featuresLabelled(); features() stays numbers only
+for (const c of (
+  suite as unknown as {
+    featureLabel: {
+      cases: { name: string; patterns: string[]; response: unknown; result: unknown }[];
+    };
+  }
+).featureLabel.cases) {
+  it(`featureLabel: ${c.name}`, async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response)));
+    const { createFeatures } = await import("../../src/features/index");
+    const f = createFeatures({
+      failed,
+      endpoint: "https://e",
+      propertyKey: "pk",
+      gate: { status: () => "granted" },
+      subject: () => "anon-1",
+    });
+    expect(await f.featuresLabelled(c.patterns)).toEqual(c.result);
+  });
+}
