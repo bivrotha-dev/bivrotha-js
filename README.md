@@ -218,12 +218,14 @@ exported symbol has no release.
 | `LookalikeOpts` | `scope` | 0.4.0 |
 | `LookalikeOpts` | `outcomes` | 0.4.0 |
 | `LookalikeOpts` | `explain` | 0.4.0 |
+| `LookalikeOpts` | `timeoutMs` | ? |
 | `ProfileDocumentOptions` | `include` | 0.4.1 |
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
 | `ProfileDocumentOptions` | `scope` | ? |
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
+| `ProfileDocumentOptions` | `timeoutMs` | ? |
 | `RecommendOpts` | `slot` | 0.3.0 |
 | `RecommendOpts` | `catalog` | 0.3.0 |
 | `RecommendOpts` | `strategy` | 0.3.0 |
@@ -232,6 +234,7 @@ exported symbol has no release.
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
+| `RecommendOpts` | `timeoutMs` | ? |
 | `RecommendOpts` | `filters` | 0.3.0 |
 | `RecommendOpts` | `rules` | 0.3.0 |
 | `RecommendOpts` | `personalWeight` | 0.4.1 |
