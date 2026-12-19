@@ -19,6 +19,10 @@ export interface TopicList {
   channels: TopicChannel[];
 }
 
+/** Channels a person can be messaged on, and the states of one (IN-21). */
+export type SubscriptionChannel = "email" | "sms" | "push";
+export type SubscriptionState = "subscribed" | "unsubscribed";
+
 /** Record of an opt-in made for one group (a store, a brand): kept with its group-scoped receipt. */
 export interface PreferenceConsent {
   /** Where the answer was given: "checkout", "preference_centre", ... (at most 64 characters). */
@@ -88,6 +92,26 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
       set({ paused_until: typeof until === "string" ? until : until.toISOString() }),
     /** Ends a pause. */
     resume: () => set({ paused_until: null }),
+    /**
+     * Sets whether email, SMS or push may still be used to message this visitor (POST
+     * /v1/subscriptions). An unsubscribe lands on every id of the person; messaging destinations
+     * then skip that channel. Needs no grant: a person can always stop being messaged.
+     */
+    async setSubscription(
+      channel: SubscriptionChannel,
+      state: SubscriptionState,
+      reason?: string,
+    ): Promise<{ channel: string; state: string } | null> {
+      const subject = ctx.subject();
+      if (!subject) return null;
+      const res = await fetch(`${base}/v1/subscriptions?k=${key}`, {
+        method: "POST",
+        headers: vt({ "content-type": "application/json" }),
+        body: JSON.stringify({ subject, channel, state, ...(reason ? { reason } : {}) }),
+      });
+      if (!res.ok) throw new Error(`subscriptions: status ${res.status}`);
+      return (await res.json()) as { channel: string; state: string };
+    },
   };
 }
 
