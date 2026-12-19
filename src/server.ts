@@ -90,6 +90,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     identify: nop,
     alias: nop,
     group: nop,
+    setRole: nop,
     trait: nop,
     getAnonymousId: () => "",
     setAnonymousId: nop,
@@ -106,6 +107,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ status: "insufficient_support" }),
     profileDocument: none,
+    wearers: { list: async () => [], set: none, remove: none },
     preferences: {
       get: none,
       set: none,

@@ -68,6 +68,7 @@ import type {
   TopicChannel,
   TopicList,
 } from "./features/preferences-ext";
+import type { Wearer, WearerInput } from "./features/wearers-ext";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import {
   features as loadFeatures,
@@ -261,6 +262,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
   alias(previousId: string): void;
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
+  /** Sets (no argument: clears) the role sent as `context.role` on later events. */
+  setRole(role?: string): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
@@ -289,6 +292,13 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
+  /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
+  wearers: {
+    list(): Promise<Wearer[]>;
+    /** Creates or replaces one wearer; the others are not touched. */
+    set(id: string, wearer: WearerInput): Promise<unknown>;
+    remove(id: string): Promise<unknown>;
+  };
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
@@ -418,6 +428,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   const lazyPrefs = () =>
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
+    );
+  const lazyWearers = () =>
+    import("./features/wearers-ext").then((m) =>
+      m.createWearersExt({ ...c.featuresCtx(), failed }),
     );
   const boot = opts.bootstrap?.flags;
   const bootDoc =
@@ -659,6 +673,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     identify: c.identify,
     alias: c.alias,
     group: c.group,
+    setRole: c.setRole,
     trait: c.trait,
     getAnonymousId: c.getAnonymousId,
     setAnonymousId: c.setAnonymousId,
@@ -698,6 +713,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser ? lazyFlags().then((f) => f.exposed(key, o)) : Promise.resolve(false),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
+    wearers: {
+      list: () => (browser ? lazyWearers().then((w) => w.list()) : Promise.resolve([])),
+      set: (id, wearer) => lazyWearers().then((w) => w.set(id, wearer)),
+      remove: (id) => lazyWearers().then((w) => w.remove(id)),
+    },
     preferences: {
       get: (o) => lazyPrefs().then((p) => p.get(o)),
       set: (values, o) => lazyPrefs().then((p) => p.set(values, o)),
@@ -793,6 +813,8 @@ export const identify = (
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
+/** Sets (no argument: clears) the role sent as `context.role` on later events. */
+export const setRole = (role?: string) => need().setRole(role);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
@@ -819,6 +841,12 @@ export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
 export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
+/** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
+export const wearers = {
+  list: () => need().wearers.list(),
+  set: (id: string, wearer: WearerInput) => need().wearers.set(id, wearer),
+  remove: (id: string) => need().wearers.remove(id),
+};
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
   get: (o?: PreferenceOptions) => need().preferences.get(o),

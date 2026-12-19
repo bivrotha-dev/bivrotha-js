@@ -12,6 +12,9 @@ export interface RecResponse {
   persisted?: { keys?: string[]; error?: string } | undefined;
   searchId?: string | undefined;
   total?: number | undefined;
+  /** The wearer the ranking used (PF-20) and how fresh its sizes are, 0..1. */
+  wearer?: string | undefined;
+  wearerConfidence?: number | undefined;
 }
 
 /**
