@@ -88,6 +88,12 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                              |
 | `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                            |
 
+Local development: `endpoint: "http://127.0.0.1:8787"` points the SDK at `bivrotha dev` (the CLI's
+local edge). It accepts events and also serves the remote config (`/v1/sdk-config`), flags
+(`/v1/flags` and its stream), profiles, features, preferences, recommendations and lookalike answers
+from a fixtures file, so `init`, `flags.variant`, `recommend` and the other reads complete with no
+failed request and no network. See the `dev` section of the CLI README for the fixtures format.
+
 ## Hooks
 
 | Hook                       | Called with                            | Notes                                                                                                                               |

@@ -84,6 +84,12 @@ debug overlay and slots use `innerHTML` / template cloning with static or text-o
 
 The edge must also allow your origin: add it to the property's allowed origins, or the edge answers `403 origin_not_allowed`.
 
+Check a deployed page: `bivrotha doctor --url https://example.com` fetches it and reports whether its
+policy (header or `<meta>`) allows the edge or the proxy the page names in `connect-src` and the SDK
+script in `script-src` (for the inline snippet it prints the hash to add), whether the script's version
+and `integrity` match the manifest of that version, whether the edge accepts a preflight from the
+page's origin, and whether a `bvk_` secret is in the HTML or its same-origin scripts.
+
 ## Debug overlay
 
 Open any page with `?bv_debug=1`. A panel (in a shadow root, bottom right) shows the events sent (newest
