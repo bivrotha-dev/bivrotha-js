@@ -58,6 +58,7 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
 | `slots`                      | recommendation and message slots, below                                                                                                          |
 | `pollMs`                     | live flags and profile interval                                                                                                                  |
+| `flagsMaxAgeMs`              | a flag document older than this many ms (default 30000, at least 5000, 0 = never) is revalidated (ETag) on the next evaluation or when the tab becomes visible |
 | `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                               |
 | `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                |
 | `sdk`                        | release channel for the loader, below                                                                                                            |

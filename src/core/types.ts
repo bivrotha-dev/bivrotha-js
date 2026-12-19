@@ -380,6 +380,8 @@ export interface RemoteConfig {
   pollMs?: number;
   /** Live flags over Server-Sent Events (overrides the `stream` option). */
   flagsStream?: boolean;
+  /** How old the flag document may get before the next evaluation revalidates it (overrides the `flagsMaxAgeMs` option). */
+  flagsMaxAgeMs?: number;
   /** Release channel for the loader snippet (WEB-18). */
   sdk?: SdkChannel;
   /**

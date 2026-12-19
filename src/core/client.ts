@@ -61,7 +61,11 @@ export interface Client {
   identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
-  /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
+  /**
+   * Associates the visitor with a group (company, store, team); sent as `$group_id` on later events.
+   * `traits.kind` (default `account`) names the kind of group: the id is also what flags with
+   * `bucket_by: "group:<kind>"` hash on, one id per kind (AJ-70).
+   */
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
@@ -100,6 +104,8 @@ export interface Client {
     test?: boolean;
     /** The first anonymous id this browser saw: what `bucket_by: first_seen_id` flags hash on. */
     firstSeenId(): string | undefined;
+    /** The group ids `group()` set, by kind: what `bucket_by: "group:<kind>"` flags hash on. */
+    groups(): Record<string, string>;
   };
 }
 
@@ -147,6 +153,7 @@ export function noopClient(): Client {
       subject: () => undefined,
       stickyId: () => undefined,
       firstSeenId: () => undefined,
+      groups: () => ({}),
     }),
   };
 }
@@ -241,6 +248,8 @@ export function createClient(opts: InitOptions): Client {
   let fid: string | undefined;
   let accountId: string | undefined;
   let groupId: string | undefined;
+  /** The ids `group()` set, by kind (default `account`); cleared by reset(). */
+  let groupsByKind: Record<string, string> = {};
   let session = { id: uuidv7(), at: 0 };
   // utm_* of the landing URL, kept for the session (EV-21); cleared when the session rolls.
   let campaign: CampaignContext | undefined;
@@ -668,6 +677,8 @@ export function createClient(opts: InitOptions): Client {
     alias: (previousId) => enqueue("alias", { previousId }),
     group: (id, traits = {}, o) => {
       groupId = id;
+      const kind = typeof traits.kind === "string" && traits.kind ? traits.kind : "account";
+      groupsByKind = { ...groupsByKind, [kind]: id };
       enqueue("group", { ...traits, groupId: id }, o);
     },
     trait: (t) => enqueue("trait", t),
@@ -696,6 +707,7 @@ export function createClient(opts: InitOptions): Client {
     reset() {
       accountId = undefined;
       groupId = undefined;
+      groupsByKind = {};
       anon = uuidv7();
       session = { id: uuidv7(), at: 0 };
       campaign = undefined;
@@ -716,6 +728,10 @@ export function createClient(opts: InitOptions): Client {
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
       firstSeenId: () => (granted() ? fid : undefined),
+      groups: () => ({
+        ...(opts.groupId ? { account: opts.groupId } : {}),
+        ...groupsByKind,
+      }),
       visitorToken: () =>
         typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken,
     }),
