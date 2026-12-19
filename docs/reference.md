@@ -1,4 +1,4 @@
-# @bivrotha/sdk reference (0.2)
+# @bivrotha/sdk reference (0.4)
 
 Entry points:
 
