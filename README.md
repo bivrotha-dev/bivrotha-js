@@ -52,7 +52,7 @@ version, generate the snippet with `loaderSnippet()` from `@bivrotha/sdk/loader`
 | [docs/loader-and-csp.md](docs/loader-and-csp.md)                   | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay                  |
 | [docs/frameworks.md](docs/frameworks.md)                           | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue (`@bivrotha/vue`), Svelte (`@bivrotha/svelte`) |
 
-This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
+This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues [here](https://github.com/bivrotha-dev/bivrotha-js/issues/new?template=sdk.yml); changes land upstream and sync automatically.
 
 ## Flags
 
