@@ -1,3 +1,4 @@
+import type { Preferences, PreferencesCleared } from "../core/edge-types.gen";
 import type { FeaturesCtx } from "./index";
 
 /** Channels a topic row switches (the preference centre's columns). */
@@ -52,7 +53,11 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
     const g = group ? `&group=${encodeURIComponent(group)}` : "";
     return `${base}/v1/profiles/${encodeURIComponent(s)}/preferences${path}?k=${key}${g}`;
   };
-  async function call(method: "GET" | "PUT" | "DELETE", o: PreferenceOptions, body?: unknown) {
+  async function call<T = Preferences>(
+    method: "GET" | "PUT" | "DELETE",
+    o: PreferenceOptions,
+    body?: unknown,
+  ): Promise<T | null> {
     const u = url("", o.group);
     if (!u) return null;
     const res = await fetch(u, {
@@ -61,7 +66,7 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
-    return (await res.json()) as Record<string, unknown>;
+    return (await res.json()) as T;
   }
   const set = (values: Record<string, unknown>, o: PreferenceOptions = {}) =>
     call("PUT", o, { values, ...(o.consent ? { consent: o.consent } : {}) });
@@ -69,7 +74,7 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
     get: (o: PreferenceOptions = {}) => call("GET", o),
     /** `null` clears one key. With `group`, only the channel switches are stored per group. */
     set,
-    clear: (o: PreferenceOptions = {}) => call("DELETE", o),
+    clear: (o: PreferenceOptions = {}) => call<PreferencesCleared>("DELETE", o),
     /**
      * The topics the org offers, in display order, and the channels to ask about (those of its live
      * journeys and those a topic has a default for).

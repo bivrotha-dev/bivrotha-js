@@ -2,6 +2,22 @@ import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
 import { type RecResponse, withResponse } from "./core/recs";
+import type {
+  LookalikeIndexBuilding,
+  LookalikeInsufficientSupport,
+  LookalikeNoConsent,
+  LookalikeOk,
+  LookalikeResponse,
+  LookalikeScoreIndexBuilding,
+  LookalikeScoreInsufficientSupport,
+  LookalikeScoreNoConsent,
+  LookalikeScoreOk,
+  LookalikeScoreResponse,
+  Preference,
+  Preferences,
+  PreferencesCleared,
+  Profile,
+} from "./core/edge-types.gen";
 import type { ProfileDocumentOptions } from "./core/profile-options";
 import type {
   Attrs,
@@ -104,6 +120,25 @@ export type {
   RemovedItem,
   SlotOptions,
 };
+// Read results, generated from the edge OpenAPI (tools/sdk-gen).
+export type {
+  LookalikeIndexBuilding,
+  LookalikeInsufficientSupport,
+  LookalikeNoConsent,
+  LookalikeOk,
+  LookalikeResponse,
+  LookalikeScoreIndexBuilding,
+  LookalikeScoreInsufficientSupport,
+  LookalikeScoreNoConsent,
+  LookalikeScoreOk,
+  LookalikeScoreResponse,
+  Preference,
+  Preferences,
+  PreferencesCleared,
+  Profile,
+};
+/** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
+export type PreferencesDocument = Preferences;
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Edge base URL (ignored when `proxy` is set). */
@@ -171,33 +206,38 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
   recommend(o: RecommendOpts): Promise<RecItems>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
-  lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<Record<string, unknown>>;
-  /** Similarity to a seed: `{ score, percentile }`. */
+  lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
+  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
   lookalikeScore(
     seed: string,
     o?: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null },
-  ): Promise<Record<string, unknown>>;
+  ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
-  profileDocument(o?: ProfileDocumentOptions): Promise<unknown>;
+  profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
-    get(o?: PreferenceOptions): Promise<unknown>;
+    get(o?: PreferenceOptions): Promise<PreferencesDocument | null>;
     /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
-    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferenceWrite | null>;
-    clear(o?: PreferenceOptions): Promise<unknown>;
+    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferencesDocument | null>;
+    /** What was removed, per source. */
+    clear(o?: PreferenceOptions): Promise<PreferencesCleared | null>;
     /** The topics the org offers, with each channel's default and whether it is required. */
     topics(): Promise<TopicList>;
     /** Switches one topic on or off for one channel (null: back to the default). */
-    setTopic(topic: string, channel: TopicChannel, on: boolean | null): Promise<unknown>;
+    setTopic(
+      topic: string,
+      channel: TopicChannel,
+      on: boolean | null,
+    ): Promise<PreferencesDocument | null>;
     /** No journey message reaches the visitor before `until`. */
-    pause(until: Date | string): Promise<unknown>;
+    pause(until: Date | string): Promise<PreferencesDocument | null>;
     /** Ends a pause. */
-    resume(): Promise<unknown>;
+    resume(): Promise<PreferencesDocument | null>;
     /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
-    notInterested(ids: string | string[]): Promise<PreferenceWrite | null>;
+    notInterested(ids: string | string[]): Promise<PreferencesDocument | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
-    hideBrand(brands: string | string[]): Promise<PreferenceWrite | null>;
+    hideBrand(brands: string | string[]): Promise<PreferencesDocument | null>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -470,11 +510,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     lookalike: (x, o) =>
       browser
         ? lazyFeatures().then((f) => f.lookalike(x, o))
-        : Promise.resolve({ status: "insufficient_support" }),
+        : Promise.resolve<LookalikeResponse>({ status: "insufficient_support" }),
     lookalikeScore: (seed, o) =>
       browser
         ? lazyFeatures().then((f) => f.lookalikeScore(seed, o))
-        : Promise.resolve({ score: 0, percentile: 0 }),
+        : Promise.resolve<LookalikeScoreResponse>({ status: "insufficient_support" }),
     flag: ((key: string, o?: FlagOptions & { fallback?: string }) =>
       browser
         ? lazyFlags().then((f) => f.variant(key, o))
