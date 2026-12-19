@@ -7,13 +7,21 @@ import { failed } from "../../src/core/errors";
 import { redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
-type Step = { do: string; name?: string; state?: string; times?: number };
+type Step = {
+  do: string;
+  name?: string;
+  state?: string;
+  times?: number;
+  options?: { groupId?: string };
+};
 type Case = {
   name: string;
   /** Runner abilities the case needs (for example "timer"); this runner has none. */
   requires?: string[];
+  /** Extra init options (for example groupId). */
+  init?: { groupId?: string };
   steps: Step[];
-  expect: { sent?: string[][]; storageEmpty?: boolean };
+  expect: { sent?: string[][]; storageEmpty?: boolean; sentGroupIds?: string[] };
 };
 type RuleVector = {
   name: string;
@@ -66,9 +74,10 @@ const sentBatches = () =>
 for (const c of browser.cases.filter((x) => !x.requires?.length)) {
   it(c.name, async () => {
     const g = gate();
-    const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g });
+    const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g, ...c.init });
     for (const s of c.steps) {
-      if (s.do === "track") for (let i = 0; i < (s.times ?? 1); i++) cl.track(s.name ?? "e");
+      if (s.do === "track")
+        for (let i = 0; i < (s.times ?? 1); i++) cl.track(s.name ?? "e", undefined, s.options);
       else if (s.do === "consent") g.set(s.state as ConsentStatus);
       else if (s.do === "flush") await cl.flush();
       else throw new Error(`unknown step ${s.do}`);
@@ -79,6 +88,12 @@ for (const c of browser.cases.filter((x) => !x.requires?.length)) {
         b.map((e) => e.eventName).filter((n) => !String(n).startsWith("$")),
       );
       expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
+    }
+    if (c.expect.sentGroupIds) {
+      const sent = sentBatches()
+        .flat()
+        .filter((e) => !String(e.eventName).startsWith("$"));
+      expect(sent.map((e) => e.groupId)).toEqual(c.expect.sentGroupIds);
     }
     if (c.expect.storageEmpty) expect(localStorage.length).toBe(0);
     cl.destroy();

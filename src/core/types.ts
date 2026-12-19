@@ -56,10 +56,21 @@ export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
 /** The value type of flag `K`. */
 export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
 
+/** Per-call options of `track`. */
+export interface TrackOptions {
+  /**
+   * The group (store, team, account) this event is about, 1-256 characters; overrides the
+   * `groupId` of `init`. It is a label: it does not add the visitor to the group.
+   */
+  groupId?: string;
+}
+
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
 export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
   name: K,
-  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
+  ...rest: Partial<E[K]> extends E[K]
+    ? [attrs?: E[K], opts?: TrackOptions]
+    : [attrs: E[K], opts?: TrackOptions]
 ) => void;
 
 /**
@@ -121,6 +132,11 @@ export interface InitOptions {
   consent?: string | ConsentGate;
   /** Edge base URL. Default https://edge.bivrotha.com */
   endpoint?: string;
+  /**
+   * The group every event is about unless `track` names another (a storefront script that
+   * serves one store sets it once). Sent as the event's `groupId`.
+   */
+  groupId?: string;
   /**
    * Visitor token your server minted for this visitor's anonymous id (POST /v1/visitor-tokens).
    * Sent on profile, preference, message and feature reads; required when the edge enforces it.
@@ -235,6 +251,8 @@ export interface WireEvent {
     app?: AppContext;
     campaign?: CampaignContext;
   };
+  /** The group the event is about (`track` option or the `groupId` of init). */
+  groupId?: string;
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
   /** Test mode: the edge keeps this event out of profiles, destinations, billing and the network. */

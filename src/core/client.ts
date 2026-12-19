@@ -15,6 +15,7 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  TrackOptions,
   WireEvent,
 } from "./types";
 import { uuidv7 } from "./uuid";
@@ -46,7 +47,7 @@ export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
-  track(name: string, attrs?: Attrs): void;
+  track(name: string, attrs?: Attrs, opts?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
   identify(ids: { accountId: string }, traits?: Attrs): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
@@ -460,13 +461,14 @@ export function createClient(opts: InitOptions): Client {
     return campaign;
   }
 
-  function make(eventName: string, attributes: Attrs): WireEvent {
+  function make(eventName: string, attributes: Attrs, eventGroup?: string): WireEvent {
     const sessionId = touchSession();
     // `$session_id` stays for one more minor version for consumers that read the attribute; the
     // edge and engine read context.sessionId first.
     const attrs: Attrs = { ...attributes, $session_id: sessionId };
     const landing = campaignOf();
     if (groupId !== undefined) attrs.$group_id = groupId;
+    const group = eventGroup ?? opts.groupId ?? groupId; // per call, then init, then group()
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     const tp = eventTraceparent(opts); // DX-107: asked once per event
     return {
@@ -487,6 +489,7 @@ export function createClient(opts: InitOptions): Client {
         ...(opts.app ? { app: opts.app } : {}),
         ...(landing ? { campaign: landing } : {}),
       },
+      ...(group ? { groupId: group } : {}),
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
@@ -494,11 +497,11 @@ export function createClient(opts: InitOptions): Client {
     };
   }
 
-  function enqueue(name: string, attrs: Attrs) {
+  function enqueue(name: string, attrs: Attrs, eventGroup?: string) {
     if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
-    q.push(make(name, attrs));
+    q.push(make(name, attrs, eventGroup));
     if (granted() && q.items.length >= batchSize()) void flush();
     else if (granted()) schedule(interval());
   }
@@ -524,7 +527,7 @@ export function createClient(opts: InitOptions): Client {
   onConsent();
 
   return {
-    track: (name, attrs = {}) => enqueue(name, attrs),
+    track: (name, attrs = {}, to) => enqueue(name, attrs, to?.groupId),
     identify: (ids, traits = {}) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;

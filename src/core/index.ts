@@ -1,5 +1,5 @@
 import { type Client, createClient } from "./client";
-import type { Attrs, InitOptions, RegisteredEvents, TrackFn } from "./types";
+import type { Attrs, InitOptions, RegisteredEvents, TrackFn, TrackOptions } from "./types";
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { globMatch } from "./rules";
@@ -21,12 +21,16 @@ export function init(opts: InitOptions): void {
   schemas = opts.validate === "warn" ? opts.schemas : undefined;
 }
 /** Typed by `Register["events"]` when the app declares it; any name and attributes otherwise. */
-export const track: TrackFn<RegisteredEvents> = (name: string, attrs?: Attrs) => {
+export const track: TrackFn<RegisteredEvents> = (
+  name: string,
+  attrs?: Attrs,
+  opts?: TrackOptions,
+) => {
   const c = need();
   const schema = schemas?.[name];
   // development check only: warns, never blocks or changes the event
   if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
-  c.track(name, attrs);
+  c.track(name, attrs, opts);
 };
 export const identify = (ids: { accountId: string }, traits?: Attrs) =>
   need().identify(ids, traits);

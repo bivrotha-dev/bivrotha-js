@@ -108,7 +108,7 @@ export const init = <E extends EventMap = RegisteredEvents>(_o?: FullOptions): I
 export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =>
   main as unknown as Instance<E>;
 export const config = (): RemoteConfig => ({});
-export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs) => {};
+export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs, _o?: unknown) => {};
 export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
