@@ -89,7 +89,17 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ score: 0, percentile: 0 }),
     profileDocument: none,
-    preferences: { get: none, set: none, clear: none, notInterested: none, hideBrand: none },
+    preferences: {
+      get: none,
+      set: none,
+      clear: none,
+      notInterested: none,
+      hideBrand: none,
+      topics: async () => ({ topics: [], channels: [] }),
+      setTopic: none,
+      pause: none,
+      resume: none,
+    },
     messages: { list: async () => [], markRead: async () => 0 },
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
