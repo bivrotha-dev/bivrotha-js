@@ -73,6 +73,32 @@ describe("consent gate", () => {
     c.destroy();
   });
 
+  it("appId is sent as X-Bivrotha-App and keeps sends off the beacon", async () => {
+    const g = gate("granted");
+    const c = createClient({
+      ...base,
+      consent: g,
+      appId: "com.example.desktop",
+      transport: "beacon",
+    });
+    c.track("page_view");
+    await c.flush();
+    const beacon = navigator.sendBeacon as ReturnType<typeof vi.fn>;
+    expect(beacon).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls[0]?.[1].headers["X-Bivrotha-App"]).toBe("com.example.desktop");
+    g.set("denied"); // the revoke notice carries it too
+    expect(beacon).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.at(-1)?.[1].headers["X-Bivrotha-App"]).toBe("com.example.desktop");
+    c.destroy();
+
+    const plain = createClient({ ...base, consent: gate("granted") });
+    plain.track("page_view");
+    await plain.flush();
+    const sent = fetchMock.mock.calls.at(-1)?.[1].headers;
+    expect(sent).toEqual({ "content-type": "application/json" });
+    plain.destroy();
+  });
+
   it("on revoke purges storage and emits a revoke event", async () => {
     const g = gate("granted");
     const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });

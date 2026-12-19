@@ -161,3 +161,37 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
     expect(sentRequests(false)).toEqual([c.request]);
   });
 }
+
+// EV-70: the app id header. `header` is what every request to the edge carries (null = absent).
+type AppIdCase = Omit<Case, "expect"> & {
+  appId: string | null;
+  expect: { sent?: string[][]; header: string | null };
+};
+for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.cases) {
+  it(`appId: ${c.name}`, async () => {
+    const g = gate();
+    const cl = createClient({
+      propertyKey: "pk",
+      remoteConfig: false,
+      consent: g,
+      ...(c.appId ? { appId: c.appId } : {}),
+    });
+    for (const s of c.steps) {
+      if (s.do === "track") cl.track(s.name ?? "e");
+      else if (s.do === "consent") g.set(s.state as ConsentStatus);
+      else if (s.do === "flush") await cl.flush();
+      else throw new Error(`unknown step ${s.do}`);
+    }
+    await cl.flush();
+    if (c.expect.sent) {
+      const names = sentBatches().map((b) =>
+        b.map((e) => e.eventName).filter((n) => !String(n).startsWith("$")),
+      );
+      expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
+    }
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+    for (const [, init] of fetchMock.mock.calls)
+      expect((init?.headers ?? {})["X-Bivrotha-App"] ?? null).toBe(c.expect.header);
+    cl.destroy();
+  });
+}

@@ -17,6 +17,20 @@ import type {
 } from "./types";
 import { uuidv7 } from "./uuid";
 
+// The option is declared next to the code that reads it; interfaces merge.
+declare module "./types" {
+  interface InitOptions {
+    /**
+     * For clients that are not a page on one of the source's allowed origins (a desktop shell, a
+     * page loaded from a file, an extension): the app's identifier, as listed in the public
+     * source's `appIds`. Sent as `X-Bivrotha-App` on event and remote-config requests. It is a
+     * filter against stray clients, not a secret. With it the `beacon` transport falls back to
+     * fetch (a beacon cannot carry the header); the `image` transport cannot carry it at all.
+     */
+    appId?: string;
+  }
+}
+
 export const SDK_VERSION = "0.4.0";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
@@ -142,6 +156,10 @@ export function createClient(opts: InitOptions): Client {
   const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
   const url = (path: string) => `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
+  const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
+  // A beacon cannot carry the app id header: with an app id the caller's fetch path is used.
+  const beacon = (body: string) =>
+    !opts.appId && navigator.sendBeacon?.(url("/v1/batch"), body) === true;
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -169,7 +187,7 @@ export function createClient(opts: InitOptions): Client {
     try {
       const res = await fetch(url("/v1/sdk-config"), {
         signal: ctl.signal,
-        headers: etag ? { "if-none-match": etag } : {},
+        headers: { ...appHeaders, ...(etag ? { "if-none-match": etag } : {}) },
       });
       if (res.status === 304) return;
       if (!res.ok) throw new Error(`sdk-config: status ${res.status}`);
@@ -230,7 +248,7 @@ export function createClient(opts: InitOptions): Client {
   async function send(batch: WireEvent[]): Promise<boolean> {
     const body = JSON.stringify({ events: batch });
     const transport = opts.transport ?? "fetch";
-    if (transport === "beacon" && navigator.sendBeacon?.(url("/v1/batch"), body)) return true;
+    if (transport === "beacon" && beacon(body)) return true;
     if (transport === "image") {
       // One request per event keeps the URL well under common 8 KB limits.
       for (const e of batch) {
@@ -244,7 +262,7 @@ export function createClient(opts: InitOptions): Client {
     try {
       const res = await fetch(url("/v1/batch"), {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...appHeaders },
         body,
         keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
         signal: ctl.signal,
@@ -379,8 +397,13 @@ export function createClient(opts: InitOptions): Client {
       cfgStore.remove(configKey);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
-      if (!navigator.sendBeacon?.(url("/v1/batch"), body)) {
-        void fetch(url("/v1/batch"), { method: "POST", body, keepalive: true }).catch(() => {});
+      if (!beacon(body)) {
+        void fetch(url("/v1/batch"), {
+          method: "POST",
+          body,
+          keepalive: true,
+          headers: appHeaders,
+        }).catch(() => {});
       }
     } else if (!g) {
       // never granted: keep nothing but the small in-memory buffer
@@ -435,7 +458,7 @@ export function createClient(opts: InitOptions): Client {
     const batch = prepare(head);
     if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (navigator.sendBeacon?.(url("/v1/batch"), JSON.stringify({ events: batch }))) {
+    if (beacon(JSON.stringify({ events: batch }))) {
       q.drop(head.length);
       for (const f of sentSubs) f(batch);
     }
