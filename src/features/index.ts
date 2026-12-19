@@ -44,6 +44,8 @@ export interface RecommendOpts {
     currency?: string;
     /** Your own score for the candidate (any scale, higher is better): the caller side of `personalWeight`. */
     score?: number;
+    /** Re-rank: this candidate's item vector in the catalog's declared space, for an id the catalog does not store. Never stored. */
+    vector?: number[];
     [attr: string]: unknown;
   }>;
   seenIds?: string[];
@@ -58,6 +60,13 @@ export interface RecommendOpts {
    * `blend` and each item carries `scores`.
    */
   personalWeight?: number;
+  /**
+   * Item-vector blend (MK-40; needs a declared vector space on the catalog). `vector` (0..1) is the
+   * weight of vector similarity: `similar` scores `w * similarity + (1 - w) * catalog score`
+   * (default 0.7), `for_you` adds `w * similarity` to the taste score (default 0.3). 0 ignores the
+   * vectors. A slot's weights apply unless you set them here.
+   */
+  weights?: { vector?: number };
   /** 1 to 100; up to 1000 in re-rank mode (`candidateIds` or `candidates`). Default 6. */
   limit?: number;
   /** Default recommendations; short or PURPOSE_ form. */
@@ -119,7 +128,7 @@ export interface RecItem {
   image?: string;
   price?: number;
   currency?: string;
-  reason?: { code: string; text: string; itemId?: string };
+  reason?: { code: string; text: string; itemId?: string; signal?: "vector" | "catalog" };
   recId?: string | undefined;
   strategy?: string | undefined;
   slot?: string | undefined;
