@@ -225,3 +225,32 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
     cl.destroy();
   });
 }
+
+// DX-3: the region option picks the host from the generated REGIONS table; an explicit endpoint wins.
+type RegionCase = {
+  name: string;
+  region: "us" | "eu" | "uk" | "apac";
+  baseUrl: string | null;
+  host: string;
+  requires?: string[];
+};
+for (const c of (suite as unknown as { regions: { cases: RegionCase[] } }).regions.cases.filter(
+  (x) => !x.requires?.length,
+)) {
+  it(`regions: ${c.name}`, async () => {
+    const g = gate();
+    g.set("granted");
+    const cl = createClient({
+      propertyKey: "pk",
+      remoteConfig: false,
+      consent: g,
+      region: c.region,
+      ...(c.baseUrl ? { endpoint: c.baseUrl } : {}),
+    });
+    cl.track("a");
+    await cl.flush();
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+    for (const [u] of fetchMock.mock.calls) expect(new URL(String(u)).host).toBe(c.host);
+    cl.destroy();
+  });
+}
