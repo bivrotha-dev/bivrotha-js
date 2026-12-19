@@ -26,6 +26,8 @@ import type {
   RecItem,
   RecItems,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
 } from "./features/index";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
@@ -77,6 +79,8 @@ export type {
   RecItem,
   RecItems,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 };

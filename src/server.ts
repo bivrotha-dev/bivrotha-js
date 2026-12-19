@@ -38,6 +38,8 @@ export type {
   RecItem,
   RecItems,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 } from "./full";

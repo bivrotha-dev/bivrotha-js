@@ -22,6 +22,38 @@ export interface FeaturesCtx {
 
 export type FeatureMap = Record<string, unknown>;
 /** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
+/** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
+export interface RecommendPreferenceRule {
+  mode: "off" | "lift" | "filter";
+  /** Lift only, 0 to 5, default 0.5 (x1.5). */
+  weight?: number;
+}
+
+/** The intent of one conversation (MK-94), for one call: it overrides the stored preferences, applies without consent and is stored only when `persist` is true. */
+export interface RecommendSession {
+  /** Replaces the stored brand preference for this call. At most 20. */
+  brands?: string[];
+  /** Taxonomy nodes or categories asked for. At most 20. */
+  categories?: string[];
+  /** Replaces the stored size preference for this call. At most 20. */
+  sizes?: string[];
+  /** A hard filter: nothing outside the range is returned. */
+  priceMin?: number;
+  priceMax?: number;
+  /** ISO 4217; required with a price when the catalog holds more than one currency. */
+  currency?: string;
+  /** Left out of the answer; at most 100 each. */
+  avoid?: { brands?: string[]; categories?: string[]; ids?: string[] };
+  /** Items the conversation is about: similar, viewed_together and bought_together rank around them. */
+  anchors?: string[];
+  /** Also record what the session named as inferred preferences. Server credentials only; needs `actor` and a subject. */
+  persist?: boolean;
+  /** Who the preferences are recorded as, for example `agent:shop`. */
+  actor?: string;
+  /** Confidence recorded with persisted preferences, default 0.6. */
+  confidence?: number;
+}
+
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
   slot?: string;
@@ -48,7 +80,7 @@ export interface RecommendOpts {
   }>;
   seenIds?: string[];
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
-   * excludePurchased, excludeIds, and `knownOnly` (re-rank: drop ids the catalog does not hold). */
+   * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
   /**
@@ -58,6 +90,12 @@ export interface RecommendOpts {
    * `blend` and each item carries `scores`.
    */
   personalWeight?: number;
+  /** Stay inside one catalog owner (a store): candidates and popularity come from that owner only. */
+  scope?: { owner: string };
+  /** Rules per stated preference key, on top of the slot's; a key here overrides the slot's. */
+  preferences?: Record<string, RecommendPreferenceRule>;
+  /** The intent of this conversation, for this call only (`persist` needs server credentials). */
+  session?: RecommendSession;
   /** 1 to 100; up to 1000 in re-rank mode (`candidateIds` or `candidates`). Default 6. */
   limit?: number;
   /** Default recommendations; short or PURPOSE_ form. */
@@ -99,6 +137,9 @@ export interface RemovedItem {
     | "unavailable"
     | "unknown"
     | "diversity"
+    | "avoided"
+    | "over_budget"
+    | "preference"
     | "filtered"
     | (string & {});
 }
@@ -119,7 +160,9 @@ export interface RecItem {
   image?: string;
   price?: number;
   currency?: string;
-  reason?: { code: string; text: string; itemId?: string };
+  reason?: { code: string; text: string; itemId?: string; matched?: string[] };
+  /** The stated preference keys that lifted this item (a preference rule matched). */
+  preferences?: string[];
   recId?: string | undefined;
   strategy?: string | undefined;
   slot?: string | undefined;
