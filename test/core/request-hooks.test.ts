@@ -10,7 +10,7 @@ import type {
 } from "../../src/core/types";
 import { createInstance } from "../../src/full";
 
-const ID = "crossly-test-12345678";
+const ID = "rid-test-12345678";
 const SAFE = /^[A-Za-z0-9._:-]{8,128}$/;
 
 function gate(initial: ConsentStatus) {
