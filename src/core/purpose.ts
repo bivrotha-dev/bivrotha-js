@@ -10,6 +10,7 @@ export const PURPOSES = [
   "research",
   "security",
   "clean_room",
+  "messaging",
 ] as const;
 
 export type Purpose = (typeof PURPOSES)[number];
@@ -47,6 +48,7 @@ const SCOPE_COVER: Record<string, readonly Purpose[]> = {
   network_linking: ["clean_room"],
   measurement: ["measurement"],
   advertising: ["advertising"],
+  messaging: ["messaging"],
   data_licensing: [],
 };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "../../src/core/purpose";
 
 describe("purpose vocabulary (CON-1)", () => {
-  it("lists the eight purposes in proto order", () => {
+  it("lists the nine purposes in proto order", () => {
     expect(PURPOSES).toEqual([
       "personalization",
       "analytics",
@@ -12,6 +12,7 @@ describe("purpose vocabulary (CON-1)", () => {
       "research",
       "security",
       "clean_room",
+      "messaging",
     ]);
   });
   it("accepts short, long and alias spellings", () => {
@@ -20,9 +21,11 @@ describe("purpose vocabulary (CON-1)", () => {
     expect(canonicalPurpose("clean-room")).toBe("clean_room");
     expect(canonicalPurpose("personalisation")).toBe("personalization");
     expect(canonicalPurpose("necessary")).toBe("security");
+    expect(canonicalPurpose("PURPOSE_MESSAGING")).toBe("messaging");
     expect(canonicalPurpose("tracking")).toBeUndefined();
   });
   it("wires the long proto form", () => {
     expect(wirePurpose("clean_room")).toBe("PURPOSE_CLEAN_ROOM");
+    expect(wirePurpose("messaging")).toBe("PURPOSE_MESSAGING");
   });
 });

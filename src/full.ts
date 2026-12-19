@@ -57,7 +57,13 @@ import type {
   RecommendSession,
   RemovedItem,
 } from "./features/index";
-import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
+import type {
+  PreferenceOptions,
+  SubscriptionChannel,
+  SubscriptionState,
+  TopicChannel,
+  TopicList,
+} from "./features/preferences-ext";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import {
   features as loadFeatures,
@@ -265,6 +271,12 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     pause(until: Date | string): Promise<PreferencesDocument | null>;
     /** Ends a pause. */
     resume(): Promise<PreferencesDocument | null>;
+    /** Sets whether email, SMS or push may message this visitor; messaging destinations obey it. */
+    setSubscription(
+      channel: SubscriptionChannel,
+      state: SubscriptionState,
+      reason?: string,
+    ): Promise<{ channel: string; state: string } | null>;
     /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
     notInterested(ids: string | string[]): Promise<PreferencesDocument | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
@@ -654,6 +666,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       setTopic: (topic, channel, on) => lazyPrefs().then((p) => p.setTopic(topic, channel, on)),
       pause: (until) => lazyPrefs().then((p) => p.pause(until)),
       resume: () => lazyPrefs().then((p) => p.resume()),
+      setSubscription: (channel, state, reason) =>
+        lazyPrefs().then((p) => p.setSubscription(channel, state, reason)),
       notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
       hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
     },
@@ -774,6 +788,8 @@ export const preferences = {
     need().preferences.setTopic(topic, channel, on),
   pause: (until: Date | string) => need().preferences.pause(until),
   resume: () => need().preferences.resume(),
+  setSubscription: (channel: SubscriptionChannel, state: SubscriptionState, reason?: string) =>
+    need().preferences.setSubscription(channel, state, reason),
   notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
   hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
 };
