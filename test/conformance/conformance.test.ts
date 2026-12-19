@@ -2,6 +2,7 @@
 // The public mirror copies it to testdata/conformance.json and repoints this import (overlay.py).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
+import { cmpGate } from "../../src/consent/gate";
 import {
   checkStepCase,
   type Recorded,
@@ -369,5 +370,25 @@ for (const c of (suite as unknown as { errorModel: { cases: ErrorModelCase[] } }
     if (c.expect.code !== undefined) expect(e.code).toBe(c.expect.code);
     if (c.expect.retryable !== undefined) expect(e.retryable).toBe(c.expect.retryable);
     if (c.expect.retryAfter !== undefined) expect(e.retryAfter ?? null).toBe(c.expect.retryAfter);
+  });
+}
+
+// cmp-category-map: the gate asks the CMP for banner categories instead of purpose names.
+type CmpMapCase = {
+  name: string;
+  cmp: Record<string, boolean>;
+  map: Record<string, string | string[]>;
+  nativeFirst?: boolean;
+  purpose: string;
+  expect: ConsentStatus;
+};
+for (const c of (suite as unknown as { cmpCategoryMap: { cases: CmpMapCase[] } }).cmpCategoryMap
+  .cases) {
+  it(`cmpCategoryMap: ${c.name}`, () => {
+    const gate = cmpGate(
+      { has: (n: string) => c.cmp[n] },
+      { map: c.map, ...(c.nativeFirst ? { nativeFirst: true } : {}) },
+    );
+    expect(gate.status(c.purpose as Parameters<typeof gate.status>[0])).toBe(c.expect);
   });
 }

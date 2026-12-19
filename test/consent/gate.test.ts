@@ -152,3 +152,31 @@ describe("registerConsentAlias", () => {
     expect(consentGlobals("cookiemon")).toEqual(["CookieMunch", "CookieMon"]); // via integrations
   });
 });
+
+describe("category map", () => {
+  const banner = (answers: Record<string, boolean>) => ({ has: (c: string) => answers[c] });
+  it("asks the mapped category and needs every one granted", async () => {
+    const { COOKIE_MUNCH_CATEGORY_MAP } = await import("../../src/integrations/index");
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: false, configurable: true });
+    const g = cmpGate(banner({ statistics: true, marketing: false }), {
+      map: COOKIE_MUNCH_CATEGORY_MAP,
+    });
+    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("advertising")).toBe("denied");
+    expect(g.status("personalization")).toBe("unknown");
+    const map = { advertising: ["a", "b"] };
+    expect(cmpGate(banner({ a: true }), { map }).status("advertising")).toBe("unknown");
+    expect(cmpGate(banner({ a: true, b: false }), { map }).status("advertising")).toBe("denied");
+  });
+  it("cookieMunchGate: has('statistics') true and has('analytics') undefined grants analytics", async () => {
+    const { cookieMunchGate } = await import("../../src/integrations/index");
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: false, configurable: true });
+    const g = cookieMunchGate(banner({ statistics: true, bv_network_contribution: true }));
+    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("research")).toBe("granted");
+    expect(g.status("clean_room")).toBe("unknown");
+    // a banner that speaks purpose names wins over the categories
+    const named = cookieMunchGate(banner({ analytics: false, statistics: true }));
+    expect(named.status("analytics")).toBe("denied");
+  });
+});
