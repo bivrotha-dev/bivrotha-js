@@ -28,6 +28,13 @@ export interface ProfileDocumentOptions {
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
    */
   scope?: "merged" | "property";
+  /**
+   * Read each trait as one property holds it (EV-76): `"self"` for this property, or a property
+   * id. A trait that property never wrote shows the org-wide value; each trait says which property
+   * its value came from in `propertyId`.
+   * @since unreleased
+   */
+  property?: string;
   interests?: InterestOptions;
   /** `lastEvents` in the `activity` section. */
   lastEvents?: { limit?: number };
@@ -74,6 +81,11 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
   if (o.scope !== undefined) {
     if (o.scope !== "merged" && o.scope !== "property") fail('scope is "merged" or "property"');
     q.set("scope", o.scope);
+  }
+  if (o.property !== undefined) {
+    if (typeof o.property !== "string" || !o.property.trim() || /\s/.test(o.property))
+      fail('property is "self" or a property id');
+    q.set("property", o.property);
   }
   // Why: the visitor's own events behind each interest, segment and score (PRO-4).
   if (o.explain) q.set("explain", "1");

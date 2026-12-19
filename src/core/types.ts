@@ -111,7 +111,20 @@ export interface TraitOps {
   remove?: Record<string, TraitScalar | TraitScalar[]>;
   /** Remove traits (the same as sending null for each). */
   unset?: string[];
+  /**
+   * Who the write is for (EV-76). `"org"` (default): the value is the person's, read from any
+   * property. `"property"`: it belongs to this property; other properties and the org-wide read
+   * never show it. A property keeps one value per trait key.
+   * @since unreleased
+   */
+  scope?: TraitScope;
 }
+
+/**
+ * Who a trait write is for; see {@link TraitOps.scope}.
+ * @since unreleased
+ */
+export type TraitScope = "org" | "property";
 
 /** Per-call options of `identify`: the send options plus the trait operators. */
 export interface IdentifyOptions extends SendOptions, TraitOps {}
@@ -443,6 +456,8 @@ export interface WireEvent {
   $append?: Record<string, unknown>;
   $remove?: Record<string, unknown>;
   $unset?: string[];
+  /** Set to "property" by `identify({ scope: "property" })` (EV-76); the edge keeps the value for this property only. */
+  scope?: "property";
   /**
    * Your sequence number for this event within one subject (EV-26): a non-negative whole number
    * that grows with each event you send for that subject. When two writes of one trait carry one,
