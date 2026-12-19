@@ -1,5 +1,6 @@
 import { setGpcPolicy } from "../consent/gate";
 import { toWireBatch } from "./batch";
+import type { HandoffOptions } from "../plugins/handoff";
 import { resolveGate } from "./consent";
 import { BivrothaError, failed, sentIds } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
@@ -57,6 +58,13 @@ declare module "./types" {
      * Older queued events are dropped at flush and counted in `droppedExpired()`.
      */
     maxEventAgeMs?: number;
+    /**
+     * Cross-domain handoff (docs/network.md): links and forms to the listed domains carry a
+     * short-lived token the edge issues (`_bvh` by default; a click waits at most 300 ms for it), and
+     * a token on arrival is redeemed, removed from the URL, and the Network ID kept under the
+     * `bv_nid` storage key. Needs analytics consent; both properties need handoff on.
+     */
+    handoff?: HandoffOptions;
   }
 }
 
@@ -928,7 +936,8 @@ export function createClient(opts: InitOptions): Client {
   const unsub = gate.subscribe(onConsent);
   onConsent();
 
-  return {
+  let stopHandoff: (() => void) | undefined;
+  const client: Client = {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
     identify: (ids, traits = {}, o) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
@@ -1031,6 +1040,30 @@ export function createClient(opts: InitOptions): Client {
       timer = undefined;
       cfgSubs.clear();
       sentSubs.clear();
+      stopHandoff?.();
+      stopHandoff = undefined;
     },
   };
+  const handoff = opts.handoff;
+  if (handoff?.domains?.length)
+    // a chunk of its own: pages without the option never load it
+    void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
+      ([h, a]) => {
+        if (destroyed) return;
+        stopHandoff = h.startHandoff(
+          {
+            endpoint,
+            propertyKey: opts.propertyKey,
+            test: opts.test === true,
+            ...(opts.appId ? { appId: opts.appId } : {}),
+            gate,
+            subject: () => (granted() ? anon : undefined),
+            log,
+            tcfPurposes: () => a.tcfPurposeConsents(),
+          },
+          handoff,
+        );
+      },
+    );
+  return client;
 }
