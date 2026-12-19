@@ -142,7 +142,7 @@ function checkPropertyKey(key: string, warn: (msg: string) => void): void {
 }
 
 export function createClient(opts: InitOptions): Client {
-  checkPropertyKey(opts.propertyKey ?? "", (m) => makeLogger(opts).warn(m));
+  if (opts.propertyKey) checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
   if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
   if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
   const log = makeLogger(opts);
