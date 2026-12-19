@@ -1,6 +1,7 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
+import type { ProfileDocumentOptions } from "./core/profile-options";
 import type {
   Attrs,
   AutocaptureRules,
@@ -45,6 +46,11 @@ export {
   tcfGate,
 } from "./consent/index";
 export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
+export type {
+  InterestOptions,
+  ProfileDocumentOptions,
+  ProfileSection,
+} from "./core/profile-options";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError } from "./core/errors";
 export { type Money, money } from "./core/money";
@@ -148,7 +154,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     o?: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null },
   ): Promise<Record<string, unknown>>;
   /** The visitor's profile document; null without personalization consent. */
-  profileDocument(o?: { include?: string[]; keys?: string[]; explain?: boolean }): Promise<unknown>;
+  profileDocument(o?: ProfileDocumentOptions): Promise<unknown>;
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     get(): Promise<unknown>;
@@ -554,8 +560,7 @@ export const flag: Instance["flag"] = (key, o) => need().flag(key, o);
 export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
   need().flagValue(key, fallback, o)) as Instance["flagValue"];
 /** The current visitor's profile document; null without personalization consent. */
-export const profile = (o?: { include?: string[]; keys?: string[]; explain?: boolean }) =>
-  need().profileDocument(o);
+export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
   get: () => need().preferences.get(),
