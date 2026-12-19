@@ -6,6 +6,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Flags level 3: `bucket_by: "group:<kind>"` (everyone in a group gets one variant; the groups come from `group(id, { kind })` and the `groups` option of `flag()`; a person with no group of the kind gets the default and no exposure; the `$exposure` event carries `group_kind` and `group_id`), the rule operators `semver_gte`, `semver_lt`, `semver_eq`, `before` and `after`, and the `min_sdk` marker: a flag above `FLAGS_SDK_LEVEL` (3) serves its default and is logged once. `parseSemver` is exported.
+- `flagsMaxAgeMs` init option (and remote sdk-config field): a flag document older than this (default 30000, at least 5000, 0 = never) is revalidated in the background with its ETag on the next flag evaluation or when the tab becomes visible again; `onFlagsChange` fires when it changed. Idle pages make no request and the open stream is not interrupted.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

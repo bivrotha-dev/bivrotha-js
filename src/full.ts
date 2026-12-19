@@ -130,6 +130,15 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
    * `pollMs`. Browsers without EventSource fall back to polling.
    */
   stream?: boolean;
+  /**
+   * How old the flag document may get, in ms, before the next `flag()` / `flagValue()` call (or the
+   * tab coming back to the foreground) revalidates it in the background with the ETag (AJ-Q9). The
+   * call returns the held document at once; the next one uses the new one, and `onFlagsChange`
+   * fires if it changed. Default 30000, at least 5000, 0 = never (the document is fetched once per
+   * page load, or kept current by `stream` / `pollMs`). Remote config `flagsMaxAgeMs` overrides.
+   * Nothing runs while nobody evaluates a flag, and nothing while the stream is open.
+   */
+  flagsMaxAgeMs?: number;
   /** Profile feature patterns watched by `onProfileChange` / `profile()`. Default ["*"]. */
   profilePatterns?: string[];
   /** Segments passed to flag evaluation (audience targeting). */
@@ -284,6 +293,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         ...c.featuresCtx(),
         track,
         predictedTraits: opts.predictedTraits || opts.subjectContext,
+        flagsMaxAgeMs: () => c.config().flagsMaxAgeMs ?? opts.flagsMaxAgeMs,
+        warn: (m: string) => c.log.warn(m),
+        onRefreshed: () => {
+          if (wantFlags()) void checkFlags(false).catch((e) => c.reportError("flags", e));
+        },
       } as FlagsCtx),
     ));
   const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
@@ -424,6 +438,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   };
 
   let closeOverlay: (() => void) | undefined;
+  // A tab coming back to the foreground revalidates an old flag document (AJ-Q9).
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void flagsMod?.then((f) => f.touch());
+  };
+  if (browser) document.addEventListener("visibilitychange", onVisible);
   const offCfg = c.onConfig(applyRemote);
   const offConsent = c.featuresCtx().gate.subscribe(() => {
     emit("consent", c.consent());
@@ -520,6 +539,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     destroy() {
       offCfg();
       offConsent();
+      if (browser) document.removeEventListener("visibilitychange", onVisible);
       stopAc?.();
       slotStop?.();
       closeOverlay?.();

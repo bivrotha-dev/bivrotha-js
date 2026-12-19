@@ -41,7 +41,14 @@ export interface Flag {
   purpose?: "personalization" | "necessary";
   /** What the bucket is hashed on (AJ-68): `subject` (default), `first_seen_id` or `group:<kind>`. */
   bucket_by?: string;
+  /**
+   * The flags SDK level this flag needs (AJ-73), set by the edge when a rule uses a level 3
+   * operator or the flag buckets by group. An SDK below it serves the default; see `FLAGS_SDK_LEVEL`.
+   */
+  min_sdk?: number;
 }
+/** The flags SDK level of this evaluator: 3 = group bucketing, `semver_*`, `before` and `after`. */
+export const FLAGS_SDK_LEVEL = 3;
 export interface Decision {
   variant: string;
   value: unknown;
@@ -65,6 +72,11 @@ export interface EvalContext {
    * seen id or a group id. Absent or empty = `subject`.
    */
   bucket_id?: string | undefined;
+  /**
+   * The person's group id per group kind (AJ-70): what a `bucket_by: "group:<kind>"` flag is
+   * hashed on. A kind with no id has no bucket: the flag serves its default, no exposure.
+   */
+  groups?: Record<string, string> | undefined;
 }
 
 const MASK = (1n << 64n) - 1n;
@@ -81,6 +93,49 @@ export function bucket(salt: string, flag: string, subject: string): number {
 
 const variantValue = (f: Flag, key: string): unknown =>
   f.variants.find((v) => v.key === key)?.value ?? key;
+
+/**
+ * `3.10.0`, `v3.2`, `1.2.3-rc.1+b5`: up to three dot-separated integers after an optional `v`, any
+ * `-pre` or `+build` suffix ignored, missing parts 0. Anything else is not a version (null).
+ */
+export function parseSemver(s: unknown): [number, number, number] | null {
+  if (typeof s !== "string") return null;
+  const core = (s.replace(/^[vV]/, "").split(/[-+]/, 1)[0] ?? "").split(".");
+  if (core.length > 3 || !core.every((p) => /^\d+$/.test(p))) return null;
+  const n = core.map(Number);
+  if (!n.every(Number.isSafeInteger)) return null;
+  return [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0];
+}
+
+function compareSemver(a: unknown, b: unknown): number | null {
+  const x = parseSemver(a);
+  const y = parseSemver(b);
+  if (!x || !y) return null;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] as number) < (y[i] as number) ? -1 : 1;
+  return 0;
+}
+
+const RELATIVE = /^([+-])(\d+)([smhdw])$/;
+const RFC3339 = /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
+const UNIT_MS = { s: 1e3, m: 6e4, h: 36e5, d: 864e5, w: 6048e5 } as const;
+
+/**
+ * A time as Unix ms: an RFC 3339 string or a number of ms. A condition's value may also be a
+ * relative offset (`-30d`, `+2h`), resolved against `now`: without `now` it matches nothing.
+ */
+function timeMs(v: unknown, now: number | undefined, relative: boolean): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  const r = relative ? RELATIVE.exec(v) : null;
+  if (r) {
+    if (now === undefined) return null;
+    const ms = Number(r[2]) * UNIT_MS[r[3] as keyof typeof UNIT_MS];
+    return now + (r[1] === "-" ? -ms : ms);
+  }
+  if (!RFC3339.test(v)) return null;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : t;
+}
 
 /** One targeting condition; a missing attribute only satisfies the negative operators. */
 export function matches(c: Condition, ctx: EvalContext): boolean {
@@ -112,6 +167,20 @@ export function matches(c: Condition, ctx: EvalContext): boolean {
   if (missing) return false;
   const o = cmp(actual);
   switch (c.op) {
+    case "semver_gte":
+    case "semver_lt":
+    case "semver_eq": {
+      const s = compareSemver(actual, c.value);
+      if (s === null) return false;
+      return c.op === "semver_gte" ? s >= 0 : c.op === "semver_lt" ? s < 0 : s === 0;
+    }
+    case "before":
+    case "after": {
+      const a = timeMs(actual, ctx.now, false);
+      const w = timeMs(c.value, ctx.now, true);
+      if (a === null || w === null) return false;
+      return c.op === "before" ? a < w : a > w;
+    }
     case "in":
     case "eq":
       return anyIn(actual);
@@ -131,6 +200,18 @@ export function matches(c: Condition, ctx: EvalContext): boolean {
   }
 }
 
+/**
+ * The hash input of a flag: the subject, the stable id of its `bucket_by` or, for `group:<kind>`,
+ * the person's group id of that kind: no fallback to the subject, so two people of one group share
+ * a variant and a person with no such group is not assigned (AJ-70).
+ */
+export function bucketIdOf(flag: Flag, ctx: EvalContext): string | undefined {
+  const by = flag.bucket_by ?? "subject";
+  if (by === "subject") return ctx.subject;
+  if (by.startsWith("group:")) return ctx.groups?.[by.slice(6)] || undefined;
+  return ctx.bucket_id || ctx.subject;
+}
+
 /** Pure local evaluation of ruleset v2; mirrors the engine so server and SDK agree. */
 export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
   const decide = (variant: string, exposure: boolean): Decision => ({
@@ -142,10 +223,9 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
   const total = flag.variants.reduce((s, v) => s + v.weight, 0);
   const necessary = flag.purpose === "necessary";
   if (!flag.enabled || total === 0) return def;
+  if ((flag.min_sdk ?? 0) > FLAGS_SDK_LEVEL) return def; // written for a newer evaluator
   if (!necessary && (!ctx.personalization || !ctx.subject)) return def;
-  // The hash input: the subject, or the stable id of the flag's bucket_by.
-  const hashId =
-    (flag.bucket_by ?? "subject") === "subject" ? ctx.subject : ctx.bucket_id || ctx.subject;
+  const hashId = bucketIdOf(flag, ctx);
   const envs = flag.environments ?? [];
   if (envs.length && !(ctx.environment && envs.includes(ctx.environment))) return def;
   if (ctx.now !== undefined) {
@@ -239,7 +319,23 @@ export interface FlagsCtx {
    * per visitor and not CDN-cached; caller-passed traits win over these.
    */
   predictedTraits?: boolean;
+  /** The person's group id per kind, as `group(id, { kind })` set them (AJ-70). */
+  groups?(): Record<string, string> | undefined;
+  /**
+   * How old the held document may get before the next evaluation revalidates it in the
+   * background (AJ-Q9): default 30000, at least 5000, 0 = never. A function so the remote
+   * sdk-config value can change it after init.
+   */
+  flagsMaxAgeMs?(): number | undefined;
+  /** Called once when an evaluator meets a flag whose `min_sdk` is above `FLAGS_SDK_LEVEL`. */
+  warn?(message: string): void;
+  /** Called after a background revalidation brought a changed document (flag listeners re-read). */
+  onRefreshed?(): void;
 }
+
+/** Default and floor of `flagsMaxAgeMs`: the HTTP cache already holds a document for 30 s. */
+export const FLAGS_MAX_AGE_MS = 30_000;
+export const FLAGS_MAX_AGE_MIN_MS = 5_000;
 
 export interface FlagOptions {
   segments?: string[];
@@ -253,6 +349,8 @@ export interface FlagOptions {
    * or stores an id for this.
    */
   bucketId?: string;
+  /** Group ids per kind for `group:<kind>` flags; wins over what `group()` set. */
+  groups?: Record<string, string>;
 }
 
 interface Doc {
@@ -263,6 +361,7 @@ interface Doc {
   segments?: string[] | undefined;
   preferences?: Record<string, unknown> | undefined;
   bucketId?: string | undefined;
+  groups?: Record<string, string> | undefined;
 }
 
 const toDoc = (j: {
@@ -272,6 +371,7 @@ const toDoc = (j: {
   segments?: string[];
   preferences?: Record<string, unknown>;
   bucketId?: string;
+  groups?: Record<string, string>;
 }): Doc => ({
   flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
   environment: j.environment,
@@ -279,6 +379,7 @@ const toDoc = (j: {
   segments: j.segments,
   preferences: j.preferences,
   bucketId: j.bucketId,
+  groups: j.groups,
 });
 
 type EventSourceCtor = new (
@@ -294,28 +395,69 @@ export function createFlags(ctx: FlagsCtx) {
   const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`;
   let doc: Promise<Doc> | undefined;
   let etag: string | undefined;
-  /** One exposure per flag and variant: a post-login variant is exposed too. */
+  /** When the held document was last confirmed current (a 200 or a 304), Unix ms; 0 = never. */
+  let fetchedAt = 0;
+  let revalidating = false;
+  /** True while the change stream is open: it already pushes every change. */
+  let live = false;
+  /** One exposure per flag, variant and bucket id: a post-login variant, or a new group, is exposed too. */
   const exposed = new Set<string>();
+  const warned = new Set<string>();
 
   /** Fetches the document; null when the server answers 304 to our ETag. */
   const fetchDoc = async (): Promise<Doc | null> => {
     const subj = ctx.predictedTraits ? allowed() : undefined;
     const url = subj ? `${flagsUrl}&subject=${encodeURIComponent(subj)}` : flagsUrl;
     const r = await fetch(url, etag ? { headers: { "if-none-match": etag } } : {});
-    if (r.status === 304) return null;
+    if (r.status === 304) {
+      fetchedAt = Date.now();
+      return null;
+    }
     if (!r.ok) throw new Error(`flags: status ${r.status}`);
     etag = r.headers?.get?.("etag") ?? undefined;
-    return toDoc(await r.json());
+    const next = toDoc(await r.json());
+    fetchedAt = Date.now();
+    return next;
   };
 
-  // Config is one cached JSON document; evaluation never leaves the browser.
-  const load = () =>
-    (doc ??= fetchDoc()
+  /** The age after which the document is revalidated; 0 = never (AJ-Q9). */
+  const maxAge = (): number => {
+    const v = ctx.flagsMaxAgeMs?.() ?? FLAGS_MAX_AGE_MS;
+    return v > 0 ? Math.max(FLAGS_MAX_AGE_MIN_MS, v) : 0;
+  };
+
+  /**
+   * One background revalidation (conditional on the ETag) when the held document is older than the
+   * max age. Called from an evaluation or a tab coming back to the foreground, never from a timer:
+   * an instance nobody evaluates makes no request. The caller keeps the held document; the next
+   * evaluation uses the new one.
+   */
+  function revalidate(): void {
+    const age = maxAge();
+    if (!age || live || revalidating || !fetchedAt || Date.now() - fetchedAt <= age) return;
+    revalidating = true;
+    void refresh()
+      .then((changed) => changed && ctx.onRefreshed?.())
+      .catch(() => {
+        fetchedAt = Date.now(); // offline: keep the held document and try again after one max age
+      })
+      .finally(() => {
+        revalidating = false;
+      });
+  }
+
+  // Config is one cached JSON document; evaluation reads it locally and revalidates it when old.
+  const load = () => {
+    const held = doc;
+    doc ??= fetchDoc()
       .then((d) => d ?? { flags: {} })
       .catch((e) => {
         doc = undefined;
         throw e;
-      }));
+      });
+    if (held) revalidate();
+    return doc;
+  };
 
   /** The sticky subject when personalization is granted, else undefined. */
   const allowed = () =>
@@ -346,6 +488,7 @@ export function createFlags(ctx: FlagsCtx) {
       segments: segments ?? d.segments,
       traits: { ...d.traits, ...opts.traits },
       preferences: { ...d.preferences, ...opts.preferences },
+      groups: { ...d.groups, ...ctx.groups?.(), ...opts.groups },
       bucket_id: opts.bucketId ?? ctx.firstSeenId?.() ?? d.bucketId ?? sticky,
       environment: d.environment,
       now: Date.now(),
@@ -359,13 +502,26 @@ export function createFlags(ctx: FlagsCtx) {
     if (!flag) return null;
     const ectx = contextFor(flag, d, opts, opts.segments);
     if (!ectx) return null;
+    if ((flag.min_sdk ?? 0) > FLAGS_SDK_LEVEL && !warned.has(key)) {
+      warned.add(key);
+      ctx.warn?.(
+        `flag "${key}" needs flags SDK level ${flag.min_sdk} and this SDK is level ${FLAGS_SDK_LEVEL}: serving its default variant; update the SDK`,
+      );
+    }
     const out = evaluateWith(flag, ectx);
     // A necessary flag may be served without consent, but its exposure still needs analytics.
     const mayExpose = flag.purpose !== "necessary" || ctx.gate.status("analytics") === "granted";
-    const seen = `${key}\u0000${out.variant}`;
+    // A group flag is exposed per group (AJ-70): the attributes say which, the key follows the bucket id.
+    const kind = flag.bucket_by?.startsWith("group:") ? flag.bucket_by.slice(6) : undefined;
+    const groupId = kind ? ectx.groups?.[kind] : undefined;
+    const seen = `${key}\u0000${out.variant}\u0000${groupId ?? ""}`;
     if (out.exposure && mayExpose && !exposed.has(seen)) {
       exposed.add(seen);
-      ctx.track("$exposure", { flag: key, variant: out.variant });
+      ctx.track("$exposure", {
+        flag: key,
+        variant: out.variant,
+        ...(kind && groupId ? { group_kind: kind, group_id: groupId } : {}),
+      });
     }
     ctx.trace?.("flag", { key, variant: out.variant });
     return out;
@@ -418,6 +574,9 @@ export function createFlags(ctx: FlagsCtx) {
     return true;
   }
 
+  /** A tab came back to the foreground: revalidate if the held document is older than the max age. */
+  const touch = () => revalidate();
+
   /**
    * Live updates over Server-Sent Events (WEB-16): `GET /v1/flags/stream` pushes the document
    * whenever it changes; the browser reconnects on its own (Last-Event-ID = the ETag). `onChange`
@@ -429,6 +588,7 @@ export function createFlags(ctx: FlagsCtx) {
     const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
     if (!ES) return undefined;
     const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`);
+    live = true;
     es.addEventListener("flags", (e) => {
       if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
       try {
@@ -443,24 +603,31 @@ export function createFlags(ctx: FlagsCtx) {
                 segments: p.segments,
                 preferences: p.preferences,
                 bucketId: p.bucketId,
+                groups: p.groups,
               }),
               () => next,
             )
           : Promise.resolve(next);
         etag = e.lastEventId || undefined;
+        fetchedAt = Date.now();
       } catch {
         return; // a malformed message: keep the current document
       }
       onChange();
     });
-    return () => es.close();
+    return () => {
+      live = false;
+      fetchedAt = Date.now(); // the stream held it current until now
+      es.close();
+    };
   }
 
   /** Drops the cached document and exposure memory (e.g. after identify switches the subject). */
   const reset = () => {
     doc = undefined;
     etag = undefined;
+    fetchedAt = 0;
     exposed.clear();
   };
-  return { variant, itemVariant, value, all, refresh, reset, stream };
+  return { variant, itemVariant, value, all, refresh, reset, stream, touch };
 }
