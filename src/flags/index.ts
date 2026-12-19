@@ -10,7 +10,7 @@ export interface Variant {
   value?: unknown;
 }
 export interface Condition {
-  /** `audience`, `environment`, `subject` or `trait.<name>` */
+  /** `audience`, `environment`, `subject`, `trait.<name>` or `preference.<key>` */
   attr: string;
   op: string;
   value?: unknown;
@@ -34,6 +34,13 @@ export interface Flag {
   environments?: string[] | null;
   start_at?: string | null;
   end_at?: string | null;
+  /**
+   * `personalization` (default) or `necessary` (AJ-67): an operational flag, evaluated without the
+   * personalization purpose; it cannot target by audience or prediction score.
+   */
+  purpose?: "personalization" | "necessary";
+  /** What the bucket is hashed on (AJ-68): `subject` (default), `first_seen_id` or `group:<kind>`. */
+  bucket_by?: string;
 }
 export interface Decision {
   variant: string;
@@ -51,6 +58,13 @@ export interface EvalContext {
   environment?: string | undefined;
   /** Unix ms for the schedule check; omitted = skip it. */
   now?: number | undefined;
+  /** Stated preferences for `preference.<key>` conditions (AJ-69). */
+  preferences?: Record<string, unknown> | undefined;
+  /**
+   * The id a flag with `bucket_by` other than `subject` is hashed on (AJ-68): the person's first
+   * seen id or a group id. Absent or empty = `subject`.
+   */
+  bucket_id?: string | undefined;
 }
 
 const MASK = (1n << 64n) - 1n;
@@ -75,6 +89,7 @@ export function matches(c: Condition, ctx: EvalContext): boolean {
   else if (c.attr === "environment") actual = ctx.environment;
   else if (c.attr === "subject") actual = ctx.subject ?? "";
   else if (c.attr.startsWith("trait.")) actual = ctx.traits?.[c.attr.slice(6)];
+  else if (c.attr.startsWith("preference.")) actual = ctx.preferences?.[c.attr.slice(11)];
   const missing = actual === undefined || actual === null;
   const list = Array.isArray(c.value) ? c.value : [c.value];
   const anyIn = (a: unknown) =>
@@ -125,8 +140,12 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
   });
   const def = decide(flag.default_variant, false);
   const total = flag.variants.reduce((s, v) => s + v.weight, 0);
-  const subject = ctx.subject;
-  if (!ctx.personalization || !flag.enabled || total === 0 || !subject) return def;
+  const necessary = flag.purpose === "necessary";
+  if (!flag.enabled || total === 0) return def;
+  if (!necessary && (!ctx.personalization || !ctx.subject)) return def;
+  // The hash input: the subject, or the stable id of the flag's bucket_by.
+  const hashId =
+    (flag.bucket_by ?? "subject") === "subject" ? ctx.subject : ctx.bucket_id || ctx.subject;
   const envs = flag.environments ?? [];
   if (envs.length && !(ctx.environment && envs.includes(ctx.environment))) return def;
   if (ctx.now !== undefined) {
@@ -135,8 +154,9 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
     if (ctx.now < start || ctx.now >= end) return def; // NaN compares false: no bound
   }
   const split = (pct: number): Decision => {
-    if (bucket("rollout", flag.key, subject) * 100 >= Math.min(100, Math.max(0, pct))) return def;
-    let at = bucket("variant", flag.key, subject) * total;
+    if (!hashId || bucket("rollout", flag.key, hashId) * 100 >= Math.min(100, Math.max(0, pct)))
+      return def;
+    let at = bucket("variant", flag.key, hashId) * total;
     for (const v of flag.variants) {
       if (at < v.weight) return decide(v.key, true);
       at -= v.weight;
@@ -170,6 +190,12 @@ export interface FlagsCtx {
   subject(): string | undefined;
   /** Account id once identified, else anon (FLG-3 sticky across devices); falls back to subject(). */
   stickyId?(): string | undefined;
+  /**
+   * The first anonymous id this browser saw (`bv_fid`, kept in the SDK's consent-gated storage,
+   * never overwritten by identify and cleared by reset): what a `bucket_by: first_seen_id` flag
+   * is hashed on, so the variant does not change at signup (AJ-68).
+   */
+  firstSeenId?(): string | undefined;
   /** Emits the auto `$exposure` event. */
   track(name: string, props: Record<string, unknown>): void;
   trace?: Trace;
@@ -185,23 +211,40 @@ export interface FlagOptions {
   segments?: string[];
   /** Profile traits for `trait.<name>` conditions. */
   traits?: Record<string, unknown>;
+  /** Stated preferences for `preference.<key>` conditions. */
+  preferences?: Record<string, unknown>;
+  /**
+   * The id to bucket on (AJ-67/68). Without it: the account id, else the anonymous id if one
+   * exists, else none (fixed-variant rules and the kill switch still apply). The SDK never creates
+   * or stores an id for this.
+   */
+  bucketId?: string;
 }
 
 interface Doc {
   flags: Record<string, Flag>;
   environment?: string | undefined;
-  /** The subject's server-held traits (prediction scores), when fetched with `?subject=`. */
+  /** The subject's server-held context, when fetched with `?subject=` (AJ-69). */
   traits?: Record<string, unknown> | undefined;
+  segments?: string[] | undefined;
+  preferences?: Record<string, unknown> | undefined;
+  bucketId?: string | undefined;
 }
 
 const toDoc = (j: {
   flags?: Flag[];
   environment?: string;
   traits?: Record<string, unknown>;
+  segments?: string[];
+  preferences?: Record<string, unknown>;
+  bucketId?: string;
 }): Doc => ({
   flags: Object.fromEntries((j.flags ?? []).map((f) => [f.key, f])),
   environment: j.environment,
   traits: j.traits,
+  segments: j.segments,
+  preferences: j.preferences,
+  bucketId: j.bucketId,
 });
 
 type EventSourceCtor = new (
@@ -217,6 +260,7 @@ export function createFlags(ctx: FlagsCtx) {
   const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`;
   let doc: Promise<Doc> | undefined;
   let etag: string | undefined;
+  /** One exposure per flag and variant: a post-login variant is exposed too. */
   const exposed = new Set<string>();
 
   /** Fetches the document; null when the server answers 304 to our ETag. */
@@ -245,23 +289,48 @@ export function createFlags(ctx: FlagsCtx) {
       ? (ctx.stickyId?.() ?? ctx.subject())
       : undefined;
 
+  /**
+   * The evaluation context for one flag, or null when the flag cannot be served to this visitor: a
+   * personalization flag needs the purpose and an id; a `necessary` flag needs neither (AJ-67), and
+   * with no id only its fixed-variant rules and the kill switch decide.
+   */
+  function contextFor(
+    flag: Flag,
+    d: Doc,
+    opts: FlagOptions,
+    segments: string[] | undefined,
+  ): EvalContext | null {
+    const necessary = flag.purpose === "necessary";
+    const consented = allowed() !== undefined;
+    if (!necessary && !consented) return null;
+    // Account id once known, else the anonymous id the SDK already holds; never created for this.
+    const sticky = opts.bucketId ?? ctx.stickyId?.() ?? ctx.subject();
+    if (!necessary && !sticky) return null;
+    return {
+      subject: sticky,
+      personalization: consented,
+      segments: segments ?? d.segments,
+      traits: { ...d.traits, ...opts.traits },
+      preferences: { ...d.preferences, ...opts.preferences },
+      bucket_id: opts.bucketId ?? ctx.firstSeenId?.() ?? d.bucketId ?? sticky,
+      environment: d.environment,
+      now: Date.now(),
+    };
+  }
+
   /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
   async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
-    const subject = allowed();
-    if (!subject) return null;
     const d = await load();
     const flag = d.flags[key];
     if (!flag) return null;
-    const out = evaluateWith(flag, {
-      subject,
-      personalization: true,
-      segments: opts.segments,
-      traits: { ...d.traits, ...opts.traits },
-      environment: d.environment,
-      now: Date.now(),
-    });
-    if (out.exposure && !exposed.has(key)) {
-      exposed.add(key);
+    const ectx = contextFor(flag, d, opts, opts.segments);
+    if (!ectx) return null;
+    const out = evaluateWith(flag, ectx);
+    // A necessary flag may be served without consent, but its exposure still needs analytics.
+    const mayExpose = flag.purpose !== "necessary" || ctx.gate.status("analytics") === "granted";
+    const seen = `${key}\u0000${out.variant}`;
+    if (out.exposure && mayExpose && !exposed.has(seen)) {
+      exposed.add(seen);
       ctx.track("$exposure", { flag: key, variant: out.variant });
     }
     ctx.trace?.("flag", { key, variant: out.variant });
@@ -290,26 +359,19 @@ export function createFlags(ctx: FlagsCtx) {
   }
 
   /** Every flag's variant for this visitor, without exposure events (for change detection and the debug overlay). */
-  async function all(segments: string[] = []): Promise<Record<string, string>> {
-    const subject = allowed();
-    if (!subject) return {};
+  async function all(segments?: string[]): Promise<Record<string, string>> {
     const d = await load();
     const out: Record<string, string> = {};
-    for (const [k, f] of Object.entries(d.flags))
-      out[k] = evaluateWith(f, {
-        subject,
-        personalization: true,
-        segments,
-        traits: d.traits,
-        environment: d.environment,
-        now: Date.now(),
-      }).variant;
+    for (const [k, f] of Object.entries(d.flags)) {
+      const ectx = contextFor(f, d, {}, segments);
+      if (ectx) out[k] = evaluateWith(f, ectx).variant;
+    }
     return out;
   }
 
   /** Revalidates the document (ETag); true when it changed. Used by live polling. */
   async function refresh(): Promise<boolean> {
-    if (!allowed()) return false;
+    if (!allowed() && !doc) return false;
     const next = await fetchDoc();
     if (!next) return false;
     doc = Promise.resolve(next);
@@ -319,22 +381,29 @@ export function createFlags(ctx: FlagsCtx) {
   /**
    * Live updates over Server-Sent Events (WEB-16): `GET /v1/flags/stream` pushes the document
    * whenever it changes; the browser reconnects on its own (Last-Event-ID = the ETag). `onChange`
-   * runs after each new document. Returns the closer, or undefined without personalization
-   * consent or without EventSource (the caller keeps polling then).
+   * runs after each new document. Returns the closer, or undefined without
+   * EventSource (the caller keeps polling then). The document is configuration, not personal data,
+   * so it follows a kill switch of a `necessary` flag without any consent too.
    */
   function stream(onChange: () => void): (() => void) | undefined {
     const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
-    if (!ES || !allowed()) return undefined;
+    if (!ES) return undefined;
     const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`);
     es.addEventListener("flags", (e) => {
       if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
       try {
         const prev = doc;
         const next = toDoc(JSON.parse(e.data));
-        // the stream is shared per property: keep this visitor's scores from the last fetch
+        // the stream is shared per property: keep this visitor's context from the last fetch
         doc = prev
           ? prev.then(
-              (p) => ({ ...next, traits: p.traits }),
+              (p) => ({
+                ...next,
+                traits: p.traits,
+                segments: p.segments,
+                preferences: p.preferences,
+                bucketId: p.bucketId,
+              }),
               () => next,
             )
           : Promise.resolve(next);

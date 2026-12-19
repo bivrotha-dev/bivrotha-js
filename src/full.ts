@@ -130,8 +130,14 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   profilePatterns?: string[];
   /** Segments passed to flag evaluation (audience targeting). */
   segments?: string[];
-  /** Flags: the edge adds the visitor's prediction scores as `predicted.<model>` traits. */
+  /**
+   * Flags: the edge adds this visitor's context to the flag document (GET /v1/flags?subject=): the
+   * audiences they are in (used as the default for `segments`), the stored traits, prediction
+   * scores (`predicted.<model>`) and preferences that some rule reads. Explicit options win.
+   */
   predictedTraits?: boolean;
+  /** Alias of `predictedTraits`, named for what it does now (AJ-69). */
+  subjectContext?: boolean;
   onFlagsChange?: (flags: Record<string, string>) => void;
   onProfileChange?: (profile: FeatureMap) => void;
   /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
@@ -273,7 +279,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       m.createFlags({
         ...c.featuresCtx(),
         track,
-        predictedTraits: opts.predictedTraits,
+        predictedTraits: opts.predictedTraits || opts.subjectContext,
       } as FlagsCtx),
     ));
   const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
@@ -358,10 +364,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     }
   }
   async function poll(initial = false) {
-    if (c.consent().personalization !== "granted") return;
     try {
-      // a live stream already holds the latest document: no refetch needed
+      // The flag document is configuration: it is read without consent, so the kill switch of a
+      // `necessary` flag reaches every visitor. A live stream already holds the latest document.
       if (wantFlags()) await checkFlags(!initial && !closeStream);
+      // The profile is personal data: only with the personalization purpose.
+      if (c.consent().personalization !== "granted") return;
       if (opts.onProfileChange || subs.profile.size) {
         const p = await profile();
         const s = JSON.stringify(p);
@@ -382,8 +390,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     const on =
       browser &&
       (c.config().flagsStream ?? opts.stream ?? false) &&
-      wantFlags() &&
-      c.consent().personalization === "granted";
+      wantFlags();
     if (!on) {
       streamGen++;
       closeStream?.();

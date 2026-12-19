@@ -98,6 +98,8 @@ export interface Client {
     stickyId(): string | undefined;
     /** Test mode: every edge call carries `test=1`. */
     test?: boolean;
+    /** The first anonymous id this browser saw: what `bucket_by: first_seen_id` flags hash on. */
+    firstSeenId(): string | undefined;
   };
 }
 
@@ -144,6 +146,7 @@ export function noopClient(): Client {
       gate: { status: () => "unknown", subscribe: () => nop },
       subject: () => undefined,
       stickyId: () => undefined,
+      firstSeenId: () => undefined,
     }),
   };
 }
@@ -234,6 +237,8 @@ export function createClient(opts: InitOptions): Client {
   const cfgSubs = new Set<(c: RemoteConfig) => void>();
   const sentSubs = new Set<(e: WireEvent[]) => void>();
   let anon = uuidv7();
+  /** The first anonymous id this browser saw (`bv_fid`, AJ-68); only held while consent is granted. */
+  let fid: string | undefined;
   let accountId: string | undefined;
   let groupId: string | undefined;
   let session = { id: uuidv7(), at: 0 };
@@ -509,6 +514,13 @@ export function createClient(opts: InitOptions): Client {
       const saved = store.get(`${ns}aid`);
       if (saved) anon = saved;
       else store.set(`${ns}aid`, anon);
+      // Kept the first time an id exists and never overwritten after: identify() and a new
+      // device id (shared-device cap) leave it alone; reset() and a revoke clear it.
+      fid = store.get(`${ns}fid`) ?? undefined;
+      if (!fid) {
+        fid = anon;
+        store.set(`${ns}fid`, fid);
+      }
       try {
         const s = JSON.parse(store.get(`${ns}sid`) ?? "null");
         if (s?.id && Date.now() - s.at < sessionTimeout) session = s;
@@ -523,7 +535,8 @@ export function createClient(opts: InitOptions): Client {
       wasGranted = false;
       q.persist = false;
       q.purge();
-      for (const k of ["aid", "sid", "acc"]) store.remove(`${ns}${k}`);
+      for (const k of ["aid", "sid", "acc", "fid"]) store.remove(`${ns}${k}`);
+      fid = undefined;
       cfgStore.remove(configKey);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
@@ -690,6 +703,10 @@ export function createClient(opts: InitOptions): Client {
       if (wasGranted) store.set(`${ns}aid`, anon);
       else store.remove(`${ns}aid`);
       store.remove(`${ns}sid`);
+      // a new person on this device: their first id is the new anonymous id
+      fid = wasGranted ? anon : undefined;
+      if (fid) store.set(`${ns}fid`, fid);
+      else store.remove(`${ns}fid`);
     },
     featuresCtx: () => ({
       endpoint: endpoint(),
@@ -698,6 +715,7 @@ export function createClient(opts: InitOptions): Client {
       test: opts.test === true,
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
+      firstSeenId: () => (granted() ? fid : undefined),
       visitorToken: () =>
         typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken,
     }),
