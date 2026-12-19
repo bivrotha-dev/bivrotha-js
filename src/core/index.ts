@@ -1,5 +1,5 @@
 import { type Client, createClient } from "./client";
-import type { Attrs, InitOptions } from "./types";
+import type { Attrs, InitOptions, RegisteredEvents, TrackFn } from "./types";
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { globMatch } from "./rules";
@@ -7,6 +7,7 @@ export type * from "./types";
 export { uuidv7 } from "./uuid";
 
 let client: Client | undefined;
+let schemas: InitOptions["schemas"];
 
 function need(): Client {
   if (!client) throw new Error("bivrotha: call init() first");
@@ -17,8 +18,16 @@ function need(): Client {
 export function init(opts: InitOptions): void {
   client?.destroy();
   client = createClient(opts);
+  schemas = opts.validate === "warn" ? opts.schemas : undefined;
 }
-export const track = (name: string, attrs?: Attrs) => need().track(name, attrs);
+/** Typed by `Register["events"]` when the app declares it; any name and attributes otherwise. */
+export const track: TrackFn<RegisteredEvents> = (name: string, attrs?: Attrs) => {
+  const c = need();
+  const schema = schemas?.[name];
+  // development check only: warns, never blocks or changes the event
+  if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
+  c.track(name, attrs);
+};
 export const identify = (ids: { accountId: string }, traits?: Attrs) =>
   need().identify(ids, traits);
 export const alias = (previousId: string) => need().alias(previousId);

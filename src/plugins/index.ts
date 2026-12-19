@@ -1,9 +1,10 @@
 import { pageViews } from "../autocapture/index";
-import type { Attrs } from "../core/types";
+import type { Attrs, RegisteredEvents, TrackFn } from "../core/types";
 
 /** The part of an instance a plugin may use. */
 export interface PluginHost {
-  track(name: string, attrs?: Attrs): void;
+  /** Typed by `Register["events"]` when the app declares it. */
+  track: TrackFn<RegisteredEvents>;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   log: { warn(...a: unknown[]): void; debug(...a: unknown[]): void };

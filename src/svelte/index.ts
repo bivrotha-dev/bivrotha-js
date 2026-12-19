@@ -1,7 +1,7 @@
 // Svelte bindings with no Svelte import: these follow the Svelte store contract
 // ({ subscribe(run) => unsubscribe }), so `$flag` works in components and in Svelte 5 runes mode.
 // The same readables back the Vue composables.
-import type { ConsentStatus, Purpose } from "../core/types";
+import type { ConsentStatus, FlagKey, Purpose } from "../core/types";
 import type {
   FeatureMap,
   Instance,
@@ -40,8 +40,11 @@ export function readable<T>(initial: T, start: (set: (v: T) => void) => () => vo
   };
 }
 
-/** Variant of one flag; `fallback` until known and whenever personalization is not granted. */
-export const flagStore = (i: Instance, key: string, fallback = "control"): Readable<string> =>
+/**
+ * Variant of one flag; `fallback` until known and whenever personalization is not granted. The key
+ * is checked against `Register["flags"]` when the app declares it.
+ */
+export const flagStore = (i: Instance, key: FlagKey, fallback = "control"): Readable<string> =>
   readable(fallback, (set) => {
     const read = () => void i.flag(key, { fallback }).then(set, () => set(fallback));
     read();

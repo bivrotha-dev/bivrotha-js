@@ -2,14 +2,20 @@ import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
 import type {
-  AnyEvents,
   Attrs,
   AutocaptureRules,
   ConsentStatus,
+  DeclaredFlagKey,
   EventMap,
+  FlagKey,
+  FlagValue,
+  FlagVariant,
   InitOptions,
   Purpose,
+  RegisteredEvents,
   RemoteConfig,
+  TrackFn,
+  UndeclaredFlagKey,
 } from "./core/types";
 import { overlayRequested } from "./debug/overlay";
 import type {
@@ -110,13 +116,11 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   debugOverlay?: boolean;
 }
 
-/** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
-export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
-  name: K,
-  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
-) => void;
-
-export interface Instance<E extends EventMap = AnyEvents> {
+/**
+ * `E` defaults to the event map the app declared in `Register`, so one generated file types every
+ * instance; without it any name and attributes are accepted.
+ */
+export interface Instance<E extends EventMap = RegisteredEvents> {
   track: TrackFn<E>;
   identify(ids: { accountId: string }, traits?: Attrs): void;
   alias(previousId: string): void;
@@ -160,10 +164,24 @@ export interface Instance<E extends EventMap = AnyEvents> {
     list(o?: { limit?: number }): Promise<InAppMessage[]>;
     markRead(ids: string[]): Promise<number>;
   };
-  /** Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure` once. */
-  flag(key: string, o?: FlagOptions & { fallback?: string }): Promise<string>;
-  /** Typed flag value (boolean, number, string or JSON config); `fallback` without consent. */
-  flagValue<T>(key: string, fallback: T, o?: FlagOptions): Promise<T>;
+  /**
+   * Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure`
+   * once. With `Register["flags"]` the key and the variant are checked.
+   */
+  flag<K extends FlagKey>(
+    key: K,
+    o?: FlagOptions & { fallback?: FlagVariant<K> },
+  ): Promise<FlagVariant<K>>;
+  /**
+   * Typed flag value (boolean, number, string or JSON config); `fallback` without consent. With
+   * `Register["flags"]` the key is checked and the value type comes from the flag.
+   */
+  flagValue<K extends DeclaredFlagKey>(
+    key: K,
+    fallback: FlagValue<K>,
+    o?: FlagOptions,
+  ): Promise<FlagValue<K>>;
+  flagValue<T>(key: UndeclaredFlagKey, fallback: T, o?: FlagOptions): Promise<T>;
   /** Every flag's variant (no exposure events). */
   flags(): Promise<Record<string, string>>;
   /** Registers (and, unless the remote config excludes it, starts) a plugin. */
@@ -186,10 +204,13 @@ export interface InstanceEvents {
 
 /**
  * Creates an independent instance (its own property, queue and storage namespace). Use it for two
- * properties on one page (`name` must differ) or for typed events: `createInstance<MyEvents>(…)`.
+ * properties on one page (`name` must differ). Events are typed from `Register` (one generated
+ * file for the app) or, for this instance only, from `createInstance<MyEvents>(…)`.
  * On the server (no `window`) every method is a no-op and promises resolve to empty values.
  */
-export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions): Instance<E> {
+export function createInstance<E extends EventMap = RegisteredEvents>(
+  opts: FullOptions,
+): Instance<E> {
   const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
   const browser = typeof window !== "undefined";
   const release = browser ? claimName(opts.name) : () => {};
@@ -199,7 +220,13 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
     ...(consent ? { consent } : {}),
     ...(endpoint ? { endpoint } : {}),
   });
-  const track = (n: string, a?: Attrs) => c.track(n, a);
+  const schemas = opts.validate === "warn" ? opts.schemas : undefined;
+  const track = (n: string, a?: Attrs) => {
+    const schema = schemas?.[n];
+    // development check only: warns, never blocks or changes the event
+    if (schema) void import("./core/validate").then((m) => m.warnInvalid(schema, n, a, c.log));
+    c.track(n, a);
+  };
 
   const lazyFeatures = () =>
     import("./features/index").then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
@@ -402,12 +429,14 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
       browser
         ? lazyFeatures().then((f) => f.lookalikeScore(seed, o))
         : Promise.resolve({ score: 0, percentile: 0 }),
-    flag: (key, o) =>
+    flag: ((key: string, o?: FlagOptions & { fallback?: string }) =>
       browser
         ? lazyFlags().then((f) => f.variant(key, o))
-        : Promise.resolve(o?.fallback ?? "control"),
-    flagValue: (key, fallback, o) =>
-      browser ? lazyFlags().then((f) => f.value(key, fallback, o)) : Promise.resolve(fallback),
+        : Promise.resolve(o?.fallback ?? "control")) as Instance<E>["flag"],
+    flagValue: ((key: string, fallback: unknown, o?: FlagOptions) =>
+      browser
+        ? lazyFlags().then((f) => f.value(key, fallback, o))
+        : Promise.resolve(fallback)) as Instance<E>["flagValue"],
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     preferences: {
@@ -483,10 +512,11 @@ const need = (): Instance => {
 };
 
 /**
- * Starts the default instance (replacing any previous one) and returns it typed by your event map:
- * `const bv = init<MyEvents>({…}); bv.track("signup", { plan: "pro" })` checks names and fields.
+ * Starts the default instance (replacing any previous one) and returns it, typed by the event map
+ * of `Register` (or by `init<MyEvents>({…})`): `bv.track("signup", { plan: "pro" })` checks names
+ * and fields.
  */
-export function init<E extends EventMap = AnyEvents>(opts: FullOptions): Instance<E> {
+export function init<E extends EventMap = RegisteredEvents>(opts: FullOptions): Instance<E> {
   main?.destroy();
   main = createInstance(opts);
   return main as unknown as Instance<E>;
@@ -495,11 +525,13 @@ export function init<E extends EventMap = AnyEvents>(opts: FullOptions): Instanc
  * The default instance, for code that wants an object (framework bindings). Pass your event map
  * for a typed handle elsewhere in the app: `instance<MyEvents>().track(…)`.
  */
-export const instance = <E extends EventMap = AnyEvents>(): Instance<E> =>
+export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =>
   need() as unknown as Instance<E>;
 /** The default instance's remote config (e.g. `rightsPortal` for the preference centre). */
 export const config = (): RemoteConfig => need().config();
-export const track = (name: string, attrs?: Attrs) => need().track(name, attrs);
+/** Typed by `Register["events"]` when the app declares it; any name and attributes otherwise. */
+export const track: TrackFn<RegisteredEvents> = (name: string, attrs?: Attrs) =>
+  need().track(name, attrs);
 export const identify = (ids: { accountId: string }, traits?: Attrs) =>
   need().identify(ids, traits);
 export const alias = (previousId: string) => need().alias(previousId);
@@ -517,11 +549,10 @@ export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
   need().lookalikeScore(seed, o);
 /** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */
-export const flag = (key: string, o?: FlagOptions & { fallback?: string }): Promise<string> =>
-  need().flag(key, o);
+export const flag: Instance["flag"] = (key, o) => need().flag(key, o);
 /** Typed flag value (boolean, number, string or JSON config); `fallback` without consent. */
-export const flagValue = <T>(key: string, fallback: T, o?: FlagOptions): Promise<T> =>
-  need().flagValue(key, fallback, o);
+export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
+  need().flagValue(key, fallback, o)) as Instance["flagValue"];
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: { include?: string[]; keys?: string[]; explain?: boolean }) =>
   need().profileDocument(o);
