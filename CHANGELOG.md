@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Delivery holds back while the edge reports `RateLimit-Remaining: 0` and after a `429`, for `Retry-After` (or `RateLimit-Reset`) seconds, instead of sending into a refusal.
 - `Register`: one generated file types every call with no type parameter. A
   `declare module "@bivrotha/sdk" { interface Register { events: Events } }` block types `track`,
   `instance()`, `init()`, `createInstance()`, the `track` of a plugin (`PluginHost`) and the

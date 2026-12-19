@@ -138,6 +138,39 @@ describe("delivery", () => {
     vi.useRealTimers();
   });
 
+  it("backs off while the edge reports no tokens left, and after a 429", async () => {
+    vi.useFakeTimers();
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("a");
+    fetchMock.mockResolvedValueOnce(
+      new Response(null, {
+        status: 202,
+        headers: { "RateLimit-Remaining": "0", "RateLimit-Reset": "5" },
+      }),
+    );
+    await c.flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    c.track("b");
+    await c.flush(); // inside the 5 s the edge asked for: nothing goes out
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    c.track("c");
+    fetchMock.mockResolvedValueOnce(
+      new Response(null, { status: 429, headers: { "Retry-After": "30" } }),
+    );
+    await c.flush();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await c.flush(); // the 429 held sends for 30 s, and the event is kept
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    c.destroy();
+    vi.useRealTimers();
+  });
+
   it("batches by batchSize", async () => {
     const c = createClient({ ...base, consent: gate("granted"), batchSize: 2 });
     c.track("a");

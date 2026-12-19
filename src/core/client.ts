@@ -151,6 +151,7 @@ export function createClient(opts: InitOptions): Client {
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending = false;
+  let holdUntil = 0; // the edge said the bucket is empty: no send before this time
   let destroyed = false;
 
   const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
@@ -267,6 +268,11 @@ export function createClient(opts: InitOptions): Client {
         keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
         signal: ctl.signal,
       });
+      // an answer with nothing left, or a 429, says how long until a request passes
+      if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
+        const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
+        holdUntil = Date.now() + 1000 * (wait > 0 ? wait : 1);
+      }
       // 4xx (except 408/429) is permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
       if (res.ok) return true;
       if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
@@ -306,6 +312,7 @@ export function createClient(opts: InitOptions): Client {
 
   async function flush(): Promise<void> {
     if (!granted() || sending || q.items.length === 0 || destroyed) return;
+    if (holdUntil > Date.now()) return schedule(holdUntil - Date.now());
     await firstConfig(); // the kill switch and rules must be known before the first send
     if (sending || q.items.length === 0 || destroyed) return;
     // offline: the queue drains on the "online" event
