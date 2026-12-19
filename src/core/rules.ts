@@ -1,4 +1,4 @@
-import type { Attrs, RemoteConfig } from "./types";
+import type { Attrs, RemoteConfig, SdkStatus, SdkStatusName } from "./types";
 
 /** 'affinity:*' style glob: '*' matches any run of characters. */
 export function globMatch(pattern: string, s: string): boolean {
@@ -70,4 +70,72 @@ export function rejectReason(
   if (per !== undefined) return per < 1 && unit(visitor, name) >= per ? "sampled" : null;
   const rate = cfg.sampling?.default ?? localRate;
   return rate < 1 && unit(visitor) >= rate ? "sampled" : null;
+}
+
+// ---- version guidance (DX-56) ----
+
+/** Where the guidance is explained; part of every line the SDK logs about it. */
+export const STABILITY_URL = "https://bivrotha.com/docs/sdk-stability";
+
+const triple = (v: string): [number, number, number] => {
+  const m = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(v.trim());
+  return m ? [Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0)] : [0, 0, 0];
+};
+
+/** Orders two semver strings (-1, 0, 1) by number, a prerelease before its release. */
+export function compareVersions(a: string, b: string): number {
+  const x = triple(a);
+  const y = triple(b);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] as number) - (y[i] as number);
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  const pa = a.includes("-");
+  const pb = b.includes("-");
+  return pa === pb ? 0 : pa ? -1 : 1;
+}
+
+/** This SDK's standing against `sdkVersions[name]` of the remote config; `ok` when there is no entry. */
+export function sdkStatusOf(cfg: RemoteConfig, name: string, version: string): SdkStatus {
+  const g = cfg.sdkVersions?.[name];
+  const minSupported = g?.minSupported ?? null;
+  const recommended = g?.recommended ?? null;
+  let status: SdkStatusName = "ok";
+  if (minSupported && compareVersions(version, minSupported) < 0) status = "below_min_supported";
+  else if (recommended && compareVersions(version, recommended) < 0) status = "update_recommended";
+  return { name, version, status, minSupported, recommended };
+}
+
+/** Codes already logged by this process (one line per code, however often the config reloads). */
+const told = new Set<string>();
+
+/** Forgets what was logged, for tests that load a config again in the same process. */
+export const resetSdkVersionNotices = (): void => told.clear();
+
+/**
+ * Logs the one line a status calls for: a warning `sdk_below_min_supported` or an info line
+ * `sdk_update_recommended`, each once per process, with the entry's message and the stability page.
+ * Never stops anything: sending is only stopped by `disabledSdkVersions`.
+ */
+export function noteSdkVersion(
+  cfg: RemoteConfig,
+  st: SdkStatus,
+  out: { warn(...a: unknown[]): void; info(...a: unknown[]): void },
+): void {
+  const code =
+    st.status === "below_min_supported"
+      ? "sdk_below_min_supported"
+      : st.status === "update_recommended"
+        ? "sdk_update_recommended"
+        : undefined;
+  if (!code || told.has(code)) return;
+  told.add(code);
+  const message = cfg.sdkVersions?.[st.name]?.message;
+  const need =
+    st.status === "below_min_supported"
+      ? `${st.name} ${st.version} is older than the oldest supported version ${st.minSupported}`
+      : `${st.name} ${st.version} is older than the recommended version ${st.recommended}`;
+  const line = `${code}: ${need}.${message ? ` ${message}` : ""} ${STABILITY_URL}`;
+  if (st.status === "below_min_supported") out.warn(line);
+  else out.info(line);
 }

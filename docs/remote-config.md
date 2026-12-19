@@ -35,6 +35,9 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
     "pdp-similar": { "enabled": false }
   },
   "pollMs": 60000,
+  "sdkVersions": {
+    "bivrotha-js": { "minSupported": "0.3.0", "recommended": "0.4.1", "message": "Please update" }
+  },
   "sdk": {
     "stable": "0.2.0",
     "candidate": { "version": "0.3.0", "pct": 10 },
@@ -61,11 +64,51 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `flagsMaxAgeMs`              | a flag document older than this many ms (default 30000, at least 5000, 0 = never) is revalidated (ETag) on the next evaluation or when the tab becomes visible |
 | `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                               |
 | `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                |
+| `sdkVersions`                | version guidance per SDK name, [below](#version-guidance)                                                                                        |
 | `sdk`                        | release channel for the loader, below                                                                                                            |
 | `rightsPortal`               | rights portal origin; added by the edge (`BV_RIGHTS_PORTAL_URL`), not edited                                                                     |
 
 Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
 deny list, sampling, purpose consent, redaction, `beforeSend`.
+
+## Version guidance
+
+`sdkVersions` tells every SDK which versions are supported, by SDK name (the `provenance.sdk` of its
+events: `bivrotha-js`, `bivrotha-node`, `bivrotha-react-native`, and so on):
+
+```json
+{ "sdkVersions": { "bivrotha-js": { "minSupported": "0.3.0", "recommended": "0.4.1", "message": "Please update" } } }
+```
+
+`minSupported` and `recommended` are semver (compared by number: 0.10.0 is newer than 0.9.0),
+`message` is up to 200 characters, at most 40 names. `minSupported` above `recommended` is refused.
+
+You do not have to set it. `GET /v1/sdk-config` always carries the platform's guidance for every SDK,
+even for a property with no saved config: its `minSupported` and the latest release as `recommended`.
+An entry you save for an SDK name replaces the platform's for that name, whole; the other names keep
+the platform's.
+
+After the config loads, the SDK compares its own version with its entry:
+
+| Standing | The SDK logs, once per process | `client.sdkStatus().status` |
+| --- | --- | --- |
+| below `minSupported` | a warning with the code `sdk_below_min_supported` | `below_min_supported` |
+| below `recommended` | an info line with the code `sdk_update_recommended` | `update_recommended` |
+| otherwise, or no entry | nothing | `ok` |
+
+Both lines carry the entry's `message` and <https://bivrotha.com/docs/sdk-stability>. The SDK
+**keeps sending** in every case: guidance never blocks. To stop a version use `disabledSdkVersions`.
+
+`client.sdkStatus()` returns `{ name, version, status, minSupported, recommended }` (limits are
+`null` without an entry; `status` is `ok` until the first config has loaded), for an upgrade prompt
+of your own:
+
+```ts
+if (client.sdkStatus().status === "below_min_supported") showUpdateBanner();
+```
+
+Which versions are in the field, and how many events each sends, is in the dashboard (Data studio,
+Data health, "SDK versions (last 24 h)"), at `GET /api/v1/sdk-versions` and in `bivrotha doctor`.
 
 ## Live flags and profile
 

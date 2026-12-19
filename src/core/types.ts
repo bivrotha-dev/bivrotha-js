@@ -408,10 +408,40 @@ export interface RemoteConfig {
   /** Release channel for the loader snippet (WEB-18). */
   sdk?: SdkChannel;
   /**
+   * Version guidance per SDK name (its `provenance.sdk`, e.g. "bivrotha-js"). After the config
+   * loads the SDK compares its own version with its entry: below `minSupported` it warns once
+   * (`sdk_below_min_supported`), below `recommended` it logs one info line
+   * (`sdk_update_recommended`), and `sdkStatus()` tells the app. Nothing stops sending; only
+   * `disabledSdkVersions` does. The platform fills in every SDK's entry; a property's own wins.
+   */
+  sdkVersions?: Record<string, SdkVersionGuidance>;
+  /**
    * Origin of the hosted rights portal for this deployment (the preference centre posts access /
    * deletion requests there). Filled by the edge from its configuration; not set in the dashboard.
    */
   rightsPortal?: string;
+}
+
+/** The guidance for one SDK in `RemoteConfig.sdkVersions`. */
+export interface SdkVersionGuidance {
+  /** The oldest version still supported, `0.2.0`. */
+  minSupported?: string;
+  /** The version to run. */
+  recommended?: string;
+  /** Shown next to the log line, at most 200 characters. */
+  message?: string;
+}
+
+export type SdkStatusName = "ok" | "update_recommended" | "below_min_supported";
+
+/** What `client.sdkStatus()` returns: this SDK against the guidance of the remote config. */
+export interface SdkStatus {
+  /** `provenance.sdk` of this SDK, e.g. "bivrotha-js". */
+  name: string;
+  version: string;
+  status: SdkStatusName;
+  minSupported: string | null;
+  recommended: string | null;
 }
 
 export interface SdkChannel {

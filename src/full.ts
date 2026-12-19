@@ -33,6 +33,7 @@ import type {
   Purpose,
   RegisteredEvents,
   RemoteConfig,
+  SdkStatus,
   SendOptions,
   TrackFn,
   TrackOptions,
@@ -226,6 +227,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   ready(): Promise<void>;
   consent(): Record<Purpose, ConsentStatus>;
   config(): RemoteConfig;
+  /** This SDK against the remote config's `sdkVersions` guidance (see `Client.sdkStatus`). */
+  sdkStatus(): SdkStatus;
   /** Profile features matching glob patterns; {} without personalization consent. */
   features(patterns: string[]): Promise<FeatureMap>;
   /** Watched profile features (profilePatterns). */
@@ -616,6 +619,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ready: c.ready,
     consent: c.consent,
     config: c.config,
+    sdkStatus: c.sdkStatus,
     features: (p) => (browser ? features(p) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) =>
