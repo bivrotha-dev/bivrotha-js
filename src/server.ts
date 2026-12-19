@@ -86,6 +86,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     consent: c.consent,
     config: () => ({}),
     features: async () => ({}),
+    featuresLabelled: async () => ({}),
     profile: async () => ({}),
     recommend: async () => withResponse<RecItem[], RecResponse>([]) as RecItems,
     lookalike: async () => ({ status: "insufficient_support" }),
