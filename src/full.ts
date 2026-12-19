@@ -23,6 +23,8 @@ import type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  PreferenceWarning,
+  PreferenceWrite,
   RecItem,
   RecItems,
   RecommendOpts,
@@ -74,6 +76,8 @@ export type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  PreferenceWarning,
+  PreferenceWrite,
   RecItem,
   RecItems,
   RecommendOpts,
@@ -152,12 +156,13 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     get(): Promise<unknown>;
-    set(values: Record<string, unknown>): Promise<unknown>;
+    /** Answers `warnings` for node-like entries that are not nodes (nothing is rejected). */
+    set(values: Record<string, unknown>): Promise<PreferenceWrite | null>;
     clear(): Promise<unknown>;
-    /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
-    notInterested(ids: string | string[]): Promise<unknown>;
+    /** Adds interests (a network node, `private/<kind>/<value>` or item ids) to `not_interested`. */
+    notInterested(ids: string | string[]): Promise<PreferenceWrite | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
-    hideBrand(brands: string | string[]): Promise<unknown>;
+    hideBrand(brands: string | string[]): Promise<PreferenceWrite | null>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
