@@ -225,3 +225,48 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
     cl.destroy();
   });
 }
+
+// EV-21, EV-22: typed context and the session id. `expect.context` is contained in the context of
+// every sent event; `expect.sessionId` is "same" (one id for all of them) or the exact id.
+type TypedContextCase = Omit<Case, "expect"> & {
+  sdks?: string[];
+  init?: Record<string, unknown>;
+  expect: { sent?: string[][]; sessionId?: string; context?: Record<string, unknown> };
+};
+for (const c of (
+  suite as unknown as { typedContext: { cases: TypedContextCase[] } }
+).typedContext.cases.filter((x) => !x.sdks || x.sdks.includes("js"))) {
+  it(`typedContext: ${c.name}`, async () => {
+    const g = gate();
+    const cl = createClient({
+      propertyKey: "pk",
+      remoteConfig: false,
+      consent: g,
+      ...(c.init as object),
+    });
+    for (const s of c.steps) {
+      if (s.do === "track") cl.track(s.name ?? "e");
+      else if (s.do === "consent") g.set(s.state as ConsentStatus);
+      else if (s.do === "flush") await cl.flush();
+      else throw new Error(`unknown step ${s.do}`);
+    }
+    await cl.flush();
+    const events = sentBatches().flat();
+    if (c.expect.sent) {
+      const names = sentBatches().map((b) =>
+        b.map((e) => e.eventName).filter((n) => !String(n).startsWith("$")),
+      );
+      expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
+    }
+    expect(events.length).toBeGreaterThan(0);
+    const ctx = events.map((e) => e.context as Record<string, unknown>);
+    for (const x of ctx) if (c.expect.context) expect(x).toMatchObject(c.expect.context);
+    if (c.expect.sessionId === "same") {
+      expect(new Set(ctx.map((x) => x.sessionId)).size).toBe(1);
+      expect(String(ctx[0]?.sessionId)).toMatch(/^[0-9a-f-]{36}$/);
+    } else if (c.expect.sessionId) {
+      for (const x of ctx) expect(x.sessionId).toBe(c.expect.sessionId);
+    }
+    cl.destroy();
+  });
+}
