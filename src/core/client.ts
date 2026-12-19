@@ -103,6 +103,8 @@ export interface Client {
   log: Logger;
   reportError(kind: string, error: unknown, events?: number): void;
   destroy(): void;
+  /** The last flags document, in the visitor's own storage (key `bvr_flg`); gone on revoke and reset. */
+  flagCache: { get(): string | null; set(value: string): void };
   /** Context for the lazy features / flags modules. */
   featuresCtx(): {
     endpoint: string;
@@ -159,6 +161,7 @@ export function noopClient(): Client {
     log: silent,
     reportError: nop,
     destroy: nop,
+    flagCache: { get: () => null, set: nop },
     featuresCtx: () => ({
       endpoint: DEFAULT_ENDPOINT,
       propertyKey: "",
@@ -616,6 +619,7 @@ export function createClient(opts: InitOptions): Client {
       for (const k of ["aid", "sid", "acc", "fid"]) store.remove(`${ns}${k}`);
       fid = undefined;
       cfgStore.remove(configKey);
+      cfgStore.remove(`${ns}flg`);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
       if (!beacon(body)) {
@@ -802,6 +806,13 @@ export function createClient(opts: InitOptions): Client {
       fid = wasGranted ? anon : undefined;
       if (fid) store.set(`${ns}fid`, fid);
       else store.remove(`${ns}fid`);
+      cfgStore.remove(`${ns}flg`);
+    },
+    flagCache: {
+      get: () => (wasGranted ? cfgStore.get(`${ns}flg`) : null),
+      set: (v) => {
+        if (wasGranted) cfgStore.set(`${ns}flg`, v);
+      },
     },
     featuresCtx: () => ({
       endpoint: endpoint(),

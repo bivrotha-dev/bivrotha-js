@@ -6,21 +6,32 @@
 //   const variant = bv.useFlag("checkout");          // Ref<string>
 import {
   createInstance,
+  type FeatureMap,
   type FlagKey,
   type FullOptions,
+  type InAppMessage,
   type Instance,
   type LookalikeContext,
   type LookalikeOpts,
+  type RecItem,
   type RecommendOpts,
 } from "../full";
+import type { FlagOptions } from "../flags/index";
 import {
   consentStore,
+  flagResultStore,
   flagStore,
+  flagValueStore,
   lookalikeScoreStore,
   lookalikeStore,
+  messagesStore,
+  preferencesStore,
+  profileResultStore,
   profileStore,
   type Readable,
+  recommendationsResultStore,
   recommendationsStore,
+  type Result,
 } from "../svelte/index";
 
 /** The slice of the `vue` module used here. */
@@ -43,6 +54,10 @@ export interface RouteLike {
 
 export const BIVROTHA_KEY = "bivrotha";
 
+const dataOf = <T>(s: Readable<Result<T>>): Readable<T> => ({
+  subscribe: (run) => s.subscribe((r) => run(r.data)),
+});
+
 export function createBivrothaVue(vue: VueLike) {
   const use = (): Instance => {
     const i = vue.inject<Instance>(BIVROTHA_KEY);
@@ -53,6 +68,12 @@ export function createBivrothaVue(vue: VueLike) {
     const r = vue.ref(initial);
     vue.onScopeDispose(store.subscribe((v) => (r.value = v)));
     return r;
+  };
+  /** A ref of `{ data, status, error }` over a result store, plus the store's own methods. */
+  const toResult = <T, S extends Readable<Result<T>>>(store: S, initial: T) => {
+    const r = vue.ref<Result<T>>({ data: initial, status: "idle" });
+    vue.onScopeDispose(store.subscribe((v) => (r.value = v)));
+    return Object.assign(r, store) as unknown as { value: Result<T> } & Omit<S, "subscribe">;
   };
   return {
     plugin: {
@@ -67,6 +88,28 @@ export function createBivrothaVue(vue: VueLike) {
     useFlag: (key: FlagKey, fallback = "control") =>
       toRef(flagStore(use(), key, fallback), fallback),
     useProfile: (patterns?: string[]) => toRef(profileStore(use(), patterns), {}),
+    /** Flag variant as `Ref<{ data, status, error }>`. */
+    useFlagResult: (key: FlagKey, fallback = "control") =>
+      toResult(flagResultStore(use(), key, fallback), fallback),
+    /** Typed flag value (boolean, number, string or JSON); `fallback` until known and without consent. */
+    useFlagValue: <T>(key: string, fallback: T, o?: FlagOptions) =>
+      toRef(dataOf(flagValueStore<T>(use(), key, fallback, o)), fallback),
+    /** The same as `{ data, status, error }`; `data` is `fallback` until `status` is `ready`. */
+    useFlagValueResult: <T>(key: string, fallback: T, o?: FlagOptions) =>
+      toResult(flagValueStore<T>(use(), key, fallback, o), fallback),
+    useProfileResult: (patterns?: string[]) =>
+      toResult(profileResultStore(use(), patterns), {} as FeatureMap),
+    useRecommendationsResult: (o: RecommendOpts) =>
+      toResult(recommendationsResultStore(use(), o), [] as RecItem[]),
+    /** In-app messages as `Ref<{ data, status, error }>`; `.markRead(ids)` and `.refresh()`. */
+    useMessages: (o?: { limit?: number }) =>
+      toResult(messagesStore(use(), o), [] as InAppMessage[]),
+    /** Stated preferences as `Ref<{ data, status, error }>`; `.set`, `.clear`, `.notInterested`, `.hideBrand`. */
+    usePreferences: () =>
+      toResult<Record<string, unknown> | null, ReturnType<typeof preferencesStore>>(
+        preferencesStore(use()),
+        null,
+      ),
     useRecommendations: (o: RecommendOpts) => toRef(recommendationsStore(use(), o), []),
     useLookalike: (context?: LookalikeContext, o?: LookalikeOpts) =>
       toRef<Record<string, unknown> | null>(lookalikeStore(use(), context, o), null),

@@ -9,6 +9,20 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - Flags level 3: `bucket_by: "group:<kind>"` (everyone in a group gets one variant; the groups come from `group(id, { kind })` and the `groups` option of `flag()`; a person with no group of the kind gets the default and no exposure; the `$exposure` event carries `group_kind` and `group_id`), the rule operators `semver_gte`, `semver_lt`, `semver_eq`, `before` and `after`, and the `min_sdk` marker: a flag above `FLAGS_SDK_LEVEL` (3) serves its default and is logged once. `parseSemver` is exported.
 - `flagsMaxAgeMs` init option (and remote sdk-config field): a flag document older than this (default 30000, at least 5000, 0 = never) is revalidated in the background with its ETag on the next flag evaluation or when the tab becomes visible again; `onFlagsChange` fires when it changed. Idle pages make no request and the open stream is not interrupted.
 - `421 wrong_region` stops the client (CS-56): the queue is purged, `track`, `identify` and `flush` do nothing, `status()` answers `"wrong_region"`, `wrongRegion()` answers `{ region, edgeRegion, endpoint }` and `onError` is called once with `kind: "wrong_region"`, `region` and `endpoint`. The halt is kept in `sessionStorage` for one hour, so a new page of the tab sends nothing. The SDK never follows `endpoint`; set `region`. New types `ClientStatus` and `WrongRegion`; `SdkError` has `region` and `endpoint`.
+- Flags without waiting (DX-25): `bootstrap: { flags, features }` on `init`, `flagSync`, `flagValueSync`,
+  `flagsReady` and `featuresSync`. `flags` is the rule set a server passes (evaluated here, one
+  `$exposure`) or a `{ key: variant }` map; `features()` and `profile()` answer from
+  `bootstrap.features` until the first network answer. The last rule set is kept under `bvr_flg`
+  while personalization is granted and removed on revoke and `reset()`. With `bootstrap.flags` the
+  flags module loads at `init` (about 3 KB), not on first use. New types `FlagsDocument`, `Flag`,
+  `FlagOptions`.
+- `@bivrotha/sdk/svelte`: `resultStore` (`{ data, status, error }` over one async read, with
+  `refresh()` and `pending()`), `flagResultStore`, `flagValueStore`, `profileResultStore`,
+  `recommendationsResultStore`, `messagesStore` and `preferencesStore`; `flagStore` starts from the
+  value `flagSync` holds. `@bivrotha/sdk/vue` adds `useFlagResult`, `useFlagValue`,
+  `useFlagValueResult`, `useProfileResult`, `useRecommendationsResult`, `useMessages` and
+  `usePreferences`.
+
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

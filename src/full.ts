@@ -2,6 +2,7 @@ import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
 import { type RecResponse, withResponse } from "./core/recs";
+import { globMatch as matchKey } from "./core/rules";
 import type { ProfileDocumentOptions } from "./core/profile-options";
 import type {
   Attrs,
@@ -39,7 +40,7 @@ import type {
   RemovedItem,
 } from "./features/index";
 import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
-import type { FlagOptions, FlagsCtx } from "./flags/index";
+import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import {
   features as loadFeatures,
   flags as loadFlags,
@@ -51,6 +52,7 @@ import { proxyEndpoint } from "./proxy/index";
 import type { SlotOptions } from "./slots/index";
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -141,6 +143,18 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   flagsMaxAgeMs?: number;
   /** Profile feature patterns watched by `onProfileChange` / `profile()`. Default ["*"]. */
   profilePatterns?: string[];
+  /**
+   * Values the server already knows, so the first render needs no request (DX-25). `flags` is the
+   * rule set (`serverBootstrap()` / `flagsDocument()`; evaluated here, with correct `$exposure`
+   * events) or a plain `{ key: variant }` map (served as-is until the live document arrives);
+   * `features` answers `features()`, `profile()` and `featuresSync()` until the first network
+   * answer. Flags are served only while personalization is granted, like every flag read. With
+   * `flags` set the flags module is loaded at `init` instead of on first use (about 3 KB).
+   */
+  bootstrap?: {
+    flags?: Flag[] | FlagsDocument | Record<string, string>;
+    features?: FeatureMap;
+  };
   /** Segments passed to flag evaluation (audience targeting). */
   segments?: string[];
   /**
@@ -240,6 +254,26 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
    * Resolves true when a `$exposure` event was sent.
    */
   exposed(key: string, o?: FlagOptions): Promise<boolean>;
+   * `flag` without waiting (DX-25): from the rule set already in memory (`bootstrap.flags`, the
+   * copy kept from the last visit, or an earlier read), else from the variants the server decided,
+   * else `fallback` (default "control"), which is also what it returns without the personalization
+   * purpose. Starts the load when nothing is held; read again after `flagsReady()` or `on("flags")`.
+   */
+  flagSync<K extends FlagKey>(
+    key: K,
+    o?: FlagOptions & { fallback?: FlagVariant<K> },
+  ): FlagVariant<K>;
+  /** `flagValue` without waiting: `fallback` until a rule set is held. */
+  flagValueSync<K extends DeclaredFlagKey>(
+    key: K,
+    fallback: FlagValue<K>,
+    o?: FlagOptions,
+  ): FlagValue<K>;
+  flagValueSync<T>(key: UndeclaredFlagKey, fallback: T, o?: FlagOptions): T;
+  /** True once a rule set is held in memory, so `flagSync` answers from it. */
+  flagsReady(): boolean;
+  /** `features` without waiting: what `bootstrap.features` and earlier answers hold for the patterns. */
+  featuresSync(patterns: string[]): FeatureMap;
   /** Every flag's variant (no exposure events). */
   flags(): Promise<Record<string, string>>;
   /** Registers (and, unless the remote config excludes it, starts) a plugin. */
@@ -291,10 +325,23 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
     );
-  let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
+  const boot = opts.bootstrap?.flags;
+  const bootDoc =
+    boot && (Array.isArray(boot) || Array.isArray((boot as FlagsDocument).flags))
+      ? (boot as Flag[] | FlagsDocument)
+      : undefined;
+  const bootVariants = bootDoc
+    ? Array.isArray(bootDoc)
+      ? undefined
+      : bootDoc.variants
+    : (boot as Record<string, string> | undefined);
+  type FlagsApi = ReturnType<typeof import("./flags/index").createFlags>;
+  let flagsMod: Promise<FlagsApi> | undefined;
+  /** The flags module once it has loaded (the sync reads use it). */
+  let flagsNow: FlagsApi | undefined;
   const lazyFlags = () =>
-    (flagsMod ??= loadFlags().then((m) =>
-      m.createFlags({
+    (flagsMod ??= loadFlags().then((m) => {
+      const f = m.createFlags({
         ...c.featuresCtx(),
         track,
         predictedTraits: opts.predictedTraits || opts.subjectContext,
@@ -303,9 +350,47 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         onRefreshed: () => {
           if (wantFlags()) void checkFlags(false).catch((e) => c.reportError("flags", e));
         },
-      } as FlagsCtx),
-    ));
-  const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
+        ...(bootDoc ? { initial: bootDoc } : {}),
+        ...(bootVariants ? { variants: bootVariants } : {}),
+        cache: c.flagCache,
+      } as FlagsCtx);
+      flagsNow = f;
+      return f;
+    }));
+  const personalized = () => c.featuresCtx().gate.status("personalization") === "granted";
+  const flagSync = (key: string, o?: FlagOptions & { fallback?: string }): string => {
+    const fallback = o?.fallback ?? "control";
+    if (!browser) return fallback;
+    if (flagsNow) return flagsNow.variantSync(key, o);
+    // the module is still loading: serve what the server decided, for a consenting visitor
+    void lazyFlags().catch((e) => c.reportError("flags", e));
+    return (personalized() ? bootVariants?.[key] : undefined) ?? fallback;
+  };
+  // ---- bootstrapped features: answer reads until the network has ----
+  let bootFeatures: FeatureMap | undefined = opts.bootstrap?.features;
+  let bootSeen = false;
+  const wanted = (patterns: string[]): FeatureMap =>
+    !bootFeatures || !personalized()
+      ? {}
+      : Object.fromEntries(
+          Object.entries(bootFeatures).filter(([k]) => patterns.some((p) => matchKey(p, k))),
+        );
+  // a held document makes the first synchronous read answer: the module must not wait for a call
+  if (browser && (bootDoc || c.flagCache.get()))
+    void lazyFlags().catch((e) => c.reportError("flags", e));
+  const features = (p: string[]) => {
+    const net = lazyFeatures().then((f) => f.features(p));
+    if (!bootFeatures || !personalized()) return net;
+    // the server's answer now; the network's answer replaces it for every later read
+    void net.then(
+      (r) => {
+        bootFeatures = { ...bootFeatures, ...r };
+        bootSeen = true;
+      },
+      () => {},
+    );
+    return bootSeen ? net : Promise.resolve(wanted(p));
+  };
   const profile = () => features(opts.profilePatterns ?? ["*"]);
   const flags = () => lazyFlags().then((f) => f.all(opts.segments));
 
@@ -531,6 +616,15 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       markRead: (ids) =>
         browser ? lazyFeatures().then((f) => f.messages.markRead(ids)) : Promise.resolve(0),
     },
+    flagSync: flagSync as Instance<E>["flagSync"],
+    flagValueSync: ((key: string, fallback: unknown, o?: FlagOptions) => {
+      if (!browser) return fallback;
+      if (flagsNow) return flagsNow.valueSync(key, fallback, o);
+      void lazyFlags().catch((e) => c.reportError("flags", e));
+      return fallback;
+    }) as Instance<E>["flagValueSync"],
+    flagsReady: () => !!flagsNow?.hasDoc(),
+    featuresSync: (p) => (browser ? wanted(p) : {}),
     flags: () => (browser ? flags() : Promise.resolve({})),
     use: (p) => browser && runner.use(p),
     on(event, fn) {
@@ -643,5 +737,14 @@ export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),
   markRead: (ids: string[]) => need().messages.markRead(ids),
 };
+/** `flag` without waiting: the held rule set or the bootstrapped variant, else `fallback`. */
+export const flagSync: Instance["flagSync"] = (key, o) => need().flagSync(key, o);
+/** `flagValue` without waiting: `fallback` until a rule set is held. */
+export const flagValueSync = ((key: string, fallback: unknown, o?: FlagOptions) =>
+  need().flagValueSync(key, fallback, o)) as Instance["flagValueSync"];
+/** True once a rule set is held in memory. */
+export const flagsReady = () => need().flagsReady();
+/** `features` without waiting: bootstrapped and earlier answers. */
+export const featuresSync = (patterns: string[]): FeatureMap => need().featuresSync(patterns);
 export const use = (p: Plugin) => need().use(p);
 export const fillSlots = (root?: ParentNode) => need().fillSlots(root);
