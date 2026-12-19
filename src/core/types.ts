@@ -101,6 +101,11 @@ export interface TrackOptions extends SendOptions {
   groupId?: string;
   /** Keep this event out of these aggregates (MK-104). */
   excludeFrom?: ExcludeFrom[];
+  /**
+   * Major version of your registered schema for this event to validate against (EV-56). Omit or 0:
+   * the latest active version. Overrides `InitOptions.schemaVersions` for this call.
+   */
+  schemaVersion?: number;
 }
 
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
@@ -283,6 +288,12 @@ export interface InitOptions {
   validate?: "warn" | false;
   /** JSON Schemas by event name for `validate` (`bivrotha generate --validators`). */
   schemas?: { readonly [event: string]: EventSchema };
+  /**
+   * Schema major each event is validated against, e.g. `{ purchase: 2 }` (EV-56): pin an app
+   * version to the schema it was built for. Events not listed, and 0, use the latest active
+   * version; the field is then left off the event.
+   */
+  schemaVersions?: { readonly [event: string]: number };
 }
 
 /** `context.app`: the app, extension or desktop shell that sent the event. */
@@ -305,7 +316,8 @@ export interface CampaignContext {
 export interface WireEvent {
   eventId: string;
   eventName: string;
-  schemaVersion: number;
+  /** Left off unless pinned (`schemaVersions` or the `track` option). */
+  schemaVersion?: number;
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
   purposes: string[];

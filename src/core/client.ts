@@ -582,6 +582,7 @@ export function createClient(opts: InitOptions): Client {
     // edge and engine read context.sessionId first.
     const attrs: Attrs = { ...attributes, $session_id: sessionId };
     const landing = campaignOf();
+    const pin = to?.schemaVersion ?? opts.schemaVersions?.[eventName];
     if (groupId !== undefined) attrs.$group_id = groupId;
     const group = to?.groupId ?? opts.groupId ?? groupId; // per call, then init, then group()
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
@@ -589,7 +590,7 @@ export function createClient(opts: InitOptions): Client {
     return {
       eventId: uuidv7(),
       eventName,
-      schemaVersion: 1,
+      ...(pin !== undefined && Number.isInteger(pin) && pin > 0 ? { schemaVersion: pin } : {}),
       occurredAt: new Date().toISOString(),
       subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
       // the edge rejects events without a purpose; sent only after that purpose's consent

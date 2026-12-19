@@ -27,7 +27,7 @@ type RuleVector = {
 const { browser, mobile } = suite as unknown as {
   browser: { cases: Case[] };
   mobile: {
-    invariants: { eventId: string; purpose: string; schemaVersion: number };
+    invariants: { eventId: string; purpose: string; schemaVersion: number | null };
     rules: RuleVector[];
   };
 };
@@ -111,7 +111,8 @@ it("every accepted event meets the shared invariants", async () => {
   expect(events.length).toBeGreaterThan(0);
   for (const e of events) {
     expect(String(e.eventId)).toMatch(new RegExp(mobile.invariants.eventId));
-    expect(e.schemaVersion).toBe(mobile.invariants.schemaVersion);
+    // null: the field is left off unless the app pins a version (EV-56)
+    expect(e.schemaVersion ?? null).toBe(mobile.invariants.schemaVersion);
   }
   cl.destroy();
 });

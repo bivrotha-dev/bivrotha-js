@@ -814,3 +814,30 @@ describe("credential prefix (DX-11)", () => {
     c.destroy();
   });
 });
+
+describe("schemaVersion pinning (EV-56)", () => {
+  async function sentEvent(opts: object, options?: { schemaVersion?: number }) {
+    const g = gate("granted");
+    const c = createClient({ ...base, consent: g, ...opts });
+    c.track("purchase", {}, options);
+    await c.flush();
+    const events = fetchMock.mock.calls.flatMap(([, init]) =>
+      init?.body ? (JSON.parse(String(init.body)).events ?? []) : [],
+    );
+    c.destroy();
+    return events.find((e: { eventName: string }) => e.eventName === "purchase");
+  }
+  it("leaves the field off by default", async () => {
+    expect(await sentEvent({})).not.toHaveProperty("schemaVersion");
+  });
+  it("pins from the per-event map; the call overrides it", async () => {
+    expect(await sentEvent({ schemaVersions: { purchase: 2 } })).toHaveProperty("schemaVersion", 2);
+    expect(
+      await sentEvent({ schemaVersions: { purchase: 2 } }, { schemaVersion: 3 }),
+    ).toHaveProperty("schemaVersion", 3);
+    expect(await sentEvent({ schemaVersions: { other: 2 } })).not.toHaveProperty("schemaVersion");
+  });
+  it("treats 0 as the latest", async () => {
+    expect(await sentEvent({}, { schemaVersion: 0 })).not.toHaveProperty("schemaVersion");
+  });
+});
