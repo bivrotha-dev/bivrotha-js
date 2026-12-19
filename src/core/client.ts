@@ -1,4 +1,5 @@
 import { setGpcPolicy } from "../consent/gate";
+import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
 import { BivrothaError, failed } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
@@ -353,11 +354,12 @@ export function createClient(opts: InitOptions): Client {
   }
 
   /**
-   * The request body. `sentAt` is stamped here, when the batch leaves, never when an event was
-   * queued: the edge shifts each event's occurredAt by (its clock - sentAt), so an event held offline
-   * for a week keeps its time and a skewed device clock is corrected.
+   * The batch body: shared fields once in `defaults` (EV-20) and one `sentAt`, stamped here when the
+   * batch leaves, never when an event was queued: the edge shifts each event's occurredAt by
+   * (its clock - sentAt), so an event held offline for a week keeps its time and a skewed device
+   * clock is corrected.
    */
-  const wire = (events: WireEvent[]) => JSON.stringify({ events, sentAt: new Date().toISOString() });
+  const wire = (batch: WireEvent[]) => JSON.stringify(toWireBatch(batch, new Date().toISOString()));
 
   async function send(batch: WireEvent[]): Promise<boolean> {
     const body = wire(batch);
