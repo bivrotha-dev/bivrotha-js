@@ -18,7 +18,9 @@ describe("server (no-op) build", () => {
     expect(await server.flag("checkout")).toBe("control");
     expect(await server.flagValue("limit", 3)).toBe(3);
     expect(await server.features(["*"])).toEqual({});
-    expect(await server.recommend({ candidateIds: ["x"] })).toEqual([]);
+    const none = await server.recommend({ candidateIds: ["x"] });
+    expect(none).toEqual([]);
+    expect(none.items).toEqual([]);
     expect(await server.messages.list()).toEqual([]);
     expect(server.config()).toEqual({});
     expect(server.instance()).toBe(i);

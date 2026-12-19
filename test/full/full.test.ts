@@ -95,7 +95,9 @@ describe("createInstance", () => {
     expect(await i.features(["*"])).toEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
     // recommend still answers, non-personal: no subject leaves the browser
-    expect(await i.recommend({ candidateIds: ["a"] })).toEqual([]);
+    const none = await i.recommend({ candidateIds: ["a"] });
+    expect(none).toEqual([]);
+    expect(none.items).toEqual([]);
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty("subject");
     i.destroy();
   });

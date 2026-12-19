@@ -1,4 +1,5 @@
 import type { failed } from "../core/errors";
+import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
@@ -113,8 +114,24 @@ export interface RemovedItem {
     | "filtered"
     | (string & {});
 }
-/** recommend()'s items; `removed` lists the candidates left out (re-rank mode). */
-export type RecItems = RecItem[] & { removed?: RemovedItem[] };
+/**
+ * recommend()'s answer: the items as an array (iterable, `.map`, `.length`) that also carries the
+ * whole response, so `recs.items`, `recs.recId` and `recs.fallback` read the same as in the Node
+ * SDK. `removed` lists the candidates left out (re-rank mode). Read the extras before serialising:
+ * JSON.stringify and structuredClone keep only the array.
+ */
+export type RecItems = RecItem[] & {
+  items: RecItem[];
+  recId?: string;
+  strategy?: string;
+  slot?: string;
+  variant?: string;
+  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable` or `empty_catalog`. */
+  fallback?: string;
+  /** False when the list was built without the visitor's profile (no consent, or no signal). */
+  personalized?: boolean;
+  removed?: RemovedItem[];
+};
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -195,6 +212,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       strategy?: string;
       slot?: string;
       variant?: string;
+      fallback?: string;
+      personalized?: boolean;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
       removed?: RemovedItem[];
     };
@@ -208,7 +227,15 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant: r.variant,
     }));
     ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
-    return r.removed ? Object.assign(items, { removed: r.removed }) : items;
+    return withResponse(items, {
+      recId: r.recId,
+      strategy: r.strategy,
+      slot: r.slot ?? o.slot,
+      variant: r.variant,
+      fallback: r.fallback,
+      personalized: r.personalized,
+      removed: r.removed,
+    }) as RecItems;
   }
 
   async function post(route: string, fields: Record<string, unknown>, what: string) {

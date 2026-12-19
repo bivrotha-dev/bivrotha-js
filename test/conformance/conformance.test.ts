@@ -187,7 +187,7 @@ for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).
   });
 }
 
-// recommend returns the items array (ids normalised) with the edge's `removed` attached
+// recommend returns the items array (ids normalised) with the whole response attached
 for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).recommend.cases) {
   it(`recommend: ${c.name}`, async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
@@ -200,9 +200,12 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
       subject: () => "anon-1",
     });
     const items = await f.recommend(c.call.body as never);
-    const want = c.result as { items: { id: string }[]; removed: unknown };
+    const want = c.result as { items: { id: string }[] } & Record<string, unknown>;
     expect(items.map((i) => i.id)).toEqual(want.items.map((i) => i.id));
+    expect(items.items).toEqual(items);
     expect(items.removed).toEqual(want.removed);
+    for (const k of ["recId", "strategy", "variant", "fallback", "personalized"] as const)
+      expect(items[k], k).toEqual(want[k]);
     expect(sentRequests(false)).toEqual([c.request]);
   });
 }
