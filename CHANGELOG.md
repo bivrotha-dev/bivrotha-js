@@ -24,7 +24,6 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - Every batch carries `sentAt`, stamped when it is sent (not when it was queued).
 - `maxEventAgeMs` (default 30 days) and `droppedExpired()`: events the edge would refuse as
   `max_age` are dropped at flush and counted.
-
 - `recommend()` returns the whole response on the items array: `recs.items`, `recs.recId`,
   `recs.strategy`, `recs.slot`, `recs.variant`, `recs.fallback`, `recs.personalized` and
   `recs.removed` read the same as in the Node SDK, and `for (const i of recs)` / `recs.map` still
@@ -152,7 +151,6 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Changed
 
 - Full-bundle size budget back to 16 KB gzip (0.2.0 measures 14.5 KB).
-
 - `predictedTraits: true`: flag rules can target the visitor's prediction scores
   (`trait.predicted.<model>`); the flags document is then fetched with `&subject=`.
 - Slots: remote `slots[name]` takes `slot`, `strategy`, `catalog`, `itemId`, `filters`, `rules`
