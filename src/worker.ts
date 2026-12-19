@@ -24,8 +24,8 @@ export const ALARM_NAME = "bivrotha-flush";
 const QUEUE_KEY = "bvr_w_q";
 const ID_KEY = "bvr_w_aid";
 const CONFIG_KEY = "bvr_w_cfg";
-/** The edge refuses a live event older than this (GET /v1/limits `maxEventAgeSeconds`). */
-const DEFAULT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+/** The edge refuses an event older than this (GET /v1/limits `maxBackfillAgeSeconds`); older than 30 days goes on its backfill lane. */
+const DEFAULT_MAX_AGE_MS = 395 * 24 * 60 * 60 * 1000;
 
 /** Async key/value store: `chrome.storage.local` wrapped, IndexedDB, or a Map in a test. */
 export interface AsyncStore {
@@ -61,7 +61,7 @@ export interface WorkerOptions {
   batchSize?: number;
   /** Events held; the oldest are dropped first. Default 500. */
   maxQueue?: number;
-  /** Oldest event, in ms, still sent. Default 30 days. */
+  /** Oldest event, in ms, still sent. Default 395 days. */
   maxEventAgeMs?: number;
   /** Abort a request after this many ms. Default 10000. */
   requestTimeoutMs?: number;

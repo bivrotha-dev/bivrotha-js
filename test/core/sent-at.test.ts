@@ -47,7 +47,7 @@ describe("batch-level sentAt (MK-82)", () => {
 
 describe("events past the edge's max age", () => {
   it("are dropped at flush and counted, the rest are sent", async () => {
-    const c = createClient({ ...base });
+    const c = createClient({ ...base, maxEventAgeMs: 30 * DAY });
     online = false;
     c.track("ancient");
     await c.flush();
@@ -59,6 +59,34 @@ describe("events past the edge's max age", () => {
     // the first attempt (offline) carried both; the one that got through carries only the fresh one
     expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["fresh"]);
     expect(c.droppedExpired()).toBe(1);
+    c.destroy();
+  });
+
+  it("are sent up to 395 days by default: the edge takes 30 to 395 days on its backfill lane (EV-27)", async () => {
+    const c = createClient({ ...base, retry: { maxRetries: 0 } });
+    online = false;
+    c.track("old");
+    await c.flush();
+    vi.setSystemTime(new Date("2027-01-15T00:00:00Z")); // old is 45 days old
+    online = true;
+    await c.flush();
+    expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["old"]);
+    expect(c.droppedExpired()).toBe(0);
+    c.track("older");
+    vi.setSystemTime(new Date("2028-02-01T00:00:00Z")); // 382 days: still inside the window
+    online = false;
+    await c.flush();
+    online = true;
+    await c.flush();
+    expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["older"]);
+    c.track("too_old");
+    vi.setSystemTime(new Date("2029-04-01T00:00:00Z")); // over 395 days
+    online = false;
+    await c.flush();
+    online = true;
+    await c.flush();
+    expect(c.droppedExpired()).toBeGreaterThanOrEqual(1);
+    expect(sent().flatMap((b) => b.events.map((e) => e.eventName))).not.toContain("too_old");
     c.destroy();
   });
 

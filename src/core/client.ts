@@ -49,9 +49,10 @@ declare module "./types" {
      */
     test?: boolean;
     /**
-     * Oldest event, in ms, that is still sent. Default 30 days: the edge refuses an older one as
-     * `max_age`, a permanent error. Older queued events are dropped at flush and counted in
-     * `droppedExpired()`.
+     * Oldest event, in ms, that is still sent. Default 395 days, the oldest event the edge accepts
+     * (`maxBackfillAgeSeconds` of GET /v1/limits): an event older than 30 days is taken on the
+     * edge's backfill lane, one older than 395 days is refused as `max_age`, a permanent error.
+     * Older queued events are dropped at flush and counted in `droppedExpired()`.
      */
     maxEventAgeMs?: number;
   }
@@ -61,6 +62,8 @@ export const SDK_VERSION = "0.4.1";
 /** `provenance.sdk` of every event this SDK builds. */
 export const SDK_NAME = "bivrotha-js";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
+/** The oldest event the edge accepts: 395 days (GET /v1/limits `maxBackfillAgeSeconds`). */
+const DEFAULT_MAX_AGE_MS = 395 * 864e5;
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
@@ -83,7 +86,8 @@ export interface Client {
   flush(): Promise<void>;
   /**
    * Events dropped at flush because they were older than the edge accepts (`maxEventAgeMs`,
-   * default 30 days, the edge's `max_age`). History older than that goes through POST /v1/import.
+   * default 395 days, the edge's `max_age`). An event between 30 and 395 days old is sent: the
+   * edge takes it on its backfill lane. Older history goes through POST /v1/import.
    */
   droppedExpired(): number;
   /** Forgets the account, group, traits and queued events and starts a new anonymous id and session. */
@@ -646,7 +650,7 @@ export function createClient(opts: InitOptions): Client {
 
   /** Drops queued events the edge would refuse as `max_age`; they are counted in droppedExpired(). */
   const expire = () => {
-    expired += q.expire(Date.now() - (opts.maxEventAgeMs ?? 30 * 864e5));
+    expired += q.expire(Date.now() - (opts.maxEventAgeMs ?? DEFAULT_MAX_AGE_MS));
   };
 
   /** Applies remote rules, redaction and beforeSend; returns the events to send. */
