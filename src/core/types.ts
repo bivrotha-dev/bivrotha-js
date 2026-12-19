@@ -435,6 +435,8 @@ export interface RemoteConfig {
   redact?: string[];
   /** The property's session timeout in seconds (event policy, 60 to 86400). Absent: 1800. */
   sessionTimeoutSeconds?: number;
+  /** The consent notice version in force for the property (CS-Q7): record consent under it. Absent when no notice is configured. */
+  consent?: { currentNotice?: string };
   batch?: { size?: number; intervalMs?: number };
   /** Overrides the edge endpoint (e.g. a regional host). */
   endpoint?: string;
