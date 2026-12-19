@@ -4,6 +4,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
 ### Added
 
 - `recommend()` returns the whole response on the items array: `recs.items`, `recs.recId`,

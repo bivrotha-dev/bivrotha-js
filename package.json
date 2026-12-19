@@ -1,6 +1,6 @@
 {
   "name": "@bivrotha/sdk",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Bivrotha browser SDK: consent-first event collection, flags, profile features and recommendations",
   "repository": {
     "type": "git",
