@@ -79,6 +79,28 @@ import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
 import type { SlotOptions } from "./slots/index";
 
+/**
+ * The `freshness` section of a profile document (`profileDocument({ include: ["freshness"] })`,
+ * where the credential allows it): when each part was last computed and when the next scheduled
+ * runs are due. ISO times; null when not known.
+ */
+export interface ProfileFreshness {
+  /** The person's last processed event. */
+  traits: string | null;
+  interests: string | null;
+  computed: string | null;
+  /** The moment of the read: interest scores and aspect confidence are decayed to it. */
+  interestsDecayedAt: string;
+  preferences: string | null;
+  segments: { computedAt: string | null; nextRunAt: string | null };
+  predictions: {
+    scoredAt: string | null;
+    nextRunAt: string | null;
+    models: Record<string, { scoredAt: string | null; trainedAt: string | null }>;
+  };
+  lookalikes: { scoredAt: string | null; nextRunAt: string | null };
+}
+
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {

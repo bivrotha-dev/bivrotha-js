@@ -3,7 +3,7 @@
 
 /** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. `aspects` and `affinities` are returned only when asked for. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "aspects" | "affinities";
+  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "aspects" | "affinities" | "state" | "freshness";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
@@ -93,6 +93,8 @@ const SECTIONS: readonly string[] = [
   "behavior",
   "aspects",
   "affinities",
+  "state",
+  "freshness",
 ];
 
 const fail = (m: string): never => {
