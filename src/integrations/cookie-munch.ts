@@ -1,4 +1,4 @@
-import { type CmpApi, cmpGate } from "../consent/gate";
+import { type CmpApi, type CmpGateOptions, cmpGate } from "../consent/gate";
 import { registerConsentAlias } from "../consent/legacy";
 import { warnDeprecated } from "../core/deprecation";
 import type { ConsentGate } from "../core/types";
@@ -13,8 +13,8 @@ registerConsentAlias("cookiemon", GLOBALS);
  * Cookie Munch (formerly CookieMon): reads the `CookieMunch` global, then `CookieMon`. An ordinary
  * adapter over the generic `cmpGate`; pass an api object to use one directly.
  */
-export function cookieMunchGate(api?: CmpApi): ConsentGate {
-  return cmpGate(api ?? GLOBALS);
+export function cookieMunchGate(api?: CmpApi, opts?: CmpGateOptions): ConsentGate {
+  return cmpGate(api ?? GLOBALS, opts);
 }
 
 /** @deprecated BV-DEP-0004: use cookieMunchGate (or cmpGate); CookieMon is Cookie Munch's old name. */

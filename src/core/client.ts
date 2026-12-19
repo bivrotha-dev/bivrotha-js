@@ -197,7 +197,7 @@ export function createClient(opts: InitOptions): Client {
   const release = claimName(opts.name);
   if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
   const log = makeLogger(opts);
-  const gate: ConsentGate = resolveGate(opts.consent);
+  const gate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
   const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
   const storageKind = opts.storage ?? "localStorage";
   const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
