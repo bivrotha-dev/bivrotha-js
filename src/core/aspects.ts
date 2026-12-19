@@ -14871,5 +14871,7 @@ export type AspectKey =
   | "yoga_mindfulness.retreat_interest"
   | "yoga_mindfulness.retreat_budget_band"
   | "yoga_mindfulness.apparel_spend_band";
+/** An aspect the org defines for itself: `x.<name>` (POST /api/v1/aspects/custom). */
+export type CustomAspectKey = `x.${string}`;
 /** Traits keyed by aspect: `identify({ "demographics.age_band": "25_34" })`. */
 export type AspectTraits = { [K in AspectKey]?: unknown } & Record<string, unknown>;
