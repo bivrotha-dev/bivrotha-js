@@ -50,7 +50,20 @@ export class Queue {
     return n - this.items.length;
   }
 
-  purge(): void {
+  /**
+   * Discards held events. With `denied` (wire purpose names, CS-35) only the events whose purposes
+   * are all denied now go and the rest stay queued; without it everything is dropped and the
+   * persisted copy removed.
+   */
+  purge(denied?: ReadonlySet<string>): void {
+    if (denied) {
+      const n = this.items.length;
+      this.items = this.items.filter(
+        (e) => e.purposes.length === 0 || !e.purposes.every((p) => denied.has(p)),
+      );
+      if (this.items.length !== n) this.save();
+      return;
+    }
     this.items = [];
     try {
       localStorage.removeItem(this.key);

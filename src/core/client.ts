@@ -757,6 +757,27 @@ export function createClient(opts: InitOptions): Client {
     if (wasGranted) store.set(`${ns}acc`, JSON.stringify(devAccounts));
   }
 
+  /** What each purpose read at the last consent change: a notice goes out only for a purpose that was granted. */
+  const seen: Partial<Record<Purpose, ConsentStatus>> = {};
+
+  /**
+   * The consent.revoke notice (CS-35): sent without storage, carries no profile data. The edge turns
+   * it into a revoke of this anonymous id for `purposes`, or for every purpose when none are named.
+   */
+  function sendRevokeNotice(purposes?: readonly Purpose[]) {
+    const body = JSON.stringify({
+      events: [make("consent.revoke", purposes ? { purposes: [...purposes] } : {})],
+    });
+    if (!beacon(body, "revoke")) {
+      void http("revoke", url("/v1/batch"), {
+        method: "POST",
+        body,
+        keepalive: true,
+        headers: appHeaders,
+      }).catch(() => {});
+    }
+  }
+
   /** Called on consent change and at init. */
   function onConsent() {
     const g = granted();
@@ -791,21 +812,22 @@ export function createClient(opts: InitOptions): Client {
       fid = undefined;
       cfgStore.remove(configKey);
       cfgStore.remove(`${ns}flg`);
-      // Revoke notice: sent without storage, carries no profile data.
-      const body = JSON.stringify({ events: [make("consent.revoke", {})] });
-      if (!beacon(body, "revoke")) {
-        void http("revoke", url("/v1/batch"), {
-          method: "POST",
-          body,
-          keepalive: true,
-          headers: appHeaders,
-        }).catch(() => {});
-      }
+      sendRevokeNotice();
     } else if (!g) {
       // never granted: keep nothing but the small in-memory buffer
       q.persist = false;
+    } else {
+      // still granted, some other purpose withdrawn: the edge revokes just those (CS-35)
+      const withdrawn = PURPOSES.filter((p) => seen[p] === "granted" && gate.status(p) === "denied");
+      if (withdrawn.length) sendRevokeNotice(withdrawn);
     }
+    for (const p of PURPOSES) seen[p] = gate.status(p);
     if (gate.status("analytics") === "denied") q.purge(); // held events are discarded on denial
+    else {
+      // a partial withdrawal drops only the queued events nothing is left to send for (CS-35)
+      const denied = PURPOSES.filter((p) => gate.status(p) === "denied").map(wirePurpose);
+      if (denied.length) q.purge(new Set(denied));
+    }
     if (consentCookie && consentCookieName) {
       const v = PURPOSES.filter((p) => granted(p)).join(",");
       if (v !== consentCookieValue) {
