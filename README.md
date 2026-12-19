@@ -86,6 +86,15 @@ server with `@bivrotha/node`.
 | `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters                                                |
 | `@bivrotha/sdk/flags`   | flag evaluation without the rest of the SDK (server rendering)                       |
 | `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins                                 |
+| `@bivrotha/sdk/worker`  | extension service workers: no DOM, async storage, no auto-capture (about 5 KB)        |
+
+A browser extension's origin (`chrome-extension://<id>`) is declared on the property
+(`bivrotha properties origins add`), not verified as a domain; see
+[browser extensions](https://bivrotha.com/docs/integrations/browser-extensions).
+
+Events queued longer than `maxEventAgeMs` (default 30 days, the edge's limit) are dropped when the
+queue is sent and counted by `droppedExpired()`. Every batch carries `sentAt`, the client clock at
+the moment it is sent, so events queued offline keep their `occurredAt` and are corrected for clock skew.
 
 ## Troubleshooting
 

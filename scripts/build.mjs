@@ -33,6 +33,9 @@ await build({
   splitting: true,
   chunkNames: "chunks/[name]-[hash]",
 });
+// The service-worker entry (`@bivrotha/sdk/worker`) is one self-contained file: a worker imports
+// no chunk, and nothing of the page SDK (no DOM code, no auto-capture) is in it.
+await build({ ...common, entryPoints: { worker: "src/worker.ts" }, outdir: "dist", format: "esm" });
 await build({
   ...common,
   entryPoints: { "bivrotha.global": "src/global.ts" },
@@ -41,7 +44,11 @@ await build({
 });
 
 const files = {};
-for (const name of [...Object.keys(entries).map((e) => `${e}.js`), "bivrotha.global.js"]) {
+for (const name of [
+  ...Object.keys(entries).map((e) => `${e}.js`),
+  "worker.js",
+  "bivrotha.global.js",
+]) {
   const buf = readFileSync(`dist/${name}`);
   files[name] = {
     bytes: buf.length,
