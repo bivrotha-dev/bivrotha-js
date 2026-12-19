@@ -10,7 +10,6 @@ import { withResponse } from "../core/recs";
 import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
-import type { Trace } from "../debug/index";
 
 export { globMatch };
 
@@ -26,7 +25,6 @@ export interface FeaturesCtx {
   subject(): string | undefined;
   /** Server-minted proof that this browser is the visitor (X-Bivrotha-Visitor, PRO-6). */
   visitorToken?: () => string | undefined;
-  trace?: Trace;
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
   failed: typeof failed;
   /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
@@ -320,7 +318,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     const out: FeatureMap = {};
     // protojson omits zero-valued doubles
     for (const f of list) if (patterns.some((p) => globMatch(p, f.key))) out[f.key] = f.value ?? 0;
-    ctx.trace?.("features", { patterns, keys: Object.keys(out) });
     return out;
   }
 
@@ -352,7 +349,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       slot: r.slot ?? o.slot,
       variant: r.variant,
     }));
-    ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
     return withResponse(items, {
       recId: r.recId,
       strategy: r.strategy,
@@ -386,7 +382,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     o: LookalikeOpts = {},
   ): Promise<LookalikeResponse> {
     const r = await post<LookalikeResponse>(ROUTES.lookalike, { ...o, context }, "lookalike");
-    ctx.trace?.("lookalike", { status: r.status });
     return r;
   }
 
@@ -411,7 +406,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     const res = await send("profile", `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`);
     if (!res.ok) return failed(res, "profile");
     const doc = (await res.json()) as Profile;
-    ctx.trace?.("profile", { known: doc.known });
     return doc;
   }
 
@@ -485,7 +479,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       const res = await send("messages", `${url}?${q}`);
       if (!res.ok) return failed(res, "messages");
       const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
-      ctx.trace?.("messages", { n: list.length });
       return list;
     },
     /** Marks messages read once shown or dismissed; returns how many changed. */

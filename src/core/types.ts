@@ -168,7 +168,135 @@ export interface SdkError {
   endpoint?: string;
   /** The request id of the failed call (the edge's answer, else the id this client sent). */
   requestId?: string;
+  /** HTTP status of the failed call, when there was an answer. */
+  status?: number;
+  /** The edge's error code (the body's `error`), when there was an answer. */
+  code?: string;
+  /** Ids of the events the failure dropped, for a failed send. */
+  eventIds?: string[];
 }
+
+/**
+ * Receipt `status` values: the edge's (`Receipts` of POST /v1/batch) plus what the SDK decides itself.
+ * @since unreleased
+ */
+export type ReceiptStatus =
+  | "accepted"
+  | "quarantined"
+  | "rejected"
+  | "duplicate"
+  | "test"
+  | "anonymous"
+  | "sampled"
+  | "overBudget"
+  /** removed in the browser before sending (a remote rule, sampling, no consent for its purpose, `beforeSend`) or lost after the retries; `reason` says why */
+  | "dropped"
+  /** sent, but this transport (beacon, image) gets no answer */
+  | "unknown";
+
+/**
+ * What happened to one event: one per event of the flush, in send order.
+ * @since unreleased
+ */
+export interface Receipt {
+  eventId: string;
+  status: ReceiptStatus;
+  /** Why, for any status but `accepted`: the edge's code (`schema_rejected`, `bot:<rule>`) or the SDK's (`rule`, `sampled`, `no_consent`, `before_send`, `max_retries`). */
+  reason?: string;
+  /** The rule paths behind a `rejected` or `quarantined` receipt. */
+  fields?: { path: string; rule: string; message?: string }[];
+  /** The request that carried the event (the edge's `X-Request-Id`); look it up in the request log. */
+  requestId?: string;
+}
+
+/**
+ * What `flush()` resolves with. The counters are the receipts by status (`accepted`, `quarantined`
+ * and `rejected` are the edge's; `test`, `duplicate` and the rest are only in `receipts`).
+ * @since unreleased
+ */
+export interface FlushResult {
+  accepted: number;
+  quarantined: number;
+  rejected: number;
+  receipts: Receipt[];
+  /** The request id of every batch this flush sent. */
+  requestIds: string[];
+  /** Events sent by this flush: `receipts.length`. */
+  sent: number;
+  /** Events still queued when it returned. */
+  pending: number;
+  /** Why it returned with nothing sent or with work left. */
+  reason?: "no_consent" | "offline" | "timeout" | "disabled";
+}
+
+/**
+ * Options of `flush()`.
+ * @since unreleased
+ */
+export interface FlushOptions {
+  /**
+   * `"sent"` (default): hand the queue to the transport and return what that send's answer said.
+   * `"delivered"`: use fetch, wait until every event queued now has the edge's answer (or `timeoutMs`).
+   * @since unreleased
+   */
+  wait?: "sent" | "delivered";
+  /**
+   * `wait: "delivered"` only: the longest to wait, in ms. Default 5000.
+   * @since unreleased
+   */
+  timeoutMs?: number;
+}
+
+/**
+ * What `diagnostics()` returns: a read of the client's state; no network, no storage write, no event payloads.
+ * @since unreleased
+ */
+export interface Diagnostics {
+  sdkVersion: string;
+  endpoint: string;
+  propertyKey: string;
+  name: string;
+  disabled: boolean;
+  test: boolean;
+  consent: Record<Purpose, ConsentStatus>;
+  /** null unless analytics is granted */
+  anonymousId: string | null;
+  identified: boolean;
+  online: boolean;
+  storage: StorageKind;
+  queue: {
+    length: number;
+    max: number;
+    persisted: boolean;
+    sending: boolean;
+    consecutiveFailures: number;
+    nextRetryAt?: string;
+  };
+  lastSend?: {
+    at: string;
+    events: number;
+    requestId?: string;
+    accepted?: number;
+    quarantined?: number;
+    rejected?: number;
+  };
+  lastError?: {
+    at: string;
+    kind: string;
+    message: string;
+    status?: number;
+    code?: string;
+    requestId?: string;
+    events?: number;
+  };
+  config: { loaded: boolean; etag?: string; fetchedAt?: string; enabled: boolean };
+}
+
+/**
+ * Debug tracer signature (the debug overlay and the lazy modules' trace hook were removed; the type stays for code that names it).
+ * @since unreleased
+ */
+export type Trace = (kind: string, data?: unknown) => void;
 
 /** `Client.status()`: `wrong_region` once the edge refused the property as pinned to another region. */
 export type ClientStatus = "ok" | "wrong_region";
@@ -318,6 +446,13 @@ export interface InitOptions {
    */
   beforeSend?: (event: WireEvent) => WireEvent | null;
   onError?: (err: SdkError) => void;
+  /**
+   * Turns the SDK off: no storage, no network, no listeners, no overlay. Every call is a no-op,
+   * reads return their fallbacks (`flag` the fallback, `features` `{}`, `recommend` no items) and
+   * `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests that must stay quiet.
+   * @since unreleased
+   */
+  disabled?: boolean;
   /** Called whenever the consent gate reports a change, with the status of every purpose (CON-1). */
   onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
   /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */

@@ -92,6 +92,7 @@ server with `@bivrotha/node`.
 | `@bivrotha/sdk`         | everything above (`init`, `track`, `identify`, `flag`, `features`, `recommend`, ...) |
 | `@bivrotha/sdk/core`    | the smallest client: collection and consent only                                     |
 | `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters                                                |
+| `@bivrotha/sdk/testing` | `memoryEdge()` and `createTestInstance()` for unit tests (see docs/testing.md)       |
 | `@bivrotha/sdk/flags`   | flag evaluation without the rest of the SDK (server rendering)                       |
 | `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins                                 |
 | `@bivrotha/sdk/worker`  | extension service workers: no DOM, async storage, no auto-capture (about 5 KB)        |
@@ -116,6 +117,12 @@ hour. It never follows `endpoint`: set `region` (for example `region: "eu"`) and
   `analytics`.
 - `403 origin_not_allowed`: the page's origin is not a domain of the property.
 - Flags always `control`: no `personalization` consent, or the flag is not live.
+- Still stuck: `bv.diagnostics()` shows the version, consent, queue, last send and last error with
+  its request id (`copy(JSON.stringify(bv.diagnostics()))` for a support ticket); see
+  [docs/reference.md](docs/reference.md#diagnostics). `await bv.flush({ wait: "delivered" })` returns
+  the edge's receipt for each event.
+- Unit tests and Storybook: `init({ ..., disabled: true })` or `@bivrotha/sdk/testing`
+  ([docs/testing.md](docs/testing.md)).
 - Known problems and workarounds: [known issues](https://bivrotha.com/docs/known-issues).
 
 ## Test mode

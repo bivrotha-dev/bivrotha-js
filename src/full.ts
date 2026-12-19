@@ -25,10 +25,13 @@ import type {
   AutocaptureRules,
   ConsentStatus,
   DeclaredFlagKey,
+  Diagnostics,
   EventMap,
   FlagKey,
   FlagValue,
   FlagVariant,
+  FlushOptions,
+  FlushResult,
   InitOptions,
   Purpose,
   RegisteredEvents,
@@ -221,7 +224,17 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
-  flush(): Promise<void>;
+  /**
+   * Sends what is queued and resolves with a receipt per event (`FlushResult`). `{ wait: "delivered" }`
+   * waits for the edge's answer to everything queued now (up to `timeoutMs`, default 5000), for
+   * example before a redirect. Never rejects: `reason` says when nothing could be sent.
+   */
+  flush(o?: FlushOptions): Promise<FlushResult>;
+  /**
+   * A read of the SDK's state for support: version, endpoint, consent, queue, last send, last error,
+   * remote config, and which lazy modules are loaded. No network, no storage write, no event payloads.
+   */
+  diagnostics(): InstanceDiagnostics;
   reset(): void;
   /** Resolves once the remote config has loaded (or after 3 s). */
   ready(): Promise<void>;
@@ -297,6 +310,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
    * Resolves true when a `$exposure` event was sent.
    */
   exposed(key: string, o?: FlagOptions): Promise<boolean>;
+  /**
    * `flag` without waiting (DX-25): from the rule set already in memory (`bootstrap.flags`, the
    * copy kept from the last visit, or an earlier read), else from the variants the server decided,
    * else `fallback` (default "control"), which is also what it returns without the personalization
@@ -331,6 +345,21 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   destroy(): void;
 }
 
+/**
+ * `Diagnostics` of the client plus what only the full instance knows.
+ * @since unreleased
+ */
+export interface InstanceDiagnostics extends Diagnostics {
+  /** Which lazy modules have loaded. */
+  modules: { features: boolean; flags: boolean; slots: boolean; overlay: boolean };
+  /** Names of the plugins in use. */
+  plugins: string[];
+  /** The live flag stream (SSE) is open. */
+  stream: boolean;
+  /** The polling interval in ms; 0 = off. */
+  pollMs: number;
+}
+
 export interface InstanceEvents {
   flags: Record<string, string>;
   profile: FeatureMap;
@@ -347,7 +376,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   opts: FullOptions,
 ): Instance<E> {
   const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
-  const browser = typeof window !== "undefined";
+  // `disabled`: the client is inert and so is everything built on it (no plugins, autocapture, polling,
+  // overlay or slots); every read answers its fallback
+  const browser = typeof window !== "undefined" && !opts.disabled;
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
   const c: Client = createClient({
     ...rest,
@@ -362,8 +393,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     c.track(n, a, o);
   };
 
+  let featuresLoaded = false;
   const lazyFeatures = () =>
-    loadFeatures().then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
+    loadFeatures().then((m) => {
+      featuresLoaded = true;
+      return m.createFeatures({ ...c.featuresCtx(), failed });
+    });
   const lazyPrefs = () =>
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
@@ -487,6 +522,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
 
   // ---- live flags and profile (WEB-16) ----
   let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let pollMsNow = 0;
   let lastFlags = "";
   let lastProfile = "";
   const subs: { [K in keyof InstanceEvents]: Set<(v: InstanceEvents[K]) => void> } = {
@@ -516,6 +552,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     }
   }
   async function poll(initial = false) {
+    if (!browser) return;
     try {
       // The flag document is configuration: it is read without consent, so the kill switch of a
       // `necessary` flag reaches every visitor. A live stream already holds the latest document.
@@ -559,8 +596,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   const startPolling = (remote: RemoteConfig) => {
     if (pollTimer !== undefined) clearInterval(pollTimer);
     pollTimer = undefined;
+    pollMsNow = 0;
     const ms = remote.pollMs ?? opts.pollMs ?? 0;
-    if (browser && ms > 0) pollTimer = setInterval(() => void poll(), Math.max(10_000, ms));
+    if (browser && ms > 0) {
+      pollMsNow = Math.max(10_000, ms);
+      pollTimer = setInterval(() => void poll(), pollMsNow);
+    }
   };
 
   const applyRemote = (remote: RemoteConfig) => {
@@ -597,10 +638,24 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           flags,
           profile,
           test: opts.test === true,
+          diagnostics,
         });
       });
     }
   }
+
+  const diagnostics = (): InstanceDiagnostics => ({
+    ...c.diagnostics(),
+    modules: {
+      features: featuresLoaded,
+      flags: flagsNow !== undefined,
+      slots: slotsP !== undefined,
+      overlay: closeOverlay !== undefined,
+    },
+    plugins: plugins.map((p) => p.name),
+    stream: closeStream !== undefined,
+    pollMs: pollMsNow,
+  });
 
   return {
     track: track as unknown as TrackFn<E>,
@@ -611,6 +666,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     getAnonymousId: c.getAnonymousId,
     setAnonymousId: c.setAnonymousId,
     flush: c.flush,
+    diagnostics,
     reset() {
       c.reset();
       void flagsMod?.then((f) => f.reset()); // the subject changed: new document, new exposures
@@ -646,15 +702,26 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     preferences: {
-      get: (o) => lazyPrefs().then((p) => p.get(o)),
-      set: (values, o) => lazyPrefs().then((p) => p.set(values, o)),
-      clear: (o) => lazyPrefs().then((p) => p.clear(o)),
-      topics: () => lazyPrefs().then((p) => p.topics()),
-      setTopic: (topic, channel, on) => lazyPrefs().then((p) => p.setTopic(topic, channel, on)),
-      pause: (until) => lazyPrefs().then((p) => p.pause(until)),
-      resume: () => lazyPrefs().then((p) => p.resume()),
-      notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
-      hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
+      get: (o) => (browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null)),
+      set: (values, o) =>
+        browser ? lazyPrefs().then((p) => p.set(values, o)) : Promise.resolve(null),
+      clear: (o) => (browser ? lazyPrefs().then((p) => p.clear(o)) : Promise.resolve(null)),
+      topics: () =>
+        browser
+          ? lazyPrefs().then((p) => p.topics())
+          : Promise.resolve<TopicList>({ topics: [], channels: [] }),
+      setTopic: (topic, channel, on) =>
+        browser ? lazyPrefs().then((p) => p.setTopic(topic, channel, on)) : Promise.resolve(null),
+      pause: (until) => (browser ? lazyPrefs().then((p) => p.pause(until)) : Promise.resolve(null)),
+      resume: () => (browser ? lazyPrefs().then((p) => p.resume()) : Promise.resolve(null)),
+      notInterested: (ids) =>
+        browser
+          ? lazyFeatures().then((f) => f.preferences.notInterested(ids))
+          : Promise.resolve(null),
+      hideBrand: (brands) =>
+        browser
+          ? lazyFeatures().then((f) => f.preferences.hideBrand(brands))
+          : Promise.resolve(null),
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -738,7 +805,12 @@ export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
-export const flush = () => need().flush();
+export const flush = (o?: FlushOptions) => need().flush(o);
+/**
+ * A read of the SDK's state: queue, last send, last error, consent, config, loaded modules. On `window.bv` as `bv.diagnostics()`.
+ * @since unreleased
+ */
+export const diagnostics = () => need().diagnostics();
 export const reset = () => need().reset();
 export const ready = () => need().ready();
 export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);

@@ -1,5 +1,4 @@
 import type { failed } from "../core/errors";
-import type { Trace } from "../debug/index";
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
@@ -339,7 +338,6 @@ export interface FlagsCtx {
   firstSeenId?(): string | undefined;
   /** Emits the auto `$exposure` event. */
   track(name: string, props: Record<string, unknown>): void;
-  trace?: Trace;
   /**
    * PRD-4: fetch the document with `&subject=` so the edge adds this visitor's prediction scores
    * (`predicted.<model>`) as traits for `trait.predicted.<model>` rules. The response is then
@@ -644,7 +642,6 @@ export function createFlags(ctx: FlagsCtx) {
     const r = evaluateIn(d, key, opts);
     if (!r) return null;
     if (opts.exposure !== false) expose(key, r.flag, r.ectx, r.out);
-    ctx.trace?.("flag", { key, variant: r.out.variant });
     return r.out;
   }
 

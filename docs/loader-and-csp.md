@@ -209,4 +209,5 @@ export default { plugins: [bivrotha({ propertyKey: "bvp_…", mode: "snippet" })
 Open any page with `?bv_debug=1`. A panel (in a shadow root, bottom right) shows the events sent (newest
 first), consent state, anonymous id, flag variants, profile features and the remote config. It reads only
 what the SDK already fetched under consent and sends nothing itself. Disable with `debugOverlay: false`.
-Combine with `debug: true` for console logs.
+Combine with `debug: true` for console logs. The panel's Status block is the same data as
+`bv.diagnostics()` (queue, last send, last error with its request id); see [diagnostics](reference.md#diagnostics).

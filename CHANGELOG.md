@@ -32,6 +32,14 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   else the one sent); the debug overlay shows each batch's id with a copy button.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
+- `flush()` resolves with a `FlushResult` (`accepted`, `quarantined`, `rejected`, `receipts`, `requestIds`, `sent`, `pending`, `reason?`): one `Receipt` per event (`eventId`, `status`, `reason?`, `fields?`, `requestId?`; the edge's statuses plus `dropped` and `unknown`). `flush({ wait: "delivered", timeoutMs })` uses fetch, joins a send in progress, sends batches until everything queued at the call is answered and resolves at the timeout with `pending > 0`. It never rejects; `reason` is `no_consent`, `offline`, `timeout` or `disabled`. `onError` carries `status`, `code`, `requestId` and `eventIds` for a failed send. New types `Receipt`, `ReceiptStatus`, `FlushResult`, `FlushOptions`.
+- Init option `disabled: true`: no storage, network, listeners, overlay, plugins or autocapture; every call is a no-op and reads return their fallback.
+- `@bivrotha/sdk/testing`: `memoryEdge()` and `createTestInstance()` (`instance`, `edge`, `tracked`, `expectTracked`, `expectNotTracked`), named like `@bivrotha/node/testing`. `test: true` logs once at `info`.
+- `diagnostics()` on the instance, as a bare function and as `bv.diagnostics()`: version, endpoint, consent, queue, last send, last error, config state and loaded modules, with no network call and no event payloads. The `?bv_debug=1` overlay shows the same Status block. New types `Diagnostics` and `InstanceDiagnostics`.
+
+### Removed
+
+- The undocumented `createTracer` and the `trace` field of the lazy modules' contexts (never exported from any entry point). The `Trace` type moved to `core/types`.
 
 ## [0.4.1] - 2026-12-19
 
