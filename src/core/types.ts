@@ -56,10 +56,32 @@ export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
 /** The value type of flag `K`. */
 export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
 
+/** Who caused an event: the `kind` of actor, with its own `id` and who it acted `onBehalfOf`. */
+export type ActorKind = "person" | "staff" | "system" | "automation" | "agent";
+export interface Actor {
+  kind: ActorKind;
+  /** The actor's own id (a staff member, an agent); at most 128 bytes. */
+  id?: string;
+  /** The account or profile the actor acted for. */
+  onBehalfOf?: string;
+}
+
+/** Per-call options of `track`, `identify` and `group`. */
+export interface SendOptions {
+  /**
+   * Who caused this event, in place of the client's `actor` option. An event with no actor is by a
+   * person; events by staff, system, automation or agent actors do not count as the visitor's
+   * own activity (last seen, sessions, frequency).
+   */
+  actor?: Actor;
+}
+
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
 export type TrackFn<E extends EventMap> = <K extends keyof E & string>(
   name: K,
-  ...attrs: Partial<E[K]> extends E[K] ? [attrs?: E[K]] : [attrs: E[K]]
+  ...rest: Partial<E[K]> extends E[K]
+    ? [attrs?: E[K], options?: SendOptions]
+    : [attrs: E[K], options?: SendOptions]
 ) => void;
 
 /**
@@ -121,6 +143,11 @@ export interface InitOptions {
   consent?: string | ConsentGate;
   /** Edge base URL. Default https://edge.bivrotha.com */
   endpoint?: string;
+  /**
+   * Who causes the events of this client, for a client that runs on behalf of staff, a system or an
+   * agent (a person's own browser leaves it unset). A call's `options.actor` overrides it.
+   */
+  actor?: Actor;
   /**
    * Visitor token your server minted for this visitor's anonymous id (POST /v1/visitor-tokens).
    * Sent on profile, preference, message and feature reads; required when the edge enforces it.
@@ -195,6 +222,7 @@ export interface WireEvent {
   context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
+  actor?: Actor;
 }
 
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */

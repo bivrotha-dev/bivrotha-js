@@ -5,6 +5,7 @@ import { Queue } from "./queue";
 import { matchAny, redact, rejectReason } from "./rules";
 import { makeStore, persistsQueue } from "./storage";
 import type {
+  Actor,
   Attrs,
   ConsentGate,
   ConsentStatus,
@@ -13,6 +14,7 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  SendOptions,
   WireEvent,
 } from "./types";
 import { uuidv7 } from "./uuid";
@@ -36,13 +38,13 @@ export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
-  track(name: string, attrs?: Attrs): void;
+  track(name: string, attrs?: Attrs, options?: SendOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
-  identify(ids: { accountId: string }, traits?: Attrs): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
   /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
-  group(groupId: string, traits?: Attrs): void;
+  group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   /** Replaces the anonymous id (e.g. one carried over from your server or another subdomain). */
@@ -420,7 +422,7 @@ export function createClient(opts: InitOptions): Client {
   const consent = (): Record<Purpose, ConsentStatus> =>
     Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
 
-  function make(eventName: string, attributes: Attrs): WireEvent {
+  function make(eventName: string, attributes: Attrs, actor?: Actor): WireEvent {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
     if (groupId !== undefined) attrs.$group_id = groupId;
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
@@ -440,14 +442,15 @@ export function createClient(opts: InitOptions): Client {
       },
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
+      ...((actor ?? opts.actor) ? { actor: actor ?? opts.actor } : {}),
     };
   }
 
-  function enqueue(name: string, attrs: Attrs) {
+  function enqueue(name: string, attrs: Attrs, actor?: Actor) {
     if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
-    q.push(make(name, attrs));
+    q.push(make(name, attrs, actor));
     if (granted() && q.items.length >= batchSize()) void flush();
     else if (granted()) schedule(interval());
   }
@@ -473,16 +476,16 @@ export function createClient(opts: InitOptions): Client {
   onConsent();
 
   return {
-    track: (name, attrs = {}) => enqueue(name, attrs),
-    identify: (ids, traits = {}) => {
+    track: (name, attrs = {}, o) => enqueue(name, attrs, o?.actor),
+    identify: (ids, traits = {}, o) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
-      enqueue("identify", traits);
+      enqueue("identify", traits, o?.actor);
     },
     alias: (previousId) => enqueue("alias", { previousId }),
-    group: (id, traits = {}) => {
+    group: (id, traits = {}, o) => {
       groupId = id;
-      enqueue("group", { ...traits, groupId: id });
+      enqueue("group", { ...traits, groupId: id }, o?.actor);
     },
     trait: (t) => enqueue("trait", t),
     getAnonymousId: () => anon,

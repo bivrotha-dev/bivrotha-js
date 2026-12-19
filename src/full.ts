@@ -14,6 +14,7 @@ import type {
   Purpose,
   RegisteredEvents,
   RemoteConfig,
+  SendOptions,
   TrackFn,
   UndeclaredFlagKey,
 } from "./core/types";
@@ -122,9 +123,9 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
  */
 export interface Instance<E extends EventMap = RegisteredEvents> {
   track: TrackFn<E>;
-  identify(ids: { accountId: string }, traits?: Attrs): void;
+  identify(ids: { accountId: string }, traits?: Attrs, options?: SendOptions): void;
   alias(previousId: string): void;
-  group(groupId: string, traits?: Attrs): void;
+  group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
@@ -221,11 +222,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ...(endpoint ? { endpoint } : {}),
   });
   const schemas = opts.validate === "warn" ? opts.schemas : undefined;
-  const track = (n: string, a?: Attrs) => {
+  const track = (n: string, a?: Attrs, o?: SendOptions) => {
     const schema = schemas?.[n];
     // development check only: warns, never blocks or changes the event
     if (schema) void import("./core/validate").then((m) => m.warnInvalid(schema, n, a, c.log));
-    c.track(n, a);
+    c.track(n, a, o);
   };
 
   const lazyFeatures = () =>
@@ -530,12 +531,16 @@ export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =
 /** The default instance's remote config (e.g. `rightsPortal` for the preference centre). */
 export const config = (): RemoteConfig => need().config();
 /** Typed by `Register["events"]` when the app declares it; any name and attributes otherwise. */
-export const track: TrackFn<RegisteredEvents> = (name: string, attrs?: Attrs) =>
-  need().track(name, attrs);
-export const identify = (ids: { accountId: string }, traits?: Attrs) =>
-  need().identify(ids, traits);
+export const track: TrackFn<RegisteredEvents> = (
+  name: string,
+  attrs?: Attrs,
+  options?: SendOptions,
+) => need().track(name, attrs, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: SendOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
-export const group = (groupId: string, traits?: Attrs) => need().group(groupId, traits);
+export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
+  need().group(groupId, traits, options);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
