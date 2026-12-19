@@ -7,6 +7,8 @@ export interface RecResponse {
   fallback?: string | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
+  searchId?: string | undefined;
+  total?: number | undefined;
 }
 
 /**
