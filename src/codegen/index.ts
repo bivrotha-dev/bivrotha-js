@@ -154,6 +154,7 @@ export {
   type CallSite,
   checkEvents,
   DEFAULT_CALLS,
+  eventCallSites,
   loadSchemaDir,
   type PlanIo,
   sourceFiles,

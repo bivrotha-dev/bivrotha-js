@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkEvents,
+  eventCallSites,
   loadSchemaDir,
   type PlanIo,
   sourceFiles,
@@ -65,5 +66,19 @@ describe("plan scanner", () => {
       { file: "/p/src/a.ts", line: 4, column: 1, name: "nope" },
       { file: "/p/src/deep/b.tsx", line: 2, column: 8, name: "late" },
     ]);
+  });
+});
+
+describe("eventCallSites (DX-106)", () => {
+  it("lists event, file and line of every call site, skipping build output and other file types", () => {
+    expect(eventCallSites("/p/src", io)).toEqual([
+      { event: "signup", file: "/p/src/a.ts", line: 3 },
+      { event: "nope", file: "/p/src/a.ts", line: 4 },
+      { event: "a_b", file: "/p/src/deep/b.tsx", line: 1 },
+      { event: "late", file: "/p/src/deep/b.tsx", line: 2 },
+    ]);
+  });
+  it("adds wrapper names", () => {
+    expect(eventCallSites("/p/src", io, ["fire"]).length).toBe(4);
   });
 });
