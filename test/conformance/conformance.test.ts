@@ -138,7 +138,7 @@ for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).
     expect(sent.map(({ headers: _, ...r }) => r)).toEqual([want]);
     // header names are case-insensitive; the SDK sends them lower-case
     for (const [k, v] of Object.entries(headers ?? {}))
-      expect((sent[0]?.headers as Record<string, string>)[k.toLowerCase()]).toBe(v);
+      expect(((sent[0]?.headers ?? {}) as Record<string, string>)[k.toLowerCase()]).toBe(v);
   });
 }
 
