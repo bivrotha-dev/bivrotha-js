@@ -122,6 +122,20 @@ export interface RecommendOpts {
    */
   personalWeight?: number;
   /**
+   * What the person searched for (at most 256 characters). With `candidateIds` or `candidates` the
+   * re-rank is query-aware: taste counts fully only on items that match the query, and each item's
+   * `scores.query` says how well it matched. Without candidates the catalog rows whose title, brand
+   * or category match the text are the candidates (strategy `for_query`, `personalWeight` defaults
+   * to 0.5 with the text rank as the caller side). Token matching only: no typo tolerance, no
+   * synonyms. The text is used for this read only and is not stored.
+   */
+  query?: string;
+  /** Your id of this search: echoed on the answer and on every item, and sent as `searchId` on the
+   * `searched`, `recommendation_shown` and `recommendation_clicked` events of the search. */
+  searchId?: string;
+  /** Skip this many ranked items before `limit` (0 to 900); with `query`, `candidateIds` or `candidates`. */
+  offset?: number;
+  /**
    * Item-vector blend (MK-40; needs a declared vector space on the catalog). `vector` (0..1) is the
    * weight of vector similarity: `similar` scores `w * similarity + (1 - w) * catalog score`
    * (default 0.7), `for_you` adds `w * similarity` to the taste score (default 0.3). 0 ignores the
@@ -212,7 +226,12 @@ export type RecItems = RecItem[] & {
   /** False when the list was built without the visitor's profile (no consent, or no signal). */
   personalized?: boolean;
   removed?: RemovedItem[];
-} & RecMeta;
+} & RecMeta & {
+  /** The request's `searchId`. */
+  searchId?: string;
+  /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
+  total?: number;
+};
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -222,7 +241,9 @@ export interface RecItem {
   /** The strategy's own score on 0..1 before any rule; comparable across requests for one strategy. */
   relevance?: number;
   /** Re-rank with `personalWeight` or `candidates[].score`: the two sides of the blend, each 0..1. */
-  scores?: { caller: number; personal: number };
+  scores?: { caller: number; personal: number; query?: number };
+  /** The request's `searchId`, for the shown/clicked events of the search. */
+  searchId?: string | undefined;
   title?: string;
   url?: string;
   image?: string;
@@ -253,6 +274,8 @@ export interface RecommendationShownProps {
   variant?: string;
   itemIds?: string[];
   viewedItemIds?: string[];
+  /** The `searchId` of the search that produced the list. */
+  searchId?: string;
 }
 
 /**
@@ -266,6 +289,8 @@ export interface RecommendationClickedProps {
   strategy?: string;
   variant?: string;
   position?: number;
+  /** The `searchId` of the search that produced the list. */
+  searchId?: string;
 }
 
 export function createFeatures(ctx: FeaturesCtx) {
@@ -341,6 +366,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant?: string;
       fallback?: string;
       personalized?: boolean;
+      searchId?: string;
+      total?: number;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
     } & RecMeta;
     const items = (r.items ?? []).map(({ itemId, ...i }) => ({
@@ -351,6 +378,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       strategy: r.strategy,
       slot: r.slot ?? o.slot,
       variant: r.variant,
+      searchId: r.searchId ?? o.searchId,
     }));
     ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
     return withResponse(items, {
@@ -364,6 +392,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       scope: r.scope,
       sessionApplied: r.sessionApplied,
       persisted: r.persisted,
+      searchId: r.searchId ?? o.searchId,
+      total: r.total,
     }) as RecItems;
   }
 

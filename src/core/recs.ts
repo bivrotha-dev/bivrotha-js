@@ -10,6 +10,8 @@ export interface RecResponse {
   scope?: { owner: string } | undefined;
   sessionApplied?: boolean | undefined;
   persisted?: { keys?: string[]; error?: string } | undefined;
+  searchId?: string | undefined;
+  total?: number | undefined;
 }
 
 /**
