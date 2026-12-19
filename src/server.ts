@@ -106,6 +106,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
     flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
+    exposed: async () => false,
     flags: async () => ({}),
     use: nop,
     on: () => nop,
@@ -137,6 +138,7 @@ export const lookalike = (context?: unknown, o?: unknown) =>
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);
 export const flag: Instance["flag"] = (key, o) => main.flag(key, o);
 export const flagValue: Instance["flagValue"] = main.flagValue;
+export const exposed: Instance["exposed"] = (key, o) => main.exposed(key, o);
 export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean }) => none();
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();
