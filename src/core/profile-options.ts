@@ -3,7 +3,7 @@
 
 /** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups";
+  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior";
 
 /** Options of the `interests` section. */
 export interface InterestOptions {
@@ -23,6 +23,11 @@ export interface ProfileDocumentOptions {
   keys?: string[];
   /** Attach the visitor's own events behind each interest, segment and score. */
   explain?: boolean;
+  /**
+   * `"merged"` (default) reads the visitor as one profile; `"property"` reads only what this
+   * property's own events built (the property is the key's). Audiences, consent and flags do not change.
+   */
+  scope?: "merged" | "property";
   interests?: InterestOptions;
   /** `lastEvents` in the `activity` section. */
   lastEvents?: { limit?: number };
@@ -40,6 +45,7 @@ const SECTIONS: readonly string[] = [
   "identities",
   "computed",
   "groups",
+  "behavior",
 ];
 
 const fail = (m: string): never => {
@@ -64,6 +70,10 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
       if (!k || k.includes(",") || k.length > 256)
         fail("keys entries are 1..256 characters, no comma");
     q.set("keys", o.keys.join(","));
+  }
+  if (o.scope !== undefined) {
+    if (o.scope !== "merged" && o.scope !== "property") fail('scope is "merged" or "property"');
+    q.set("scope", o.scope);
   }
   // Why: the visitor's own events behind each interest, segment and score (PRO-4).
   if (o.explain) q.set("explain", "1");
