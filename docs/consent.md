@@ -15,7 +15,9 @@ the API object directly (useful in tests).
 
 A CMP that names its categories its own way (`statistics`, `marketing`) is mapped to purposes with
 `cmpGate(api, { categoryMap: { statistics: ["analytics"], marketing: ["advertising"] } })`, or
-`init({ consent: "MyCmp", consentCategoryMap })`. A purpose is granted when every category mapped to
+`init({ consent: { global: "MyCmp", categoryMap } })` (`consentCategoryMap` is the older spelling of
+the same). A target is a purpose or a consent scope: `{ preferences: ["personalization_site"] }`
+answers `personalization` and `recommendations`, as the server does. A purpose is granted when every category mapped to
 it is granted, denied when any is denied, unknown otherwise; a purpose no category maps to is asked of
 the CMP by its own name. `functional` is a category name here, never a purpose: map it to
 `personalization` (or whichever you mean). Put the same map on the property

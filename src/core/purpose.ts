@@ -37,3 +37,21 @@ export function canonicalPurpose(s: string): Purpose | undefined {
 
 /** The long proto form the edge takes on the wire. */
 export const wirePurpose = (p: Purpose): string => `PURPOSE_${p.toUpperCase()}`;
+
+/** CMP consent scope -> the purposes it grants; keep in sync with cmpCover in network/internal/purpose/purpose.go. */
+const SCOPE_COVER: Record<string, readonly Purpose[]> = {
+  analytics: ["analytics"],
+  personalization_site: ["personalization", "recommendations"],
+  personalization_network: ["personalization", "recommendations"],
+  network_contribution: ["research"],
+  network_linking: ["clean_room"],
+  measurement: ["measurement"],
+  advertising: ["advertising"],
+  data_licensing: [],
+};
+
+/** True when a category-map target (a purpose spelling or a CMP scope) stands for purpose `p`. */
+export function targetCovers(target: string, p: Purpose): boolean {
+  const t = target.trim().toLowerCase();
+  return SCOPE_COVER[t]?.includes(p) ?? canonicalPurpose(t) === p;
+}

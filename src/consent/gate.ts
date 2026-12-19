@@ -1,3 +1,4 @@
+import { targetCovers } from "../core/purpose";
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
 
 /** Any CMP that exposes per-purpose answers and a change listener (the generic gate's contract). */
@@ -7,9 +8,11 @@ export interface CmpApi {
 }
 
 /**
- * A page's own CMP categories mapped to what they stand for: `{ statistics: ["analytics"] }`. Names
- * are matched lower-cased; the same map goes to the property's `categoryMap` setting so the server
- * agrees. The CMP's `has()` is asked about the category, not the purpose.
+ * A page's own CMP categories mapped to what they stand for: `{ statistics: ["analytics"] }`. A
+ * target is a purpose or a consent scope (`personalization_site` stands for personalization and
+ * recommendations, as on the server). Names are matched lower-cased; the same map goes to the
+ * property's `categoryMap` setting so the server agrees. The CMP's `has()` is asked about the
+ * category, not the purpose.
  */
 export interface CmpGateOptions {
   categoryMap?: Record<string, string[]>;
@@ -42,12 +45,12 @@ export function cmpGate(api: CmpApi | string | string[], opts: CmpGateOptions = 
   const g = globalThis as unknown as Record<string, CmpApi | undefined>;
   const cur = (): CmpApi | undefined =>
     names.length ? names.map((n) => g[n]).find((x) => x) : (api as CmpApi);
-  const cats = Object.entries(opts.categoryMap ?? {}).map(
-    ([c, ts]) => [c.toLowerCase(), ts.map((t) => t.toLowerCase())] as const,
-  );
+  const cats = Object.entries(opts.categoryMap ?? {});
   const answer = (name: string): boolean | undefined => cur()?.has?.(name);
   const ask = (p: Purpose): boolean | undefined => {
-    const via = cats.filter(([, ts]) => ts.includes(p)).map(([c]) => c);
+    const via = cats
+      .filter(([, ts]) => ts.some((t) => targetCovers(t, p)))
+      .map(([c]) => c.toLowerCase());
     if (via.length === 0) return answer(p);
     const vs = via.map(answer);
     return vs.includes(false) ? false : vs.every((v) => v === true) ? true : undefined;

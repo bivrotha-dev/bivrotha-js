@@ -110,6 +110,15 @@ export interface SdkError {
   events?: number;
 }
 
+/**
+ * The `consent` init option: a gate, the window global of a CMP, or that global with the page's
+ * category map (`{ global: "MyCmp", categoryMap: { statistics: ["analytics"] } }`).
+ */
+export type ConsentOption =
+  | string
+  | ConsentGate
+  | { global: string; categoryMap?: Record<string, string[]> };
+
 export interface InitOptions {
   /** Public property key (pk_…). */
   propertyKey: string;
@@ -118,12 +127,11 @@ export interface InitOptions {
    * window global exposing has(purpose)/onChange(fn). Integration adapters may register deprecated
    * alias strings (`registerConsentAlias`). Omitted = unknown (fail closed).
    */
-  consent?: string | ConsentGate;
+  consent?: ConsentOption;
   /**
-   * Your CMP's category names mapped to the purposes they stand for (`{ statistics: ["analytics"] }`),
-   * used when `consent` names a window global. Set the same map on the property
-   * (`PUT /v1/consent/settings` `categoryMap`) so the server agrees. A gate object builds its own
-   * with `cmpGate(api, { categoryMap })`.
+   * Older spelling of `consent: { global, categoryMap }`: your CMP's category names mapped to the
+   * purposes or consent scopes they stand for (`{ statistics: ["analytics"] }`). Set the same map on
+   * the property (`PUT /v1/consent/settings` `categoryMap`) so the server agrees.
    */
   consentCategoryMap?: Record<string, string[]>;
   /** Edge base URL. Default https://edge.bivrotha.com */
