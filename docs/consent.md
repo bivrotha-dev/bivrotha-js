@@ -16,7 +16,7 @@ the API object directly (useful in tests).
 Named imports from `@bivrotha/sdk` (or `@bivrotha/sdk/consent`), one per consent management
 platform: each reads that CMP's own globals, re-reads on its change events and treats Global Privacy
 Control as denied. Which adapter maps which CMP category to which purpose is listed in the
-[CMP integration guide](../../../docs/integrations/consent-management-platforms.md).
+[CMP integration guide](https://bivrotha.com/docs/integrations/consent-management-platforms).
 
 Product-specific adapters (and their deprecated `consent` string aliases) live in
 `@bivrotha/sdk/integrations`, not here; importing that entry registers the aliases. Your own
