@@ -83,7 +83,8 @@
   "files": [
     "dist",
     "bin",
-    "docs"
+    "docs",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
