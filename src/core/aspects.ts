@@ -228,7 +228,7 @@ export type AspectDomain =
   | "weight_management"
   | "wholesale_distribution"
   | "yoga_mindfulness";
-/** Every standard aspect key (14641). Custom org fields are plain strings. */
+/** Every standard aspect key (14643). Custom org fields are plain strings. */
 export type AspectKey =
   | "accessibility.accommodations_requested"
   | "accessibility.needs_declared_at"
@@ -14870,8 +14870,22 @@ export type AspectKey =
   | "yoga_mindfulness.retreats_attended"
   | "yoga_mindfulness.retreat_interest"
   | "yoga_mindfulness.retreat_budget_band"
-  | "yoga_mindfulness.apparel_spend_band";
-/** The value of each aspect whose shape is more than a scalar (map, object, list of records, range, money). */
+  | "yoga_mindfulness.apparel_spend_band"
+  | "apparel.vintage_size_offset"
+  | "apparel.measurement_first_shopper";
+/**
+ * A `size` value: the system it is in, the value as text and the optional scale, width and length.
+ *
+ * @since unreleased
+ */
+export interface AspectSize {
+  system?: "us" | "uk" | "eu" | "fr" | "it" | "de" | "jp" | "cn" | "kr" | "au" | "br" | "mx" | "alpha" | "cm" | "in" | "mondopoint";
+  value: string;
+  scale?: "mens" | "womens" | "unisex" | "kids" | "infant";
+  width?: string;
+  length?: string;
+}
+/** The value of each aspect whose shape is more than a scalar (map, object, list of records, range, money, size). */
 export interface AspectValues {
   "accessibility.assistive_tech_used": Array<"screen_reader" | "magnifier" | "switch_access" | "voice_control" | "eye_tracking" | "braille_display" | "hearing_aid" | "cochlear_implant" | "captioning_device" | "other">;
   "accessibility.caption_style": { font_size?: string; colour?: string; background_opacity?: number; position?: string; speaker_labels?: boolean };
@@ -14885,12 +14899,22 @@ export interface AspectValues {
   "alcohol_beverage.beverage_category_mix": Record<string, number>;
   "alcohol_beverage.wine_region_preferences": Array<string>;
   "alcohol_beverage.grape_varietal_preferences": Array<string>;
-  "apparel.brand_size_map": Record<string, string>;
-  "apparel.size_feedback": Record<string, "kept" | "too_small" | "too_large">;
-  "apparel.kids_size_by_age": Record<string, string>;
+  "apparel.brand_size_map": Record<string, { tops?: AspectSize | string; bottoms?: AspectSize | string; dresses?: AspectSize | string; outerwear?: AspectSize | string; shoes?: AspectSize | string; underwear?: AspectSize | string; swimwear?: AspectSize | string; activewear?: AspectSize | string }>;
+  "apparel.size_feedback": Array<{ brand?: string; domain: "tops" | "bottoms" | "dresses" | "outerwear" | "shoes" | "underwear" | "swimwear" | "activewear"; size: AspectSize | string; outcome: "kept" | "too_small" | "too_large"; at: string }>;
+  "apparel.shirt_collar_size": AspectSize | string;
+  "apparel.jacket_size": AspectSize | string;
+  "apparel.dress_size": AspectSize | string;
+  "apparel.skirt_size": AspectSize | string;
+  "apparel.trouser_size": AspectSize | string;
+  "apparel.shorts_size": AspectSize | string;
+  "apparel.swim_top_size": AspectSize | string;
+  "apparel.sock_size": AspectSize | string;
+  "apparel.hat_size": AspectSize | string;
+  "apparel.kids_size_by_age": Record<string, AspectSize | string>;
+  "apparel.ring_size": AspectSize | string;
   "apparel.favorite_brands": Array<string>;
   "apparel.brand_fit_notes": Record<string, string>;
-  "apparel.size_profile": { tops?: string; bottoms?: string; dresses?: string; outerwear?: string; underwear?: string; size_system?: "us" | "uk" | "eu" | "fr" | "it" | "jp" | "cn" | "au" | "kr" | "br" | "mx" | "alpha" };
+  "apparel.size_profile": { tops?: AspectSize | string; bottoms?: AspectSize | string; dresses?: AspectSize | string; outerwear?: AspectSize | string; shoes?: AspectSize | string; underwear?: AspectSize | string; swimwear?: AspectSize | string; activewear?: AspectSize | string };
   "apparel.style_preferences": Array<string>;
   "apparel.style_profile": { archetypes?: Array<string>; colours?: Array<string>; fits?: Array<string>; trend_orientation?: string; completed_on?: string };
   "apparel.brand_affinities": Record<string, number>;
@@ -14940,6 +14964,7 @@ export interface AspectValues {
   "comics_manga.favorite_creator_names": Array<string>;
   "comics_manga.series_followed": Array<string>;
   "comics_manga.reading_platform_names": Array<string>;
+  "commerce.bottom_size": AspectSize | string;
   "commerce.favorite_brands": Array<string>;
   "commerce.avoided_brands": Array<string>;
   "commerce.max_price_by_category": Record<string, number | { amount: number; currency: string }>;
@@ -15043,7 +15068,9 @@ export interface AspectValues {
   "food_diet.allergen_reaction_severity": Record<string, "mild" | "moderate" | "anaphylactic">;
   "food_diet.cuisine_by_occasion": Record<string, Array<string>>;
   "food_diet.grocery_channel_share": Record<string, number>;
-  "footwear.size_variance_by_brand": Record<string, string>;
+  "footwear.size_kids": Array<AspectSize | string>;
+  "footwear.size_variance_by_brand": Record<string, AspectSize | string>;
+  "footwear.shoe_size": AspectSize | string;
   "footwear.category_affinity": Record<string, number>;
   "footwear.brand_affinities": Record<string, number>;
   "footwear.width_by_brand": Record<string, string>;
@@ -15355,6 +15382,7 @@ export interface AspectValues {
   "weddings.color_palette": Array<string>;
   "weddings.cultural_traditions": Array<string>;
   "wholesale_distribution.reseller_certificate_jurisdictions": Array<string>;
+  "apparel.vintage_size_offset": Record<string, number>;
 }
 /** The value type of an aspect: its declared shape for a compound aspect, `unknown` otherwise. */
 export type AspectValue<K extends AspectKey> = K extends keyof AspectValues ? AspectValues[K] : unknown;
