@@ -4,6 +4,15 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: the full-bundle size budget (full with lazy chunks) is 20 KB gzip since 0.4.0, as
+  `.size-limit.json` and `dist/manifest.json` (`budget`) say. The 0.3.0 entry below and
+  docs/sdks.md said 16 KB; 16 KB is the script-tag budget. The budget tables in the docs are now
+  generated from `.size-limit.json`.
+- `engines.node` is `>=20`: the minimum for the `bivrotha-events` command and the build tooling
+  (the SDK itself runs in the browser).
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
