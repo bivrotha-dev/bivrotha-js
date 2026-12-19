@@ -426,3 +426,88 @@ describe("remote config", () => {
     c.destroy();
   });
 });
+
+describe("typed context and the session (EV-21, EV-22)", () => {
+  it("sends the session id and the surface in context, and keeps $session_id", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("a");
+    c.track("b");
+    await c.flush();
+    const [a, b] = sentEvents();
+    expect(a.context.surface).toBe("web");
+    expect(a.context.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(a.context.sessionId).toBe(b.context.sessionId);
+    expect(a.attributes.$session_id).toBe(a.context.sessionId);
+    c.destroy();
+  });
+
+  it("takes surface and app from init options for an extension or desktop shell", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      surface: "extension",
+      app: { name: "helper", version: "1.4.0" },
+    });
+    c.track("a");
+    await c.flush();
+    const [a] = sentEvents();
+    expect(a.context.surface).toBe("extension");
+    expect(a.context.app).toEqual({ name: "helper", version: "1.4.0" });
+    c.destroy();
+  });
+
+  it("uses the host app's session id when one is handed in", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      sessionId: () => "host-7",
+    });
+    c.track("a");
+    await c.flush();
+    expect(sentEvents()[0].context.sessionId).toBe("host-7");
+    c.destroy();
+  });
+
+  it("rolls the session on the property's timeout from the remote config", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-19T10:00:00Z"));
+    fetchMock.mockImplementation(async (u: string) =>
+      String(u).includes("/v1/sdk-config")
+        ? new Response(JSON.stringify({ sessionTimeoutSeconds: 60 }), { status: 200 })
+        : new Response(null, { status: 202 }),
+    );
+    const c = createClient({
+      propertyKey: "pk",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    c.track("a");
+    vi.setSystemTime(new Date("2026-12-19T10:00:30Z"));
+    c.track("b");
+    vi.setSystemTime(new Date("2026-12-19T10:01:40Z")); // 70 s after b: past 60 s, far inside 30 min
+    c.track("c");
+    await c.flush();
+    const [a, b, d] = sentEvents();
+    expect(a.context.sessionId).toBe(b.context.sessionId);
+    expect(d.context.sessionId).not.toBe(b.context.sessionId);
+    c.destroy();
+    vi.useRealTimers();
+  });
+
+  it("sends the landing URL's utm parameters as context.campaign for the session", async () => {
+    window.history.pushState({}, "", "/?utm_source=News&utm_campaign=spring");
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("a");
+    window.history.pushState({}, "", "/next");
+    c.track("b");
+    await c.flush();
+    const [a, b] = sentEvents();
+    expect(a.context.campaign).toEqual({ source: "News", name: "spring" });
+    expect(b.context.campaign).toEqual({ source: "News", name: "spring" });
+    c.destroy();
+    window.history.pushState({}, "", "/");
+  });
+});

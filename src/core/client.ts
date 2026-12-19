@@ -7,6 +7,7 @@ import { makeStore, persistsQueue } from "./storage";
 import { eventTraceparent } from "./trace";
 import type {
   Attrs,
+  CampaignContext,
   ConsentGate,
   ConsentStatus,
   InitOptions,
@@ -158,6 +159,8 @@ export function createClient(opts: InitOptions): Client {
   let accountId: string | undefined;
   let groupId: string | undefined;
   let session = { id: uuidv7(), at: 0 };
+  // utm_* of the landing URL, kept for the session (EV-21); cleared when the session rolls.
+  let campaign: CampaignContext | undefined;
   let wasGranted = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -348,8 +351,14 @@ export function createClient(opts: InitOptions): Client {
 
   // ---- identity and session ----
   function touchSession(): string {
+    if (opts.sessionId) return opts.sessionId(); // the host app owns the id
     const now = Date.now();
-    if (now - session.at > sessionTimeout) session = { id: uuidv7(), at: now };
+    // the property's timeout (event policy) wins over the option, so client and engine agree
+    const timeout = cfg.sessionTimeoutSeconds ? cfg.sessionTimeoutSeconds * 1000 : sessionTimeout;
+    if (now - session.at > timeout) {
+      session = { id: uuidv7(), at: now };
+      campaign = undefined;
+    }
     session.at = now;
     if (wasGranted) store.set(`${ns}sid`, JSON.stringify(session));
     return session.id;
@@ -376,6 +385,7 @@ export function createClient(opts: InitOptions): Client {
       log.warn(`identify: more than ${cap} accounts on this device; not linking this one`);
       anon = uuidv7();
       session = { id: uuidv7(), at: 0 };
+      campaign = undefined;
       if (wasGranted) store.set(`${ns}aid`, anon);
       devAccounts = devAccounts.slice(1); // the oldest is forgotten so the list stays at the cap
     }
@@ -432,8 +442,30 @@ export function createClient(opts: InitOptions): Client {
   const consent = (): Record<Purpose, ConsentStatus> =>
     Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
 
+  /** utm_* of the current URL, remembered for the session; undefined when none was ever seen. */
+  function campaignOf(): CampaignContext | undefined {
+    const q = new URLSearchParams(location.search);
+    const found: CampaignContext = {};
+    for (const [k, v] of [
+      ["source", "utm_source"],
+      ["medium", "utm_medium"],
+      ["name", "utm_campaign"],
+      ["term", "utm_term"],
+      ["content", "utm_content"],
+    ] as const) {
+      const x = q.get(v);
+      if (x) found[k] = x.slice(0, 128);
+    }
+    if (Object.keys(found).length) campaign = found;
+    return campaign;
+  }
+
   function make(eventName: string, attributes: Attrs): WireEvent {
-    const attrs: Attrs = { ...attributes, $session_id: touchSession() };
+    const sessionId = touchSession();
+    // `$session_id` stays for one more minor version for consumers that read the attribute; the
+    // edge and engine read context.sessionId first.
+    const attrs: Attrs = { ...attributes, $session_id: sessionId };
+    const landing = campaignOf();
     if (groupId !== undefined) attrs.$group_id = groupId;
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     const tp = eventTraceparent(opts); // DX-107: asked once per event
@@ -450,6 +482,10 @@ export function createClient(opts: InitOptions): Client {
         referrer: document.referrer,
         locale: navigator.language,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        surface: opts.surface ?? "web",
+        sessionId,
+        ...(opts.app ? { app: opts.app } : {}),
+        ...(landing ? { campaign: landing } : {}),
       },
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
@@ -526,6 +562,7 @@ export function createClient(opts: InitOptions): Client {
       groupId = undefined;
       anon = uuidv7();
       session = { id: uuidv7(), at: 0 };
+      campaign = undefined;
       q.purge();
       if (wasGranted) store.set(`${ns}aid`, anon);
       else store.remove(`${ns}aid`);

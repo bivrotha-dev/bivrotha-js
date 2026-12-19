@@ -144,8 +144,24 @@ export interface InitOptions {
   cookieDomain?: string;
   /** Cookie lifetime in days. Default 365. */
   cookieDays?: number;
-  /** Inactivity after which a new session id starts. Default 30 min. */
+  /**
+   * Inactivity after which a new session id starts. Default 30 min. The property's
+   * `sessionTimeoutSeconds` (event policy, served in the remote config) overrides it, so the
+   * client rolls its ids on the rule the engine counts sessions by (EV-22).
+   */
   sessionTimeoutMs?: number;
+  /**
+   * Hand in the host app's own session id (a replay tool's, an app shell's). The SDK then makes
+   * none, rolls none and sends the id as `context.sessionId` on every event.
+   */
+  sessionId?: () => string;
+  /**
+   * Which kind of client this is, sent as `context.surface`. Default "web"; a browser extension or
+   * a desktop shell sets "extension" or "desktop".
+   */
+  surface?: "web" | "extension" | "desktop";
+  /** The host app of an extension or desktop shell, sent as `context.app`. */
+  app?: AppContext;
   /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
   sampleRate?: number;
   /**
@@ -185,6 +201,23 @@ export interface InitOptions {
   schemas?: { readonly [event: string]: EventSchema };
 }
 
+/** `context.app`: the app, extension or desktop shell that sent the event. */
+export interface AppContext {
+  name: string;
+  version?: string;
+  build?: string;
+  namespace?: string;
+}
+
+/** `context.campaign`: the utm_* parameters of the landing URL. */
+export interface CampaignContext {
+  source?: string;
+  medium?: string;
+  name?: string;
+  term?: string;
+  content?: string;
+}
+
 export interface WireEvent {
   eventId: string;
   eventName: string;
@@ -192,7 +225,16 @@ export interface WireEvent {
   occurredAt: string;
   subject: { propertyIdScoped: string; accountId?: string };
   purposes: string[];
-  context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
+  context: {
+    pageUrl?: string;
+    referrer?: string;
+    locale?: string;
+    timezone?: string;
+    surface?: "web" | "extension" | "desktop";
+    sessionId?: string;
+    app?: AppContext;
+    campaign?: CampaignContext;
+  };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
   /** Test mode: the edge keeps this event out of profiles, destinations, billing and the network. */
@@ -215,6 +257,8 @@ export interface RemoteConfig {
   sampling?: { default?: number; events?: Record<string, number> };
   /** Attribute keys removed before sending; dotted paths, `*` matches one segment. */
   redact?: string[];
+  /** The property's session timeout in seconds (event policy, 60 to 86400). Absent: 1800. */
+  sessionTimeoutSeconds?: number;
   batch?: { size?: number; intervalMs?: number };
   /** Overrides the edge endpoint (e.g. a regional host). */
   endpoint?: string;
