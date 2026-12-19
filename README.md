@@ -95,6 +95,14 @@ server with `@bivrotha/node`.
 - Flags always `control`: no `personalization` consent, or the flag is not live.
 - Known problems and workarounds: [known issues](https://bivrotha.com/docs/known-issues).
 
+## Test mode
+
+`init({ propertyKey, test: true })` appends `test=1` to the query of every edge call (no header, so no
+extra preflight) and stamps `"test": true` on every queued event. The edge keeps test events out of
+profiles, audiences, destinations, billing and the network. The script tag takes `data-test="1"`, and
+`?bv_debug=1` shows a `TEST MODE` badge. See
+[Test mode and sandboxes](https://bivrotha.com/docs/guides/test-mode).
+
 ## Links
 
 [Quickstart](https://bivrotha.com/docs/quickstart) ·

@@ -164,6 +164,8 @@ export function evaluate(
 export interface FlagsCtx {
   endpoint: string;
   propertyKey: string;
+  /** Test mode: every call carries `test=1`. */
+  test?: boolean;
   gate: Gate;
   subject(): string | undefined;
   /** Account id once identified, else anon (FLG-3 sticky across devices); falls back to subject(). */
@@ -211,7 +213,8 @@ type EventSourceCtor = new (
 
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
-  const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}`;
+  const testQ = ctx.test ? "&test=1" : "";
+  const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`;
   let doc: Promise<Doc> | undefined;
   let etag: string | undefined;
   const exposed = new Set<string>();
@@ -322,7 +325,7 @@ export function createFlags(ctx: FlagsCtx) {
   function stream(onChange: () => void): (() => void) | undefined {
     const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
     if (!ES || !allowed()) return undefined;
-    const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}`);
+    const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`);
     es.addEventListener("flags", (e) => {
       if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
       try {
