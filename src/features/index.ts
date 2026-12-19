@@ -25,6 +25,21 @@ export interface FeaturesCtx {
 }
 
 export type FeatureMap = Record<string, unknown>;
+
+/**
+ * A `not_interested` or `category` entry that looks like a node but is neither a network node
+ * (dotted, GET /v1/network/taxonomy) nor `private/<kind>/<value>`. The write still succeeds: item
+ * ids stay legal. `suggestion` is the dotted form when swapping `/` for `.` names a listed node.
+ */
+export type PreferenceWarning = {
+  code: "unknown_interest_node";
+  key: string;
+  value: string;
+  message?: string;
+  suggestion?: string;
+};
+/** The answer to a preference write: the stored preferences and any warnings. */
+export type PreferenceWrite = Record<string, unknown> & { warnings?: PreferenceWarning[] };
 /** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
@@ -341,7 +356,7 @@ export function createFeatures(ctx: FeaturesCtx) {
         : { headers: vt() }),
     });
     if (!res.ok) throw new Error(`preferences: status ${res.status}`);
-    return (await res.json()) as Record<string, unknown>;
+    return (await res.json()) as PreferenceWrite;
   }
   /** Adds values to a stated list preference (read, merge without duplicates, write). */
   async function addTo(k: "not_interested" | "hidden_brands", add: string | string[]) {
@@ -354,8 +369,9 @@ export function createFeatures(ctx: FeaturesCtx) {
   }
   const preferences = {
     get: () => prefCall("GET"),
-    /** `null` clears one key. */
-    set: (values: Record<string, unknown>) => prefCall("PUT", { values }),
+    /** `null` clears one key. A write answers `warnings` for node-like entries that are not nodes. */
+    set: (values: Record<string, unknown>): Promise<PreferenceWrite | null> =>
+      prefCall("PUT", { values }),
     /**
      * Clears what the person told us (`stated`, the default), or `source`: `inferred`, `network`,
      * `all`, or a list such as `inferred,network`. Interests and the read-time inferred category
@@ -364,9 +380,11 @@ export function createFeatures(ctx: FeaturesCtx) {
     clear: (o: { source?: string } = {}) =>
       prefCall("DELETE", undefined, o.source ? { source: o.source } : {}),
     /** Recommendations exclude these interests / item ids (`not_interested`). */
-    notInterested: (ids: string | string[]) => addTo("not_interested", ids),
+    notInterested: (ids: string | string[]): Promise<PreferenceWrite | null> =>
+      addTo("not_interested", ids),
     /** Recommendations never show items of these brands (`hidden_brands`). */
-    hideBrand: (brands: string | string[]) => addTo("hidden_brands", brands),
+    hideBrand: (brands: string | string[]): Promise<PreferenceWrite | null> =>
+      addTo("hidden_brands", brands),
   };
 
   // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.

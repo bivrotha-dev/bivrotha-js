@@ -27,6 +27,8 @@ import type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  PreferenceWarning,
+  PreferenceWrite,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -92,6 +94,8 @@ export type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  PreferenceWarning,
+  PreferenceWrite,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -174,7 +178,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
     get(o?: PreferenceOptions): Promise<unknown>;
     /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
-    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<unknown>;
+    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferenceWrite | null>;
     clear(o?: PreferenceOptions): Promise<unknown>;
     /** The topics the org offers, with each channel's default and whether it is required. */
     topics(): Promise<TopicList>;
@@ -185,9 +189,9 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     /** Ends a pause. */
     resume(): Promise<unknown>;
     /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
-    notInterested(ids: string | string[]): Promise<unknown>;
+    notInterested(ids: string | string[]): Promise<PreferenceWrite | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
-    hideBrand(brands: string | string[]): Promise<unknown>;
+    hideBrand(brands: string | string[]): Promise<PreferenceWrite | null>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
