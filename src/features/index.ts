@@ -22,6 +22,8 @@ export interface FeaturesCtx {
   trace?: Trace;
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
   failed: typeof failed;
+  /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
+  http?: (op: string, url: string, init?: RequestInit) => Promise<Response>;
 }
 
 export type FeatureMap = Record<string, unknown>;
@@ -203,6 +205,7 @@ export interface RecommendationClickedProps {
 
 export function createFeatures(ctx: FeaturesCtx) {
   const { failed } = ctx;
+  const http = ctx.http ?? ((_op: string, u: string, i?: RequestInit) => fetch(u, i));
   const base = ctx.endpoint.replace(/\/$/, "");
   // `k=${key}` is how every URL below names the property; test mode rides in it as `&test=1`.
   const key = encodeURIComponent(ctx.propertyKey) + (ctx.test ? "&test=1" : "");
@@ -230,10 +233,12 @@ export function createFeatures(ctx: FeaturesCtx) {
       `purpose=${opts.purpose}`,
       ...patterns.map((p) => `keys=${encodeURIComponent(p)}`),
     ].join("&");
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
-      headers: vt(),
-    });
-    if (!res.ok) throw new Error(`features: status ${res.status}`);
+    const res = await http(
+      "features",
+      `${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`,
+      { headers: vt() },
+    );
+    if (!res.ok) return failed(res, "features");
     const list =
       ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
     const out: FeatureMap = {};
@@ -247,7 +252,7 @@ export function createFeatures(ctx: FeaturesCtx) {
   // non-personal strategies (trending, popular), so a declined visitor still sees a list.
   async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
-    const res = await fetch(`${base}/v1/recommend?k=${key}`, {
+    const res = await http("recommend", `${base}/v1/recommend?k=${key}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...(subject ? { subject } : {}), ...o, limit: o.limit ?? 6 }),
@@ -288,7 +293,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     const body = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v !== undefined && v !== null),
     );
-    const res = await fetch(`${base}${route}?k=${key}`, {
+    const res = await http(what, `${base}${route}?k=${key}`, {
       method: "POST",
       headers: vt({ "content-type": "application/json" }),
       body: JSON.stringify(body),
@@ -324,10 +329,10 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!subject) return null;
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
+    const res = await http("profile", `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
       headers: vt(),
     });
-    if (!res.ok) throw new Error(`profile: status ${res.status}`);
+    if (!res.ok) return failed(res, "profile");
     const doc = (await res.json()) as Record<string, unknown>;
     ctx.trace?.("profile", { known: doc.known });
     return doc;
@@ -349,13 +354,13 @@ export function createFeatures(ctx: FeaturesCtx) {
     const url = `${base}${Object.entries(query)
       .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
       .join("")}`;
-    const res = await fetch(url, {
+    const res = await http("preferences", url, {
       method,
       ...(body
         ? { headers: vt({ "content-type": "application/json" }), body: JSON.stringify(body) }
         : { headers: vt() }),
     });
-    if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+    if (!res.ok) return failed(res, "preferences");
     return (await res.json()) as PreferenceWrite;
   }
   /** Adds values to a stated list preference (read, merge without duplicates, write). */
@@ -400,8 +405,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       if (!url) return [];
       const q = withTest(new URLSearchParams({ k: ctx.propertyKey }));
       if (o.limit) q.set("limit", String(o.limit));
-      const res = await fetch(`${url}?${q}`, { headers: vt() });
-      if (!res.ok) throw new Error(`messages: status ${res.status}`);
+      const res = await http("messages", `${url}?${q}`, { headers: vt() });
+      if (!res.ok) return failed(res, "messages");
       const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
       ctx.trace?.("messages", { n: list.length });
       return list;
@@ -410,12 +415,12 @@ export function createFeatures(ctx: FeaturesCtx) {
     async markRead(ids: string[]): Promise<number> {
       const url = msgBase();
       if (!url || ids.length === 0) return 0;
-      const res = await fetch(`${url}/read?k=${key}`, {
+      const res = await http("messages", `${url}/read?k=${key}`, {
         method: "POST",
         headers: vt({ "content-type": "application/json" }),
         body: JSON.stringify({ ids: ids.slice(0, 100) }),
       });
-      if (!res.ok) throw new Error(`messages: status ${res.status}`);
+      if (!res.ok) return failed(res, "messages");
       return ((await res.json()) as { read?: number }).read ?? 0;
     },
   };

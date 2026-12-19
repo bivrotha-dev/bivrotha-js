@@ -1,6 +1,6 @@
 import { setGpcPolicy } from "../consent/gate";
 import { resolveGate } from "./consent";
-import { BivrothaError, failed } from "./errors";
+import { BivrothaError, failed, sentIds } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { REGIONS } from "./routes.gen";
@@ -17,6 +17,8 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  RequestInfo,
+  ResponseInfo,
   SendOptions,
   TrackOptions,
   WireEvent,
@@ -83,8 +85,11 @@ export interface Client {
   /** Subscribes to remote config changes; returns the unsubscriber. */
   onConfig(fn: (c: RemoteConfig) => void): () => void;
   consent(): Record<Purpose, ConsentStatus>;
-  /** Fires `fn` after each event is handed to the transport (used by the debug overlay). */
-  onSent(fn: (events: WireEvent[]) => void): () => void;
+  /**
+   * Fires `fn` after each event is handed to the transport (used by the debug overlay), with the
+   * request id of the batch that carried them (empty when the request carried none).
+   */
+  onSent(fn: (events: WireEvent[], requestId: string) => void): () => void;
   log: Logger;
   reportError(kind: string, error: unknown, events?: number): void;
   destroy(): void;
@@ -100,6 +105,13 @@ export interface Client {
     test?: boolean;
     /** The first anonymous id this browser saw: what `bucket_by: first_seen_id` flags hash on. */
     firstSeenId(): string | undefined;
+    /**
+     * The one http path: the `fetch` option (else the global fetch), `onRequest` / `onResponse`
+     * and the client request id. `op` names the call in the hooks.
+     */
+    http(op: string, url: string, init?: RequestInit): Promise<Response>;
+    /** `fetch` was injected: nothing may bypass it (no event stream). */
+    injected?: boolean;
   };
 }
 
@@ -147,6 +159,7 @@ export function noopClient(): Client {
       subject: () => undefined,
       stickyId: () => undefined,
       firstSeenId: () => undefined,
+      http: (_op, u, init) => fetch(u, init),
     }),
   };
 }
@@ -210,7 +223,24 @@ function checkPropertyKey(key: string, warn: (msg: string) => void): void {
   if (!key.startsWith("bvp_")) warn("propertyKey should start with bvp_");
 }
 
+/**
+ * True when a cross-origin request with these headers already needs a preflight: any header
+ * outside the CORS-safelisted set (a JSON content type is not one).
+ */
+function preflights(h: Record<string, string>): boolean {
+  return Object.entries(h).some(([k, v]) => {
+    const n = k.toLowerCase();
+    if (n === "accept" || n === "accept-language" || n === "content-language") return false;
+    return !(
+      n === "content-type" &&
+      /^(text\/plain|multipart\/form-data|application\/x-www-form-urlencoded)/i.test(v)
+    );
+  });
+}
+
 export function createClient(opts: InitOptions): Client {
+  if (opts.fetch && opts.transport === "image")
+    throw new Error("image transport cannot be combined with fetch");
   if (opts.propertyKey) checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
   if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
   const release = claimName(opts.name);
@@ -235,7 +265,8 @@ export function createClient(opts: InitOptions): Client {
   const cfgStore = persistsQueue(storageKind) ? makeStore("localStorage") : store;
   let cfg: RemoteConfig = {};
   const cfgSubs = new Set<(c: RemoteConfig) => void>();
-  const sentSubs = new Set<(e: WireEvent[]) => void>();
+  const sentSubs = new Set<(e: WireEvent[], requestId: string) => void>();
+  let lastId = ""; // the request id of the batch send() or a beacon handled last
   let anon = uuidv7();
   /** The first anonymous id this browser saw (`bv_fid`, AJ-68); only held while consent is granted. */
   let fid: string | undefined;
@@ -264,9 +295,107 @@ export function createClient(opts: InitOptions): Client {
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
-  // A beacon cannot carry the app id header: with an app id the caller's fetch path is used.
-  const beacon = (body: string) =>
-    !opts.appId && navigator.sendBeacon?.(url("/v1/batch"), body) === true;
+
+  // ---- one http path (DX-18) and the client request id (DX-92) ----
+  const hook = <T>(f: ((r: T) => void) | undefined, r: T) => {
+    try {
+      f?.(r);
+    } catch (e) {
+      reportError("hook", e);
+    }
+  };
+  const newId = () => {
+    try {
+      return (opts.requestId ?? uuidv7)();
+    } catch {
+      return uuidv7();
+    }
+  };
+  /**
+   * Stamps a request with an id and describes it for onRequest. The id travels as the X-Request-Id
+   * header when `requestIdHeader` is set or the request already preflights; as the `rid` query
+   * parameter on writes, beacons and pixels (`via: "query"`); a plain GET carries none, because a
+   * header would add a preflight and a query parameter would defeat the edge's cache.
+   */
+  function mark(op: string, u: string, init: RequestInit, attempt: number, via?: "query") {
+    const method = init.method ?? "GET";
+    const headers = { ...(init.headers as Record<string, string> | undefined) };
+    const id = newId();
+    let out = u;
+    let sent = id;
+    if (via !== "query" && (opts.requestIdHeader || (method === "GET" && preflights(headers))))
+      headers["X-Request-Id"] = id;
+    else if (via === "query" || method !== "GET")
+      out = `${u}${u.includes("?") ? "&" : "?"}rid=${encodeURIComponent(id)}`;
+    else sent = "";
+    let path = out;
+    try {
+      path = new URL(out).pathname;
+    } catch {
+      // a relative endpoint: the url is the path
+    }
+    const info: RequestInfo = {
+      op,
+      method,
+      url: out,
+      path,
+      attempt,
+      requestId: sent,
+      client: "edge",
+      ...(typeof init.body === "string"
+        ? { bytes: new TextEncoder().encode(init.body).length }
+        : {}),
+    };
+    return { url: out, init: { ...init, headers }, info };
+  }
+  async function http(op: string, u: string, init: RequestInit = {}, attempt = 0) {
+    const m = mark(op, u, init, attempt);
+    hook(opts.onRequest, m.info);
+    const t0 = performance.now();
+    const answer = (status: number, requestId: string, error?: unknown): ResponseInfo => ({
+      ...m.info,
+      requestId,
+      status,
+      durationMs: performance.now() - t0,
+      ok: status >= 200 && status < 300,
+      // only the batch is retried by the client itself
+      willRetry:
+        op === "batch" &&
+        (status === 0 || status === 408 || status === 429 || status >= 500) &&
+        (retry.maxRetries <= 0 || attempt + 1 < retry.maxRetries),
+      ...(error === undefined ? {} : { error }),
+    });
+    try {
+      const res = await (opts.fetch ?? fetch)(m.url, m.init);
+      if (m.info.requestId) sentIds.set(res, m.info.requestId);
+      const rid = res.headers?.get?.("x-request-id") || m.info.requestId;
+      hook(opts.onResponse, answer(res.status, rid));
+      return res;
+    } catch (e) {
+      if (e && typeof e === "object" && m.info.requestId)
+        Object.assign(e, { requestId: m.info.requestId });
+      hook(opts.onResponse, answer(0, m.info.requestId, e));
+      throw e;
+    }
+  }
+  // A beacon cannot carry the app id header: with an app id the caller's fetch path is used. With an
+  // injected fetch there is no sendBeacon at all: the same send is a keepalive fetch of it.
+  const beacon = (body: string, op = "batch"): boolean => {
+    if (opts.fetch) {
+      void http(op, url("/v1/batch"), {
+        method: "POST",
+        body,
+        keepalive: true,
+        headers: appHeaders,
+      }).catch(() => {});
+      return true;
+    }
+    if (opts.appId || !navigator.sendBeacon) return false;
+    const m = mark(op, url("/v1/batch"), { method: "POST", body }, 0, "query");
+    hook(opts.onRequest, m.info); // a beacon has no answer to report
+    lastId = m.info.requestId;
+    return navigator.sendBeacon(m.url, body) === true;
+  };
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -278,8 +407,14 @@ export function createClient(opts: InitOptions): Client {
 
   function reportError(kind: string, error: unknown, events?: number) {
     log.warn(kind, error);
+    const rid = (error as { requestId?: unknown } | null | undefined)?.requestId;
     try {
-      opts.onError?.(events === undefined ? { kind, error } : { kind, error, events });
+      opts.onError?.({
+        kind,
+        error,
+        ...(events === undefined ? {} : { events }),
+        ...(typeof rid === "string" && rid ? { requestId: rid } : {}),
+      });
     } catch (e) {
       log.error("onError threw", e);
     }
@@ -292,12 +427,12 @@ export function createClient(opts: InitOptions): Client {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
     try {
-      const res = await fetch(url("/v1/sdk-config"), {
+      const res = await http("config", url("/v1/sdk-config"), {
         signal: ctl.signal,
         headers: { ...appHeaders, ...(etag ? { "if-none-match": etag } : {}) },
       });
       if (res.status === 304) return;
-      if (!res.ok) throw new Error(`sdk-config: status ${res.status}`);
+      if (!res.ok) return await failed(res, "sdk-config");
       etag = res.headers.get("etag") ?? undefined;
       applyConfig((await res.json()) as RemoteConfig, true);
     } catch (e) {
@@ -362,25 +497,41 @@ export function createClient(opts: InitOptions): Client {
   async function send(batch: WireEvent[]): Promise<boolean> {
     const body = wire(batch);
     const transport = opts.transport ?? "fetch";
-    if (transport === "beacon" && beacon(body)) return true;
+    // with an injected fetch the send below is already a keepalive fetch, and its answer is checked
+    lastId = "";
+    if (transport === "beacon" && !opts.fetch && beacon(body)) return true;
     if (transport === "image") {
       // One request per event keeps the URL well under common 8 KB limits.
       for (const e of batch) {
         const img = new Image();
-        img.src = `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}`;
+        const m = mark(
+          "batch",
+          `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}`,
+          {},
+          failures,
+          "query",
+        );
+        hook(opts.onRequest, m.info);
+        img.src = m.url;
       }
       return true;
     }
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
     try {
-      const res = await fetch(url("/v1/batch"), {
-        method: "POST",
-        headers: { "content-type": "application/json", ...appHeaders },
-        body,
-        keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
-        signal: ctl.signal,
-      });
+      const res = await http(
+        "batch",
+        url("/v1/batch"),
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", ...appHeaders },
+          body,
+          keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
+          signal: ctl.signal,
+        },
+        failures,
+      );
+      lastId = res.headers?.get?.("x-request-id") || sentIds.get(res) || "";
       // an answer with nothing left, or a 429, says how long until a request passes
       if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
         const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
@@ -443,7 +594,7 @@ export function createClient(opts: InitOptions): Client {
       if (batch.length > 0 && !(await send(batch))) throw new Error("not sent");
       q.drop(head.length);
       failures = 0;
-      if (batch.length) for (const f of sentSubs) f(batch);
+      if (batch.length) for (const f of sentSubs) f(batch, lastId);
     } catch (err) {
       failures++;
       if (retry.maxRetries > 0 && failures >= retry.maxRetries) {
@@ -540,8 +691,8 @@ export function createClient(opts: InitOptions): Client {
       cfgStore.remove(configKey);
       // Revoke notice: sent without storage, carries no profile data.
       const body = JSON.stringify({ events: [make("consent.revoke", {})] });
-      if (!beacon(body)) {
-        void fetch(url("/v1/batch"), {
+      if (!beacon(body, "revoke")) {
+        void http("revoke", url("/v1/batch"), {
           method: "POST",
           body,
           keepalive: true,
@@ -646,7 +797,7 @@ export function createClient(opts: InitOptions): Client {
     // eventId dedupes if the beacon and a fetch both land
     if (beacon(wire(batch))) {
       q.drop(head.length);
-      for (const f of sentSubs) f(batch);
+      for (const f of sentSubs) f(batch, lastId);
     }
   };
   const onOnline = () => {
@@ -716,6 +867,8 @@ export function createClient(opts: InitOptions): Client {
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
       firstSeenId: () => (granted() ? fid : undefined),
+      http,
+      injected: opts.fetch !== undefined,
       visitorToken: () =>
         typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken,
     }),

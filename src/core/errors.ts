@@ -1,7 +1,8 @@
 /**
  * A non-2xx edge answer. `code` is the body's `error` (server_only, visitor_token_invalid,
  * network_not_enabled, ...). `retryable` is the body's own answer, else true for 408, 429 and 5xx;
- * `retryAfter` is the seconds to wait (body, else the Retry-After header).
+ * `retryAfter` is the seconds to wait (body, else the Retry-After header). `requestId` is the id of
+ * the failed call: the body's `requestId`, else the X-Request-Id answer header, else the id the SDK sent.
  */
 export class BivrothaError extends Error {
   declare status: number;
@@ -9,8 +10,16 @@ export class BivrothaError extends Error {
   declare body?: unknown;
   declare retryable: boolean;
   declare retryAfter?: number;
+  declare requestId?: string;
   // declare + assign: no duplicate class-field emit (bundle size, .size-limit.json)
-  constructor(message: string, status: number, code?: string, body?: unknown, wait?: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    body?: unknown,
+    wait?: number,
+    requestId?: string,
+  ) {
     super(message);
     const b = body as { retryable?: unknown; retryAfter?: unknown } | undefined;
     const t =
@@ -18,14 +27,31 @@ export class BivrothaError extends Error {
         ? b.retryable
         : status === 408 || status === 429 || status >= 500;
     const w = [b?.retryAfter, wait].find((n) => typeof n === "number" && n > 0);
-    Object.assign(this, { name: "BivrothaError", status, code, body, retryable: t, retryAfter: w });
+    Object.assign(this, {
+      name: "BivrothaError",
+      status,
+      code,
+      body,
+      retryable: t,
+      retryAfter: w,
+      requestId,
+    });
   }
 }
 
+/** The id this client sent with a request, by the response it got: set by the client's http path. */
+export const sentIds = new WeakMap<Response, string>();
+
 /** Throws a BivrothaError for a failed response; the message keeps the `<what>: status N` form. */
 export async function failed(res: Response, what: string): Promise<never> {
-  const body = await res.json().catch(() => undefined);
+  const body = await Promise.resolve()
+    .then(() => res.json())
+    .catch(() => undefined);
   // shortcut: trusts the edge to send `error` as a string; add a typeof guard if that ever changes
-  const wait = Number(res.headers.get("retry-after"));
-  throw new BivrothaError(`${what}: status ${res.status}`, res.status, body?.error, body, wait);
+  const wait = Number(res.headers?.get?.("retry-after"));
+  const rid = [body?.requestId, res.headers?.get?.("x-request-id"), sentIds.get(res)].find(
+    (x) => typeof x === "string" && x,
+  );
+  const msg = `${what}: status ${res.status}`;
+  throw new BivrothaError(msg, res.status, body?.error, body, wait, rid);
 }

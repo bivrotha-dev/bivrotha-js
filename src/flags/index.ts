@@ -205,6 +205,10 @@ export interface FlagsCtx {
    * per visitor and not CDN-cached; caller-passed traits win over these.
    */
   predictedTraits?: boolean;
+  /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
+  http?: (op: string, url: string, init?: RequestInit) => Promise<Response>;
+  /** `fetch` was injected: nothing may bypass it, so the event stream is not opened. */
+  injected?: boolean;
 }
 
 export interface FlagOptions {
@@ -267,9 +271,13 @@ export function createFlags(ctx: FlagsCtx) {
   const fetchDoc = async (): Promise<Doc | null> => {
     const subj = ctx.predictedTraits ? allowed() : undefined;
     const url = subj ? `${flagsUrl}&subject=${encodeURIComponent(subj)}` : flagsUrl;
-    const r = await fetch(url, etag ? { headers: { "if-none-match": etag } } : {});
+    const init = etag ? { headers: { "if-none-match": etag } } : {};
+    const r = await (ctx.http ? ctx.http("flags", url, init) : fetch(url, init));
     if (r.status === 304) return null;
-    if (!r.ok) throw new Error(`flags: status ${r.status}`);
+    if (!r.ok)
+      throw Object.assign(new Error(`flags: status ${r.status}`), {
+        requestId: r.headers?.get?.("x-request-id") ?? undefined,
+      });
     etag = r.headers?.get?.("etag") ?? undefined;
     return toDoc(await r.json());
   };
@@ -387,7 +395,7 @@ export function createFlags(ctx: FlagsCtx) {
    */
   function stream(onChange: () => void): (() => void) | undefined {
     const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
-    if (!ES) return undefined;
+    if (!ES || ctx.injected) return undefined; // an EventSource would bypass the injected fetch
     const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`);
     es.addEventListener("flags", (e) => {
       if (e.lastEventId && e.lastEventId === etag) return; // the copy we already hold
