@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Version guidance: after the remote config loads the SDK compares its version with `sdkVersions["bivrotha-js"]` and logs one `sdk_below_min_supported` warning or one `sdk_update_recommended` line per process, with the entry's message and the stability page; sending is never stopped. `client.sdkStatus()` (also on the instance) returns `{ name, version, status, minSupported, recommended }`. `RemoteConfig.sdkVersions`; types `SdkStatus` and `SdkVersionGuidance`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

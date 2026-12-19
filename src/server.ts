@@ -85,6 +85,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ready: c.ready,
     consent: c.consent,
     config: () => ({}),
+    sdkStatus: c.sdkStatus,
     features: async () => ({}),
     profile: async () => ({}),
     recommend: async () => withResponse<RecItem[], RecResponse>([]) as RecItems,

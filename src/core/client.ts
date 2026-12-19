@@ -4,7 +4,7 @@ import { BivrothaError, failed } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { REGIONS } from "./routes.gen";
-import { matchAny, redact, rejectReason } from "./rules";
+import { matchAny, noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";
 import { cookieStore, makeStore, persistsQueue } from "./storage";
 import { eventTraceparent } from "./trace";
 import type {
@@ -17,6 +17,7 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
+  SdkStatus,
   SendOptions,
   TrackOptions,
   WireEvent,
@@ -52,6 +53,8 @@ declare module "./types" {
 }
 
 export const SDK_VERSION = "0.4.1";
+/** `provenance.sdk` of every event this SDK builds. */
+export const SDK_NAME = "bivrotha-js";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
@@ -80,6 +83,12 @@ export interface Client {
   ready(): Promise<void>;
   /** Current remote config document ({} until loaded or when disabled). */
   config(): RemoteConfig;
+  /**
+   * This SDK against the version guidance of the remote config (`sdkVersions`): `ok`,
+   * `update_recommended` or `below_min_supported`, with the limits. `ok` until the config has
+   * loaded. Use it to show your own upgrade prompt; the SDK itself only logs once and keeps sending.
+   */
+  sdkStatus(): SdkStatus;
   /** Subscribes to remote config changes; returns the unsubscriber. */
   onConfig(fn: (c: RemoteConfig) => void): () => void;
   consent(): Record<Purpose, ConsentStatus>;
@@ -133,6 +142,7 @@ export function noopClient(): Client {
     reset: nop,
     ready: async () => {},
     config: () => ({}),
+    sdkStatus: () => sdkStatusOf({}, SDK_NAME, SDK_VERSION),
     onConfig: () => nop,
     consent: () =>
       Object.fromEntries(PURPOSES.map((p) => [p, "unknown"])) as Record<Purpose, ConsentStatus>,
@@ -312,6 +322,12 @@ export function createClient(opts: InitOptions): Client {
     if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cfg));
     for (const f of cfgSubs) f(cfg);
     log.debug("config", cfg);
+    // DX-56: one warning or info line per process, shown at the default level ("silent" mutes it)
+    if (fresh && opts.debug !== "silent")
+      noteSdkVersion(cfg, sdkStatusOf(cfg, SDK_NAME, SDK_VERSION), {
+        warn: (...a) => (opts.logger ?? console).warn("[bivrotha]", ...a),
+        info: (...a) => (opts.logger ?? console).info("[bivrotha]", ...a),
+      });
     if (cfg.enabled === false) q.purge(); // kill switch: nothing held either
   }
   // Last known config first, so a kill switch applies before the network answers.
@@ -621,7 +637,7 @@ export function createClient(opts: InitOptions): Client {
       ...(group ? { groupId: group } : {}),
       attributes: attrs,
       ...(to?.excludeFrom?.length ? { excludeFrom: to.excludeFrom } : {}),
-      provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
+      provenance: { sdk: SDK_NAME, sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
       ...(opts.test ? { test: true } : {}),
       ...((to?.actor ?? opts.actor) ? { actor: to?.actor ?? opts.actor } : {}),
@@ -682,6 +698,7 @@ export function createClient(opts: InitOptions): Client {
     droppedExpired: () => expired,
     ready: () => readyP,
     config: () => cfg,
+    sdkStatus: () => sdkStatusOf(cfg, SDK_NAME, SDK_VERSION),
     onConfig(fn) {
       cfgSubs.add(fn);
       return () => cfgSubs.delete(fn);
