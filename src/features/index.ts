@@ -90,7 +90,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, lookalike (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike (kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
