@@ -1,4 +1,4 @@
-import { failed } from "../core/errors";
+import type { failed } from "../core/errors";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
@@ -16,6 +16,8 @@ export interface FeaturesCtx {
   /** Server-minted proof that this browser is the visitor (X-Bivrotha-Visitor, PRO-6). */
   visitorToken?: () => string | undefined;
   trace?: Trace;
+  /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
+  failed: typeof failed;
 }
 
 export type FeatureMap = Record<string, unknown>;
@@ -99,6 +101,7 @@ export interface RecItem {
 }
 
 export function createFeatures(ctx: FeaturesCtx) {
+  const { failed } = ctx;
   const base = ctx.endpoint.replace(/\/$/, "");
   const key = encodeURIComponent(ctx.propertyKey);
   // Personalization outputs require that purpose; anything else fails closed (no network).

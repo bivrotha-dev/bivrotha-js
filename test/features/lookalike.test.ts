@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BivrothaError } from "../../src/core/errors";
+import { BivrothaError, failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -8,6 +8,7 @@ const mk = () => {
   const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response('{"status":"ok"}'));
   vi.stubGlobal("fetch", f);
   const api = createFeatures({
+    failed,
     endpoint: "https://e",
     propertyKey: "pk",
     gate: { status: () => "granted" },

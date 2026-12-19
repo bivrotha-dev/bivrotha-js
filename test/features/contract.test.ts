@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 // Fixtures are shared with the Go edge test (network/internal/edge/contract_test.go).
 import featuresWire from "../../../../network/internal/edge/testdata/features_wire.json";
 import recommendWire from "../../../../network/internal/edge/testdata/recommend_wire.json";
+import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -12,6 +13,7 @@ const api = (body: unknown) => {
   return {
     f,
     api: createFeatures({
+      failed,
       endpoint: "https://e",
       propertyKey: "pk",
       gate: { status: () => "granted" },

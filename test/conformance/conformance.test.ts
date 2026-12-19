@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
+import { failed } from "../../src/core/errors";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 
 type Step = { do: string; name?: string; state?: string; times?: number };
@@ -110,6 +111,7 @@ for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).
     );
     const { createFeatures } = await import("../../src/features/index");
     const f = createFeatures({
+      failed,
       endpoint: "https://e",
       propertyKey: "pk",
       gate: { status: () => "granted" },
@@ -146,6 +148,7 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(c.response ?? {})));
     const { createFeatures } = await import("../../src/features/index");
     const f = createFeatures({
+      failed,
       endpoint: "https://e",
       propertyKey: "pk",
       gate: { status: () => "granted" },

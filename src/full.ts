@@ -1,5 +1,6 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
+import { failed } from "./core/errors";
 import type {
   AnyEvents,
   Attrs,
@@ -201,7 +202,7 @@ export function createInstance<E extends EventMap = AnyEvents>(opts: FullOptions
   const track = (n: string, a?: Attrs) => c.track(n, a);
 
   const lazyFeatures = () =>
-    import("./features/index").then((m) => m.createFeatures(c.featuresCtx()));
+    import("./features/index").then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
   let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
   const lazyFlags = () =>
     (flagsMod ??= import("./flags/index").then((m) =>

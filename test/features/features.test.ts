@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { failed } from "../../src/core/errors";
 import { createTracer } from "../../src/debug/index";
 import { createFeatures, globMatch } from "../../src/features/index";
 
@@ -20,6 +21,7 @@ const mk = (status: string, subject: string | null = "s1") => {
   return {
     f,
     api: createFeatures({
+      failed,
       endpoint: "https://e/",
       propertyKey: "k",
       gate: { status: () => status },

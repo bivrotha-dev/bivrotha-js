@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 
 const mk = (status: string, subject: string | null = "anon 1") => {
@@ -9,6 +10,7 @@ const mk = (status: string, subject: string | null = "anon 1") => {
   return {
     f,
     api: createFeatures({
+      failed,
       endpoint: "https://e/",
       propertyKey: "pk",
       gate: { status: () => status },
@@ -60,6 +62,7 @@ describe("preferences", () => {
     const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(stored)));
     vi.stubGlobal("fetch", f);
     const api = createFeatures({
+      failed,
       endpoint: "https://e/",
       propertyKey: "pk",
       gate: { status: () => "denied" },
@@ -93,6 +96,7 @@ describe("in-app messages", () => {
     );
     vi.stubGlobal("fetch", f);
     const api = createFeatures({
+      failed,
       endpoint: "https://e/",
       propertyKey: "pk",
       gate: { status: () => "denied" },
@@ -119,6 +123,7 @@ describe("visitor token", () => {
     const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));
     vi.stubGlobal("fetch", f);
     const api = createFeatures({
+      failed,
       endpoint: "https://e/",
       propertyKey: "pk",
       gate: { status: () => "granted" },
