@@ -166,6 +166,8 @@ export interface SdkError {
   region?: string;
   /** `wrong_region`: that region's edge base URL. Informational: the SDK never follows it. */
   endpoint?: string;
+  /** The request id of the failed call (the edge's answer, else the id this client sent). */
+  requestId?: string;
 }
 
 /** `Client.status()`: `wrong_region` once the edge refused the property as pinned to another region. */
@@ -180,6 +182,37 @@ export interface WrongRegion {
   /** The pinned region's edge base URL. */
   endpoint: string;
 }
+
+/** One request the client is about to make; the same names in @bivrotha/node and @bivrotha/react-native. */
+export interface RequestInfo {
+  /** batch | revoke | config | flags | features | recommend | lookalike | lookalikeScore | profile | preferences | messages */
+  op: string;
+  method: string;
+  /** The URL as sent (a `rid` query parameter included when the id travels there). */
+  url: string;
+  path: string;
+  /** 0-based: 0 is the first try of this call, 1 the first retry. */
+  attempt: number;
+  /**
+   * The id sent as `X-Request-Id` or `rid`. Empty when this call carries none (a plain GET: an id
+   * would break the edge's cache or force a preflight, see `requestIdHeader`).
+   */
+  requestId: string;
+  /** Body size in bytes, when there is a body. */
+  bytes?: number;
+  client?: "edge" | "admin";
+  idempotencyKey?: string;
+}
+
+/** The answer to a request (status 0 on a network error). */
+export type ResponseInfo = RequestInfo & {
+  status: number;
+  durationMs: number;
+  ok: boolean;
+  /** The caller will try this call again (a retryable failure with tries left). */
+  willRetry: boolean;
+  error?: unknown;
+};
 
 /**
  * The `consent` init option: a gate, the window global of a CMP, or that global with the page's
@@ -297,6 +330,25 @@ export interface InitOptions {
   maxAccountsPerDevice?: number;
   /** Fetch the remote config document at init (WEB-14). Default true. */
   remoteConfig?: boolean;
+  /**
+   * The fetch every request goes through (a test double, an instrumented fetch, a service-worker
+   * bridge). When set nothing bypasses it: the beacon transport and the page-hide and revoke
+   * beacons become `keepalive` fetches, the `image` transport throws at init, and the flag stream
+   * is not opened (flags poll instead). Default: the global `fetch`.
+   */
+  fetch?: typeof fetch;
+  /** Called before each request. Without `fetch`, a sendBeacon or pixel send also calls it (and never `onResponse`). */
+  onRequest?: (r: RequestInfo) => void;
+  /** Called after each answer, success or failure, once per attempt. A throwing hook is reported as kind "hook". */
+  onResponse?: (r: ResponseInfo) => void;
+  /** Makes the client request id (default: a UUIDv7). The edge keeps a safe id: 8-128 of A-Z a-z 0-9 . _ : - */
+  requestId?: () => string;
+  /**
+   * Send the id as the `X-Request-Id` header on every fetch. Default false: a custom header makes a
+   * cross-origin GET preflight, so writes, beacons and pixels carry it as the `rid` query
+   * parameter and a plain GET carries none.
+   */
+  requestIdHeader?: boolean;
   /**
    * "warn": check each tracked event against `schemas` and log the field errors. The event is
    * always sent; nothing is blocked or dropped. Default false. For development builds:

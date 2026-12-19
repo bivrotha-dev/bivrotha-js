@@ -83,6 +83,11 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `maxQueue`             | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                        |
 | `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed |
 | `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
+| `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request" |
+| `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request |
+| `onResponse`           | none                                                       | `(r: ResponseInfo) => void`, after each answer, once per attempt, for failures too (`status` 0 on a network error) |
+| `requestId`            | a UUIDv7                                                   | `() => string`: the id sent with each request, 8 to 128 of `A-Z a-z 0-9 . _ : -` |
+| `requestIdHeader`      | `false`                                                    | `true` sends the id as the `X-Request-Id` header on every fetch instead of `rid` in the query |
 | `transport`            | `"fetch"`                                                  | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both)                                    |
 | `storage`              | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page)                                         |
 | `cookieDomain`         | current host                                               | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`)                                                                                                   |
@@ -297,13 +302,55 @@ exported symbol has no release.
 | Hook                       | Called with                            | Notes                                                                                                                               |
 | -------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `beforeSend(event)`        | the wire event, after remote redaction | return the event (edited) to send it, `null` to drop it. A hook that throws drops the event and reports `onError({ kind: "hook" })` |
-| `onError(err)`             | `{ kind, error, events? }`             | `kind` is `send`, `config`, `flags`, `hook`, …                                                                                      |
+| `onError(err)`             | `{ kind, error, events?, requestId? }` | `kind` is `send`, `config`, `flags`, `hook`, …                                                                                      |
 | `onConsentChange(state)`   | `{ analytics, personalization }`       | after every gate change and once at start                                                                                           |
 | `onFlagsChange(flags)`     | `{ [key]: variant }`                   | when any variant changes (after consent, on each poll)                                                                              |
 | `onProfileChange(profile)` | feature map                            | when watched features change                                                                                                        |
 | `ready()`                  | promise                                | remote config loaded or 3 s passed                                                                                                  |
 
 `instance.on("flags" | "profile" | "consent", fn)` subscribes the same events at runtime and returns the unsubscriber.
+
+## Wrapping every request
+
+Every request the SDK makes (`batch`, `config`, `flags`, `features`, `recommend`, `lookalike`,
+`lookalikeScore`, `profile`, `preferences`, `messages` and `revoke`) goes through one internal path.
+Pass `fetch` to replace the global fetch and `onRequest` / `onResponse` to watch it:
+
+```ts
+init({
+  propertyKey: "bvp_...",
+  consent: grantedGate,
+  fetch: (url, init) => tracedFetch(url, init), // a test double, an instrumented fetch
+  onRequest: (r) => log.debug(r.op, r.method, r.path, r.requestId),
+  onResponse: (r) => metrics.timing(`bivrotha.${r.op}`, r.durationMs, { status: r.status }),
+});
+```
+
+`RequestInfo` is `{ op, method, url, path, attempt, requestId, bytes? }` (`attempt` is 0 on the first
+try of a batch and counts retries). `ResponseInfo` adds `status` (0 on a network error),
+`durationMs`, `ok`, `willRetry` and `error?`. `requestId` is the answer's `X-Request-Id`, else the id
+the SDK sent. A hook that throws is reported to `onError` as kind `hook` and never fails the request.
+
+With `fetch` set nothing bypasses it, so `transport: "image"` is refused at init, and the page-hide
+and revoke beacons are `keepalive` fetches. Without `fetch`, a `sendBeacon` or image-pixel send still
+calls `onRequest`; there is no answer, so `onResponse` does not fire for it.
+
+### Request ids
+
+Each request carries a client-made id (`requestId` makes it; the default is a UUIDv7). The edge keeps
+it, returns it in `X-Request-Id`, echoes it as `requestId` in every error body and stores it with the
+request, so `GET /api/v1/requests?requestId=<id>&source=edge` finds a call you can see in your logs.
+
+A custom request header makes a cross-origin request that is otherwise simple wait for a preflight,
+and `sendBeacon` and an image pixel cannot set headers. So by default the id travels as the `rid`
+query parameter on writes, beacons and pixels, and a plain GET (flags, features, profile) carries no
+id at all; its answer still has the edge's `X-Request-Id`. A request that already preflights (it has
+`If-None-Match` or a visitor token) carries the header. `requestIdHeader: true` sends the header on
+every fetch.
+
+The id surfaces on errors: `BivrothaError.requestId` is the body's `requestId`, else the answer's
+`X-Request-Id`, else the id the SDK sent (a network error has no answer). `onError` receives it as
+`requestId`, and the debug overlay shows the id of the batch beside each event with a copy button.
 
 ## Wire format
 

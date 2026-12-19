@@ -1,3 +1,4 @@
+import type { failed } from "../core/errors";
 import type { Trace } from "../debug/index";
 
 type Gate = { status(p: "analytics" | "personalization"): string };
@@ -320,6 +321,8 @@ export interface FlagsDocument {
 }
 
 export interface FlagsCtx {
+  /** Throws the BivrothaError for a failed response (requestId: body, header, sent id). */
+  failed: typeof failed;
   endpoint: string;
   propertyKey: string;
   /** Test mode: every call carries `test=1`. */
@@ -364,6 +367,10 @@ export interface FlagsCtx {
   variants?: Record<string, string>;
   /** The last document, kept for return visits while personalization is granted. */
   cache?: { get(): string | null; set(value: string): void };
+  /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
+  http?: (op: string, url: string, init?: RequestInit) => Promise<Response>;
+  /** `fetch` was injected: nothing may bypass it, so the event stream is not opened. */
+  injected?: boolean;
 }
 
 /** Default and floor of `flagsMaxAgeMs`: the HTTP cache already holds a document for 30 s. */
@@ -499,12 +506,13 @@ export function createFlags(ctx: FlagsCtx) {
   const fetchDoc = async (): Promise<Doc | null> => {
     const subj = ctx.predictedTraits ? allowed() : undefined;
     const url = subj ? `${flagsUrl}&subject=${encodeURIComponent(subj)}` : flagsUrl;
-    const r = await fetch(url, etag ? { headers: { "if-none-match": etag } } : {});
+    const init = etag ? { headers: { "if-none-match": etag } } : {};
+    const r = await (ctx.http ? ctx.http("flags", url, init) : fetch(url, init));
     if (r.status === 304) {
       fetchedAt = Date.now();
       return null;
     }
-    if (!r.ok) throw new Error(`flags: status ${r.status}`);
+    if (!r.ok) return ctx.failed(r, "flags");
     etag = r.headers?.get?.("etag") ?? undefined;
     const next = take(toDoc(await r.json()));
     fetchedAt = Date.now();
@@ -746,7 +754,7 @@ export function createFlags(ctx: FlagsCtx) {
    */
   function stream(onChange: () => void): (() => void) | undefined {
     const ES = (globalThis as { EventSource?: EventSourceCtor }).EventSource;
-    if (!ES) return undefined;
+    if (!ES || ctx.injected) return undefined; // an EventSource would bypass the injected fetch
     const es = new ES(`${base}/v1/flags/stream?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`);
     live = true;
     es.addEventListener("flags", (e) => {

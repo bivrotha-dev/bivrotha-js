@@ -41,6 +41,8 @@ export interface PreferenceOptions {
  * can always see and change what they told us.
  */
 export function createPreferencesExt(ctx: FeaturesCtx) {
+  const { failed } = ctx;
+  const http = ctx.http ?? ((_op: string, u: string, i?: RequestInit) => fetch(u, i));
   const base = ctx.endpoint.replace(/\/$/, "");
   const key = encodeURIComponent(ctx.propertyKey);
   const vt = (h: Record<string, string> = {}): Record<string, string> => {
@@ -60,12 +62,12 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
   ): Promise<T | null> {
     const u = url("", o.group);
     if (!u) return null;
-    const res = await fetch(u, {
+    const res = await http("preferences", u, {
       method,
       headers: body ? vt({ "content-type": "application/json" }) : vt(),
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+    if (!res.ok) return failed(res, "preferences");
     return (await res.json()) as T;
   }
   const set = (values: Record<string, unknown>, o: PreferenceOptions = {}) =>
@@ -80,8 +82,10 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
      * journeys and those a topic has a default for).
      */
     async topics(): Promise<TopicList> {
-      const res = await fetch(`${base}/v1/preferences/topics?k=${key}`, { headers: vt() });
-      if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+      const res = await http("preferences", `${base}/v1/preferences/topics?k=${key}`, {
+        headers: vt(),
+      });
+      if (!res.ok) return failed(res, "preferences");
       const j = (await res.json()) as Partial<TopicList>;
       return { topics: j.topics ?? [], channels: j.channels ?? [] };
     },

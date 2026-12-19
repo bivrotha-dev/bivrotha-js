@@ -386,6 +386,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     (flagsMod ??= loadFlags().then((m) => {
       const f = m.createFlags({
         ...c.featuresCtx(),
+        failed,
         track,
         predictedTraits: opts.predictedTraits || opts.subjectContext,
         flagsMaxAgeMs: () => c.config().flagsMaxAgeMs ?? opts.flagsMaxAgeMs,

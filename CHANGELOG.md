@@ -23,6 +23,13 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   value `flagSync` holds. `@bivrotha/sdk/vue` adds `useFlagResult`, `useFlagValue`,
   `useFlagValueResult`, `useProfileResult`, `useRecommendationsResult`, `useMessages` and
   `usePreferences`.
+- Options `fetch`, `onRequest` and `onResponse` (DX-18): every request goes through one path. With
+  `fetch` set nothing bypasses it (the beacon transports become `keepalive` fetches, `transport: "image"`
+  throws at init, the flag stream is not opened). Types `RequestInfo` and `ResponseInfo`.
+- Request ids (DX-92): each request carries a client id (option `requestId`, default a UUIDv7), as
+  the `rid` query parameter on writes, beacons and pixels or as `X-Request-Id` with `requestIdHeader: true`.
+  `BivrothaError.requestId` and `onError`'s `requestId` carry it (the body's, else the answer header's,
+  else the one sent); the debug overlay shows each batch's id with a copy button.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 
