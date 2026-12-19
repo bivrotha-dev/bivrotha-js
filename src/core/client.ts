@@ -468,14 +468,14 @@ export function createClient(opts: InitOptions): Client {
     return campaign;
   }
 
-  function make(eventName: string, attributes: Attrs, eventGroup?: string): WireEvent {
+  function make(eventName: string, attributes: Attrs, to?: TrackOptions): WireEvent {
     const sessionId = touchSession();
     // `$session_id` stays for one more minor version for consumers that read the attribute; the
     // edge and engine read context.sessionId first.
     const attrs: Attrs = { ...attributes, $session_id: sessionId };
     const landing = campaignOf();
     if (groupId !== undefined) attrs.$group_id = groupId;
-    const group = eventGroup ?? opts.groupId ?? groupId; // per call, then init, then group()
+    const group = to?.groupId ?? opts.groupId ?? groupId; // per call, then init, then group()
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     const tp = eventTraceparent(opts); // DX-107: asked once per event
     return {
@@ -498,17 +498,18 @@ export function createClient(opts: InitOptions): Client {
       },
       ...(group ? { groupId: group } : {}),
       attributes: attrs,
+      ...(to?.excludeFrom?.length ? { excludeFrom: to.excludeFrom } : {}),
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
       ...(opts.test ? { test: true } : {}),
     };
   }
 
-  function enqueue(name: string, attrs: Attrs, eventGroup?: string) {
+  function enqueue(name: string, attrs: Attrs, to?: TrackOptions) {
     if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
-    q.push(make(name, attrs, eventGroup));
+    q.push(make(name, attrs, to));
     if (granted() && q.items.length >= batchSize()) void flush();
     else if (granted()) schedule(interval());
   }
@@ -534,7 +535,7 @@ export function createClient(opts: InitOptions): Client {
   onConsent();
 
   return {
-    track: (name, attrs = {}, to) => enqueue(name, attrs, to?.groupId),
+    track: (name, attrs = {}, to) => enqueue(name, attrs, to),
     identify: (ids, traits = {}) => {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;

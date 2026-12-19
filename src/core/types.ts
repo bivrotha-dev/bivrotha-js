@@ -56,6 +56,19 @@ export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
 /** The value type of flag `K`. */
 export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
 
+/**
+ * The aggregates an event can be kept out of (MK-104): popularity (trending, popular,
+ * popular_in_segment, viewed_together), co_purchase, reputation (computed traits and the counters
+ * audiences read), lookalike_outcomes and predictions. The event is still stored and stays in the
+ * person's own history.
+ */
+export type ExcludeFrom =
+  | "popularity"
+  | "co_purchase"
+  | "reputation"
+  | "lookalike_outcomes"
+  | "predictions";
+
 /** Per-call options of `track`. */
 export interface TrackOptions {
   /**
@@ -63,6 +76,8 @@ export interface TrackOptions {
    * `groupId` of `init`. It is a label: it does not add the visitor to the group.
    */
   groupId?: string;
+  /** Keep this event out of these aggregates (MK-104). */
+  excludeFrom?: ExcludeFrom[];
 }
 
 /** `track` checked against the event map: unknown names and wrong fields fail at compile time. */
@@ -251,6 +266,8 @@ export interface WireEvent {
     app?: AppContext;
     campaign?: CampaignContext;
   };
+  /** The aggregates the event is kept out of (MK-104); absent when none. */
+  excludeFrom?: ExcludeFrom[];
   /** The group the event is about (`track` option or the `groupId` of init). */
   groupId?: string;
   attributes: Attrs;
