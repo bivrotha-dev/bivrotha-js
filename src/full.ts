@@ -48,6 +48,7 @@ import type {
   LookalikeOpts,
   PreferenceWarning,
   PreferenceWrite,
+  ReadMeta,
   RecItem,
   RecItems,
   RecommendAlwaysField,
@@ -127,6 +128,7 @@ export type {
   LookalikeOpts,
   PreferenceWarning,
   PreferenceWrite,
+  ReadMeta,
   RecItem,
   RecItems,
   RecommendAlwaysField,
@@ -245,7 +247,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** This SDK against the remote config's `sdkVersions` guidance (see `Client.sdkStatus`). */
   sdkStatus(): SdkStatus;
   /** Profile features matching glob patterns; {} without personalization consent. */
-  features(patterns: string[]): Promise<FeatureMap>;
+  features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -443,8 +445,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   // a held document makes the first synchronous read answer: the module must not wait for a call
   if (browser && (bootDoc || c.flagCache.get()))
     void lazyFlags().catch((e) => c.reportError("flags", e));
-  const features = (p: string[]) => {
-    const net = lazyFeatures().then((f) => f.features(p));
+  const features = (p: string[], o?: { timeoutMs?: number }) => {
+    const net = lazyFeatures().then((f) => f.features(p, o));
     if (!bootFeatures || !personalized()) return net;
     // the server's answer now; the network's answer replaces it for every later read
     void net.then(
@@ -642,7 +644,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     consent: c.consent,
     config: c.config,
     sdkStatus: c.sdkStatus,
-    features: (p) => (browser ? features(p) : Promise.resolve({})),
+    features: (p, o) => (browser ? features(p, o) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) =>
       browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve(noRecs()),
@@ -767,7 +769,10 @@ export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = () => need().flush();
 export const reset = () => need().reset();
 export const ready = () => need().ready();
-export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
+export const features = (
+  patterns: string[],
+  opts?: { timeoutMs?: number },
+): Promise<FeatureMap & ReadMeta> => need().features(patterns, opts);
 /** What a build without a browser answers: no items, still shaped like the response. */
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 
