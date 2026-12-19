@@ -252,12 +252,15 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
 type TypedContextCase = Omit<Case, "expect"> & {
   sdks?: string[];
   init?: Record<string, unknown>;
+  /** The page URL (path and query) the client starts on; the test resets it afterwards. */
+  landing?: string;
   expect: { sent?: string[][]; sessionId?: string; context?: Record<string, unknown> };
 };
 for (const c of (
   suite as unknown as { typedContext: { cases: TypedContextCase[] } }
 ).typedContext.cases.filter((x) => !x.sdks || x.sdks.includes("js"))) {
   it(`typedContext: ${c.name}`, async () => {
+    if (c.landing) window.history.pushState({}, "", c.landing);
     const g = gate();
     const cl = createClient({
       propertyKey: "pk",
@@ -289,6 +292,7 @@ for (const c of (
       for (const x of ctx) expect(x.sessionId).toBe(c.expect.sessionId);
     }
     cl.destroy();
+    if (c.landing) window.history.pushState({}, "", "/");
   });
 }
 

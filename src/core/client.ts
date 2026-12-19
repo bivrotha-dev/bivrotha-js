@@ -824,7 +824,7 @@ export function createClient(opts: InitOptions): Client {
   const consent = (): Record<Purpose, ConsentStatus> =>
     Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
 
-  /** utm_* of the current URL, remembered for the session; undefined when none was ever seen. */
+  /** utm_* and community of the current URL, remembered for the session; undefined when none was ever seen. */
   function campaignOf(): CampaignContext | undefined {
     const q = new URLSearchParams(location.search);
     const found: CampaignContext = {};
@@ -834,6 +834,7 @@ export function createClient(opts: InitOptions): Client {
       ["name", "utm_campaign"],
       ["term", "utm_term"],
       ["content", "utm_content"],
+      ["community", "community"],
     ] as const) {
       const x = q.get(v);
       if (x) found[k] = x.slice(0, 128);
