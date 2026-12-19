@@ -100,7 +100,7 @@ slot, change its title and limit, replace its candidates, or set `strategy` (`fo
 slot), so marketing changes what a slot shows without a release. Markup equivalents:
 `data-bv-strategy`, `data-bv-catalog`, `data-bv-item-id`, `data-bv-server-slot`. A slot with no
 candidates and no strategy asks the server slot of the same name, so `<div data-bv-slot="for_you">`
-works once `for_you` is defined server-side (see [recommendations](../../../docs/recommendations.md)).
+works once `for_you` is defined server-side (see [recommendations](https://bivrotha.com/docs/recommendations)).
 The dashboard (property, Browser SDK) edits these per slot without touching JSON.
 
 ```json

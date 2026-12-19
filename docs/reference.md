@@ -125,7 +125,7 @@ Owner-product and vendor adapters live in `@bivrotha/sdk/integrations`, not the 
 `cookieMunchGate` (deprecated alias `cookiemonGate`, type `CookieMonApi`) and `bindAtlas` (types
 `AtlasAuth`, `AtlasSession`). Importing it also registers the deprecated `consent` strings
 `"cookiemunch"` / `"cookiemon"`. The script-tag build includes it. See
-[docs/integrations](../../../docs/integrations/index.md).
+[the integration guides](https://bivrotha.com/docs/integrations).
 
 ## Identity semantics
 
