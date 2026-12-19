@@ -34,6 +34,17 @@ describe("profile", () => {
     await api.profile({ explain: true });
     expect(new URL(String(f.mock.calls[0]?.[0])).searchParams.get("explain")).toBe("1");
   });
+  it("sends the section options and refuses a bad one before any call", async () => {
+    const { f, api } = mk("granted");
+    await api.profile({ interests: { limit: 5, minScore: 0.5, prefix: ["a/"] }, lastEvents: { limit: 3 } });
+    const q = new URL(String(f.mock.calls[0]?.[0])).searchParams;
+    expect(q.get("interests.limit")).toBe("5");
+    expect(q.get("interests.minScore")).toBe("0.5");
+    expect(q.get("interests.prefix")).toBe("a/");
+    expect(q.get("lastEvents.limit")).toBe("3");
+    await expect(api.profile({ interests: { limit: 501 } })).rejects.toThrow(RangeError);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it("is null without consent and makes no call", async () => {
     const { f, api } = mk("denied");
     expect(await api.profile()).toBeNull();

@@ -1,5 +1,6 @@
 import type { failed } from "../core/errors";
 import { withResponse } from "../core/recs";
+import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
@@ -302,15 +303,12 @@ export function createFeatures(ctx: FeaturesCtx) {
    * identifiers). Null without personalization consent or before an anonymous id exists.
    */
   async function profile(
-    o: { include?: string[]; keys?: string[]; explain?: boolean } = {},
+    o: ProfileDocumentOptions = {},
   ): Promise<Record<string, unknown> | null> {
     const subject = allowed();
     if (!subject) return null;
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
-    if (o.include?.length) q.set("include", o.include.join(","));
-    if (o.keys?.length) q.set("keys", o.keys.join(","));
-    // Why: the visitor's own events behind each interest, segment and score (PRO-4).
-    if (o.explain) q.set("explain", "1");
+    applyProfileOptions(q, o);
     const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
       headers: vt(),
     });
