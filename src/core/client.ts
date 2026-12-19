@@ -21,6 +21,7 @@ import type {
   TrackOptions,
   WireEvent,
 } from "./types";
+import { scrubContext } from "./url-strip";
 import { uuidv7 } from "./uuid";
 
 // The option is declared next to the code that reads it; interfaces merge.
@@ -414,7 +415,11 @@ export function createClient(opts: InitOptions): Client {
       }
       const need = purposeOf(e.eventName);
       if (!need || !granted(need)) continue;
-      let ev: WireEvent | null = { ...e, attributes: redact(e.attributes, cfg.redact) };
+      let ev: WireEvent | null = {
+        ...e,
+        context: scrubContext(e.context, cfg.urlStripParams),
+        attributes: redact(e.attributes, cfg.redact),
+      };
       if (opts.beforeSend) {
         try {
           ev = opts.beforeSend(ev);
