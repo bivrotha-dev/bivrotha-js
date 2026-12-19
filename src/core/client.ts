@@ -4,6 +4,7 @@ import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { matchAny, redact, rejectReason } from "./rules";
 import { makeStore, persistsQueue } from "./storage";
+import { eventTraceparent } from "./trace";
 import type {
   Attrs,
   ConsentGate,
@@ -424,6 +425,7 @@ export function createClient(opts: InitOptions): Client {
     const attrs: Attrs = { ...attributes, $session_id: touchSession() };
     if (groupId !== undefined) attrs.$group_id = groupId;
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
+    const tp = eventTraceparent(opts); // DX-107: asked once per event
     return {
       eventId: uuidv7(),
       eventName,
@@ -440,6 +442,7 @@ export function createClient(opts: InitOptions): Client {
       },
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
+      ...(tp ? { traceparent: tp } : {}),
     };
   }
 
