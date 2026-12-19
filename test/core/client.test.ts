@@ -212,6 +212,42 @@ describe("delivery", () => {
     vi.useRealTimers();
   });
 
+  it("drops a batch the body says is not retryable, even on a 500 (DX-81)", async () => {
+    vi.useFakeTimers();
+    const body = JSON.stringify({ error: "internal", retryable: false });
+    fetchMock.mockImplementation(async () => new Response(body, { status: 500 }));
+    const onError = vi.fn();
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6, onError });
+    c.track("x");
+    await c.flush();
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: "send", events: 1 }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(0);
+    c.destroy();
+    vi.useRealTimers();
+  });
+
+  it("waits the retryAfter the body names before sending again (DX-81)", async () => {
+    vi.useFakeTimers();
+    const body = JSON.stringify({ error: "rate_limited", retryable: true, retryAfter: 30 });
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 429 }));
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      retry: { maxRetries: 5, baseDelayMs: 10, maxDelayMs: 10 },
+    });
+    c.track("x");
+    await c.flush();
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    c.destroy();
+    vi.useRealTimers();
+  });
+
   it("batches by batchSize", async () => {
     const c = createClient({ ...base, consent: gate("granted"), batchSize: 2 });
     c.track("a");

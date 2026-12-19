@@ -1,6 +1,6 @@
 import { setGpcPolicy } from "../consent/gate";
 import { resolveGate } from "./consent";
-import { BivrothaError } from "./errors";
+import { BivrothaError, failed } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { REGIONS } from "./routes.gen";
@@ -381,13 +381,13 @@ export function createClient(opts: InitOptions): Client {
         const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
         holdUntil = Date.now() + 1000 * (wait > 0 ? wait : 1);
       }
-      // 4xx (except 408/429) is permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
+      // An answer that is not retryable (the body says so; else a 4xx other than 408/429) is
+      // permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
       if (res.ok) return true;
-      if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
-        reportError("send", new Error(`status ${res.status}`), batch.length);
-        return true;
-      }
-      throw new Error(`status ${res.status}`);
+      const err = await failed(res, "send").catch((e: BivrothaError) => e);
+      if (res.status < 400 || err.retryable) throw err;
+      reportError("send", err, batch.length);
+      return true;
     } finally {
       clearTimeout(t);
     }
@@ -446,8 +446,10 @@ export function createClient(opts: InitOptions): Client {
         failures = 0;
         reportError("send", err, head.length);
       } else log.info("send failed, will retry", err);
-      // exponential backoff with full jitter
-      schedule(Math.random() * Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures));
+      // exponential backoff with full jitter, and never sooner than the server asked
+      const wait = ((err as BivrothaError).retryAfter ?? 0) * 1000;
+      const jitter = Math.random() * Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures);
+      schedule(Math.max(wait, jitter));
       sending = false;
       return;
     }
