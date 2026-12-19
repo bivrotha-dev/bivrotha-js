@@ -1,6 +1,5 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
 
-/** Any CMP that exposes per-purpose answers and a change listener (the generic gate's contract). */
 /** Purpose -> the banner category (or all of several) the CMP is asked about instead of the purpose name. */
 export type CategoryMap = Partial<Record<Purpose, string | string[]>>;
 
@@ -11,6 +10,7 @@ export interface CmpGateOptions {
   nativeFirst?: boolean;
 }
 
+/** Any CMP that exposes per-purpose answers and a change listener (the generic gate's contract). */
 export interface CmpApi {
   has?(purpose: string): boolean | undefined;
   onChange?(fn: () => void): (() => void) | undefined;
