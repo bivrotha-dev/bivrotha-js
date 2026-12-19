@@ -171,6 +171,40 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
   return split(flag.rollout_pct ?? 100);
 }
 
+/**
+ * Bucket of a catalog item (MK-37). FNV-1a alone leaves ids that differ in their last characters
+ * (sku-1001, sku-1002, ...) in one narrow band of [0, 1), which would put neighbouring items in one
+ * arm; the splitmix64 finaliser (as in bv-predict's sample_key) spreads them.
+ */
+export function itemBucket(salt: string, flag: string, id: string): number {
+  let h = 0xcbf29ce484222325n;
+  for (const p of [salt, flag, id]) {
+    for (const b of [...enc.encode(p), 0xff]) h = ((h ^ BigInt(b)) * 0x100000001b3n) & MASK;
+  }
+  h = ((h ^ (h >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK;
+  h = ((h ^ (h >> 27n)) * 0x94d049bb133111ebn) & MASK;
+  h ^= h >> 31n;
+  return Number(h >> 11n) / 2 ** 53;
+}
+
+/**
+ * The variant of one catalog item (MK-37): the flag's weights and rollout hashed on the item id.
+ * Item experiments ignore targeting rules, audience, environments and the schedule, so every SDK
+ * and the management API agree on the arm of an item without a request. Records no `$exposure`.
+ */
+export function variantForItem(flag: Flag, itemId: string): string {
+  const total = flag.variants.reduce((s, v) => s + v.weight, 0);
+  if (!flag.enabled || total === 0 || !itemId) return flag.default_variant;
+  const pct = Math.min(100, Math.max(0, flag.rollout_pct ?? 100));
+  if (itemBucket("rollout", flag.key, itemId) * 100 >= pct) return flag.default_variant;
+  let at = itemBucket("variant", flag.key, itemId) * total;
+  for (const v of flag.variants) {
+    if (at < v.weight) return v.key;
+    at -= v.weight;
+  }
+  return flag.default_variant;
+}
+
 /** v1 signature, kept for callers: no traits, environment or clock. */
 export function evaluate(
   flag: Flag,
@@ -358,6 +392,12 @@ export function createFlags(ctx: FlagsCtx) {
     return same ? (v as T) : fallback;
   }
 
+  /** Variant of a catalog item (MK-37): needs no consent, sends no exposure; `fallback` for an unknown flag. */
+  async function itemVariant(key: string, itemId: string, fallback = "control"): Promise<string> {
+    const flag = (await load()).flags[key];
+    return flag ? variantForItem(flag, itemId) : fallback;
+  }
+
   /** Every flag's variant for this visitor, without exposure events (for change detection and the debug overlay). */
   async function all(segments?: string[]): Promise<Record<string, string>> {
     const d = await load();
@@ -422,5 +462,5 @@ export function createFlags(ctx: FlagsCtx) {
     etag = undefined;
     exposed.clear();
   };
-  return { variant, value, all, refresh, reset, stream };
+  return { variant, itemVariant, value, all, refresh, reset, stream };
 }
