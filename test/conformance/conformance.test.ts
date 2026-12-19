@@ -2,19 +2,19 @@
 // The public mirror copies it to testdata/conformance.json and repoints this import (overlay.py).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
+import {
+  checkStepCase,
+  type Recorded,
+  type StepCase,
+} from "../../../conformance-kit/src/compare";
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
 import { redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
-type Step = { do: string; name?: string; state?: string; times?: number };
-type Case = {
-  name: string;
-  /** Runner abilities the case needs (for example "timer"); this runner has none. */
-  requires?: string[];
-  steps: Step[];
-  expect: { sent?: string[][]; storageEmpty?: boolean };
-};
+// What a case expects of the requests is compared by the conformance kit (one implementation for this
+// test and for `bivrotha-conformance run`); the public mirror imports @bivrotha/conformance.
+type Case = StepCase;
 type RuleVector = {
   name: string;
   config: RemoteConfig;
@@ -58,6 +58,25 @@ function gate() {
   return g;
 }
 
+/** The requests the SDK made through the stubbed fetch, as the kit compares them (all accepted). */
+const recorded = (): Recorded[] =>
+  fetchMock.mock.calls.map(([u, i]) => {
+    const url = new URL(String(u));
+    return {
+      method: String(i?.method ?? "GET"),
+      path: url.pathname,
+      search: url.search,
+      headers: Object.fromEntries(
+        Object.entries((i?.headers ?? {}) as Record<string, string>).map(([k, v]) => [
+          k.toLowerCase(),
+          v,
+        ]),
+      ),
+      body: i?.body ? JSON.parse(String(i.body)) : null,
+      status: 202,
+    };
+  });
+
 const sentBatches = () =>
   fetchMock.mock.calls.map(
     (c) => (JSON.parse(String(c[1]?.body ?? "{}")).events ?? []) as Record<string, unknown>[],
@@ -74,13 +93,9 @@ for (const c of browser.cases.filter((x) => !x.requires?.length)) {
       else throw new Error(`unknown step ${s.do}`);
     }
     await cl.flush();
-    if (c.expect.sent) {
-      const names = sentBatches().map((b) =>
-        b.map((e) => e.eventName).filter((n) => !String(n).startsWith("$")),
-      );
-      expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
-    }
-    if (c.expect.storageEmpty) expect(localStorage.length).toBe(0);
+    expect(
+      checkStepCase(c, { requests: recorded(), storageEmpty: localStorage.length === 0 }),
+    ).toEqual([]);
     cl.destroy();
   });
 }
