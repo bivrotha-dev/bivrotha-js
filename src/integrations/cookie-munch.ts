@@ -1,5 +1,6 @@
 import { type CmpApi, cmpGate } from "../consent/gate";
 import { registerConsentAlias } from "../consent/legacy";
+import { warnDeprecated } from "../core/deprecation";
 import type { ConsentGate } from "../core/types";
 
 const GLOBALS = ["CookieMunch", "CookieMon"];
@@ -16,8 +17,11 @@ export function cookieMunchGate(api?: CmpApi): ConsentGate {
   return cmpGate(api ?? GLOBALS);
 }
 
-/** @deprecated Use cookieMunchGate (or cmpGate); CookieMon is Cookie Munch's old name. */
-export const cookiemonGate = cookieMunchGate;
+/** @deprecated BV-DEP-0004: use cookieMunchGate (or cmpGate); CookieMon is Cookie Munch's old name. */
+export const cookiemonGate: typeof cookieMunchGate = (api) => {
+  warnDeprecated("BV-DEP-0004", "cookiemonGate", "0.2.0", "0.6.0", "cookieMunchGate");
+  return cookieMunchGate(api);
+};
 
-/** @deprecated Use CmpApi. */
+/** @deprecated BV-DEP-0005: use CmpApi. */
 export type CookieMonApi = CmpApi;
