@@ -183,7 +183,7 @@ The debug overlay is the one place that writes markup (the inline `<style>` abov
 `<template>` and set text, not markup. Under `require-trusted-types-for 'script'` give the loader
 snippet a policy and set `debugOverlay: false`.
 
-The edge must also allow your origin: add it to the property's allowed origins, or the edge answers `403 origin_not_allowed`.
+The edge must also allow your origin: add it to the property's allowed origins (a website: verify the domain; an extension or desktop webview: declare it under `appOrigins`, see [where a public key can be used](https://bivrotha.com/docs/concepts/keys#where-a-public-key-can-be-used-origins)), or the edge answers `403 origin_not_allowed`.
 
 Check a deployed page: `bivrotha doctor --url https://example.com` fetches it and reports whether its
 policy (header or `<meta>`) allows the edge or the proxy the page names in `connect-src` and the SDK
