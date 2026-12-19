@@ -87,7 +87,7 @@ export type {
   ProfileSection,
 } from "./core/profile-options";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
-export { BivrothaError } from "./core/errors";
+export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
