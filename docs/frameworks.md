@@ -25,14 +25,14 @@ import {
 or `name` changes). Or pass `instance={bv}` to use one you created, for example a typed
 `createInstance<Events>()`; the provider never destroys an instance it did not create.
 
-| Hook                                                   | Value                                            |
-| ------------------------------------------------------ | ------------------------------------------------ |
-| `useFlag(key, fallback = "control")`                   | variant                                          |
-| `useProfile(patterns = ["*"])`                         | feature map                                      |
-| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                |
-| `useConsent()`                                         | `{ analytics, personalization }`                 |
-| `useTrack()`                                           | stable `track`, typed by `bivrotha generate`     |
-| `useBivrotha()`                                        | the instance or null                             |
+| Hook                                                   | Value                                        |
+| ------------------------------------------------------ | -------------------------------------------- |
+| `useFlag(key, fallback = "control")`                   | variant                                      |
+| `useProfile(patterns = ["*"])`                         | feature map                                  |
+| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                            |
+| `useConsent()`                                         | `{ analytics, personalization }`             |
+| `useTrack()`                                           | stable `track`, typed by `bivrotha generate` |
+| `useBivrotha()`                                        | the instance or null                         |
 
 ## Next.js: `@bivrotha/next`
 

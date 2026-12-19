@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventsCli, type EventsCliDeps } from "../../src/codegen/index";
+import { type EventsCliDeps, eventsCli } from "../../src/codegen/index";
 
 const ROWS = [
   { eventName: "signup", version: 1, jsonSchema: { type: "object", properties: {} } },
