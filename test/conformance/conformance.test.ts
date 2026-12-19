@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
-import { failed } from "../../src/core/errors";
+import { type BivrothaError, failed } from "../../src/core/errors";
 import { redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
@@ -223,5 +223,25 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
     for (const [, init] of fetchMock.mock.calls)
       expect((init?.headers ?? {})["X-Bivrotha-App"] ?? null).toBe(c.expect.header);
     cl.destroy();
+  });
+}
+
+type ErrorModelCase = {
+  name: string;
+  status: number;
+  headers: Record<string, string>;
+  body: unknown;
+  expect: { code?: string; retryable?: boolean; retryAfter?: number | null };
+};
+for (const c of (suite as unknown as { errorModel: { cases: ErrorModelCase[] } }).errorModel
+  .cases) {
+  it(`errorModel: ${c.name}`, async () => {
+    const text = typeof c.body === "string" ? c.body : JSON.stringify(c.body);
+    const e = await failed(new Response(text, { status: c.status, headers: c.headers }), "x").catch(
+      (x: unknown) => x as BivrothaError,
+    );
+    if (c.expect.code !== undefined) expect(e.code).toBe(c.expect.code);
+    if (c.expect.retryable !== undefined) expect(e.retryable).toBe(c.expect.retryable);
+    if (c.expect.retryAfter !== undefined) expect(e.retryAfter ?? null).toBe(c.expect.retryAfter);
   });
 }
