@@ -1,3 +1,4 @@
+import type { failed } from "../core/errors";
 import type { Trace } from "../debug/index";
 
 type Gate = { status(p: "analytics" | "personalization"): string };
@@ -182,6 +183,8 @@ export function evaluate(
 }
 
 export interface FlagsCtx {
+  /** Throws the BivrothaError for a failed response (requestId: body, header, sent id). */
+  failed: typeof failed;
   endpoint: string;
   propertyKey: string;
   /** Test mode: every call carries `test=1`. */
@@ -274,10 +277,7 @@ export function createFlags(ctx: FlagsCtx) {
     const init = etag ? { headers: { "if-none-match": etag } } : {};
     const r = await (ctx.http ? ctx.http("flags", url, init) : fetch(url, init));
     if (r.status === 304) return null;
-    if (!r.ok)
-      throw Object.assign(new Error(`flags: status ${r.status}`), {
-        requestId: r.headers?.get?.("x-request-id") ?? undefined,
-      });
+    if (!r.ok) return ctx.failed(r, "flags");
     etag = r.headers?.get?.("etag") ?? undefined;
     return toDoc(await r.json());
   };

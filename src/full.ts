@@ -278,6 +278,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     (flagsMod ??= loadFlags().then((m) =>
       m.createFlags({
         ...c.featuresCtx(),
+        failed,
         track,
         predictedTraits: opts.predictedTraits || opts.subjectContext,
       } as FlagsCtx),

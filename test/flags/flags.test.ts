@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import vectors from "../../../flags-v2-vectors.json" with { type: "json" };
+import { failed } from "../../src/core/errors";
 import {
   bucket,
   createFlags,
@@ -43,6 +44,7 @@ describe("flags", () => {
     vi.stubGlobal("fetch", fetchMock);
     const mk = (s: string) =>
       createFlags({
+      failed,
         endpoint: "http://x",
         propertyKey: "k",
         gate: { status: () => s },
@@ -76,6 +78,7 @@ describe("flags", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -177,6 +180,7 @@ describe("flags ruleset v2", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -214,6 +218,7 @@ describe("flags v3: purpose, bucket id, preferences (AJ-67, AJ-68, AJ-69)", () =
     const track = vi.fn();
     const { personalization = "denied", ...rest } = o;
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: (p: string) => (p === "personalization" ? personalization : "denied") },
@@ -244,6 +249,7 @@ describe("flags v3: purpose, bucket id, preferences (AJ-67, AJ-68, AJ-69)", () =
     doc([nec]);
     const track = vi.fn();
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: (p: string) => (p === "analytics" ? "granted" : "denied") },
