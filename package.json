@@ -90,15 +90,16 @@
     "lint": "biome ci .",
     "test": "vitest run",
     "build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
-    "size": "size-limit"
+    "size": "size-limit",
+    "prepare": "npm run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
-    "@size-limit/preset-small-lib": "catalog:",
-    "esbuild": "catalog:",
-    "happy-dom": "catalog:",
-    "size-limit": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@biomejs/biome": "2.6.9",
+    "@size-limit/preset-small-lib": "14.3.0",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "size-limit": "14.3.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
