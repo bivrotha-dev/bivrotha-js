@@ -104,6 +104,12 @@ Events queued longer than `maxEventAgeMs` (default 30 days, the edge's limit) ar
 queue is sent and counted by `droppedExpired()`. Every batch carries `sentAt`, the client clock at
 the moment it is sent, so events queued offline keep their `occurredAt` and are corrected for clock skew.
 
+A property pinned to another region is refused with `421 wrong_region`. The client then stops: the
+queue is purged, `track` and `flush` do nothing, `client.status()` is `"wrong_region"`,
+`client.wrongRegion()` is `{ region, edgeRegion, endpoint }`, and `onError` gets one
+`{ kind: "wrong_region", region, endpoint }`. A new page of the same tab does not probe again for an
+hour. It never follows `endpoint`: set `region` (for example `region: "eu"`) and redeploy.
+
 ## Troubleshooting
 
 - Nothing arrives: check consent first (the `?bv_debug=1` overlay shows it); events wait for

@@ -157,11 +157,28 @@ export interface RetryPolicy {
 
 /** What `onError` receives. */
 export interface SdkError {
-  /** send | config | flags | features | recommend | plugin | hook */
+  /** send | config | flags | features | recommend | plugin | hook | wrong_region */
   kind: string;
   error: unknown;
   /** Number of events affected, when known. */
   events?: number;
+  /** `wrong_region`: the region the property's data is pinned to (use it as the `region` option). */
+  region?: string;
+  /** `wrong_region`: that region's edge base URL. Informational: the SDK never follows it. */
+  endpoint?: string;
+}
+
+/** `Client.status()`: `wrong_region` once the edge refused the property as pinned to another region. */
+export type ClientStatus = "ok" | "wrong_region";
+
+/** The body of a `421 wrong_region` answer. */
+export interface WrongRegion {
+  /** The region the property is pinned to. */
+  region: string;
+  /** The region of the edge that refused it. */
+  edgeRegion: string;
+  /** The pinned region's edge base URL. */
+  endpoint: string;
 }
 
 /**

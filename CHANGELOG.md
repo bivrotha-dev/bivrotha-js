@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `421 wrong_region` stops the client (CS-56): the queue is purged, `track`, `identify` and `flush` do nothing, `status()` answers `"wrong_region"`, `wrongRegion()` answers `{ region, edgeRegion, endpoint }` and `onError` is called once with `kind: "wrong_region"`, `region` and `endpoint`. The halt is kept in `sessionStorage` for one hour, so a new page of the tab sends nothing. The SDK never follows `endpoint`; set `region`. New types `ClientStatus` and `WrongRegion`; `SdkError` has `region` and `endpoint`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

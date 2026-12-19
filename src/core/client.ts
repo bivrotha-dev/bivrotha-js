@@ -10,6 +10,7 @@ import { eventTraceparent } from "./trace";
 import type {
   Attrs,
   CampaignContext,
+  ClientStatus,
   ConsentGate,
   ConsentStatus,
   InitOptions,
@@ -20,6 +21,7 @@ import type {
   SendOptions,
   TrackOptions,
   WireEvent,
+  WrongRegion,
 } from "./types";
 import { uuidv7 } from "./uuid";
 
@@ -76,6 +78,14 @@ export interface Client {
   droppedExpired(): number;
   /** Forgets the account, group, traits and queued events and starts a new anonymous id and session. */
   reset(): void;
+  /**
+   * `"ok"`, or `"wrong_region"` once the edge answered `421 wrong_region`: the property's data is
+   * pinned to another region, so the client stopped (queue purged; track, identify and flush do
+   * nothing). Set `region` to `wrongRegion().region` and reload; nothing follows the endpoint on its own.
+   */
+  status(): ClientStatus;
+  /** Where the property's data lives, once `status()` is `"wrong_region"`. */
+  wrongRegion(): WrongRegion | undefined;
   /** Resolves once the remote config has loaded (or failed, or timed out after 3 s). */
   ready(): Promise<void>;
   /** Current remote config document ({} until loaded or when disabled). */
@@ -131,6 +141,8 @@ export function noopClient(): Client {
     flush: async () => {},
     droppedExpired: () => 0,
     reset: nop,
+    status: () => "ok",
+    wrongRegion: () => undefined,
     ready: async () => {},
     config: () => ({}),
     onConfig: () => nop,
@@ -251,6 +263,7 @@ export function createClient(opts: InitOptions): Client {
   let holdUntil = 0; // the edge said the bucket is empty: no send before this time
   let destroyed = false;
   let expired = 0;
+  let halted: WrongRegion | undefined; // 421 wrong_region: the client has stopped (CS-56)
 
   // explicit endpoint (remote config first) > region > default
   const endpoint = () =>
@@ -285,10 +298,48 @@ export function createClient(opts: InitOptions): Client {
     }
   }
 
+  // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
+  const haltKey = `${ns}wr`;
+  const haltFor = 3_600_000;
+  function halt(body: unknown) {
+    const b = (body ?? {}) as Partial<WrongRegion>;
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    halted = { region: str(b.region), edgeRegion: str(b.edgeRegion), endpoint: str(b.endpoint) };
+    q.purge();
+    try {
+      sessionStorage.setItem(haltKey, JSON.stringify({ at: Date.now(), ...halted }));
+    } catch {
+      // storage blocked: the halt lasts for this page only
+    }
+    const { region, endpoint } = halted;
+    log.warn(`wrong_region: this property's data lives in "${region}"; set region: "${region}"`);
+    try {
+      opts.onError?.({
+        kind: "wrong_region",
+        error: new BivrothaError(`wrong_region: use ${endpoint}`, 421, "wrong_region", body),
+        region,
+        endpoint,
+      });
+    } catch (e) {
+      log.error("onError threw", e);
+    }
+  }
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
+      | (WrongRegion & { at: number })
+      | null;
+    if (kept && Date.now() - kept.at < haltFor) {
+      halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
+      q.purge();
+    } else sessionStorage.removeItem(haltKey);
+  } catch {
+    // no sessionStorage: the first 421 of this page halts it
+  }
+
   // ---- remote config (WEB-14/15) ----
   let etag: string | undefined;
   async function loadConfig(): Promise<void> {
-    if (opts.remoteConfig === false) return;
+    if (opts.remoteConfig === false || halted) return;
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
     try {
@@ -297,6 +348,10 @@ export function createClient(opts: InitOptions): Client {
         headers: { ...appHeaders, ...(etag ? { "if-none-match": etag } : {}) },
       });
       if (res.status === 304) return;
+      if (res.status === 421) {
+        const body = await res.json().catch(() => undefined);
+        if (body?.error === "wrong_region") return halt(body);
+      }
       if (!res.ok) throw new Error(`sdk-config: status ${res.status}`);
       etag = res.headers.get("etag") ?? undefined;
       applyConfig((await res.json()) as RemoteConfig, true);
@@ -390,6 +445,10 @@ export function createClient(opts: InitOptions): Client {
       // permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
       if (res.ok) return true;
       const err = await failed(res, "send").catch((e: BivrothaError) => e);
+      if (res.status === 421 && err.code === "wrong_region") {
+        halt(err.body); // not retried and not repeated: the client is stopped
+        return true;
+      }
       if (res.status < 400 || err.retryable) throw err;
       reportError("send", err, batch.length);
       return true;
@@ -429,10 +488,10 @@ export function createClient(opts: InitOptions): Client {
   }
 
   async function flush(): Promise<void> {
-    if (!granted() || sending || q.items.length === 0 || destroyed) return;
+    if (!granted() || sending || q.items.length === 0 || destroyed || halted) return;
     if (holdUntil > Date.now()) return schedule(holdUntil - Date.now());
     await firstConfig(); // the kill switch and rules must be known before the first send
-    if (sending || q.items.length === 0 || destroyed) return;
+    if (sending || q.items.length === 0 || destroyed || halted) return;
     // offline: the queue drains on the "online" event
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     sending = true;
@@ -441,6 +500,7 @@ export function createClient(opts: InitOptions): Client {
     const batch = prepare(head);
     try {
       if (batch.length > 0 && !(await send(batch))) throw new Error("not sent");
+      if (halted) return void (sending = false); // wrong_region: halt() emptied the queue
       q.drop(head.length);
       failures = 0;
       if (batch.length) for (const f of sentSubs) f(batch);
@@ -529,7 +589,8 @@ export function createClient(opts: InitOptions): Client {
       }
       void firstConfig();
       q.persist = persistsQueue(storageKind);
-      if (q.persist) q.load();
+      if (halted) q.purge();
+      else if (q.persist) q.load();
       schedule(0);
     } else if (!g && wasGranted) {
       wasGranted = false;
@@ -629,7 +690,7 @@ export function createClient(opts: InitOptions): Client {
   }
 
   function enqueue(name: string, attrs: Attrs, to?: TrackOptions) {
-    if (destroyed || gate.status("analytics") === "denied") return; // denied: drop outright
+    if (destroyed || halted || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
     q.push(make(name, attrs, to));
@@ -638,7 +699,8 @@ export function createClient(opts: InitOptions): Client {
   }
 
   const onHide = () => {
-    if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0) return;
+    if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0 || halted)
+      return;
     expire();
     const head = q.take(q.items.length);
     const batch = prepare(head);
@@ -680,6 +742,8 @@ export function createClient(opts: InitOptions): Client {
     getAccountId: () => accountId,
     flush,
     droppedExpired: () => expired,
+    status: () => (halted ? "wrong_region" : "ok"),
+    wrongRegion: () => halted,
     ready: () => readyP,
     config: () => cfg,
     onConfig(fn) {
