@@ -12,7 +12,8 @@
     "node": ">=20"
   },
   "sideEffects": [
-    "./dist/bivrotha.global.js"
+    "./dist/bivrotha.global.js",
+    "./dist/bivrotha.*.global.js"
   ],
   "types": "./dist/types/index.d.ts",
   "bin": {
@@ -29,6 +30,10 @@
       "node": "./dist/server.js",
       "default": "./dist/full.js"
     },
+    "./full.single": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/full.single.js"
+    },
     "./full": {
       "types": "./dist/types/index.d.ts",
       "browser": "./dist/full.js",
@@ -38,6 +43,10 @@
       "deno": "./dist/server.js",
       "node": "./dist/server.js",
       "default": "./dist/full.js"
+    },
+    "./aspects": {
+      "types": "./dist/types/aspects.d.ts",
+      "default": "./dist/aspects.js"
     },
     "./server": {
       "types": "./dist/types/server.d.ts",
@@ -101,7 +110,7 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
-    "build": "node scripts/build.mjs && tsc -p tsconfig.build.json",
+    "build": "node scripts/build.mjs && tsc -p tsconfig.build.json && node scripts/types-manifest.mjs",
     "size": "size-limit"
   },
   "devDependencies": {

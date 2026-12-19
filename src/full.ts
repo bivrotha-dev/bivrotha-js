@@ -20,7 +20,7 @@ import type {
   TrackOptions,
   UndeclaredFlagKey,
 } from "./core/types";
-import { overlayRequested } from "./debug/overlay";
+import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
   InAppMessage,
@@ -33,6 +33,12 @@ import type {
 } from "./features/index";
 import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
+import {
+  features as loadFeatures,
+  flags as loadFlags,
+  overlay as loadOverlay,
+  slots as loadSlots,
+} from "./lazy";
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
 import type { SlotOptions } from "./slots/index";
@@ -48,7 +54,6 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
-export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError } from "./core/errors";
 export { type Money, money } from "./core/money";
@@ -227,7 +232,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
 ): Instance<E> {
   const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
   const browser = typeof window !== "undefined";
-  const release = browser ? claimName(opts.name) : () => {};
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
   const c: Client = createClient({
     ...rest,
@@ -243,14 +247,14 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   };
 
   const lazyFeatures = () =>
-    import("./features/index").then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
+    loadFeatures().then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
   const lazyPrefs = () =>
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
     );
   let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
   const lazyFlags = () =>
-    (flagsMod ??= import("./flags/index").then((m) =>
+    (flagsMod ??= loadFlags().then((m) =>
       m.createFlags({
         ...c.featuresCtx(),
         track,
@@ -288,7 +292,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   let slotStop: (() => void) | undefined;
   const fillSlots = async (root?: ParentNode) => {
     if (!browser) return;
-    slotsP ??= import("./slots/index").then((m) => {
+    slotsP ??= loadSlots().then((m) => {
       const so = typeof opts.slots === "object" ? opts.slots : {};
       const doc = m.slots(
         {
@@ -405,7 +409,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     applyRemote(c.config());
     void c.ready().then(() => poll(true));
     if (opts.debugOverlay !== false && overlayRequested()) {
-      void import("./debug/overlay").then((m) => {
+      void loadOverlay().then((m) => {
         closeOverlay = m.mountOverlay({
           onSent: c.onSent,
           consent: c.consent,
@@ -499,32 +503,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       closeStream = undefined;
       runner.destroy();
       c.destroy();
-      release();
     },
-  };
-}
-
-/**
- * Two live instances with one `name` would share storage keys (`bvr_aid`, `bvr_q`…) and corrupt
- * each other's queue and ids, so the second one throws. The registry is on globalThis so separate
- * script-tag copies (one per `window` global, see the loader `global` option) see each other too.
- */
-function claimName(name: string | undefined): () => void {
-  const g = globalThis as { [k: symbol]: Set<string> | undefined };
-  const key = Symbol.for("bivrotha.instances");
-  g[key] ??= new Set();
-  const live = g[key];
-  const n = name ?? "";
-  if (live.has(n))
-    throw new Error(
-      `bivrotha: an instance named "${n || "(default)"}" is already running; give each ` +
-        "property its own `name`, or destroy() the old instance first",
-    );
-  live.add(n);
-  let done = false;
-  return () => {
-    if (!done) live.delete(n);
-    done = true;
   };
 }
 

@@ -77,6 +77,29 @@ describe("loaderSnippet", () => {
     expect(() => loaderSnippet({ ...base, global: "x;alert(1)", init: { name: "a" } })).toThrow();
   });
 
+  it('build: "core" loads the core file with its own SRI; "full" is the default', () => {
+    const core = loaderSnippet({
+      propertyKey: "pk_1",
+      version: "0.2.0",
+      integrity: "sha384-core",
+      build: "core",
+    });
+    new Function(inner(core))();
+    expect(loaded[0]?.src).toBe(
+      "https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.2.0/dist/bivrotha.core.global.js",
+    );
+    expect(loaded[0]?.integrity).toBe("sha384-core");
+    expect(
+      loaderSnippet({ propertyKey: "pk", version: "0.2.0", integrity: SRI, build: "full" }),
+    ).toBe(loaderSnippet({ propertyKey: "pk", version: "0.2.0", integrity: SRI }));
+  });
+
+  it("build: rejects an unknown build and core with a channel", () => {
+    const base = { propertyKey: "pk", version: "0.2.0", integrity: SRI };
+    expect(() => loaderSnippet({ ...base, build: "tiny" as "core" })).toThrow(/invalid build/);
+    expect(() => loaderSnippet({ ...base, build: "core", channel: true })).toThrow(/channel/);
+  });
+
   it("escapes </script> in init options", () => {
     const html = loaderSnippet({
       propertyKey: "pk",

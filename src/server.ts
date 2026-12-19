@@ -20,7 +20,6 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
-export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export { noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError } from "./core/errors";
 export { type Money, money } from "./core/money";

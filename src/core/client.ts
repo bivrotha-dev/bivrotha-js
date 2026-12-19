@@ -153,8 +153,48 @@ const b64url = (s: string) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
+/** Names this module copy holds: tells a clash inside one copy from a clash with another copy. */
+const claimed = new Set<string>();
+
+/**
+ * Two live clients with one `name` would share storage keys (`bvr_aid`, `bvr_q`…) and corrupt each
+ * other's queue and ids, so the second one throws. The registry (name -> SDK version) is on
+ * globalThis, so separate script-tag copies (one per `window` global, see the loader `global`
+ * option) and a second copy of the package (two versions in one bundle) see each other too.
+ */
+function claimName(name: string | undefined): () => void {
+  const g = globalThis as { [k: symbol]: Map<string, string> | Set<string> | undefined };
+  const key = Symbol.for("bivrotha.instances");
+  // a 0.4 copy keeps a Set of names: still readable, it just carries no version
+  const live = (g[key] ??= new Map<string, string>());
+  const n = name ?? "";
+  if (live.has(n)) {
+    if (claimed.has(n))
+      throw new Error(
+        `bivrotha: an instance named "${n || "(default)"}" is already running; give each ` +
+          "property its own `name`, or destroy() the old instance first",
+      );
+    const other = live instanceof Map ? live.get(n) : "0.4.0 or older";
+    throw new Error(
+      `bivrotha: two copies of @bivrotha/sdk are loaded (${other} and ${SDK_VERSION}); dedupe so ` +
+        "the framework packages and your app resolve one copy",
+    );
+  }
+  if (live instanceof Map) live.set(n, SDK_VERSION);
+  else live.add(n);
+  claimed.add(n);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    live.delete(n);
+    claimed.delete(n);
+  };
+}
+
 export function createClient(opts: InitOptions): Client {
   if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
+  const release = claimName(opts.name);
   if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
   const log = makeLogger(opts);
   const gate: ConsentGate = resolveGate(opts.consent);
@@ -629,6 +669,7 @@ export function createClient(opts: InitOptions): Client {
     }),
     destroy() {
       destroyed = true;
+      release();
       unsub();
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("online", onOnline);

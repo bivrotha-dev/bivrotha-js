@@ -30,8 +30,18 @@ export interface SnippetOptions {
   propertyKey: string;
   /** Pinned version, e.g. "0.2.0" (from dist/manifest.json). */
   version: string;
-  /** SRI of `bivrotha.global.js` for that version (manifest `files["bivrotha.global.js"].integrity`). */
+  /**
+   * SRI of the file `build` names for that version (manifest `files["bivrotha.global.js"].integrity`,
+   * or `files["bivrotha.core.global.js"].integrity` for `build: "core"`).
+   */
   integrity: string;
+  /**
+   * `"full"` (default) loads `bivrotha.global.js`, everything in one file. `"core"` loads the small
+   * `bivrotha.core.global.js`, which fetches flags, features, slots and the debug overlay as separate
+   * add-on files, with the SRI hashes it carries, on first use. Not with `channel`: the channel's
+   * integrity map pins `bivrotha.global.js`.
+   */
+  build?: "full" | "core";
   /** Options passed to init (consent, autocapture…); must be JSON-serialisable. */
   init?: Record<string, unknown>;
   /** Follow the property's release channel from the remote config instead of the pinned version. */
@@ -61,6 +71,14 @@ const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
  */
 export function loaderSnippet(o: SnippetOptions): string {
   const g = o.global ?? "bv";
+  const build = o.build ?? "full";
+  if (build !== "full" && build !== "core")
+    throw new Error(`loaderSnippet: invalid build "${build}"`);
+  if (build === "core" && o.channel)
+    throw new Error(
+      'loaderSnippet: `channel` pins bivrotha.global.js by version; use build: "full" with it',
+    );
+  const file = build === "core" ? "bivrotha.core.global.js" : "bivrotha.global.js";
   if (!/^[A-Za-z_$][\w$]*$/.test(g)) throw new Error(`loaderSnippet: invalid global "${g}"`);
   // two properties under one storage namespace would share ids and queues
   if (g !== "bv" && !(typeof o.init?.name === "string" && o.init.name))
@@ -72,7 +90,7 @@ export function loaderSnippet(o: SnippetOptions): string {
   const open = safeNonce ? `<script nonce="${safeNonce}">` : "<script>";
   const G = js(g);
   const stub = `var b=w[${G}]=w[${G}]||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
-  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/bivrotha.global.js";s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
+  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/${file}";s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
   if (!o.channel) {
     return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
   }

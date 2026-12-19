@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createClient, noopClient } from "../../src/core/client";
+import { createClient, noopClient, SDK_VERSION } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
 
@@ -37,6 +37,47 @@ describe("uuidv7", () => {
     const b = uuidv7(2_000);
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(a < b).toBe(true);
+  });
+});
+
+describe("one client per name", () => {
+  const REGISTRY = Symbol.for("bivrotha.instances");
+  const g = globalThis as { [k: symbol]: unknown };
+  afterEach(() => Reflect.deleteProperty(g, REGISTRY));
+
+  it("a second createClient with one name throws until the first is destroyed", () => {
+    const a = createClient({ ...base, name: "one" });
+    expect(() => createClient({ ...base, name: "one" })).toThrow(/instance named "one" is already/);
+    const other = createClient({ ...base, name: "two" });
+    a.destroy();
+    a.destroy(); // idempotent: the name is not freed twice
+    const again = createClient({ ...base, name: "one" });
+    expect(() => createClient({ ...base, name: "one" })).toThrow(/already running/);
+    again.destroy();
+    other.destroy();
+  });
+
+  it("records the SDK version per name in the shared registry", () => {
+    const c = createClient({ ...base, name: "v" });
+    expect((g[REGISTRY] as Map<string, string>).get("v")).toBe(SDK_VERSION);
+    c.destroy();
+    expect((g[REGISTRY] as Map<string, string>).has("v")).toBe(false);
+  });
+
+  it("names both versions when another copy of the SDK holds the name", () => {
+    g[REGISTRY] = new Map([["", "0.4.0"]]); // what an older copy on the page left behind
+    expect(() => createClient({ ...base })).toThrow(
+      new RegExp(`two copies of @bivrotha/sdk are loaded \\(0\\.4\\.0 and ${SDK_VERSION}\\)`),
+    );
+    expect(() => createClient({ ...base })).toThrow(/dedupe/);
+  });
+
+  it("reads the Set a 0.4 copy keeps and reports it as another copy", () => {
+    g[REGISTRY] = new Set([""]);
+    expect(() => createClient({ ...base })).toThrow(/two copies of @bivrotha\/sdk/);
+    const c = createClient({ ...base, name: "free" });
+    expect((g[REGISTRY] as Set<string>).has("free")).toBe(true);
+    c.destroy();
   });
 });
 

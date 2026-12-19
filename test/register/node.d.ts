@@ -2,6 +2,7 @@
 // itself has no @types/node dependency.
 declare module "node:fs" {
   export function existsSync(p: string): boolean;
+  export function readFileSync(p: string, encoding: "utf8"): string;
   export function mkdtempSync(prefix: string): string;
   export function writeFileSync(p: string, data: string): void;
   export function rmSync(p: string, o?: { recursive?: boolean; force?: boolean }): void;
@@ -16,6 +17,7 @@ declare module "node:path" {
 }
 declare module "node:url" {
   export function fileURLToPath(url: string): string;
+  export function pathToFileURL(path: string): { href: string };
 }
 declare module "node:child_process" {
   export function spawnSync(
