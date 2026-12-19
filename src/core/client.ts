@@ -307,7 +307,7 @@ export function createClient(opts: InitOptions): Client {
     halted = { region: str(b.region), edgeRegion: str(b.edgeRegion), endpoint: str(b.endpoint) };
     q.purge();
     try {
-      sessionStorage.setItem(haltKey, JSON.stringify({ at: Date.now(), ...halted }));
+      sessionStorage.setItem(haltKey, JSON.stringify({ at: Date.now(), used: endpoint(), key: opts.propertyKey, ...halted }));
     } catch {
       // storage blocked: the halt lasts for this page only
     }
@@ -326,9 +326,15 @@ export function createClient(opts: InitOptions): Client {
   }
   try {
     const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
-      | (WrongRegion & { at: number })
+      | (WrongRegion & { at: number; used?: string; key?: string })
       | null;
-    if (kept && Date.now() - kept.at < haltFor) {
+    // the record only holds for the endpoint and key it was made for: a fixed region option retries
+    if (
+      kept &&
+      Date.now() - kept.at < haltFor &&
+      kept.used === endpoint() &&
+      kept.key === opts.propertyKey
+    ) {
       halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
       q.purge();
     } else sessionStorage.removeItem(haltKey);

@@ -84,3 +84,44 @@ for (const c of cases) {
     cl.destroy();
   });
 }
+
+it("wrongRegion: a halt is dropped when the region option changes or the key differs", async () => {
+  const f = vi.fn(
+    async () =>
+      new Response(JSON.stringify({ error: "wrong_region", region: "eu", edgeRegion: "us" }), {
+        status: 421,
+        headers: { "content-type": "application/json" },
+      }),
+  );
+  vi.stubGlobal("fetch", f);
+  const make = (o: { region?: "eu"; propertyKey?: string }) =>
+    createClient({
+      propertyKey: o.propertyKey ?? "pk",
+      region: o.region,
+      remoteConfig: false,
+      consent: granted,
+      logger: { error() {}, warn() {}, info() {}, debug() {} },
+    });
+  let cl = make({});
+  cl.track("a");
+  await cl.flush();
+  expect(cl.status()).toBe("wrong_region");
+  cl.destroy();
+  cl = make({}); // same config: still halted, no new request
+  expect(cl.status()).toBe("wrong_region");
+  cl.destroy();
+  cl = make({ region: "eu" }); // the fix the error text asks for
+  expect(cl.status()).toBe("ok");
+  cl.track("b");
+  await cl.flush();
+  expect(f).toHaveBeenCalledTimes(2);
+  cl.destroy();
+  sessionStorage.clear();
+  cl = make({});
+  cl.track("c");
+  await cl.flush();
+  cl.destroy();
+  cl = make({ propertyKey: "other" }); // another property in the same tab
+  expect(cl.status()).toBe("ok");
+  cl.destroy();
+});
