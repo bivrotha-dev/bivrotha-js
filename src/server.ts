@@ -40,6 +40,8 @@ export type {
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 } from "./full";

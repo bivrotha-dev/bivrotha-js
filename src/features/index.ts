@@ -40,6 +40,39 @@ export type PreferenceWarning = {
 };
 /** The answer to a preference write: the stored preferences and any warnings. */
 export type PreferenceWrite = Record<string, unknown> & { warnings?: PreferenceWarning[] };
+
+/** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
+export interface RecommendPreferenceRule {
+  mode: "off" | "lift" | "filter";
+  /** Lift only, 0 to 5, default 0.5 (x1.5). */
+  weight?: number;
+}
+
+/** The intent of one conversation (MK-94), for one call: it overrides the stored preferences, applies without consent and is stored only when `persist` is true. */
+export interface RecommendSession {
+  /** Replaces the stored brand preference for this call. At most 20. */
+  brands?: string[];
+  /** Taxonomy nodes or categories asked for. At most 20. */
+  categories?: string[];
+  /** Replaces the stored size preference for this call. At most 20. */
+  sizes?: string[];
+  /** A hard filter: nothing outside the range is returned. */
+  priceMin?: number;
+  priceMax?: number;
+  /** ISO 4217; required with a price when the catalog holds more than one currency. */
+  currency?: string;
+  /** Left out of the answer; at most 100 each. */
+  avoid?: { brands?: string[]; categories?: string[]; ids?: string[] };
+  /** Items the conversation is about: similar, viewed_together and bought_together rank around them. */
+  anchors?: string[];
+  /** Also record what the session named as inferred preferences. Server credentials only; needs `actor` and a subject. */
+  persist?: boolean;
+  /** Who the preferences are recorded as, for example `agent:shop`. */
+  actor?: string;
+  /** Confidence recorded with persisted preferences, default 0.6. */
+  confidence?: number;
+}
+
 /** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
@@ -69,7 +102,7 @@ export interface RecommendOpts {
   }>;
   seenIds?: string[];
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
-   * excludePurchased, excludeIds, and `knownOnly` (re-rank: drop ids the catalog does not hold). */
+   * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
   /**
@@ -86,6 +119,12 @@ export interface RecommendOpts {
    * vectors. A slot's weights apply unless you set them here.
    */
   weights?: { vector?: number };
+  /** Stay inside one catalog owner (a store): candidates and popularity come from that owner only. */
+  scope?: { owner: string };
+  /** Rules per stated preference key, on top of the slot's; a key here overrides the slot's. */
+  preferences?: Record<string, RecommendPreferenceRule>;
+  /** The intent of this conversation, for this call only (`persist` needs server credentials). */
+  session?: RecommendSession;
   /** 1 to 100; up to 1000 in re-rank mode (`candidateIds` or `candidates`). Default 6. */
   limit?: number;
   /** Default recommendations; short or PURPOSE_ form. */
@@ -127,8 +166,25 @@ export interface RemovedItem {
     | "unavailable"
     | "unknown"
     | "diversity"
+    | "avoided"
+    | "over_budget"
+    | "preference"
     | "filtered"
     | (string & {});
+}
+/** The answer's metadata, present when the edge sent it. */
+export interface RecMeta {
+  /** The candidates left out (re-rank mode, session avoid and budget, preference filters). */
+  removed?: RemovedItem[];
+  /** Why the answer is not the slot's own ranking, for example `empty_scope` or `empty_catalog`. */
+  fallback?: "empty_scope" | (string & {});
+  /** The request's scope, echoed. */
+  scope?: { owner: string };
+  /** True when the request's `session` shaped the answer. */
+  sessionApplied?: boolean;
+  /** `session.persist`: the preference keys written, or why none were. */
+  persisted?: { keys?: string[]; error?: string };
+  personalized?: boolean;
 }
 /**
  * recommend()'s answer: the items as an array (iterable, `.map`, `.length`) that also carries the
@@ -147,7 +203,7 @@ export type RecItems = RecItem[] & {
   /** False when the list was built without the visitor's profile (no consent, or no signal). */
   personalized?: boolean;
   removed?: RemovedItem[];
-};
+} & RecMeta;
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -163,7 +219,9 @@ export interface RecItem {
   image?: string;
   price?: number;
   currency?: string;
-  reason?: { code: string; text: string; itemId?: string; signal?: "vector" | "catalog" };
+  reason?: { code: string; text: string; itemId?: string; signal?: "vector" | "catalog"; matched?: string[] };
+  /** The stated preference keys that lifted this item (a preference rule matched). */
+  preferences?: string[];
   recId?: string | undefined;
   strategy?: string | undefined;
   slot?: string | undefined;
@@ -261,8 +319,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       fallback?: string;
       personalized?: boolean;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
-      removed?: RemovedItem[];
-    };
+    } & RecMeta;
     const items = (r.items ?? []).map(({ itemId, ...i }) => ({
       ...i,
       id: i.id ?? String(itemId),
@@ -281,6 +338,9 @@ export function createFeatures(ctx: FeaturesCtx) {
       fallback: r.fallback,
       personalized: r.personalized,
       removed: r.removed,
+      scope: r.scope,
+      sessionApplied: r.sessionApplied,
+      persisted: r.persisted,
     }) as RecItems;
   }
 

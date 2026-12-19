@@ -7,6 +7,9 @@ export interface RecResponse {
   fallback?: string | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
+  scope?: { owner: string } | undefined;
+  sessionApplied?: boolean | undefined;
+  persisted?: { keys?: string[]; error?: string } | undefined;
 }
 
 /**

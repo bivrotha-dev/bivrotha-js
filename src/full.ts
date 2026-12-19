@@ -34,6 +34,8 @@ import type {
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
 } from "./features/index";
 import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
@@ -101,6 +103,8 @@ export type {
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 };
