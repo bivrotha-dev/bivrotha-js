@@ -28,6 +28,8 @@ import type {
   LookalikeOpts,
   RecItem,
   RecItems,
+  RecommendationClickedProps,
+  RecommendationShownProps,
   RecommendOpts,
   RemovedItem,
 } from "./features/index";
@@ -85,6 +87,8 @@ export type {
   LookalikeOpts,
   RecItem,
   RecItems,
+  RecommendationClickedProps,
+  RecommendationShownProps,
   RecommendOpts,
   RemovedItem,
   SlotOptions,
