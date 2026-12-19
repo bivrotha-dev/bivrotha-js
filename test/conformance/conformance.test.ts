@@ -13,7 +13,12 @@ type Case = {
   /** Runner abilities the case needs (for example "timer"); this runner has none. */
   requires?: string[];
   steps: Step[];
-  expect: { sent?: string[][]; storageEmpty?: boolean };
+  expect: {
+    sent?: string[][];
+    storageEmpty?: boolean;
+    /** EV-20: the first batch body has these keys in `defaults`; its events omit these keys. */
+    wire?: { defaults?: string[]; eventsOmit?: string[] };
+  };
 };
 type RuleVector = {
   name: string;
@@ -81,6 +86,15 @@ for (const c of browser.cases.filter((x) => !x.requires?.length)) {
       expect(names.filter((b) => b.length)).toEqual(c.expect.sent);
     }
     if (c.expect.storageEmpty) expect(localStorage.length).toBe(0);
+    if (c.expect.wire) {
+      const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
+        events: Record<string, unknown>[];
+        defaults?: Record<string, unknown>;
+      };
+      for (const k of c.expect.wire.defaults ?? []) expect(body.defaults).toHaveProperty(k);
+      for (const k of c.expect.wire.eventsOmit ?? [])
+        for (const e of body.events) expect(e).not.toHaveProperty(k);
+    }
     cl.destroy();
   });
 }

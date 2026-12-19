@@ -1,4 +1,5 @@
 import { setGpcPolicy } from "../consent/gate";
+import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
@@ -245,8 +246,11 @@ export function createClient(opts: InitOptions): Client {
     }, ms);
   }
 
+  /** The batch body: shared fields once in `defaults`, one `sentAt` (EV-20). */
+  const wire = (batch: WireEvent[]) => JSON.stringify(toWireBatch(batch, new Date().toISOString()));
+
   async function send(batch: WireEvent[]): Promise<boolean> {
-    const body = JSON.stringify({ events: batch });
+    const body = wire(batch);
     const transport = opts.transport ?? "fetch";
     if (transport === "beacon" && beacon(body)) return true;
     if (transport === "image") {
@@ -458,7 +462,7 @@ export function createClient(opts: InitOptions): Client {
     const batch = prepare(head);
     if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (beacon(JSON.stringify({ events: batch }))) {
+    if (beacon(wire(batch))) {
       q.drop(head.length);
       for (const f of sentSubs) f(batch);
     }
