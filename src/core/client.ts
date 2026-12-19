@@ -6,7 +6,13 @@ import { BivrothaError, failed, sentIds } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { Queue } from "./queue";
 import { REGIONS } from "./routes.gen";
-import { matchAny, noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";
+import {
+  matchAny,
+  noteSdkVersion,
+  redact,
+  rejectReason,
+  sdkStatusOf,
+} from "./rules";
 import { cookieStore, makeStore, persistsQueue } from "./storage";
 import { eventTraceparent } from "./trace";
 import type {
@@ -65,6 +71,16 @@ declare module "./types" {
      * `bv_nid` storage key. Needs analytics consent; both properties need handoff on.
      */
     handoff?: HandoffOptions;
+    /**
+     * Write proof (EV-23): returns the visitor token your server minted for this anonymous id
+     * (POST /v1/visitor-tokens; your backend decides whether to mint it). Called when the client
+     * has no token, when it has expired, and once after the edge answers 401 visitor_token_required
+     * or 403 visitor_token_invalid, after which the batch is retried once. Events stay queued
+     * meanwhile. The token is sent as `X-Bivrotha-Visitor` (as `vt` on the beacon and image
+     * transports, which cannot set a header). Needed when the property's writeProof is
+     * `visitor_token`; harmless otherwise. A static `visitorToken` is used when this is not set.
+     */
+    visitorTokenProvider?: (anonymousId: string) => string | Promise<string>;
   }
 }
 
@@ -79,7 +95,11 @@ const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 export interface Client {
   track(name: string, attrs?: Attrs, options?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
-  identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
+  identify(
+    ids: { accountId: string },
+    traits?: Attrs,
+    options?: IdentifyOptions,
+  ): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
   /**
@@ -169,7 +189,12 @@ function makeLogger(opts: InitOptions): Logger {
     (...a: unknown[]) => {
       if (LEVELS.indexOf(l) <= max) base[l]("[bivrotha]", ...a);
     };
-  return { error: at("error"), warn: at("warn"), info: at("info"), debug: at("debug") };
+  return {
+    error: at("error"),
+    warn: at("warn"),
+    info: at("info"),
+    debug: at("debug"),
+  };
 }
 
 /** Inert client for server rendering and non-browser runtimes: every call is a no-op. */
@@ -195,7 +220,10 @@ export function noopClient(): Client {
     sdkStatus: () => sdkStatusOf({}, SDK_NAME, SDK_VERSION),
     onConfig: () => nop,
     consent: () =>
-      Object.fromEntries(PURPOSES.map((p) => [p, "unknown"])) as Record<Purpose, ConsentStatus>,
+      Object.fromEntries(PURPOSES.map((p) => [p, "unknown"])) as Record<
+        Purpose,
+        ConsentStatus
+      >,
     onSent: () => nop,
     log: silent,
     reportError: nop,
@@ -230,7 +258,9 @@ const claimed = new Set<string>();
  * option) and a second copy of the package (two versions in one bundle) see each other too.
  */
 function claimName(name: string | undefined): () => void {
-  const g = globalThis as { [k: symbol]: Map<string, string> | Set<string> | undefined };
+  const g = globalThis as {
+    [k: symbol]: Map<string, string> | Set<string> | undefined;
+  };
   const key = Symbol.for("bivrotha.instances");
   // a 0.4 copy keeps a Set of names: still readable, it just carries no version
   const live = (g[key] ??= new Map<string, string>());
@@ -280,10 +310,13 @@ function checkPropertyKey(key: string, warn: (msg: string) => void): void {
 function preflights(h: Record<string, string>): boolean {
   return Object.entries(h).some(([k, v]) => {
     const n = k.toLowerCase();
-    if (n === "accept" || n === "accept-language" || n === "content-language") return false;
+    if (n === "accept" || n === "accept-language" || n === "content-language")
+      return false;
     return !(
       n === "content-type" &&
-      /^(text\/plain|multipart\/form-data|application\/x-www-form-urlencoded)/i.test(v)
+      /^(text\/plain|multipart\/form-data|application\/x-www-form-urlencoded)/i.test(
+        v,
+      )
     );
   });
 }
@@ -291,8 +324,10 @@ function preflights(h: Record<string, string>): boolean {
 export function createClient(opts: InitOptions): Client {
   if (opts.fetch && opts.transport === "image")
     throw new Error("image transport cannot be combined with fetch");
-  if (opts.propertyKey) checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
-  if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
+  if (opts.propertyKey)
+    checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
+  if (typeof window === "undefined" || typeof document === "undefined")
+    return noopClient();
   const release = claimName(opts.name);
   if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
   const log = makeLogger(opts);
@@ -302,17 +337,26 @@ export function createClient(opts: InitOptions): Client {
   const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
   // The consent choice for the server (DX-4): its own cookie, whatever `storage` is.
   const consentCookieName =
-    opts.consentCookie === true ? `${ns}consent` : opts.consentCookie || undefined;
+    opts.consentCookie === true
+      ? `${ns}consent`
+      : opts.consentCookie || undefined;
   const consentCookie = consentCookieName
     ? cookieStore(opts.cookieDomain, opts.cookieDays, true)
     : undefined;
   let consentCookieValue: string | undefined;
   const q = new Queue(opts.maxQueue ?? 500, `${ns}q`);
-  const retry = { maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60_000, ...opts.retry };
+  const retry = {
+    maxRetries: 10,
+    baseDelayMs: 1000,
+    maxDelayMs: 60_000,
+    ...opts.retry,
+  };
   const sessionTimeout = opts.sessionTimeoutMs ?? 30 * 60_000;
   const configKey = `${ns}cfg`;
   // The config cache can be a few KB: never in a cookie (sent with every request to the site).
-  const cfgStore = persistsQueue(storageKind) ? makeStore("localStorage") : store;
+  const cfgStore = persistsQueue(storageKind)
+    ? makeStore("localStorage")
+    : store;
   let cfg: RemoteConfig = {};
   const cfgSubs = new Set<(c: RemoteConfig) => void>();
   const sentSubs = new Set<(e: WireEvent[], requestId: string) => void>();
@@ -347,7 +391,9 @@ export function createClient(opts: InitOptions): Client {
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
-  const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
+  const appHeaders: Record<string, string> = opts.appId
+    ? { "X-Bivrotha-App": opts.appId }
+    : {};
 
   // ---- one http path (DX-18) and the client request id (DX-92) ----
   const hook = <T>(f: ((r: T) => void) | undefined, r: T) => {
@@ -370,13 +416,22 @@ export function createClient(opts: InitOptions): Client {
    * parameter on writes, beacons and pixels (`via: "query"`); a plain GET carries none, because a
    * header would add a preflight and a query parameter would defeat the edge's cache.
    */
-  function mark(op: string, u: string, init: RequestInit, attempt: number, via?: "query") {
+  function mark(
+    op: string,
+    u: string,
+    init: RequestInit,
+    attempt: number,
+    via?: "query",
+  ) {
     const method = init.method ?? "GET";
     const headers = { ...(init.headers as Record<string, string> | undefined) };
     const id = newId();
     let out = u;
     let sent = id;
-    if (via !== "query" && (opts.requestIdHeader || (method === "GET" && preflights(headers))))
+    if (
+      via !== "query" &&
+      (opts.requestIdHeader || (method === "GET" && preflights(headers)))
+    )
       headers["X-Request-Id"] = id;
     else if (via === "query" || method !== "GET")
       out = `${u}${u.includes("?") ? "&" : "?"}rid=${encodeURIComponent(id)}`;
@@ -401,11 +456,20 @@ export function createClient(opts: InitOptions): Client {
     };
     return { url: out, init: { ...init, headers }, info };
   }
-  async function http(op: string, u: string, init: RequestInit = {}, attempt = 0) {
+  async function http(
+    op: string,
+    u: string,
+    init: RequestInit = {},
+    attempt = 0,
+  ) {
     const m = mark(op, u, init, attempt);
     hook(opts.onRequest, m.info);
     const t0 = performance.now();
-    const answer = (status: number, requestId: string, error?: unknown): ResponseInfo => ({
+    const answer = (
+      status: number,
+      requestId: string,
+      error?: unknown,
+    ): ResponseInfo => ({
       ...m.info,
       requestId,
       status,
@@ -433,22 +497,57 @@ export function createClient(opts: InitOptions): Client {
   }
   // A beacon cannot carry the app id header: with an app id the caller's fetch path is used. With an
   // injected fetch there is no sendBeacon at all: the same send is a keepalive fetch of it.
-  const beacon = (body: string, op = "batch"): boolean => {
+  const beacon = (body: string, op = "batch", t?: string): boolean => {
     if (opts.fetch) {
       void http(op, url("/v1/batch"), {
         method: "POST",
         body,
         keepalive: true,
-        headers: appHeaders,
+        headers: { ...appHeaders, ...(t ? { "X-Bivrotha-Visitor": t } : {}) },
       }).catch(() => {});
       return true;
     }
     if (opts.appId || !navigator.sendBeacon) return false;
-    const m = mark(op, url("/v1/batch"), { method: "POST", body }, 0, "query");
+    const m = mark(
+      op,
+      url("/v1/batch") + vtq(t),
+      { method: "POST", body },
+      0,
+      "query",
+    );
     hook(opts.onRequest, m.info); // a beacon has no answer to report
     lastId = m.info.requestId;
     return navigator.sendBeacon(m.url, body) === true;
   };
+  // `vt` is the write-proof token where a header cannot be set (EV-23).
+  const vtq = (t?: string) => (t ? `&vt=${encodeURIComponent(t)}` : "");
+  // ---- write proof (EV-23) ----
+  let proofToken: string | undefined;
+  // "v1.<expiry seconds>.<mac>": expired (or about to) tokens are asked for again
+  const stale = (t: string) =>
+    Number(/^v1\.(\d+)\./.exec(t)?.[1] ?? Number.POSITIVE_INFINITY) * 1000 <
+    Date.now() + 3e4;
+  const staticProof = () => {
+    const t =
+      typeof opts.visitorToken === "function"
+        ? opts.visitorToken()
+        : opts.visitorToken;
+    return t || undefined;
+  };
+  /** The token to send right now without asking (the page-hide beacon cannot wait). */
+  const heldProof = () =>
+    proofToken && !stale(proofToken) ? proofToken : staticProof();
+  async function writeProof(renew?: boolean): Promise<string | undefined> {
+    if (proofToken && !renew && !stale(proofToken)) return proofToken;
+    if (!opts.visitorTokenProvider) return staticProof();
+    try {
+      proofToken = (await opts.visitorTokenProvider(anon)) || undefined;
+    } catch (e) {
+      proofToken = undefined;
+      reportError("visitorTokenProvider", e);
+    }
+    return proofToken;
+  }
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -460,7 +559,8 @@ export function createClient(opts: InitOptions): Client {
 
   function reportError(kind: string, error: unknown, events?: number) {
     log.warn(kind, error);
-    const rid = (error as { requestId?: unknown } | null | undefined)?.requestId;
+    const rid = (error as { requestId?: unknown } | null | undefined)
+      ?.requestId;
     try {
       opts.onError?.({
         kind,
@@ -479,19 +579,38 @@ export function createClient(opts: InitOptions): Client {
   function halt(body: unknown) {
     const b = (body ?? {}) as Partial<WrongRegion>;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
-    halted = { region: str(b.region), edgeRegion: str(b.edgeRegion), endpoint: str(b.endpoint) };
+    halted = {
+      region: str(b.region),
+      edgeRegion: str(b.edgeRegion),
+      endpoint: str(b.endpoint),
+    };
     q.purge();
     try {
-      sessionStorage.setItem(haltKey, JSON.stringify({ at: Date.now(), used: endpoint(), key: opts.propertyKey, ...halted }));
+      sessionStorage.setItem(
+        haltKey,
+        JSON.stringify({
+          at: Date.now(),
+          used: endpoint(),
+          key: opts.propertyKey,
+          ...halted,
+        }),
+      );
     } catch {
       // storage blocked: the halt lasts for this page only
     }
     const { region, endpoint } = halted;
-    log.warn(`wrong_region: this property's data lives in "${region}"; set region: "${region}"`);
+    log.warn(
+      `wrong_region: this property's data lives in "${region}"; set region: "${region}"`,
+    );
     try {
       opts.onError?.({
         kind: "wrong_region",
-        error: new BivrothaError(`wrong_region: use ${endpoint}`, 421, "wrong_region", body),
+        error: new BivrothaError(
+          `wrong_region: use ${endpoint}`,
+          421,
+          "wrong_region",
+          body,
+        ),
         region,
         endpoint,
       });
@@ -501,8 +620,7 @@ export function createClient(opts: InitOptions): Client {
   }
   try {
     const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
-      | (WrongRegion & { at: number; used?: string; key?: string })
-      | null;
+      (WrongRegion & { at: number; used?: string; key?: string }) | null;
     // the record only holds for the endpoint and key it was made for: a fixed region option retries
     if (
       kept &&
@@ -510,7 +628,11 @@ export function createClient(opts: InitOptions): Client {
       kept.used === endpoint() &&
       kept.key === opts.propertyKey
     ) {
-      halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
+      halted = {
+        region: kept.region,
+        edgeRegion: kept.edgeRegion,
+        endpoint: kept.endpoint,
+      };
       q.purge();
     } else sessionStorage.removeItem(haltKey);
   } catch {
@@ -572,16 +694,20 @@ export function createClient(opts: InitOptions): Client {
   const readyTimer = setTimeout(() => readyResolve(), 3000);
   let cfgFirst: Promise<void> | undefined;
   const firstConfig = () =>
-    (cfgFirst ??= Promise.race([loadConfig(), new Promise<void>((r) => setTimeout(r, 3000))]).then(
-      () => readyResolve(),
-    ));
+    (cfgFirst ??= Promise.race([
+      loadConfig(),
+      new Promise<void>((r) => setTimeout(r, 3000)),
+    ]).then(() => readyResolve()));
   if (opts.remoteConfig === false) readyResolve();
   // Re-check every minute so a kill switch reaches long-lived pages within a minute (edge caches 30 s).
   const cfgTimer =
     opts.remoteConfig === false
       ? undefined
       : setInterval(
-          () => cfgFirst && document.visibilityState !== "hidden" && void loadConfig(),
+          () =>
+            cfgFirst &&
+            document.visibilityState !== "hidden" &&
+            void loadConfig(),
           60_000,
         );
 
@@ -600,21 +726,26 @@ export function createClient(opts: InitOptions): Client {
    * (its clock - sentAt), so an event held offline for a week keeps its time and a skewed device
    * clock is corrected.
    */
-  const wire = (batch: WireEvent[]) => JSON.stringify(toWireBatch(batch, new Date().toISOString()));
+  const wire = (batch: WireEvent[]) =>
+    JSON.stringify(toWireBatch(batch, new Date().toISOString()));
 
   async function send(batch: WireEvent[]): Promise<boolean> {
     const body = wire(batch);
     const transport = opts.transport ?? "fetch";
     // with an injected fetch the send below is already a keepalive fetch, and its answer is checked
     lastId = "";
-    if (transport === "beacon" && !opts.fetch && beacon(body)) return true;
+    let tok = await writeProof();
+    if (transport === "beacon" && !opts.fetch && beacon(body, "batch", tok))
+      return true;
     if (transport === "image") {
-      // One request per event keeps the URL well under common 8 KB limits.
+      // One request per event keeps the URL well under the edge's 8,192-byte cap.
       for (const e of batch) {
         const img = new Image();
+        // the Referer's origin is what the edge checks on an image request that has no Origin
+        img.referrerPolicy = "origin";
         const m = mark(
           "batch",
-          `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}`,
+          `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}${vtq(tok)}`,
           {},
           failures,
           "query",
@@ -626,23 +757,56 @@ export function createClient(opts: InitOptions): Client {
     }
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
-    try {
-      const res = await http(
+    const post = (proof?: string) =>
+      http(
         "batch",
         url("/v1/batch"),
         {
           method: "POST",
-          headers: { "content-type": "application/json", ...appHeaders },
+          headers: {
+            "content-type": "application/json",
+            ...appHeaders,
+            ...(proof ? { "X-Bivrotha-Visitor": proof } : {}),
+          },
           body,
           keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
           signal: ctl.signal,
         },
         failures,
       );
+    // the property asks for write proof and the token is missing or wrong
+    const proofRefused = (r: Response) => r.status === 401 || r.status === 403;
+    try {
+      let res = await post(tok);
+      let perr: BivrothaError | undefined;
+      if (!res.ok && proofRefused(res)) {
+        perr = await failed(res.clone(), "send").catch((e: BivrothaError) => e);
+        if (
+          perr.code === "visitor_token_required" ||
+          perr.code === "visitor_token_invalid"
+        ) {
+          if (opts.visitorTokenProvider) {
+            tok = await writeProof(true); // once: a fresh token, then the same batch
+            res = await post(tok);
+            perr = res.ok
+              ? undefined
+              : await failed(res.clone(), "send").catch(
+                  (e: BivrothaError) => e,
+                );
+          }
+          // events stay queued and are retried with backoff: the app can still supply a token
+          if (perr) throw perr;
+        }
+      }
       lastId = res.headers?.get?.("x-request-id") || sentIds.get(res) || "";
       // an answer with nothing left, or a 429, says how long until a request passes
-      if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
-        const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
+      if (
+        res.status === 429 ||
+        res.headers.get("ratelimit-remaining") === "0"
+      ) {
+        const wait = Number(
+          res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"),
+        );
         holdUntil = Date.now() + 1000 * (wait > 0 ? wait : 1);
       }
       // An answer that is not retryable (the body says so; else a 4xx other than 408/429) is
@@ -663,14 +827,22 @@ export function createClient(opts: InitOptions): Client {
 
   /** Drops queued events the edge would refuse as `max_age`; they are counted in droppedExpired(). */
   const expire = () => {
-    expired += q.expire(Date.now() - (opts.maxEventAgeMs ?? DEFAULT_MAX_AGE_MS));
+    expired += q.expire(
+      Date.now() - (opts.maxEventAgeMs ?? DEFAULT_MAX_AGE_MS),
+    );
   };
 
   /** Applies remote rules, redaction and beforeSend; returns the events to send. */
   function prepare(batch: WireEvent[]): WireEvent[] {
     const out: WireEvent[] = [];
     for (const e of batch) {
-      const why = rejectReason(cfg, e.eventName, SDK_VERSION, anon, opts.sampleRate ?? 1);
+      const why = rejectReason(
+        cfg,
+        e.eventName,
+        SDK_VERSION,
+        anon,
+        opts.sampleRate ?? 1,
+      );
       if (why) {
         log.debug("dropped", e.eventName, why);
         continue;
@@ -696,7 +868,8 @@ export function createClient(opts: InitOptions): Client {
   }
 
   async function flush(): Promise<void> {
-    if (!granted() || sending || q.items.length === 0 || destroyed || halted) return;
+    if (!granted() || sending || q.items.length === 0 || destroyed || halted)
+      return;
     if (holdUntil > Date.now()) return schedule(holdUntil - Date.now());
     await firstConfig(); // the kill switch and rules must be known before the first send
     if (sending || q.items.length === 0 || destroyed || halted) return;
@@ -721,7 +894,9 @@ export function createClient(opts: InitOptions): Client {
       } else log.info("send failed, will retry", err);
       // exponential backoff with full jitter, and never sooner than the server asked
       const wait = ((err as BivrothaError).retryAfter ?? 0) * 1000;
-      const jitter = Math.random() * Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures);
+      const jitter =
+        Math.random() *
+        Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures);
       schedule(Math.max(wait, jitter));
       sending = false;
       return;
@@ -735,7 +910,9 @@ export function createClient(opts: InitOptions): Client {
     if (opts.sessionId) return opts.sessionId(); // the host app owns the id
     const now = Date.now();
     // the property's timeout (event policy) wins over the option, so client and engine agree
-    const timeout = cfg.sessionTimeoutSeconds ? cfg.sessionTimeoutSeconds * 1000 : sessionTimeout;
+    const timeout = cfg.sessionTimeoutSeconds
+      ? cfg.sessionTimeoutSeconds * 1000
+      : sessionTimeout;
     if (now - session.at > timeout) {
       session = { id: uuidv7(), at: now };
       campaign = undefined;
@@ -755,7 +932,8 @@ export function createClient(opts: InitOptions): Client {
     if (wasGranted) {
       try {
         const saved = JSON.parse(store.get(`${ns}acc`) ?? "[]");
-        if (Array.isArray(saved)) devAccounts = saved.filter((x) => typeof x === "string");
+        if (Array.isArray(saved))
+          devAccounts = saved.filter((x) => typeof x === "string");
       } catch {
         // corrupt: start over
       }
@@ -763,7 +941,9 @@ export function createClient(opts: InitOptions): Client {
     const cap = cfg.maxAccountsPerDevice ?? opts.maxAccountsPerDevice ?? 3;
     if (devAccounts.includes(id)) return;
     if (cap > 0 && devAccounts.length >= cap) {
-      log.warn(`identify: more than ${cap} accounts on this device; not linking this one`);
+      log.warn(
+        `identify: more than ${cap} accounts on this device; not linking this one`,
+      );
       anon = uuidv7();
       session = { id: uuidv7(), at: 0 };
       campaign = undefined;
@@ -839,7 +1019,10 @@ export function createClient(opts: InitOptions): Client {
   }
 
   const consent = (): Record<Purpose, ConsentStatus> =>
-    Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<Purpose, ConsentStatus>;
+    Object.fromEntries(PURPOSES.map((p) => [p, gate.status(p)])) as Record<
+      Purpose,
+      ConsentStatus
+    >;
 
   /** utm_* of the current URL, remembered for the session; undefined when none was ever seen. */
   function campaignOf(): CampaignContext | undefined {
@@ -877,12 +1060,19 @@ export function createClient(opts: InitOptions): Client {
     return {
       eventId: uuidv7(),
       eventName,
-      ...(pin !== undefined && Number.isInteger(pin) && pin > 0 ? { schemaVersion: pin } : {}),
+      ...(pin !== undefined && Number.isInteger(pin) && pin > 0
+        ? { schemaVersion: pin }
+        : {}),
       ...(to?.dedupeKey ? { dedupeKey: to.dedupeKey } : {}),
       occurredAt: new Date().toISOString(),
-      subject: accountId ? { propertyIdScoped: anon, accountId } : { propertyIdScoped: anon },
+      subject: accountId
+        ? { propertyIdScoped: anon, accountId }
+        : { propertyIdScoped: anon },
       // the edge rejects events without a purpose; sent only after that purpose's consent
-      purposes: p === "analytics" ? [wirePurpose(p)] : [wirePurpose("analytics"), wirePurpose(p)],
+      purposes:
+        p === "analytics"
+          ? [wirePurpose(p)]
+          : [wirePurpose("analytics"), wirePurpose(p)],
       context: {
         pageUrl: location.href,
         referrer: document.referrer,
@@ -908,7 +1098,11 @@ export function createClient(opts: InitOptions): Client {
     };
   }
 
-  function enqueue(name: string, attrs: Attrs, to?: TrackOptions & IdentifyOptions) {
+  function enqueue(
+    name: string,
+    attrs: Attrs,
+    to?: TrackOptions & IdentifyOptions,
+  ) {
     if (destroyed || halted || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
@@ -918,14 +1112,21 @@ export function createClient(opts: InitOptions): Client {
   }
 
   const onHide = () => {
-    if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0 || halted)
+    if (
+      document.visibilityState !== "hidden" ||
+      !granted() ||
+      q.items.length === 0 ||
+      halted
+    )
       return;
+    // no valid token: the events stay queued, a beacon the edge refuses would be lost
+    if (opts.visitorTokenProvider && !heldProof()) return;
     expire();
     const head = q.take(q.items.length);
     const batch = prepare(head);
     if (batch.length === 0) return void q.drop(head.length);
     // eventId dedupes if the beacon and a fetch both land
-    if (beacon(wire(batch))) {
+    if (beacon(wire(batch), "batch", heldProof())) {
       q.drop(head.length);
       for (const f of sentSubs) f(batch, lastId);
     }
@@ -950,7 +1151,10 @@ export function createClient(opts: InitOptions): Client {
     alias: (previousId) => enqueue("alias", { previousId }),
     group: (id, traits = {}, o) => {
       groupId = id;
-      const kind = typeof traits.kind === "string" && traits.kind ? traits.kind : "account";
+      const kind =
+        typeof traits.kind === "string" && traits.kind
+          ? traits.kind
+          : "account";
       groupsByKind = { ...groupsByKind, [kind]: id };
       enqueue("group", { ...traits, groupId: id }, o);
     },
@@ -983,12 +1187,19 @@ export function createClient(opts: InitOptions): Client {
     reset() {
       // CS-79: the old anonymous id's visitor tokens stop working. Fire and forget: reset never waits
       // on the network, and the token expires on its own if this call is lost.
-      const vt = typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken;
+      const vt =
+        typeof opts.visitorToken === "function"
+          ? opts.visitorToken()
+          : opts.visitorToken;
       if (vt && granted()) {
         fetch(url("/v1/visitor-tokens/revoke"), {
           method: "POST",
           keepalive: true,
-          headers: { ...appHeaders, "content-type": "application/json", "x-bivrotha-visitor": vt },
+          headers: {
+            ...appHeaders,
+            "content-type": "application/json",
+            "x-bivrotha-visitor": vt,
+          },
           body: JSON.stringify({ subject: anon }),
         }).catch(() => {});
       }
@@ -1030,7 +1241,9 @@ export function createClient(opts: InitOptions): Client {
       http,
       injected: opts.fetch !== undefined,
       visitorToken: () =>
-        typeof opts.visitorToken === "function" ? opts.visitorToken() : opts.visitorToken,
+        typeof opts.visitorToken === "function"
+          ? opts.visitorToken()
+          : opts.visitorToken,
     }),
     destroy() {
       destroyed = true;
@@ -1051,23 +1264,24 @@ export function createClient(opts: InitOptions): Client {
   const handoff = opts.handoff;
   if (handoff?.domains?.length)
     // a chunk of its own: pages without the option never load it
-    void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
-      ([h, a]) => {
-        if (destroyed) return;
-        stopHandoff = h.startHandoff(
-          {
-            endpoint,
-            propertyKey: opts.propertyKey,
-            test: opts.test === true,
-            ...(opts.appId ? { appId: opts.appId } : {}),
-            gate,
-            subject: () => (granted() ? anon : undefined),
-            log,
-            tcfPurposes: () => a.tcfPurposeConsents(),
-          },
-          handoff,
-        );
-      },
-    );
+    void Promise.all([
+      import("../plugins/handoff"),
+      import("../consent/adapters"),
+    ]).then(([h, a]) => {
+      if (destroyed) return;
+      stopHandoff = h.startHandoff(
+        {
+          endpoint,
+          propertyKey: opts.propertyKey,
+          test: opts.test === true,
+          ...(opts.appId ? { appId: opts.appId } : {}),
+          gate,
+          subject: () => (granted() ? anon : undefined),
+          log,
+          tcfPurposes: () => a.tcfPurposeConsents(),
+        },
+        handoff,
+      );
+    });
   return client;
 }
