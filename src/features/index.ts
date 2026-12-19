@@ -296,9 +296,16 @@ export function createFeatures(ctx: FeaturesCtx) {
     const s = ctx.subject();
     return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences?k=${key}` : undefined;
   };
-  async function prefCall(method: "GET" | "PUT" | "DELETE", body?: unknown) {
-    const url = prefUrl();
-    if (!url) return null;
+  async function prefCall(
+    method: "GET" | "PUT" | "DELETE",
+    body?: unknown,
+    query: Record<string, string> = {},
+  ) {
+    const base = prefUrl();
+    if (!base) return null;
+    const url = `${base}${Object.entries(query)
+      .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
+      .join("")}`;
     const res = await fetch(url, {
       method,
       ...(body
@@ -321,7 +328,13 @@ export function createFeatures(ctx: FeaturesCtx) {
     get: () => prefCall("GET"),
     /** `null` clears one key. */
     set: (values: Record<string, unknown>) => prefCall("PUT", { values }),
-    clear: () => prefCall("DELETE"),
+    /**
+     * Clears what the person told us (`stated`, the default), or `source`: `inferred`, `network`,
+     * `all`, or a list such as `inferred,network`. Interests and the read-time inferred category
+     * are not touched.
+     */
+    clear: (o: { source?: string } = {}) =>
+      prefCall("DELETE", undefined, o.source ? { source: o.source } : {}),
     /** Recommendations exclude these interests / item ids (`not_interested`). */
     notInterested: (ids: string | string[]) => addTo("not_interested", ids),
     /** Recommendations never show items of these brands (`hidden_brands`). */
