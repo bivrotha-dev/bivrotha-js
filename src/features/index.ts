@@ -21,7 +21,6 @@ export interface FeaturesCtx {
 }
 
 export type FeatureMap = Record<string, unknown>;
-/** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 /** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
 export interface RecommendPreferenceRule {
   mode: "off" | "lift" | "filter";
@@ -54,6 +53,7 @@ export interface RecommendSession {
   confidence?: number;
 }
 
+/** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
   slot?: string;
@@ -143,8 +143,22 @@ export interface RemovedItem {
     | "filtered"
     | (string & {});
 }
-/** recommend()'s items; `removed` lists the candidates left out (re-rank mode). */
-export type RecItems = RecItem[] & { removed?: RemovedItem[] };
+/** The answer's metadata, present when the edge sent it. */
+export interface RecMeta {
+  /** The candidates left out (re-rank mode, session avoid and budget, preference filters). */
+  removed?: RemovedItem[];
+  /** Why the answer is not the slot's own ranking, for example `empty_scope` or `empty_catalog`. */
+  fallback?: "empty_scope" | (string & {});
+  /** The request's scope, echoed. */
+  scope?: { owner: string };
+  /** True when the request's `session` shaped the answer. */
+  sessionApplied?: boolean;
+  /** `session.persist`: the preference keys written, or why none were. */
+  persisted?: { keys?: string[]; error?: string };
+  personalized?: boolean;
+}
+/** recommend()'s items, with the answer's metadata as properties of the array. */
+export type RecItems = RecItem[] & RecMeta;
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -223,8 +237,7 @@ export function createFeatures(ctx: FeaturesCtx) {
       slot?: string;
       variant?: string;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
-      removed?: RemovedItem[];
-    };
+    } & RecMeta;
     const items = (r.items ?? []).map(({ itemId, ...i }) => ({
       ...i,
       id: i.id ?? String(itemId),
@@ -235,7 +248,12 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant: r.variant,
     }));
     ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
-    return r.removed ? Object.assign(items, { removed: r.removed }) : items;
+    const { removed, fallback, scope, sessionApplied, persisted, personalized } = r;
+    const meta = { removed, fallback, scope, sessionApplied, persisted, personalized };
+    return Object.assign(
+      items,
+      Object.fromEntries(Object.entries(meta).filter(([, v]) => v !== undefined)) as RecMeta,
+    );
   }
 
   async function post(route: string, fields: Record<string, unknown>, what: string) {
