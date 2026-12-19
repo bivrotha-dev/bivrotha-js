@@ -42,11 +42,23 @@ export interface RecommendOpts {
     category?: string;
     price?: number | { amount: number; currency?: string };
     currency?: string;
+    /** Your own score for the candidate (any scale, higher is better): the caller side of `personalWeight`. */
+    score?: number;
     [attr: string]: unknown;
   }>;
   seenIds?: string[];
+  /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
+   * excludePurchased, excludeIds, and `knownOnly` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
+  /**
+   * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
+   * `(1 - w) * caller + w * personal`. 0 keeps your order (by `candidates[].score`, else by position),
+   * 1 is the personal order with candidates that have no signal after it. The answer's strategy is
+   * `blend` and each item carries `scores`.
+   */
+  personalWeight?: number;
+  /** 1 to 100; up to 1000 in re-rank mode (`candidateIds` or `candidates`). Default 6. */
   limit?: number;
   /** Default recommendations; short or PURPOSE_ form. */
   purpose?: string;
@@ -78,7 +90,17 @@ export interface InAppMessage {
 /** A candidate the edge left out of a recommendation, and why. */
 export interface RemovedItem {
   id: string;
-  reason: "seen" | "viewed" | "purchased" | "hidden" | "excluded" | "filtered" | (string & {});
+  reason:
+    | "seen"
+    | "viewed"
+    | "purchased"
+    | "hidden"
+    | "excluded"
+    | "unavailable"
+    | "unknown"
+    | "diversity"
+    | "filtered"
+    | (string & {});
 }
 /** recommend()'s items; `removed` lists the candidates left out (re-rank mode). */
 export type RecItems = RecItem[] & { removed?: RemovedItem[] };
@@ -86,7 +108,12 @@ export type RecItems = RecItem[] & { removed?: RemovedItem[] };
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
   id: string;
+  /** Orders items within one answer; use `relevance` for thresholds. */
   score?: number;
+  /** The strategy's own score on 0..1 before any rule; comparable across requests for one strategy. */
+  relevance?: number;
+  /** Re-rank with `personalWeight` or `candidates[].score`: the two sides of the blend, each 0..1. */
+  scores?: { caller: number; personal: number };
   title?: string;
   url?: string;
   image?: string;
