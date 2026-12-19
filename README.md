@@ -27,13 +27,14 @@ Script tag (async loader, Subresource Integrity, `bv.q` queue):
 ```html
 <script>!function(w,d){var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];
 b("init",{"propertyKey":"bvp_…","consent":"MyCmp"});var s=d.createElement("script");s.async=1;
-s.src="https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.2.0/dist/bivrotha.global.js";
-s.integrity="sha384-…";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
+s.src="https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.4.0/dist/bivrotha.global.js";
+s.integrity="sha384-UiBSt955/arL1+wwSgEoz29UFWYNtR+RN9h/YFSZe7EHmj+TYemDITlVkN3kGib7";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
 <script>bv("track", "page_view");</script>
 ```
 
-Generate the exact snippet (with the real SRI hash) with `loaderSnippet()` from `@bivrotha/sdk/loader`,
-or copy it from `dist/manifest.json` of the version you pin.
+The snippet above pins the exact version and carries that version's real SRI hash. For another
+version, generate the snippet with `loaderSnippet()` from `@bivrotha/sdk/loader`, or copy the hash from
+`dist/manifest.json` of the version you pin.
 
 | Doc                                                                | What                                                                                                      |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
