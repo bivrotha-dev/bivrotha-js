@@ -373,6 +373,17 @@ export interface FlagsCtx {
   injected?: boolean;
 }
 
+/**
+ * How often the usage counters are sent at most (AJ-75).
+ * @since unreleased
+ */
+export const FLAGS_USAGE_FLUSH_MS = 60_000;
+/**
+ * The most counters one usage request carries.
+ * @since unreleased
+ */
+export const FLAGS_USAGE_MAX_ROWS = 500;
+
 /** Default and floor of `flagsMaxAgeMs`: the HTTP cache already holds a document for 30 s. */
 export const FLAGS_MAX_AGE_MS = 30_000;
 export const FLAGS_MAX_AGE_MIN_MS = 5_000;
@@ -466,6 +477,54 @@ export function createFlags(ctx: FlagsCtx) {
    */
   const exposedKeys = new Set<string>();
   const warned = new Set<string>();
+
+  // ---- usage counters (AJ-75): which variant was served how often, no subject, no attribute ----
+  const usage = new Map<string, number>();
+  let usageTimer: ReturnType<typeof setTimeout> | undefined;
+  let usageHooked = false;
+  const usageUrl = `${base}/v1/flags/usage?k=${encodeURIComponent(ctx.propertyKey)}`;
+  /** Counters are telemetry: kept and sent only while the visitor has granted analytics, never in test mode. */
+  const countsUsage = () => !ctx.test && ctx.gate.status("analytics") === "granted";
+
+  /** Sends what was counted, at most FLAGS_USAGE_MAX_ROWS rows a request; a failed send drops those counts. */
+  async function flushUsage(leaving = false): Promise<void> {
+    usageTimer = undefined;
+    const rows = [...usage].map(([k, n]) => {
+      const [key = "", variant = ""] = k.split("\u0000");
+      return { key, variant, n };
+    });
+    usage.clear();
+    if (!rows.length || !countsUsage()) return;
+    for (let i = 0; i < rows.length; i += FLAGS_USAGE_MAX_ROWS) {
+      const init: RequestInit = {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ counts: rows.slice(i, i + FLAGS_USAGE_MAX_ROWS) }),
+        // a page that is closing still gets its last counts out
+        ...(leaving ? { keepalive: true } : {}),
+      };
+      try {
+        await (ctx.http ? ctx.http("flags-usage", usageUrl, init) : fetch(usageUrl, init));
+      } catch {
+        // telemetry never surfaces: the counts of this batch are lost
+      }
+    }
+  }
+
+  /** Counts one served decision; the first count of a minute starts the timer that sends them. */
+  function countUsage(key: string, variant: string): void {
+    if (!countsUsage()) return;
+    const k = `${key}\u0000${variant}`;
+    usage.set(k, (usage.get(k) ?? 0) + 1);
+    usageTimer ??= setTimeout(() => void flushUsage(), FLAGS_USAGE_FLUSH_MS);
+    if (!usageHooked) {
+      usageHooked = true;
+      (globalThis as { addEventListener?: (t: string, f: () => void) => void }).addEventListener?.(
+        "pagehide",
+        () => void flushUsage(true),
+      );
+    }
+  }
 
   const take = (d: Doc): Doc => {
     held = d;
@@ -643,6 +702,7 @@ export function createFlags(ctx: FlagsCtx) {
   function decideIn(d: Doc, key: string, opts: FlagOptions): Decision | null {
     const r = evaluateIn(d, key, opts);
     if (!r) return null;
+    countUsage(key, r.out.variant);
     if (opts.exposure !== false) expose(key, r.flag, r.ectx, r.out);
     ctx.trace?.("flag", { key, variant: r.out.variant });
     return r.out;
@@ -827,5 +887,7 @@ export function createFlags(ctx: FlagsCtx) {
     hasDoc,
     variantSync,
     valueSync,
+    /** Sends the counted decisions now (tests, a page that is going away). */
+    flushUsage,
   };
 }
