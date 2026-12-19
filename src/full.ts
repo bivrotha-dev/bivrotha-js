@@ -205,8 +205,12 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   onProfileChange?: (profile: FeatureMap) => void;
   /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
   slots?: boolean | SlotOptions;
-  /** Show the debug overlay when the URL has `?bv_debug=1`. Default true. */
-  debugOverlay?: boolean;
+  /**
+   * Show the debug overlay when the URL has `?bv_debug=1`. Default true. `{ traceLinks: true }`
+   * also turns each event row into a link to its trace in the dashboard debugger (it needs the
+   * remote config's `debuggerUrl`; the link opens for people signed in to the dashboard).
+   */
+  debugOverlay?: boolean | { traceLinks?: boolean };
 }
 
 /**
@@ -597,6 +601,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           flags,
           profile,
           test: opts.test === true,
+          traceUrl:
+            typeof opts.debugOverlay === "object" && opts.debugOverlay.traceLinks
+              ? () => c.config()?.debuggerUrl
+              : undefined,
         });
       });
     }

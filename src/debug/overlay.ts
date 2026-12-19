@@ -10,6 +10,21 @@ export interface OverlaySource {
   profile(): Promise<Record<string, unknown>>;
   /** Test mode: the panel carries a fixed TEST MODE badge. */
   test?: boolean;
+  /** `debugOverlay.traceLinks`: the debugger's address (RemoteConfig.debuggerUrl); event rows link to it. */
+  traceUrl?: () => string | undefined;
+}
+
+/** `<debugger>?event=<id>`, only for an http(s) address: the remote config is not trusted as a link. */
+export function traceLink(base: string | undefined, eventId: string): string | undefined {
+  if (!base || !eventId) return undefined;
+  try {
+    const u = new URL(base);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+    u.searchParams.set("event", eventId);
+    return u.toString();
+  } catch {
+    return undefined;
+  }
 }
 
 // Defined in ./index so the full entry can ask without loading this module (it stays a lazy chunk).
@@ -36,7 +51,7 @@ button{float:right;margin:6px;background:#333;color:#eee;border:0;border-radius:
 <h4>Consent</h4><pre id="c"></pre><h4>Anonymous id</h4><pre id="a"></pre><h4>Flags</h4><pre id="f"></pre>
 <h4>Profile</h4><pre id="pr"></pre><h4>Events sent</h4><div id="e"></div><h4>Remote config</h4><pre id="rc"></pre></div>`;
   const $ = (id: string) => root.getElementById(id) as HTMLElement;
-  const sent: { line: string; id: string }[] = [];
+  const sent: { line: string; id: string; eventId: string }[] = [];
   const json = (v: unknown) => JSON.stringify(v, null, 1);
   const refresh = () => {
     $("c").textContent = json(src.consent());
@@ -47,7 +62,16 @@ button{float:right;margin:6px;background:#333;color:#eee;border:0;border-radius:
     for (const r of sent) {
       const row = document.createElement("div");
       row.className = "r";
-      row.textContent = r.line;
+      const href = traceLink(src.traceUrl?.(), r.eventId);
+      if (href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.style.color = "inherit";
+        a.textContent = r.line;
+        row.append(a);
+      } else row.textContent = r.line;
       if (r.id) {
         const copy = document.createElement("button");
         copy.type = "button";
@@ -80,6 +104,7 @@ button{float:right;margin:6px;background:#333;color:#eee;border:0;border-radius:
       sent.unshift({
         line: `${e.occurredAt.slice(11, 19)} ${e.eventName} ${json(e.attributes)}`,
         id: requestId,
+        eventId: e.eventId,
       });
     sent.length = Math.min(sent.length, max);
     refresh();
