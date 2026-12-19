@@ -65,6 +65,7 @@ export interface Client {
   alias(previousId: string): void;
   /** Associates the visitor with a group (company, store, team); sent as `$group_id` on later events. */
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
+  /** Plain trait values only. For `$setOnce`, `$inc`, `$append`, `$remove` and `$unset` use `identify(ids, traits, options)`. */
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   /** Replaces the anonymous id (e.g. one carried over from your server or another subdomain). */
