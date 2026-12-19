@@ -3,7 +3,7 @@
 
 /** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups";
+  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "freshness";
 
 /** Options of the `interests` section. */
 export interface InterestOptions {
@@ -40,6 +40,7 @@ const SECTIONS: readonly string[] = [
   "identities",
   "computed",
   "groups",
+  "freshness",
 ];
 
 const fail = (m: string): never => {
