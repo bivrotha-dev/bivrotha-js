@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { uuidv7 } from "./uuid";
 
-export const SDK_VERSION = "0.3.0";
+export const SDK_VERSION = "0.4.0";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
