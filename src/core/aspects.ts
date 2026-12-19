@@ -15358,5 +15358,7 @@ export interface AspectValues {
 }
 /** The value type of an aspect: its declared shape for a compound aspect, `unknown` otherwise. */
 export type AspectValue<K extends AspectKey> = K extends keyof AspectValues ? AspectValues[K] : unknown;
+/** An aspect the org defines for itself: `x.<name>` (POST /api/v1/aspects/custom). */
+export type CustomAspectKey = `x.${string}`;
 /** Traits keyed by aspect: `identify({ "demographics.age_band": "25_34" })`. */
 export type AspectTraits = { [K in AspectKey]?: AspectValue<K> } & Record<string, unknown>;
