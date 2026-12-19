@@ -148,4 +148,15 @@ export async function registryRows(o: RegistryOptions): Promise<(RegistryRow | J
   }
 }
 
-export { EVENTS_USAGE, eventsCli, type EventsCliDeps } from "./events-cli";
+export { EVENTS_USAGE, type EventsCliDeps, eventsCli } from "./events-cli";
+
+export {
+  type CallSite,
+  checkEvents,
+  DEFAULT_CALLS,
+  loadSchemaDir,
+  type PlanIo,
+  sourceFiles,
+  trackedCallSites,
+  type UnknownEvent,
+} from "./plan";

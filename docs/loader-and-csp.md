@@ -191,6 +191,19 @@ script in `script-src` (for the inline snippet it prints the hash to add), wheth
 and `integrity` match the manifest of that version, whether the edge accepts a preflight from the
 page's origin, and whether a `bvk_` secret is in the HTML or its same-origin scripts.
 
+## Vite plugin
+
+`@bivrotha/vite` writes this table for your build: with `mode: "snippet"` it injects the loader snippet
+with the `integrity` hash of the installed SDK version, hashes the inline snippet for `script-src`,
+and writes `dist/bivrotha-csp.json` (or a CSP `<meta>` with `csp: { emit: "meta" }`) with the
+directives above for your edge. It also fails the build when a `bvk_` secret reaches the output.
+
+```ts
+// vite.config.ts
+import bivrotha from "@bivrotha/vite";
+export default { plugins: [bivrotha({ propertyKey: "bvp_…", mode: "snippet" })] };
+```
+
 ## Debug overlay
 
 Open any page with `?bv_debug=1`. A panel (in a shadow root, bottom right) shows the events sent (newest
