@@ -435,6 +435,11 @@ export interface RemoteConfig {
   redact?: string[];
   /** The property's session timeout in seconds (event policy, 60 to 86400). Absent: 1800. */
   sessionTimeoutSeconds?: number;
+  /**
+   * Query and fragment parameters removed from `context.pageUrl` and `context.referrer` before an
+   * event is sent (event policy `urlStripParams`, case-insensitive). The edge removes the same ones.
+   */
+  urlStripParams?: string[];
   batch?: { size?: number; intervalMs?: number };
   /** Overrides the edge endpoint (e.g. a regional host). */
   endpoint?: string;

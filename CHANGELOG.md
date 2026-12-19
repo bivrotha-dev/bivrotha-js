@@ -30,6 +30,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   the `rid` query parameter on writes, beacons and pixels or as `X-Request-Id` with `requestIdHeader: true`.
   `BivrothaError.requestId` and `onError`'s `requestId` carry it (the body's, else the answer header's,
   else the one sent); the debug overlay shows each batch's id with a copy button.
+- The remote config's `urlStripParams` (the property's event policy; case-insensitive names): the parameters are removed from `context.pageUrl` and `context.referrer`, in the query and in a `key=value` fragment, before an event is sent, so a reset token or a sign-in code never leaves the page. The edge removes the same ones. `stripUrlParams(url, names)` is in `core/url-strip`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 
