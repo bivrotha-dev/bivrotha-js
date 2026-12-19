@@ -1,0 +1,94 @@
+import type { FeaturesCtx } from "./index";
+
+/** Channels a topic row switches (the preference centre's columns). */
+export type TopicChannel = "email" | "sms" | "push" | "in_app" | "chat";
+
+/** A topic the org offers (GET /v1/preferences/topics). */
+export interface Topic {
+  key: string;
+  label: string;
+  description: string;
+  /** What a person with no stated value gets, per channel. */
+  defaults: Partial<Record<TopicChannel, boolean>>;
+  /** Transactional: it ignores a pause and a topic opt-out. */
+  required: boolean;
+}
+
+export interface TopicList {
+  topics: Topic[];
+  channels: TopicChannel[];
+}
+
+/** Record of an opt-in made for one group (a store, a brand): kept with its group-scoped receipt. */
+export interface PreferenceConsent {
+  /** Where the answer was given: "checkout", "preference_centre", ... (at most 64 characters). */
+  source?: string;
+  /** Free text kept with the receipt (at most 500 characters). */
+  note?: string;
+  noticeVersion?: string;
+}
+
+/** `group` stores or reads the values for one group; `consent` goes with a group channel opt-in. */
+export interface PreferenceOptions {
+  group?: string;
+  consent?: PreferenceConsent;
+}
+
+/**
+ * Group-scoped preferences (MK-12), topics and pause (MK-89) for the current visitor. Like the
+ * rest of the preferences API it needs only an anonymous id, no personalization grant: a person
+ * can always see and change what they told us.
+ */
+export function createPreferencesExt(ctx: FeaturesCtx) {
+  const base = ctx.endpoint.replace(/\/$/, "");
+  const key = encodeURIComponent(ctx.propertyKey);
+  const vt = (h: Record<string, string> = {}): Record<string, string> => {
+    const t = ctx.visitorToken?.();
+    return t ? { ...h, "x-bivrotha-visitor": t } : h;
+  };
+  const url = (path: string, group?: string) => {
+    const s = ctx.subject();
+    if (!s) return undefined;
+    const g = group ? `&group=${encodeURIComponent(group)}` : "";
+    return `${base}/v1/profiles/${encodeURIComponent(s)}/preferences${path}?k=${key}${g}`;
+  };
+  async function call(method: "GET" | "PUT" | "DELETE", o: PreferenceOptions, body?: unknown) {
+    const u = url("", o.group);
+    if (!u) return null;
+    const res = await fetch(u, {
+      method,
+      headers: body ? vt({ "content-type": "application/json" }) : vt(),
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+    return (await res.json()) as Record<string, unknown>;
+  }
+  const set = (values: Record<string, unknown>, o: PreferenceOptions = {}) =>
+    call("PUT", o, { values, ...(o.consent ? { consent: o.consent } : {}) });
+  return {
+    get: (o: PreferenceOptions = {}) => call("GET", o),
+    /** `null` clears one key. With `group`, only the channel switches are stored per group. */
+    set,
+    clear: (o: PreferenceOptions = {}) => call("DELETE", o),
+    /**
+     * The topics the org offers, in display order, and the channels to ask about (those of its live
+     * journeys and those a topic has a default for).
+     */
+    async topics(): Promise<TopicList> {
+      const res = await fetch(`${base}/v1/preferences/topics?k=${key}`, { headers: vt() });
+      if (!res.ok) throw new Error(`preferences: status ${res.status}`);
+      const j = (await res.json()) as Partial<TopicList>;
+      return { topics: j.topics ?? [], channels: j.channels ?? [] };
+    },
+    /** Switches one topic on or off for one channel; `null` goes back to the org's default. */
+    setTopic: (topic: string, channel: TopicChannel, on: boolean | null) =>
+      set({ topics: { [topic]: { [channel]: on } } }),
+    /** No journey message reaches the visitor before `until` (required topics still do). */
+    pause: (until: Date | string) =>
+      set({ paused_until: typeof until === "string" ? until : until.toISOString() }),
+    /** Ends a pause. */
+    resume: () => set({ paused_until: null }),
+  };
+}
+
+export type PreferencesExt = ReturnType<typeof createPreferencesExt>;

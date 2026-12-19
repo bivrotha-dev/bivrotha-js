@@ -30,6 +30,7 @@ import type {
   RecommendOpts,
   RemovedItem,
 } from "./features/index";
+import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
 import type { FlagOptions, FlagsCtx } from "./flags/index";
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
@@ -153,9 +154,19 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   profileDocument(o?: { include?: string[]; keys?: string[]; explain?: boolean }): Promise<unknown>;
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
-    get(): Promise<unknown>;
-    set(values: Record<string, unknown>): Promise<unknown>;
-    clear(): Promise<unknown>;
+    /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
+    get(o?: PreferenceOptions): Promise<unknown>;
+    /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
+    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<unknown>;
+    clear(o?: PreferenceOptions): Promise<unknown>;
+    /** The topics the org offers, with each channel's default and whether it is required. */
+    topics(): Promise<TopicList>;
+    /** Switches one topic on or off for one channel (null: back to the default). */
+    setTopic(topic: string, channel: TopicChannel, on: boolean | null): Promise<unknown>;
+    /** No journey message reaches the visitor before `until`. */
+    pause(until: Date | string): Promise<unknown>;
+    /** Ends a pause. */
+    resume(): Promise<unknown>;
     /** Adds interests (topic or item ids) to `not_interested`; recommendations exclude them. */
     notInterested(ids: string | string[]): Promise<unknown>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
@@ -232,6 +243,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
 
   const lazyFeatures = () =>
     import("./features/index").then((m) => m.createFeatures({ ...c.featuresCtx(), failed }));
+  const lazyPrefs = () =>
+    import("./features/preferences-ext").then((m) =>
+      m.createPreferencesExt({ ...c.featuresCtx(), failed }),
+    );
   let flagsMod: Promise<ReturnType<typeof import("./flags/index").createFlags>> | undefined;
   const lazyFlags = () =>
     (flagsMod ??= import("./flags/index").then((m) =>
@@ -443,9 +458,13 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     preferences: {
-      get: () => lazyFeatures().then((f) => f.preferences.get()),
-      set: (values) => lazyFeatures().then((f) => f.preferences.set(values)),
-      clear: () => lazyFeatures().then((f) => f.preferences.clear()),
+      get: (o) => lazyPrefs().then((p) => p.get(o)),
+      set: (values, o) => lazyPrefs().then((p) => p.set(values, o)),
+      clear: (o) => lazyPrefs().then((p) => p.clear(o)),
+      topics: () => lazyPrefs().then((p) => p.topics()),
+      setTopic: (topic, channel, on) => lazyPrefs().then((p) => p.setTopic(topic, channel, on)),
+      pause: (until) => lazyPrefs().then((p) => p.pause(until)),
+      resume: () => lazyPrefs().then((p) => p.resume()),
       notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
       hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
     },
@@ -565,9 +584,15 @@ export const profile = (o?: { include?: string[]; keys?: string[]; explain?: boo
   need().profileDocument(o);
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
-  get: () => need().preferences.get(),
-  set: (values: Record<string, unknown>) => need().preferences.set(values),
-  clear: () => need().preferences.clear(),
+  get: (o?: PreferenceOptions) => need().preferences.get(o),
+  set: (values: Record<string, unknown>, o?: PreferenceOptions) =>
+    need().preferences.set(values, o),
+  clear: (o?: PreferenceOptions) => need().preferences.clear(o),
+  topics: () => need().preferences.topics(),
+  setTopic: (topic: string, channel: TopicChannel, on: boolean | null) =>
+    need().preferences.setTopic(topic, channel, on),
+  pause: (until: Date | string) => need().preferences.pause(until),
+  resume: () => need().preferences.resume(),
   notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
   hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
 };
