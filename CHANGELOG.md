@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `recommend()` sends `GET /v1/recommend` when it sends no subject (no personalization consent) and every option fits a query (slot, catalog, strategy, itemId, segmentId, limit, fields, and the filters categories, brands, owners, priceMin, priceMax, currency, locale, inStock); the answer is the same for everyone, so a browser or CDN keeps it for 60 seconds and the widgets' anonymous rails become CDN hits. Candidates, seenIds, rules, weights, a purpose or a subject keep it a `POST`. Every recommend call sends `X-Bivrotha-Client: sdk/<version>` (option `client` names another caller, such as `widgets`); the edge allows the header in CORS preflights. Exports `recommendQuery` from `@bivrotha/sdk/features`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

@@ -20,6 +20,8 @@ export interface FeaturesCtx {
   /** Server-minted proof that this browser is the visitor (X-Bivrotha-Visitor, PRO-6). */
   visitorToken?: () => string | undefined;
   trace?: Trace;
+  /** The SDK version, sent as `X-Bivrotha-Client: <client>/<version>` on recommend calls. */
+  version?: string;
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
   failed: typeof failed;
 }
@@ -91,6 +93,11 @@ export interface RecommendOpts {
   /** Default recommendations; short or PURPOSE_ form. */
   purpose?: string;
   fields?: string[];
+  /**
+   * Who is calling, sent as `X-Bivrotha-Client: <client>/<sdk version>`; default `sdk`. The widgets
+   * pass `widgets`. Informational: the edge counts calls that start with `widgets/` on a usage meter.
+   */
+  client?: string;
 }
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
@@ -201,6 +208,53 @@ export interface RecommendationClickedProps {
   position?: number;
 }
 
+/** The filters GET /v1/recommend reads (RC-78); any other filter, and any non-scalar value, needs POST. */
+const GET_FILTERS = [
+  "categories",
+  "brands",
+  "owners",
+  "priceMin",
+  "priceMax",
+  "currency",
+  "locale",
+  "inStock",
+];
+
+/**
+ * The query string of GET /v1/recommend for these options, or undefined when only the POST body can
+ * carry them (candidates, seenIds, rules, weights, purpose, personalWeight, a filter the query has no
+ * name for, a list value with a comma in it). A call with no subject and such options is not cacheable
+ * anyway, so it stays a POST.
+ */
+export function recommendQuery(o: RecommendOpts): string | undefined {
+  const {
+    slot,
+    catalog,
+    strategy,
+    itemId,
+    segmentId,
+    limit,
+    fields,
+    filters,
+    client: _client,
+    ...rest
+  } = o;
+  if (Object.values(rest).some((v) => v !== undefined)) return undefined;
+  const q = new URLSearchParams();
+  const set = (name: string, v: unknown): boolean => {
+    if (v === undefined || v === null) return true;
+    const list = Array.isArray(v) ? v : [v];
+    if (list.some((x) => typeof x === "object" || String(x).includes(","))) return false;
+    q.set(name, list.join(","));
+    return true;
+  };
+  const plain = { slot, catalog, strategy, itemId, segmentId, limit, fields };
+  for (const [name, v] of Object.entries(plain)) if (!set(name, v)) return undefined;
+  for (const [name, v] of Object.entries(filters ?? {}))
+    if (!GET_FILTERS.includes(name) || !set(name, v)) return undefined;
+  return q.toString();
+}
+
 export function createFeatures(ctx: FeaturesCtx) {
   const { failed } = ctx;
   const base = ctx.endpoint.replace(/\/$/, "");
@@ -245,13 +299,25 @@ export function createFeatures(ctx: FeaturesCtx) {
 
   // Without personalization consent the request carries no subject: the edge answers with
   // non-personal strategies (trending, popular), so a declined visitor still sees a list.
+  // With no subject and options the query can carry, the call is GET /v1/recommend: the answer is the
+  // same for everyone, so a browser or CDN may keep it for 60 seconds (RC-78).
   async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
-    const res = await fetch(`${base}/v1/recommend?k=${key}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...(subject ? { subject } : {}), ...o, limit: o.limit ?? 6 }),
-    });
+    const { client, ...opts } = o;
+    const mark = { "x-bivrotha-client": `${client ?? "sdk"}/${ctx.version ?? "0.0.0"}` };
+    const query = subject ? undefined : recommendQuery({ ...opts, limit: opts.limit ?? 6 });
+    const res =
+      query === undefined
+        ? await fetch(`${base}/v1/recommend?k=${key}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...mark },
+            body: JSON.stringify({
+              ...(subject ? { subject } : {}),
+              ...opts,
+              limit: opts.limit ?? 6,
+            }),
+          })
+        : await fetch(`${base}/v1/recommend?k=${key}&${query}`, { headers: mark });
     if (!res.ok) return failed(res, "recommend");
     const r = (await res.json()) as {
       recId?: string;
