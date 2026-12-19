@@ -29,6 +29,7 @@ import type {
   LookalikeOpts,
   PreferenceWarning,
   PreferenceWrite,
+  ReadMeta,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -96,6 +97,7 @@ export type {
   LookalikeOpts,
   PreferenceWarning,
   PreferenceWrite,
+  ReadMeta,
   RecItem,
   RecItems,
   RecommendationClickedProps,
@@ -165,7 +167,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   consent(): Record<Purpose, ConsentStatus>;
   config(): RemoteConfig;
   /** Profile features matching glob patterns; {} without personalization consent. */
-  features(patterns: string[]): Promise<FeatureMap>;
+  features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -282,7 +284,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         predictedTraits: opts.predictedTraits || opts.subjectContext,
       } as FlagsCtx),
     ));
-  const features = (p: string[]) => lazyFeatures().then((f) => f.features(p));
+  const features = (p: string[], o?: { timeoutMs?: number }) =>
+    lazyFeatures().then((f) => f.features(p, o));
   const profile = () => features(opts.profilePatterns ?? ["*"]);
   const flags = () => lazyFlags().then((f) => f.all(opts.segments));
 
@@ -463,7 +466,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ready: c.ready,
     consent: c.consent,
     config: c.config,
-    features: (p) => (browser ? features(p) : Promise.resolve({})),
+    features: (p, o) => (browser ? features(p, o) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) =>
       browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve(noRecs()),
@@ -571,7 +574,10 @@ export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = () => need().flush();
 export const reset = () => need().reset();
 export const ready = () => need().ready();
-export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
+export const features = (
+  patterns: string[],
+  opts?: { timeoutMs?: number },
+): Promise<FeatureMap & ReadMeta> => need().features(patterns, opts);
 /** What a build without a browser answers: no items, still shaped like the response. */
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 

@@ -26,6 +26,8 @@ export interface ProfileDocumentOptions {
   interests?: InterestOptions;
   /** `lastEvents` in the `activity` section. */
   lastEvents?: { limit?: number };
+  /** Edge deadline in ms (20..3000): past it the answer is `{known: false, fallback: "deadline"}`. */
+  timeoutMs?: number;
 }
 
 const SECTIONS: readonly string[] = [

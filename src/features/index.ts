@@ -2,10 +2,12 @@ import type { failed } from "../core/errors";
 import { withResponse } from "../core/recs";
 import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
 import { ROUTES } from "../core/routes.gen";
+import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
 
 export { globMatch };
+export type { ReadMeta, ServerTiming } from "./deadline";
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
@@ -68,6 +70,11 @@ export interface RecommendOpts {
     [attr: string]: unknown;
   }>;
   seenIds?: string[];
+  /**
+   * Edge deadline in ms (20..3000): when the engine is slower the answer is the non-personal list
+   * with `fallback: "deadline"` and `personalized: false`. The browser gives up 50 ms after it.
+   */
+  timeoutMs?: number;
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
    * excludePurchased, excludeIds, and `knownOnly` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
@@ -102,6 +109,8 @@ export interface LookalikeOpts {
   scope?: "site" | "network" | "auto";
   outcomes?: string[];
   explain?: boolean;
+  /** Edge deadline in ms (20..3000): past it the answer is `{status: "deadline", fallback: "deadline"}`. */
+  timeoutMs?: number;
 }
 /** First request and session: referrer, utm, userAgent, landingUrl, localHour (0-23), events. */
 export type LookalikeContext = Record<string, unknown>;
@@ -142,8 +151,10 @@ export type RecItems = RecItem[] & {
   strategy?: string;
   slot?: string;
   variant?: string;
-  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable` or `empty_catalog`. */
+  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out) or `empty_catalog`. */
   fallback?: string;
+  /** The edge's own timing of this call, to subtract from your measured round trip. */
+  serverTiming?: ServerTiming;
   /** False when the list was built without the visitor's profile (no consent, or no signal). */
   personalized?: boolean;
   removed?: RemovedItem[];
@@ -220,19 +231,22 @@ export function createFeatures(ctx: FeaturesCtx) {
 
   async function features(
     patterns: string[],
-    opts: { purpose: "personalization" } = { purpose: "personalization" },
-  ): Promise<FeatureMap> {
+    opts: { purpose?: "personalization"; timeoutMs?: number } = {},
+  ): Promise<FeatureMap & ReadMeta> {
     const subject = allowed();
     if (!subject) return {};
     // Edge filters by `keys` (exact or glob); the local match below is a safety net.
     const qs = [
       `k=${key}`,
-      `purpose=${opts.purpose}`,
+      `purpose=${opts.purpose ?? "personalization"}`,
       ...patterns.map((p) => `keys=${encodeURIComponent(p)}`),
     ].join("&");
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}`, {
-      headers: vt(),
-    });
+    // timeoutMs: the edge answers an empty `fallback: "deadline"` map when its engine is slower
+    const { qs: dl, signal } = deadline(opts.timeoutMs);
+    const res = await fetch(
+      `${base}/v1/profiles/${encodeURIComponent(subject)}/features?${qs}${dl}`,
+      { headers: vt(), signal },
+    );
     if (!res.ok) throw new Error(`features: status ${res.status}`);
     const list =
       ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
@@ -240,17 +254,19 @@ export function createFeatures(ctx: FeaturesCtx) {
     // protojson omits zero-valued doubles
     for (const f of list) if (patterns.some((p) => globMatch(p, f.key))) out[f.key] = f.value ?? 0;
     ctx.trace?.("features", { patterns, keys: Object.keys(out) });
-    return out;
+    return hiddenMeta(out, readMeta(res));
   }
 
   // Without personalization consent the request carries no subject: the edge answers with
   // non-personal strategies (trending, popular), so a declined visitor still sees a list.
   async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
+    const { signal } = deadline(o.timeoutMs); // timeoutMs itself rides in the body
     const res = await fetch(`${base}/v1/recommend?k=${key}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...(subject ? { subject } : {}), ...o, limit: o.limit ?? 6 }),
+      signal,
     });
     if (!res.ok) return failed(res, "recommend");
     const r = (await res.json()) as {
@@ -281,20 +297,27 @@ export function createFeatures(ctx: FeaturesCtx) {
       fallback: r.fallback,
       personalized: r.personalized,
       removed: r.removed,
+      serverTiming: readMeta(res).serverTiming,
     }) as RecItems;
   }
 
-  async function post(route: string, fields: Record<string, unknown>, what: string) {
+  async function post(
+    route: string,
+    { timeoutMs, ...fields }: Record<string, unknown> & { timeoutMs?: number },
+    what: string,
+  ) {
     const body = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v !== undefined && v !== null),
     );
-    const res = await fetch(`${base}${route}?k=${key}`, {
+    const { qs, signal } = deadline(timeoutMs);
+    const res = await fetch(`${base}${route}?k=${key}${qs}`, {
       method: "POST",
       headers: vt({ "content-type": "application/json" }),
       body: JSON.stringify(body),
+      signal,
     });
     if (!res.ok) return failed(res, what);
-    return (await res.json()) as Record<string, unknown>;
+    return { ...((await res.json()) as Record<string, unknown>), ...readMeta(res) };
   }
 
   /** What visitors like this one went on to do; aggregates over >= 50 neighbours, no ids. */
@@ -324,11 +347,17 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!subject) return null;
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
-    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}`, {
+    const { qs, signal } = deadline(o.timeoutMs);
+    const res = await fetch(`${base}/v1/profiles/${encodeURIComponent(subject)}?${q}${qs}`, {
       headers: vt(),
+      signal,
     });
     if (!res.ok) throw new Error(`profile: status ${res.status}`);
-    const doc = (await res.json()) as Record<string, unknown>;
+    const meta = readMeta(res);
+    // at the deadline the edge answers {profile: null, fallback: "deadline"}: an unknown visitor, marked
+    const doc = meta.fallback
+      ? { known: false, ...meta }
+      : { ...((await res.json()) as Record<string, unknown>), ...meta };
     ctx.trace?.("profile", { known: doc.known });
     return doc;
   }

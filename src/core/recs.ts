@@ -7,6 +7,7 @@ export interface RecResponse {
   fallback?: string | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
+  serverTiming?: { edgeMs: number; engineMs: number } | undefined;
 }
 
 /**
