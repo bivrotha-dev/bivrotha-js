@@ -48,11 +48,85 @@ or `name` changes). Or pass `instance={bv}` to use one you created, for example 
 | Hook                                                   | Value                                            |
 | ------------------------------------------------------ | ------------------------------------------------ |
 | `useFlag(key, fallback = "control")`                   | variant                                          |
+| `useFlagValue<T>(key, fallback: T, opts?)`             | typed flag value (boolean, number, string, JSON) |
 | `useProfile(patterns = ["*"])`                         | feature map                                      |
 | `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                |
+| `useFlagResult(key, fallback, { suspense? })`          | `Result<string>`                                 |
+| `useFlagValueResult<T>(key, fallback, opts)`           | `Result<T>`                                      |
+| `useProfileResult(patterns, { suspense? })`            | `Result<FeatureMap>`                             |
+| `useRecommendationsResult(opts, { suspense? })`        | `Result<RecItem[]>`                              |
+| `useMessages({ limit, suspense })`                     | `Result<InAppMessage[]>` + `markRead`, `refresh` |
+| `usePreferences({ suspense })`                         | `Result<Record<string, unknown> \| null>` + `set`, `clear`, `notInterested`, `hideBrand`, `refresh` |
 | `useConsent()`                                         | `{ analytics, personalization }`                 |
 | `useTrack()`                                           | stable `track`, typed by `bivrotha generate`     |
 | `useBivrotha()`                                        | the instance or null                             |
+
+### Loading and error state
+
+`Result<T>` is `{ data: T; status: "idle" | "loading" | "ready" | "error"; error?: unknown }`.
+`status` is `idle` before the instance exists (server render, first client render) and `data` is the
+fallback until it is `ready`; an error keeps the last `data`. Without the personalization purpose a
+flag result is `ready` with the fallback and no request is sent. The reads run again on a consent
+change and, for flags, when the rule set changes.
+
+```tsx
+import { Suspense } from "react";
+import { useFlagValueResult, useMessages } from "@bivrotha/react";
+
+function Checkout() {
+  const cfg = useFlagValueResult("checkout_cfg", { steps: 3 });
+  if (cfg.status === "loading") return <Spinner />;
+  return <Steps count={cfg.data.steps} />;
+}
+
+function Inbox() {
+  const { data, markRead } = useMessages({ limit: 10 });
+  return data.map((m) => <Message key={m.id} {...m} onSeen={() => markRead([m.id])} />);
+}
+
+// Suspense: the hook throws the pending read to <Suspense> and an error to the error boundary
+function Steps2() {
+  const { data } = useFlagValueResult("checkout_cfg", { steps: 3 }, { suspense: true });
+  return <Steps count={data.steps} />;
+}
+<Suspense fallback={<Spinner />}><Steps2 /></Suspense>;
+```
+
+Vue returns the same shape as a ref (`const cfg = bv.useFlagValueResult("checkout_cfg", { steps: 3 })`,
+`cfg.value.status`, with `bv.useMessages()` and `bv.usePreferences()` next to it) and Svelte as a
+store (`bv.flagValueResult(...)`, `bv.messages()`, `bv.preferences()`; `$store.status`). Each result
+also has `refresh()`.
+
+### No flicker: bootstrap
+
+`init({ bootstrap: { flags } })` (or `options={{ bootstrap: { flags } }}` on the provider) takes
+what the server already decided, and `useFlag` shows it on its first render, on the server and in
+the browser, so there is no control frame. In the Next.js App Router, in a server layout:
+
+```tsx
+import { anonymousIdFrom, consentFrom, serverBootstrap } from "@bivrotha/next/server";
+import { cookies } from "next/headers";
+import { BivrothaNext } from "@bivrotha/next/client";
+
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const jar = await cookies();
+  const { flags } = await serverBootstrap({
+    propertyKey: "bvp_…",
+    origin: "https://shop.example.com",
+    subject: anonymousIdFrom(jar),
+    personalization: consentFrom(jar).includes("personalization"),
+  });
+  return (
+    <BivrothaNext options={{ propertyKey: "bvp_…", consentCookie: true, bootstrap: { flags } }}>
+      {children}
+    </BivrothaNext>
+  );
+}
+```
+
+Exposure order: the bootstrapped rule set is evaluated in the browser, so the first `flagSync` or
+`useFlag` queues the one `$exposure` for the variant; the live document later sends a second
+event only if it changes the variant. See [flags](https://bivrotha.com/docs/flags#no-flicker-bootstrap-and-synchronous-reads).
 
 ## Next.js: `@bivrotha/next`
 

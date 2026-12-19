@@ -10,6 +10,7 @@ import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from ".
 import type { FeatureMap, FullOptions, Instance, RecItem, RecItems, RecommendOpts } from "./full";
 
 export { capturable } from "./autocapture/index";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -106,6 +107,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
     flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
+    flagSync: ((_k: string, o?: { fallback?: string }) =>
+      o?.fallback ?? "control") as Instance<E>["flagSync"],
+    flagValueSync: ((_k: string, fallback: unknown) => fallback) as Instance<E>["flagValueSync"],
+    flagsReady: () => false,
+    featuresSync: () => ({}),
     flags: async () => ({}),
     use: nop,
     on: () => nop,
@@ -137,6 +143,10 @@ export const lookalike = (context?: unknown, o?: unknown) =>
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);
 export const flag: Instance["flag"] = (key, o) => main.flag(key, o);
 export const flagValue: Instance["flagValue"] = main.flagValue;
+export const flagSync: Instance["flagSync"] = (key, o) => main.flagSync(key, o);
+export const flagValueSync: Instance["flagValueSync"] = main.flagValueSync;
+export const flagsReady = () => main.flagsReady();
+export const featuresSync = (_patterns: string[]) => ({});
 export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean }) => none();
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();

@@ -6,6 +6,20 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Flags without waiting (DX-25): `bootstrap: { flags, features }` on `init`, `flagSync`, `flagValueSync`,
+  `flagsReady` and `featuresSync`. `flags` is the rule set a server passes (evaluated here, one
+  `$exposure`) or a `{ key: variant }` map; `features()` and `profile()` answer from
+  `bootstrap.features` until the first network answer. The last rule set is kept under `bvr_flg`
+  while personalization is granted and removed on revoke and `reset()`. With `bootstrap.flags` the
+  flags module loads at `init` (about 3 KB), not on first use. New types `FlagsDocument`, `Flag`,
+  `FlagOptions`.
+- `@bivrotha/sdk/svelte`: `resultStore` (`{ data, status, error }` over one async read, with
+  `refresh()` and `pending()`), `flagResultStore`, `flagValueStore`, `profileResultStore`,
+  `recommendationsResultStore`, `messagesStore` and `preferencesStore`; `flagStore` starts from the
+  value `flagSync` holds. `@bivrotha/sdk/vue` adds `useFlagResult`, `useFlagValue`,
+  `useFlagValueResult`, `useProfileResult`, `useRecommendationsResult`, `useMessages` and
+  `usePreferences`.
+
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 

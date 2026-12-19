@@ -52,6 +52,10 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `notInterested(ids)` / `hideBrand(brands)`                                                 | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                          |
 | `config()`                                                                                 | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                     |
 | `flag(key, { fallback?, segments? })`                                                      | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                              |
+| `flagSync(key, { fallback?, segments? })`                                                  | `flag` without waiting: from the rule set in memory (`bootstrap.flags`, the copy kept from the last visit, or an earlier read), else the server's bootstrapped variant, else `fallback`; starts the load when none is held |
+| `flagValueSync(key, fallback, opts?)`                                                      | `flagValue` without waiting; `fallback` until a rule set is held                                                                                                                                               |
+| `flagsReady()`                                                                             | `true` once a rule set is held in memory                                                                                                                                                                       |
+| `featuresSync(patterns)`                                                                   | `features` without waiting: `bootstrap.features` and earlier answers; `{}` without personalization consent                                                                                                    |
 | `use(plugin)`                                                                              | registers a plugin                                                                                                                                                                                             |
 | `fillSlots(root?)`                                                                         | fills `[data-bv-slot]` elements now                                                                                                                                                                            |
 | `instance()`                                                                               | the default `Instance` object                                                                                                                                                                                  |
@@ -105,6 +109,19 @@ local edge). It accepts events and also serves the remote config (`/v1/sdk-confi
 (`/v1/flags` and its stream), profiles, features, preferences, recommendations and lookalike answers
 from a fixtures file, so `init`, `flags.variant`, `recommend` and the other reads complete with no
 failed request and no network. See the `dev` section of the CLI README for the fixtures format.
+
+### Bootstrap
+
+`bootstrap?: { flags?: Flag[] | FlagsDocument | Record<string, string>; features?: FeatureMap }`
+(DX-25). `flags` is the rule set (`GET /v1/flags` body, from `serverBootstrap()` of
+`@bivrotha/next/server` or `flagsDocument()` of the Node SDK), evaluated in the browser, or a
+`{ key: variant }` map served as it is until the live document arrives. A `FlagsDocument` may carry
+`variants` (the server's answers for this visitor), which `flagSync` serves in the first tick before
+the flags chunk has loaded. With `bootstrap.flags` the flags module (about 3 KB) is imported at
+`init` instead of on first use. The last document is kept under `bvr_flg` while personalization is
+granted and removed on revoke and `reset()`. Everything fails closed: without personalization
+consent `flagSync` returns the fallback. See
+[flags](https://bivrotha.com/docs/flags#no-flicker-bootstrap-and-synchronous-reads).
 
 ## Hooks
 

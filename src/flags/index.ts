@@ -181,6 +181,18 @@ export function evaluate(
   return evaluateWith(flag, { subject, personalization, segments });
 }
 
+/** The `GET /v1/flags` body: what a server passes to `init({ bootstrap: { flags } })`. */
+export interface FlagsDocument {
+  flags: Flag[];
+  environment?: string;
+  traits?: Record<string, unknown>;
+  /**
+   * What the server decided for this visitor (`serverBootstrap()` fills it): served by `flagSync`
+   * in the first tick, before the evaluator has loaded, and ignored once it has.
+   */
+  variants?: Record<string, string>;
+}
+
 export interface FlagsCtx {
   endpoint: string;
   propertyKey: string;
@@ -205,6 +217,15 @@ export interface FlagsCtx {
    * per visitor and not CDN-cached; caller-passed traits win over these.
    */
   predictedTraits?: boolean;
+  /** A document to start from (server bootstrap): evaluated at once, replaced by the live one. */
+  initial?: FlagsDocument | Flag[];
+  /**
+   * Variants a server already decided, served for the keys they hold until a document is held.
+   * No exposure is sent for these: the live document's evaluation sends it.
+   */
+  variants?: Record<string, string>;
+  /** The last document, kept for return visits while personalization is granted. */
+  cache?: { get(): string | null; set(value: string): void };
 }
 
 export interface FlagOptions {
@@ -254,14 +275,64 @@ type EventSourceCtor = new (
   close(): void;
 };
 
+/** `v` when it is of the fallback's type, else `fallback` (also for null and undefined). */
+function typed<T>(v: unknown, fallback: T): T {
+  if (v === undefined || v === null) return fallback;
+  const same =
+    fallback === null || fallback === undefined
+      ? true
+      : Array.isArray(fallback)
+        ? Array.isArray(v)
+        : typeof v === typeof fallback;
+  return same ? (v as T) : fallback;
+}
+
 export function createFlags(ctx: FlagsCtx) {
   const base = ctx.endpoint.replace(/\/$/, "");
   const testQ = ctx.test ? "&test=1" : "";
   const flagsUrl = `${base}/v1/flags?k=${encodeURIComponent(ctx.propertyKey)}${testQ}`;
   let doc: Promise<Doc> | undefined;
+  /** The document in memory, for synchronous reads. */
+  let held: Doc | undefined;
+  let cacheTried = false;
   let etag: string | undefined;
   /** One exposure per flag and variant: a post-login variant is exposed too. */
   const exposed = new Set<string>();
+
+  const take = (d: Doc): Doc => {
+    held = d;
+    // the visitor's own storage, written only while personalization is granted
+    if (allowed()) {
+      try {
+        ctx.cache?.set(JSON.stringify({ ...d, flags: Object.values(d.flags) }));
+      } catch {
+        // storage full or blocked: the next visit loads the document from the network
+      }
+    }
+    return d;
+  };
+
+  if (ctx.initial) {
+    held = toDoc(Array.isArray(ctx.initial) ? { flags: ctx.initial } : ctx.initial);
+    doc = Promise.resolve(held);
+  }
+
+  /** The cached document of an earlier visit, once personalization is granted. */
+  const fromCache = (): Doc | undefined => {
+    if (held || cacheTried || !allowed()) return held;
+    cacheTried = true;
+    try {
+      const raw = ctx.cache?.get();
+      if (!raw) return undefined;
+      const j = JSON.parse(raw);
+      if (!j || !Array.isArray(j.flags)) return undefined;
+      held = toDoc(j);
+      doc ??= Promise.resolve(held);
+    } catch {
+      // unreadable: treated as no cache
+    }
+    return held;
+  };
 
   /** Fetches the document; null when the server answers 304 to our ETag. */
   const fetchDoc = async (): Promise<Doc | null> => {
@@ -271,13 +342,13 @@ export function createFlags(ctx: FlagsCtx) {
     if (r.status === 304) return null;
     if (!r.ok) throw new Error(`flags: status ${r.status}`);
     etag = r.headers?.get?.("etag") ?? undefined;
-    return toDoc(await r.json());
+    return take(toDoc(await r.json()));
   };
 
   // Config is one cached JSON document; evaluation never leaves the browser.
   const load = () =>
     (doc ??= fetchDoc()
-      .then((d) => d ?? { flags: {} })
+      .then((d) => d ?? held ?? { flags: {} })
       .catch((e) => {
         doc = undefined;
         throw e;
@@ -318,9 +389,8 @@ export function createFlags(ctx: FlagsCtx) {
     };
   }
 
-  /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
-  async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
-    const d = await load();
+  /** Decision for `key` against document `d`, or null. Emits `$exposure` once per flag and variant. */
+  function decideIn(d: Doc, key: string, opts: FlagOptions): Decision | null {
     const flag = d.flags[key];
     if (!flag) return null;
     const ectx = contextFor(flag, d, opts, opts.segments);
@@ -337,6 +407,27 @@ export function createFlags(ctx: FlagsCtx) {
     return out;
   }
 
+  /** Decision for `key`, or null (no consent, no subject or unknown flag). Emits `$exposure` once. */
+  async function decide(key: string, opts: FlagOptions): Promise<Decision | null> {
+    return decideIn(await load(), key, opts);
+  }
+
+  /**
+   * Synchronous decision from the document held in memory (bootstrap, cache or an earlier fetch);
+   * null when none is held, the flag is unknown or the visitor has not granted personalization.
+   */
+  function peek(key: string, opts: FlagOptions = {}): Decision | null {
+    const d = held ?? fromCache();
+    return d ? decideIn(d, key, opts) : null;
+  }
+
+  /** True once a document is held, so `peek` can answer. */
+  const hasDoc = () => !!(held ?? fromCache());
+
+  /** The server-decided variant of `key` while no document is held; undefined otherwise. */
+  const bootVariant = (key: string): string | undefined =>
+    !hasDoc() && allowed() !== undefined ? ctx.variants?.[key] : undefined;
+
   /** Variant for `key`; fails closed to `fallback` (or "control") without the personalization purpose. */
   async function variant(key: string, opts: FlagOptions & { fallback?: string } = {}) {
     return (await decide(key, opts))?.variant ?? opts.fallback ?? "control";
@@ -347,15 +438,30 @@ export function createFlags(ctx: FlagsCtx) {
    * without consent, for an unknown flag, or when the served value is not the fallback's type.
    */
   async function value<T>(key: string, fallback: T, opts: FlagOptions = {}): Promise<T> {
-    const v = (await decide(key, opts))?.value;
-    if (v === undefined || v === null) return fallback;
-    const same =
-      fallback === null || fallback === undefined
-        ? true
-        : Array.isArray(fallback)
-          ? Array.isArray(v)
-          : typeof v === typeof fallback;
-    return same ? (v as T) : fallback;
+    return typed((await decide(key, opts))?.value, fallback);
+  }
+
+  /** Starts loading the document when none is held and the visitor may be served flags. */
+  const warm = () => {
+    if (!hasDoc() && allowed() !== undefined) void load().catch(() => {});
+  };
+
+  /**
+   * `variant` without waiting: from the document held in memory, else from the variants the server
+   * bootstrapped, else `fallback`. Starts the load when nothing is held.
+   */
+  function variantSync(key: string, opts: FlagOptions & { fallback?: string } = {}): string {
+    const d = peek(key, opts);
+    if (d) return d.variant;
+    warm();
+    return bootVariant(key) ?? opts.fallback ?? "control";
+  }
+
+  /** `value` without waiting: `fallback` until a document is held. */
+  function valueSync<T>(key: string, fallback: T, opts: FlagOptions = {}): T {
+    const d = peek(key, opts);
+    if (!d) warm();
+    return typed(d?.value, fallback);
   }
 
   /** Every flag's variant for this visitor, without exposure events (for change detection and the debug overlay). */
@@ -395,18 +501,24 @@ export function createFlags(ctx: FlagsCtx) {
         const prev = doc;
         const next = toDoc(JSON.parse(e.data));
         // the stream is shared per property: keep this visitor's context from the last fetch
-        doc = prev
-          ? prev.then(
-              (p) => ({
+        const p = held;
+        const nd = take(
+          p
+            ? {
                 ...next,
                 traits: p.traits,
                 segments: p.segments,
                 preferences: p.preferences,
                 bucketId: p.bucketId,
-              }),
-              () => next,
+              }
+            : next,
+        );
+        doc = prev
+          ? prev.then(
+              () => nd,
+              () => nd,
             )
-          : Promise.resolve(next);
+          : Promise.resolve(nd);
         etag = e.lastEventId || undefined;
       } catch {
         return; // a malformed message: keep the current document
@@ -418,9 +530,18 @@ export function createFlags(ctx: FlagsCtx) {
 
   /** Drops the cached document and exposure memory (e.g. after identify switches the subject). */
   const reset = () => {
+    // the rule set stays (not personal); what was fetched for the old person goes
+    if (held)
+      held = {
+        ...held,
+        traits: undefined,
+        segments: undefined,
+        preferences: undefined,
+        bucketId: undefined,
+      };
     doc = undefined;
     etag = undefined;
     exposed.clear();
   };
-  return { variant, value, all, refresh, reset, stream };
+  return { variant, value, all, refresh, reset, stream, peek, hasDoc, variantSync, valueSync };
 }
