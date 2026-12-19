@@ -31,9 +31,12 @@ import type {
   PreferenceWrite,
   RecItem,
   RecItems,
+  RecommendAlwaysField,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendField,
   RecommendOpts,
+  RecommendReasonCode,
   RemovedItem,
 } from "./features/index";
 import type { PreferenceOptions, TopicChannel, TopicList } from "./features/preferences-ext";
@@ -98,9 +101,12 @@ export type {
   PreferenceWrite,
   RecItem,
   RecItems,
+  RecommendAlwaysField,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendField,
   RecommendOpts,
+  RecommendReasonCode,
   RemovedItem,
   SlotOptions,
 };

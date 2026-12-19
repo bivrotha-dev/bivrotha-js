@@ -37,9 +37,12 @@ export type {
   LookalikeOpts,
   RecItem,
   RecItems,
+  RecommendAlwaysField,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendField,
   RecommendOpts,
+  RecommendReasonCode,
   RemovedItem,
   SlotOptions,
 } from "./full";

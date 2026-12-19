@@ -40,6 +40,9 @@ it("recommend request/response match the edge fixture", async () => {
     {
       id: "a",
       score: 0.5,
+      relevance: 0.5,
+      source: "profile_interests",
+      asOf: "2026-12-17T12:00:00Z",
       reason: { code: "interests", text: "Matches your interests" },
       title: "Trail boots",
       url: "https://shop.example/a",

@@ -46,7 +46,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, lookalike (kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
@@ -90,8 +90,70 @@ export interface RecommendOpts {
   limit?: number;
   /** Default recommendations; short or PURPOSE_ form. */
   purpose?: string;
-  fields?: string[];
+  /**
+   * Catalog fields to return per item (at most 32; an unknown name answers 400 naming `fields[n]`).
+   * `id`, `itemId`, `score`, `relevance`, `scores`, `reason`, `source` and `asOf` are always
+   * returned. `price` brings `previousPrice` and `currency`; `available` comes with `price`,
+   * `stock` or when named; `updatedAt` only when named.
+   */
+  fields?: Array<RecommendField | RecommendAlwaysField>;
+  /**
+   * Lookalike strategy only: the visitor's first request and session. Required for a visitor with
+   * no subject (consent declined or not yet given); ignored by every other strategy. An invalid
+   * value answers 400 by field path.
+   */
+  context?: LookalikeContext;
+  /** Lookalike strategy only: the banner state, `{ purposes: ["personalization_site"] }`. Never grants network use or the request purpose. */
+  consent?: { purposes: string[] };
 }
+/** A catalog field `fields` may select; `price` brings `previousPrice` and `currency` with it. */
+export type RecommendField =
+  | "title"
+  | "url"
+  | "image"
+  | "price"
+  | "previousPrice"
+  | "currency"
+  | "brand"
+  | "category"
+  | "attributes"
+  | "available"
+  | "stock"
+  | "owner"
+  | "locale"
+  | "updatedAt";
+/** Answered with every item whatever `fields` selects. */
+export type RecommendAlwaysField =
+  | "id"
+  | "itemId"
+  | "score"
+  | "relevance"
+  | "scores"
+  | "reason"
+  | "source"
+  | "asOf";
+/**
+ * Every `reason.code`: a closed list (a new strategy adds a value, an additive change). Translate
+ * from the code, not from `reason.text`. `interests` is for_you's code, `interest` the re-rank's.
+ */
+export type RecommendReasonCode =
+  | "interests"
+  | "viewed_together"
+  | "bought_together"
+  | "similar"
+  | "trending"
+  | "popular"
+  | "popular_in_segment"
+  | "new_for_you"
+  | "recently_viewed"
+  | "back_in_stock"
+  | "price_dropped"
+  | "newest"
+  | "lookalike"
+  | "pinned"
+  | "candidate"
+  | "stated_preference"
+  | "interest";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -103,7 +165,10 @@ export interface LookalikeOpts {
   outcomes?: string[];
   explain?: boolean;
 }
-/** First request and session: referrer, utm, userAgent, landingUrl, localHour (0-23), events. */
+/**
+ * First request and session: referrer, utm {source, medium, campaign}, userAgent, landingUrl,
+ * localHour (0-23), events (at most 50, each {type: viewed | searched | added_to_cart, itemId, query}).
+ */
 export type LookalikeContext = Record<string, unknown>;
 
 /** An unread in-app message a journey sent to the visitor (the app renders `template`). */
@@ -142,7 +207,7 @@ export type RecItems = RecItem[] & {
   strategy?: string;
   slot?: string;
   variant?: string;
-  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable` or `empty_catalog`. */
+  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable` or `empty_catalog`; for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
   fallback?: string;
   /** False when the list was built without the visitor's profile (no consent, or no signal). */
   personalized?: boolean;
@@ -163,7 +228,16 @@ export interface RecItem {
   image?: string;
   price?: number;
   currency?: string;
-  reason?: { code: string; text: string; itemId?: string; signal?: "vector" | "catalog" };
+  reason?: {
+    code: RecommendReasonCode;
+    text: string;
+    itemId?: string;
+    signal?: "vector" | "catalog";
+  };
+  /** Provenance of the reason: first_party, profile_interests or catalog. */
+  source?: "first_party" | "profile_interests" | "catalog";
+  /** When the ranking was computed (ISO 8601). */
+  asOf?: string;
   recId?: string | undefined;
   strategy?: string | undefined;
   slot?: string | undefined;
