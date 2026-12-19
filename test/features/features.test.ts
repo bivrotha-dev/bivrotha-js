@@ -69,6 +69,58 @@ describe("features", () => {
       { id: "b", score: 0 },
     ]);
   });
+  it("recommend carries the whole response on the array", async () => {
+    const answer = {
+      recId: "r1",
+      strategy: "trending",
+      slot: "home",
+      variant: "b",
+      fallback: "no_consent",
+      personalized: false,
+      removed: [{ id: "z", reason: "seen" }],
+      items: [{ itemId: "a", score: 0.5 }, { itemId: "b" }],
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(answer))));
+    const api = createFeatures({
+      failed,
+      endpoint: "https://e/",
+      propertyKey: "k",
+      gate: { status: () => "unknown" },
+      subject: () => undefined,
+    });
+    const recs = await api.recommend({ slot: "home" });
+    expect(Array.isArray(recs)).toBe(true);
+    expect(recs).toHaveLength(2);
+    expect(recs.items).toHaveLength(recs.length);
+    expect(recs.items.map((i) => i.id)).toEqual(["a", "b"]);
+    expect(recs.recId).toBe("r1");
+    expect(recs.strategy).toBe("trending");
+    expect(recs.slot).toBe("home");
+    expect(recs.variant).toBe("b");
+    expect(recs.fallback).toBe("no_consent");
+    expect(recs.personalized).toBe(false);
+    expect(recs.removed).toEqual(answer.removed);
+    expect(recs.map((i) => i.id)).toEqual(["a", "b"]);
+    for (const i of recs) expect(i.recId).toBe("r1");
+    // serialising keeps the plain array
+    expect(JSON.parse(JSON.stringify(recs))).toHaveLength(2);
+    expect(Object.keys(recs)).toEqual(["0", "1"]);
+  });
+  it("recommend leaves out response fields the edge did not send", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }))));
+    const api = createFeatures({
+      failed,
+      endpoint: "https://e/",
+      propertyKey: "k",
+      gate: { status: () => "unknown" },
+      subject: () => undefined,
+    });
+    const recs = await api.recommend({ slot: "x" });
+    expect(recs.items).toEqual([]);
+    expect("fallback" in recs).toBe(false);
+    expect("removed" in recs).toBe(false);
+    expect(recs.slot).toBe("x");
+  });
   it("tracer logs and beacons", () => {
     const d = vi.spyOn(console, "debug").mockImplementation(() => {});
     const b = vi.fn(() => true);

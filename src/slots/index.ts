@@ -1,5 +1,8 @@
 import type { Attrs, SlotConfig } from "../core/types";
 import type { InAppMessage, RecItem, RecommendOpts } from "../features/index";
+import { renderTemplate } from "./template";
+
+export { renderTemplate };
 
 /**
  * Server-driven slots (WEB-17): recommendations or messages. Recommendation markup:
@@ -18,7 +21,10 @@ import type { InAppMessage, RecItem, RecommendOpts } from "../features/index";
  * `data-bv-slot-type="message"`) fills the same template once with the remote `message` content
  * ({title}, {body}, {url}, {image}, {cta}), or with the newest unread in-app message when `inbox`
  * is set (marked read once shown); with neither, the fallback stays. Values are written with textContent and attribute setters only;
- * `on*` attributes and non-http(s) URLs are never produced.
+ * `on*` attributes and non-http(s) URLs are never produced. When the recommended items carry a
+ * `recId`, the slot also sends `recommendation_shown` and `recommendation_clicked` (with `recId`,
+ * `slot`, `strategy`, `variant`) beside `slot_viewed` and `slot_clicked`, so it appears in the
+ * recommendation report like the widgets do.
  */
 export interface SlotOptions {
   /** Item details by id (name, price, url, image…), e.g. from your catalog API. Default: id and score only. */
@@ -38,43 +44,20 @@ interface Deps {
   };
 }
 
-const URL_ATTRS = new Set(["href", "src", "action", "formaction", "poster", "srcset"]);
+/** recId, slot, strategy and variant of what a recommendation slot showed: what recommendation_* events carry. */
+type RecFeedback = Record<string, string>;
+const recFeedback = new WeakMap<Element, RecFeedback>();
 
-/** A whole-value placeholder ("{url}") is inserted raw (then scheme-checked); inside text it is URL-encoded. */
-const fill = (s: string, item: Attrs) => {
-  const whole = /^\{(\w+)\}$/.exec(s);
-  if (whole) return String(item[whole[1] as string] ?? "");
-  return s.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(String(item[k] ?? "")));
+const feedbackOf = (first: RecItem | undefined, slot: string): RecFeedback | undefined => {
+  if (!first?.recId) return undefined;
+  const f: Record<string, string | undefined> = {
+    recId: first.recId,
+    slot: first.slot ?? slot,
+    strategy: first.strategy,
+    variant: first.variant,
+  };
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as RecFeedback;
 };
-
-/** Copies the template once per item, substituting `{field}` in attributes and `[data-bv-field]` text. */
-export function renderTemplate(tpl: HTMLTemplateElement, items: Attrs[]): DocumentFragment {
-  const out = document.createDocumentFragment();
-  for (const item of items) {
-    const frag = tpl.content.cloneNode(true) as DocumentFragment;
-    for (const el of frag.querySelectorAll("*")) {
-      for (const a of [...el.attributes]) {
-        if (a.name.startsWith("on")) {
-          el.removeAttribute(a.name);
-          continue;
-        }
-        if (!a.value.includes("{")) continue;
-        const v = fill(a.value, item);
-        // browsers ignore tabs/newlines inside a scheme ("java\tscript:"), so test the squeezed value
-        // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping control characters is the point
-        const sq = v.replace(/[\u0000-\u0020]/g, "");
-        if (URL_ATTRS.has(a.name) && /^[a-z][a-z0-9+.-]*:/i.test(sq) && !/^https?:/i.test(sq))
-          el.removeAttribute(a.name);
-        else el.setAttribute(a.name, v);
-      }
-      const f = el.getAttribute("data-bv-field");
-      if (f) el.textContent = String(item[f] ?? "");
-    }
-    for (const child of frag.children) child.setAttribute("data-bv-item", String(item.id ?? ""));
-    out.append(frag);
-  }
-  return out;
-}
 
 /** Writes items into the slot (custom render, else the template), then marks it filled. */
 function paint(
@@ -155,6 +138,12 @@ async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   const items = recs.map((r) => ({ ...details[r.id], ...r }));
   if (!paint(el, items, name, rc.title, o)) return;
   deps.track("slot_viewed", { slot: name, items: items.map((i) => i.id) });
+  // measured like the widgets: the strategy report counts slots that carry a recId
+  const fb = feedbackOf(recs[0], req.slot ?? name);
+  if (fb) {
+    recFeedback.set(el, fb);
+    deps.track("recommendation_shown", { ...fb, itemIds: items.map((i) => i.id) });
+  }
 }
 
 /** Fills every unfilled `[data-bv-slot]` under `root`, and reports clicks on filled items. */
@@ -168,11 +157,14 @@ export function slots(deps: Deps, o: SlotOptions = {}, root: ParentNode = docume
   const onClick = (e: Event) => {
     const item = (e.target as Element | null)?.closest?.("[data-bv-item]");
     const slot = item?.closest("[data-bv-slot]");
-    if (item && slot)
-      deps.track("slot_clicked", {
-        slot: slot.getAttribute("data-bv-slot"),
-        item: item.getAttribute("data-bv-item"),
-      });
+    if (!item || !slot) return;
+    deps.track("slot_clicked", {
+      slot: slot.getAttribute("data-bv-slot"),
+      item: item.getAttribute("data-bv-item"),
+    });
+    const fb = recFeedback.get(slot);
+    if (fb)
+      deps.track("recommendation_clicked", { ...fb, itemId: item.getAttribute("data-bv-item") });
   };
   document.addEventListener("click", onClick, { capture: true });
   return { run, stop: () => document.removeEventListener("click", onClick, { capture: true }) };

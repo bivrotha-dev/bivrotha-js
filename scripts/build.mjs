@@ -14,6 +14,8 @@ const entries = {
   integrations: "src/integrations/index.ts",
   flags: "src/flags/index.ts",
   plugins: "src/plugins/index.ts",
+  // the slot card template (also inlined into @bivrotha/widgets)
+  template: "src/slots/template.ts",
   loader: "src/loader/index.ts",
   vue: "src/vue/index.ts",
   svelte: "src/svelte/index.ts",

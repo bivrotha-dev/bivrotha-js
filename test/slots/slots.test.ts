@@ -66,6 +66,39 @@ describe("slots", () => {
   });
 });
 
+describe("recommendation events from slots", () => {
+  const html = `<div id="r" data-bv-slot="home" data-bv-candidates="a,b"><template><a href="/p/{id}" data-bv-field="id"></a></template></div>`;
+  it("sends recommendation_shown and recommendation_clicked when the items carry a recId", async () => {
+    document.body.innerHTML = html;
+    const track = vi.fn();
+    const rec = { recId: "r1", strategy: "similar", slot: "home", variant: "b" };
+    const s = slots({
+      recommend: vi.fn(async () => [
+        { id: "a", score: 1, ...rec },
+        { id: "b", score: 0.5, ...rec },
+      ]),
+      track,
+      config: () => ({}),
+    });
+    await s.run();
+    expect(track).toHaveBeenCalledWith("recommendation_shown", { ...rec, itemIds: ["a", "b"] });
+    document.querySelectorAll("a")[1]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(track).toHaveBeenCalledWith("slot_clicked", { slot: "home", item: "b" });
+    expect(track).toHaveBeenCalledWith("recommendation_clicked", { ...rec, itemId: "b" });
+    s.stop();
+  });
+  it("sends nothing extra without a recId", async () => {
+    document.body.innerHTML = html;
+    const track = vi.fn();
+    const recommend = vi.fn(async () => [{ id: "a", score: 1 }]);
+    const s = slots({ recommend, track, config: () => ({}) });
+    await s.run();
+    document.querySelector("a")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(track.mock.calls.map((c) => c[0])).toEqual(["slot_viewed", "slot_clicked"]);
+    s.stop();
+  });
+});
+
 describe("message slots", () => {
   const tplHtml = `<template><a href="{url}"><b data-bv-field="title"></b>
     <span data-bv-field="body"></span></a></template><p>fallback</p>`;

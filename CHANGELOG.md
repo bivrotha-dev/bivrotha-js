@@ -6,6 +6,16 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `recommend()` returns the whole response on the items array: `recs.items`, `recs.recId`,
+  `recs.strategy`, `recs.slot`, `recs.variant`, `recs.fallback`, `recs.personalized` and
+  `recs.removed` read the same as in the Node SDK, and `for (const i of recs)` / `recs.map` still
+  work. The extras are not enumerable: `JSON.stringify(recs)` and `structuredClone(recs)` give the
+  plain array, so read `recs.recId` before serialising. New type `RecItems`.
+- `@bivrotha/sdk/template`: the slot card template function (`renderTemplate`), used by
+  `@bivrotha/widgets`.
+- Slots (`data-bv-slot`) whose items carry a `recId` also send `recommendation_shown` and
+  `recommendation_clicked` beside `slot_viewed` / `slot_clicked`, so slot templates show up in the
+  strategy report like the widgets do.
 - `Register`: one generated file types every call with no type parameter. A
   `declare module "@bivrotha/sdk" { interface Register { events: Events } }` block types `track`,
   `instance()`, `init()`, `createInstance()`, the `track` of a plugin (`PluginHost`) and the

@@ -1,6 +1,7 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
+import { type RecResponse, withResponse } from "./core/recs";
 import type {
   Attrs,
   AutocaptureRules,
@@ -420,7 +421,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     config: c.config,
     features: (p) => (browser ? features(p) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
-    recommend: (o) => (browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve([])),
+    recommend: (o) =>
+      browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve(noRecs()),
     lookalike: (x, o) =>
       browser
         ? lazyFeatures().then((f) => f.lookalike(x, o))
@@ -543,6 +545,9 @@ export const flush = () => need().flush();
 export const reset = () => need().reset();
 export const ready = () => need().ready();
 export const features = (patterns: string[]): Promise<FeatureMap> => need().features(patterns);
+/** What a build without a browser answers: no items, still shaped like the response. */
+const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
+
 export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
 export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
