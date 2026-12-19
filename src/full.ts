@@ -395,6 +395,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           getAnonymousId: c.getAnonymousId,
           flags,
           profile,
+          test: opts.test === true,
         });
       });
     }

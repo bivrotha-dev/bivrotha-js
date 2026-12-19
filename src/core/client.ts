@@ -29,6 +29,14 @@ declare module "./types" {
      * fetch (a beacon cannot carry the header); the `image` transport cannot carry it at all.
      */
     appId?: string;
+    /**
+     * Test mode (the same switch as `test: true` in every SDK and `BIVROTHA_TEST`). Every edge call
+     * carries `test=1` in its query (no header, so no extra preflight) and every queued event is
+     * stamped `"test": true`: the edge validates and answers as usual but keeps the events out of
+     * profiles, audiences, destinations, billing and the network. Reads return real data. The debug
+     * overlay shows a TEST MODE badge.
+     */
+    test?: boolean;
   }
 }
 
@@ -72,6 +80,8 @@ export interface Client {
     subject(): string | undefined;
     /** Flag bucketing id: the account id once identified (sticky across devices), else anon. */
     stickyId(): string | undefined;
+    /** Test mode: every edge call carries `test=1`. */
+    test?: boolean;
   };
 }
 
@@ -156,7 +166,8 @@ export function createClient(opts: InitOptions): Client {
 
   const endpoint = () => (cfg.endpoint ?? opts.endpoint ?? DEFAULT_ENDPOINT).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
-  const url = (path: string) => `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}`;
+  const url = (path: string) =>
+    `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
   // A beacon cannot carry the app id header: with an app id the caller's fetch path is used.
   const beacon = (body: string) =>
@@ -443,6 +454,7 @@ export function createClient(opts: InitOptions): Client {
       attributes: attrs,
       provenance: { sdk: "bivrotha-js", sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
+      ...(opts.test ? { test: true } : {}),
     };
   }
 
@@ -523,6 +535,7 @@ export function createClient(opts: InitOptions): Client {
       endpoint: endpoint(),
       propertyKey: opts.propertyKey,
       gate,
+      test: opts.test === true,
       subject: () => (granted() ? anon : undefined),
       stickyId: () => (granted() ? (accountId ?? anon) : undefined),
       visitorToken: () =>

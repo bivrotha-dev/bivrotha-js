@@ -195,6 +195,8 @@ export interface WireEvent {
   context: { pageUrl?: string; referrer?: string; locale?: string; timezone?: string };
   attributes: Attrs;
   provenance: { sdk: string; sdkVersion: string };
+  /** Test mode: the edge keeps this event out of profiles, destinations, billing and the network. */
+  test?: boolean;
 }
 
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */

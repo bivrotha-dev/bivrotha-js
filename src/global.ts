@@ -3,6 +3,7 @@
 // A second property on the page loads its own copy under another global (WEB-7): a script tag
 // with `data-bv-global="bvShop"` (the loader `global` option sets it) installs `window.bvShop`.
 import * as core from "./full";
+import { dataTest, withDataTest } from "./loader/data-test";
 // The script tag keeps the deprecated adapters (and their `consent` string aliases) for old pages.
 import * as integrations from "./integrations/index";
 
@@ -16,6 +17,7 @@ const tag = typeof document === "undefined" ? null : document.currentScript;
 const asked = (tag as HTMLScriptElement | null)?.dataset?.bvGlobal;
 const name = asked && /^[A-Za-z_$][\w$]*$/.test(asked) ? asked : "bv";
 const queued = w[name]?.q ?? [];
+const testTag = dataTest(tag as HTMLScriptElement | null); // data-test="1" puts every init in test mode
 
 function call(method: unknown, ...args: unknown[]): unknown {
   const f = (sdk as Record<string, unknown>)[String(method)];
@@ -24,7 +26,7 @@ function call(method: unknown, ...args: unknown[]): unknown {
     return undefined;
   }
   try {
-    return (f as Fn)(...args);
+    return (f as Fn)(...withDataTest(method, args, testTag));
   } catch (e) {
     console.warn("[bivrotha]", e); // e.g. a call before init: never break the page
     return undefined;

@@ -10,6 +10,8 @@ type Gate = { status(p: "analytics" | "personalization"): string };
 export interface FeaturesCtx {
   endpoint: string;
   propertyKey: string;
+  /** Test mode: every call carries `test=1`. */
+  test?: boolean;
   gate: Gate;
   /** Pseudonymous subject id; undefined until one exists. */
   subject(): string | undefined;
@@ -139,7 +141,12 @@ export interface RecItem {
 export function createFeatures(ctx: FeaturesCtx) {
   const { failed } = ctx;
   const base = ctx.endpoint.replace(/\/$/, "");
-  const key = encodeURIComponent(ctx.propertyKey);
+  // `k=${key}` is how every URL below names the property; test mode rides in it as `&test=1`.
+  const key = encodeURIComponent(ctx.propertyKey) + (ctx.test ? "&test=1" : "");
+  const withTest = (q: URLSearchParams) => {
+    if (ctx.test) q.set("test", "1");
+    return q;
+  };
   // Personalization outputs require that purpose; anything else fails closed (no network).
   const allowed = () => ctx.gate.status("personalization") === "granted" && ctx.subject();
   // the visitor token proves this browser is the visitor it names (PRO-6)
@@ -242,7 +249,7 @@ export function createFeatures(ctx: FeaturesCtx) {
   ): Promise<Record<string, unknown> | null> {
     const subject = allowed();
     if (!subject) return null;
-    const q = new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" });
+    const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     if (o.include?.length) q.set("include", o.include.join(","));
     if (o.keys?.length) q.set("keys", o.keys.join(","));
     // Why: the visitor's own events behind each interest, segment and score (PRO-4).
@@ -305,7 +312,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     async list(o: { limit?: number } = {}): Promise<InAppMessage[]> {
       const url = msgBase();
       if (!url) return [];
-      const q = new URLSearchParams({ k: ctx.propertyKey });
+      const q = withTest(new URLSearchParams({ k: ctx.propertyKey }));
       if (o.limit) q.set("limit", String(o.limit));
       const res = await fetch(`${url}?${q}`, { headers: vt() });
       if (!res.ok) throw new Error(`messages: status ${res.status}`);
