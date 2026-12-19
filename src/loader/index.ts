@@ -59,6 +59,14 @@ export interface SnippetOptions {
    * `bvShop("track", …)`. Each loads its own SDK copy with separate storage.
    */
   global?: string;
+  /**
+   * Name of the Trusted Types policy the snippet creates when the page has `window.trustedTypes`
+   * (default `"bivrotha"`; list it in `trusted-types`). Its `createScriptURL` accepts only the
+   * pinned `cdn` prefix, so a page cannot be made to load another script through it. `false`
+   * creates none: the page's own default policy then decides.
+   * @since unreleased
+   */
+  trustedTypesPolicy?: string | false;
 }
 
 /** Storage key of the anonymous id for an init `name` (same namespace as the client). */
@@ -93,7 +101,18 @@ export function loaderSnippet(o: SnippetOptions): string {
   const open = safeNonce ? `<script nonce="${safeNonce}">` : "<script>";
   const G = js(g);
   const stub = `var b=w[${G}]=w[${G}]||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];b("init",${init});`;
-  const load = `function L(v,i){var s=d.createElement("script");s.async=1;s.src=${js(cdn)}+"@"+v+"/dist/${file}";s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
+  const tt = o.trustedTypesPolicy === undefined ? "bivrotha" : o.trustedTypesPolicy;
+  if (tt !== false && !/^[A-Za-z0-9-#=_/@.%]+$/.test(tt))
+    throw new Error(`loaderSnippet: invalid trustedTypesPolicy "${tt}"`);
+  // One policy per page, shared by every snippet on it (a second createPolicy of a name is a CSP violation).
+  const trust =
+    tt === false
+      ? "function(u){return u}"
+      : `function(u,p){var t=w.trustedTypes,r;if(!t||!t.createPolicy)return u;r=w.__bvTrustedTypes=w.__bvTrustedTypes||{a:[]};` +
+        `r.a.indexOf(p)<0&&r.a.push(p);try{r.p=r.p||t.createPolicy(${js(tt)},{createScriptURL:function(x){` +
+        `for(var i=0;i<r.a.length;i++)if(x.indexOf(r.a[i])===0)return x;throw new TypeError("bivrotha: script URL not allowed")}});` +
+        `return r.p.createScriptURL(u)}catch(e){return u}}`;
+  const load = `var T=${trust};function L(v,i){var s=d.createElement("script");s.async=1;s.src=T(${js(cdn)}+"@"+v+"/dist/${file}",${js(cdn)}+"@");s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
   if (!o.channel) {
     return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
   }

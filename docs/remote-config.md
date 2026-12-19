@@ -55,7 +55,8 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `sampling`                   | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled |
 | `redact`                     | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend`                                                   |
 | `batch`                      | overrides `batchSize` and `flushIntervalMs`                                                                                                      |
-| `endpoint`                   | moves collection to another https host (e.g. a regional edge)                                                                                    |
+| `endpoint`                   | moves collection to another https host (e.g. a regional edge), only if its origin is in the page's `allowedEndpoints` (default: the origin of the configured `endpoint` / `proxy`); otherwise it is ignored and `onError` gets kind `endpoint` once |
+| `debugOverlay`               | `true` lets `?bv_debug=1` open the debug overlay on this property (dashboard: "Allow the debug overlay with ?bv_debug=1"); default off           |
 | `autocapture`                | merged over the code rules                                                                                                                       |
 | `plugins`                    | which registered plugins run                                                                                                                     |
 | `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
