@@ -1,8 +1,7 @@
 // The browser client with everything linked in: the full build, the worker and the tests use this.
-// The core entry (`./index`) uses `createClientBase` and loads `./client-ext` after start instead.
-import { type ClientEnv, createClientBase } from "./client-base";
-import * as ext from "./client-ext";
-import type { Client } from "./client-base";
+// The core entry (`./index`) uses `createClientBase` and loads `./client-core` after start instead.
+import { type Client, type ClientEnv, createClientBase } from "./client-base";
+import * as core from "./client-core";
 import type { InitOptions } from "./types";
 
 export {
@@ -21,4 +20,4 @@ export {
  * it answers with the inert client. `@bivrotha/sdk/worker` passes `{ dom: false }`.
  */
 export const createClient = (opts: InitOptions, env?: ClientEnv): Client =>
-  createClientBase(opts, env, { now: ext });
+  createClientBase(opts, env, { now: core });

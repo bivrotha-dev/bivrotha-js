@@ -19,12 +19,13 @@ export type * from "./types";
 export { uuidv7 } from "./uuid";
 
 /**
- * The core entry's client: it builds, queues and sends events at once and loads its extras (consent
- * transitions, diagnostics, device accounts, reset) right after start, so those are available from
- * `ready()`. `@bivrotha/sdk` itself links the extras in and has them at once.
+ * The core entry's client: the option checks, the consent gate and the calls are here; the client
+ * proper (queue, event builder, consent transitions, send timer) loads right after start, and a
+ * call made before it has loaded waits and runs, in order, when it has. `@bivrotha/sdk` itself
+ * links the client proper in and has it at once.
  */
 export const createClient = (opts: InitOptions, env?: ClientEnv): Client =>
-  createClientBase(opts, env, { load: () => import("./client-ext") });
+  createClientBase(opts, env, { load: () => import("./client-core") });
 
 let client: Client | undefined;
 let schemas: InitOptions["schemas"];

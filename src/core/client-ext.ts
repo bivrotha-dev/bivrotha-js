@@ -3,7 +3,8 @@
 // protection, reset, the context of the lazy features and the visit. The full build links this
 // module in; the core entry loads it right after start (`createClientBase` waits for it before
 // anything is sent).
-import { type Hooks, type Kernel, SDK_VERSION } from "./client-base";
+import { SDK_VERSION } from "./client-base";
+import type { Hooks, Kernel } from "./client-core";
 import { PURPOSES, wirePurpose } from "./purpose";
 import { REGIONS } from "./routes.gen";
 import { cookieStore } from "./storage";
