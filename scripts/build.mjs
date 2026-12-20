@@ -175,7 +175,7 @@ console.log(
 
 // size-limit cannot list the static chunks of dist/core.js (their names are hashed), so the build
 // holds the core entry, as a page downloads it (entry + static chunks, each gzipped), to its budget.
-const coreLimit = 22 * 1024;
+const coreLimit = 7 * 1024;
 const core = files["core.js"];
 if (core.totalGzipBytes > coreLimit)
   throw new Error(
