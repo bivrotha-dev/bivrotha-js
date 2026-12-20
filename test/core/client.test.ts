@@ -3,6 +3,7 @@ import { createClient, noopClient, SDK_VERSION } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
 import { expandBatch } from "./wire";
+import { queueKeys, queued } from "../support/queue-keys";
 
 const base = { propertyKey: "bvp_test", remoteConfig: false } as const;
 
@@ -145,9 +146,9 @@ describe("consent gate", () => {
     const g = gate("granted");
     const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });
     c.track("x");
-    expect(localStorage.getItem("bvr_q")).toBeTruthy();
+    expect(queueKeys()).not.toEqual([]);
     g.set("denied");
-    expect(localStorage.getItem("bvr_q")).toBeNull();
+    expect(queueKeys()).toEqual([]);
     expect(localStorage.getItem("bvr_aid")).toBeNull();
     const beacon = navigator.sendBeacon as ReturnType<typeof vi.fn>;
     expect(JSON.parse(beacon.mock.calls[0]?.[1]).events[0].eventName).toBe("consent.revoke");
@@ -168,7 +169,7 @@ describe("consent gate", () => {
     c.track("x");
     states.advertising = "denied";
     for (const f of subs) f();
-    expect(localStorage.getItem("bvr_q")).toBeTruthy(); // the analytics event is still wanted
+    expect(queueKeys()).not.toEqual([]); // the analytics event is still wanted
     expect(localStorage.getItem("bvr_aid")).toBeTruthy(); // the visitor is still known
     const beacon = navigator.sendBeacon as ReturnType<typeof vi.fn>;
     const ev = JSON.parse(beacon.mock.calls[0]?.[1]).events[0];
@@ -208,10 +209,10 @@ describe("delivery", () => {
     c.track("x");
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await c.flush();
-    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(1);
+    expect(queued()).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(0);
+    expect(queued()).toHaveLength(0);
     c.destroy();
     vi.useRealTimers();
   });
@@ -260,7 +261,7 @@ describe("delivery", () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: "send", events: 1 }));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(0);
+    expect(queued()).toHaveLength(0);
     c.destroy();
     vi.useRealTimers();
   });
@@ -300,7 +301,7 @@ describe("delivery", () => {
     c.track("x");
     c.reset();
     expect(localStorage.getItem("bvr_aid")).not.toBe(before);
-    expect(localStorage.getItem("bvr_q")).toBeNull();
+    expect(queueKeys()).toEqual([]);
     c.destroy();
   });
 
@@ -374,7 +375,7 @@ describe("options and hooks", () => {
     await c.flush();
     await vi.advanceTimersByTimeAsync(100);
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: "send", events: 1 }));
-    expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(0);
+    expect(queued()).toHaveLength(0);
     c.destroy();
     vi.useRealTimers();
   });
@@ -456,7 +457,7 @@ describe("options and hooks", () => {
     const c = createClient({ ...base, consent: gate("granted"), storage: "memory" });
     c.track("x");
     expect(localStorage.getItem("bvr_aid")).toBeNull();
-    expect(localStorage.getItem("bvr_q")).toBeNull();
+    expect(queueKeys()).toEqual([]);
     c.destroy();
   });
 
@@ -469,7 +470,7 @@ describe("options and hooks", () => {
     });
     c.track("x");
     expect(localStorage.getItem("bvr_shop_aid")).toBeTruthy();
-    expect(localStorage.getItem("bvr_shop_q")).toBeTruthy();
+    expect(queueKeys("bvr_shop_")).not.toEqual([]);
     expect(localStorage.getItem("bvr_aid")).toBeNull();
     c.destroy();
   });

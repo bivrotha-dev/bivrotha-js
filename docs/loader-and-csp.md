@@ -75,13 +75,14 @@ the gzip budgets of `.size-limit.json`:
 <!-- facts:bundle-budget:start -->
 | Bundle | Files | Budget (gzip) |
 | --- | --- | --- |
-| core | `dist/core.js` | 7 KB |
-| full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 20 KB |
+| core | `dist/core.js` | 9 KB |
+| full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 22 KB |
 | features (lazy) | `dist/features.js` | 4 KB |
-| worker (service workers) | `dist/worker.js` | 5 KB |
-| full, single file | `dist/full.single.js` | 20 KB |
-| script tag core (bivrotha.core.global.js) | `dist/bivrotha.core.global.js` | 9 KB |
-| script tag (bivrotha.global.js) | `dist/bivrotha.global.js` | 16 KB |
+| worker (service workers, with the DOM-less client, flags and reads) | `dist/worker.js` | 16 KB |
+| storage adapters | `dist/storage.js` | 2 KB |
+| full, single file | `dist/full.single.js` | 22 KB |
+| script tag core (bivrotha.core.global.js) | `dist/bivrotha.core.global.js` | 11 KB |
+| script tag (bivrotha.global.js) | `dist/bivrotha.global.js` | 18 KB |
 <!-- facts:bundle-budget:end -->
 
 The manifest also carries those limits (`budget`) and is attached to each GitHub release. It ships

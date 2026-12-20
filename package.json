@@ -56,6 +56,10 @@
       "types": "./dist/types/server.d.ts",
       "default": "./dist/server.js"
     },
+    "./storage": {
+      "types": "./dist/types/storage/index.d.ts",
+      "default": "./dist/storage.js"
+    },
     "./worker": {
       "types": "./dist/types/worker.d.ts",
       "default": "./dist/worker.js"

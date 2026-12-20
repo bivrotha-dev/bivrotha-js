@@ -7,6 +7,8 @@ Entry points:
 | `@bivrotha/sdk`                             | everything below (default)                                                                     |
 | `@bivrotha/sdk/core`                        | collection only (`init`, `track`, `identify`, …): smallest bundle, no flags or recommendations |
 | `@bivrotha/sdk/consent`                     | consent adapters                                                                               |
+| `@bivrotha/sdk/storage`                     | storage adapters for `storage` / `queueStorage`: `indexedDbStore`, `webExtensionStore`, `asyncStorageStore`, `cookieStore`; types `Store`, `AsyncStore` |
+| `@bivrotha/sdk/worker`                      | the SDK without a page, for web workers, service workers and extension background workers: `createWorkerInstance`, `staticGate`; see [workers.md](workers.md) |
 | `@bivrotha/sdk/plugins`                     | plugins                                                                                        |
 | `@bivrotha/sdk/flags`                       | `evaluate`, `bucket`, `createFlags` (pure flag evaluation, usable on a server)                 |
 | `@bivrotha/sdk/loader`                      | `loaderSnippet`, `pickVersion`                                                                 |
@@ -83,7 +85,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `proxy`                | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
 | `batchSize`            | 20                                                         | events per request                                                                                                                                                                    |
 | `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
-| `maxQueue`             | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                        |
+| `maxQueue`             | 500 (5000 with IndexedDB)                                  | events held per tab (memory and offline storage); oldest dropped first and `onError` gets kind `queue_overflow`; at most 20000                                                      |
 | `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed. A `429 quota_exceeded` is not retried: the queue is kept (within its size cap), nothing is sent until the body's `resetsAt`, and one console warning is logged |
 | `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
 | `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request" |
@@ -94,7 +96,9 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `requestId`            | a UUIDv7                                                   | `() => string`: the id sent with each request, 8 to 128 of `A-Z a-z 0-9 . _ : -` |
 | `requestIdHeader`      | `false`                                                    | `true` sends the id as the `X-Request-Id` header on every fetch instead of `rid` in the query |
 | `transport`            | `"fetch"`                                                  | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both)                                    |
-| `storage`              | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page)                                         |
+| `storage`              | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"indexedDB"` (id in localStorage, queue in IndexedDB, [see below](#the-queue-storage-tabs-and-delivery-guarantees)), `"memory"` / `"none"` (nothing persisted, new id each page), or a `Store` / `AsyncStore` object ([custom storage](#custom-storage)) |
+| `queueStorage`         | follows `storage`                                          | where the offline queue lives when not with the id: a kind, a store object, or `false` (memory only). Default: localStorage for `cookie` and `localStorage`, the same object as `storage` for a custom store, none for `memory` / `none` |
+| `context`              | none                                                       | `() => Partial<WireEvent["context"]>`: fields merged into every event's `context` (in a worker, in place of the page fields) |
 | `cookieDomain`         | current host                                               | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`)                                                                                                   |
 | `cookieDays`           | 365                                                        | cookie lifetime                                                                                                                                                                       |
 | `sessionTimeoutMs`     | 1800000                                                    | inactivity before a new `$session_id`                                                                                                                                                 |
@@ -625,12 +629,98 @@ account id. For a support ticket: `copy(JSON.stringify(bv.diagnostics()))`.
 The `?bv_debug=1` overlay shows the same Status block. A framework component reads it with
 `useBivrotha()?.diagnostics()`; there is nothing to subscribe to, so no `useDiagnostics()`.
 
-## Offline queue
+## Custom storage
 
-Events are kept in memory and, once analytics consent is granted and `storage` is `cookie` or
-`localStorage`, mirrored to localStorage (`bvr_q`) so they survive reloads. The queue holds at most
-`maxQueue` events (oldest dropped). While `navigator.onLine` is false nothing is sent; the queue drains on
-the `online` event. When the page is hidden, the queue is sent with `sendBeacon`.
+`storage` takes any object with `get`, `set` and `remove` (a `Store`), or the same with promises (an
+`AsyncStore`), in place of a kind. The anonymous id, the session, the account list, the first-seen
+id, the remote-config copy and the offline queue are then kept there, under the same keys as in
+localStorage (`bvr_aid`, `bvr_sid`, `bvr_acc`, `bvr_fid`, `bvr_cfg`, `bvr_flg`, `bvr_q.<tabId>`).
+Adapters for the common cases are in `@bivrotha/sdk/storage`:
+
+```ts
+import { init } from "@bivrotha/sdk";
+import { webExtensionStore } from "@bivrotha/sdk/storage";
+
+init({
+  propertyKey: "bvp_...",
+  consent: grantedGate,
+  storage: webExtensionStore(chrome.storage.local), // the SDK never names the global: you pass it
+});
+```
+
+| Adapter | For |
+|---|---|
+| `webExtensionStore(area)` | `chrome.storage.local` / `browser.storage.local` (anything with the StorageArea `get`, `set`, `remove`) |
+| `indexedDbStore(dbName = "bivrotha")` | a page or worker that wants the id and queue in IndexedDB |
+| `asyncStorageStore(obj)` | an object with `getItem`, `setItem`, `removeItem` (and optionally `getAllKeys`): AsyncStorage, localForage, an app's own store |
+| `cookieStore(domain?, days?)` | a first-party cookie |
+
+How the SDK uses an async store: it reads the keys above once at start (`ready()` waits for it),
+keeps them in memory and writes through. Events tracked before the read came back are held in memory
+exactly as when consent is not yet known; if the store holds an anonymous id different from the
+provisional one, they take the stored id before the first send. A failing store (quota, a closed
+database, a rejection) never throws into your code: `onError` gets kind `storage`.
+
+A store may offer `keys(prefix)`. Without it the SDK cannot see other tabs' queue keys, so adoption
+of a closed tab's leftovers is skipped (the legacy `bvr_q` key is still migrated).
+
+With a store object the snippet option `channel: true` of `loaderSnippet` is skipped (the snippet
+cannot carry an object, and it cannot read the id from a store it does not know), so the pinned
+version loads.
+
+Keep the id in an app's own store (a desktop shell, a webview): pass its adapter as `storage`, and
+see [desktop webviews](https://bivrotha.com/docs/integrations/desktop-webviews#storage) and
+[browser extensions](https://bivrotha.com/docs/integrations/browser-extensions#storage).
+
+## The queue: storage, tabs and delivery guarantees
+
+Events are kept in memory and, once analytics consent is granted and the queue storage is set
+(`storage` is `cookie`, `localStorage`, `indexedDB` or a store object, or `queueStorage` names one),
+mirrored to storage so they survive reloads. While `navigator.onLine` is false nothing is sent; the
+queue drains on the `online` event. When the page is hidden, the queue is sent with `sendBeacon`.
+
+**Guarantee: at-least-once per event while any tab of the site is opened again within the storage
+lifetime; duplicates are removed at the edge by `eventId`.** Every event carries an `eventId` made at
+track time, the edge stores a repeated id once and answers `duplicate` (see
+[Ids and dedupe](https://bivrotha.com/docs/edge-api#ids-and-dedupe)), so a send that lands twice costs a request
+and rate-limit budget, never data.
+
+### Several tabs
+
+Each tab owns its events. A tab mirrors its queue to its own key `bvr_q.<tabId>` (value
+`{ at, items }`) and never writes another tab's key, so one tab cannot erase another's unsent events
+and a live tab's events are sent by that tab only.
+
+- A tab holds a Web Lock (`bvr_tab.<tabId>`) for its lifetime; the browser releases it when the tab
+  closes, crashes or is discarded.
+- When a tab starts, and then every 60 s while it is visible, it takes the lock `bvr_adopt`
+  (`ifAvailable`: one tab adopts at a time) and merges into its own queue the events of every
+  `bvr_q.<id>` whose tab lock is free, plus the shared `bvr_q` key of SDK 0.4 and older. Adopted
+  events are written to the adopting tab's key first, then removed from the old key. A closed tab's
+  leftovers are therefore sent by the next tab within a minute.
+- Without Web Locks (Safari before 15.4) a key is adopted when its `at` is older than 5 minutes; a
+  live tab refreshes `at` on every write and every 60 s.
+- Duplicates are impossible in normal operation and harmless otherwise (a beacon and a fetch landing
+  together, two tabs adopting without locks): the edge dedupes by `eventId`.
+- Revoking consent, `reset()` and a `wrong_region` stop remove every `bvr_q*` key and post
+  `{ t: "purge" }` on a `BroadcastChannel`, so the other tabs empty their memory too. Consent revoke
+  therefore clears all tabs.
+- The queue holds at most `maxQueue` events per tab (500; 5000 with IndexedDB; never more than
+  20000). When a push drops the oldest event, `onError` gets kind `queue_overflow` with `events` set
+  to the number dropped, once per flush window (the next report comes after a batch has left).
+
+### IndexedDB
+
+`storage: "indexedDB"` (or `queueStorage: "indexedDB"`) keeps the identity in localStorage and the
+queue in database `bivrotha`, object store `bvr_q`, one record per event
+`{ eventId, tabId, at, event }`, written behind so `track` stays synchronous; adoption takes the
+records whose tab lock is free. The default `maxQueue` becomes 5000. Where IndexedDB is not available
+(some private modes) the queue stays in localStorage and the SDK logs one info line.
+
+### Internals
+
+The queue talks to one `QueueBackend { put, delete, all, clear }`: a key-value one over any store (the
+per-tab keys above) and the IndexedDB one.
 
 ## Typed read results
 

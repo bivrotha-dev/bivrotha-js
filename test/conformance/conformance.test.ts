@@ -82,16 +82,23 @@ const recorded = (): Recorded[] =>
 const sentBatches = () =>
   fetchMock.mock.calls.map((c) => expandBatch(JSON.parse(String(c[1]?.body ?? "{}"))));
 
-for (const c of browser.cases.filter((x) => !x.requires?.length)) {
+// `restart` (requires ["restart"]): the page closes and a new one opens on the same storage.
+for (const c of browser.cases.filter((x) => (x.requires ?? []).every((r) => r === "restart"))) {
   it(c.name, async () => {
     const g = gate();
-    const cl = createClient({ propertyKey: "pk", remoteConfig: false, consent: g, ...c.init });
+    const make = () =>
+      createClient({ propertyKey: "pk", remoteConfig: false, consent: g, ...c.init });
+    let cl = make();
     for (const s of c.steps) {
       if (s.do === "track")
         for (let i = 0; i < (s.times ?? 1); i++) cl.track(s.name ?? "e", undefined, s.options);
       else if (s.do === "consent") g.set(s.state as ConsentStatus);
       else if (s.do === "flush") await cl.flush();
-      else throw new Error(`unknown step ${s.do}`);
+      else if (s.do === "restart") {
+        cl.destroy();
+        cl = make();
+        await cl.ready(); // the new page has read what the old one left
+      } else throw new Error(`unknown step ${s.do}`);
     }
     await cl.flush();
     expect(
