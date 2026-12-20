@@ -1,4 +1,5 @@
 import { type Client, createClient } from "./client";
+import { type RefundInput, refundAttrs } from "./refund";
 import type {
   Attrs,
   FlushOptions,
@@ -14,6 +15,14 @@ import type {
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { canonicalPurpose, PURPOSES } from "./purpose";
 export { globMatch } from "./rules";
+export {
+  REFUND_KINDS,
+  type RefundInput,
+  type RefundItem,
+  type RefundKind,
+  type RefundMoney,
+  refundAttrs,
+} from "./refund";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 
@@ -43,6 +52,15 @@ export const track: TrackFn<RegisteredEvents> = (
   if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
   c.track(name, attrs, options);
 };
+/**
+ * Records that money went back for an order (EV-105): a `refund` event naming the order. The edge
+ * stores it as negative revenue, so the revenue report, experiments and lifetime value are net of
+ * it. With no `amount`, everything the purchase has left is refunded. Throws a TypeError on a bad
+ * order id, kind or amount. For a once-only refund send it from a server SDK with a deterministic
+ * event id, or use the management API with a `refundId`.
+ */
+export const refund = (r: RefundInput, options?: TrackOptions) =>
+  need().track("refund", refundAttrs(r), options);
 export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
   need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
