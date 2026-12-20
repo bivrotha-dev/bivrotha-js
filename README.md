@@ -235,6 +235,7 @@ exported symbol has no release.
 | `InitOptions` | `retry` | 0.2.0 |
 | `InitOptions` | `requestTimeoutMs` | 0.2.0 |
 | `InitOptions` | `recommendTimeoutMs` | unreleased |
+| `InitOptions` | `recommendLocale` | unreleased |
 | `InitOptions` | `throwOnError` | unreleased |
 | `InitOptions` | `transport` | 0.2.0 |
 | `InitOptions` | `storage` | 0.2.0 |
@@ -406,6 +407,7 @@ exported symbol has no release.
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
 | `TrackOptions` | `dedupeKey` | unreleased |
+| `TrackOptions` | `dedupeId` | unreleased |
 | `TrackOptions` | `surface` | unreleased |
 | `WorkerInstanceOptions` | `consent` | unreleased |
 | `WorkerInstanceOptions` | `storage` | unreleased |
