@@ -117,6 +117,34 @@ describe("preferences", () => {
     });
     expect(await api.preferences.hideBrand([])).toBeNull();
   });
+  it("add, remove, hide and hiddenItems use PATCH and the hidden-items route", async () => {
+    const { f, api } = mk("denied");
+    await api.preferences.add(
+      "followed_sellers",
+      ["a", { value: "b", weight: 0.5, expiresAt: new Date("2031-01-31T00:00:00Z") }],
+      { ttlDays: 30 },
+    );
+    expect(f.mock.calls[0]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({
+      add: {
+        followed_sellers: ["a", { value: "b", weight: 0.5, expiresAt: "2031-01-31T00:00:00.000Z" }],
+      },
+      ttlDays: 30,
+    });
+    await api.preferences.remove("followed_sellers", "a");
+    expect(JSON.parse(String(f.mock.calls[1]?.[1]?.body))).toEqual({
+      remove: { followed_sellers: ["a"] },
+    });
+    await api.preferences.hide("sku-1");
+    expect(JSON.parse(String(f.mock.calls[2]?.[1]?.body))).toEqual({
+      add: { hidden_items: ["sku-1"] },
+    });
+    await api.preferences.hiddenItems({ cursor: "c1", limit: 50 });
+    const u = new URL(String(f.mock.calls[3]?.[0]));
+    expect(u.pathname).toBe("/v1/profiles/anon%201/preferences/hidden-items");
+    expect(u.searchParams.get("cursor")).toBe("c1");
+    expect(u.searchParams.get("limit")).toBe("50");
+  });
   it("need an anonymous id", async () => {
     const { f, api } = mk("granted", null);
     expect(await api.preferences.get()).toBeNull();

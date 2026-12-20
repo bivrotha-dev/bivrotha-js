@@ -52,8 +52,32 @@ export type PreferenceWarning = {
   message?: string;
   suggestion?: string;
 };
+/** A list was longer than its cap: `dropped` entries went (the oldest of a PATCH, the tail of a PUT). */
+export type TruncatedWarning = { code: "truncated"; key: string; cap: number; dropped: number };
+/**
+ * One element of a list preference (PF-75): a plain value, or the value with its own strength
+ * (`weight` 0..1, default 1), an `expiresAt` in the future, a `note` (200 characters) and the
+ * `addedAt` it was added (not in the future; set by the server when absent).
+ */
+export type PreferenceEntry =
+  | string
+  | {
+      value: string;
+      weight?: number;
+      expiresAt?: string | Date;
+      addedAt?: string | Date;
+      note?: string;
+    };
 /** The answer to a preference write: the stored preferences and any warnings. */
-export type PreferenceWrite = Preferences & { warnings?: PreferenceWarning[] };
+export type PreferenceWrite = Preferences & {
+  warnings?: Array<PreferenceWarning | TruncatedWarning>;
+};
+/** One page of the visitor's hide list (`hidden_items`). */
+export interface HiddenItemsPage {
+  count: number;
+  items: Array<{ itemId: string; addedAt: string; expiresAt: string | null }>;
+  nextCursor: string | null;
+}
 
 /** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
 export interface RecommendPreferenceRule {
@@ -620,16 +644,19 @@ export function createFeatures(ctx: FeaturesCtx) {
 
   // A person can always see, set and clear what they told us: no personalization grant needed,
   // only an anonymous id (the preference centre works for people who declined profiling).
-  const prefUrl = () => {
+  const prefUrl = (path = "") => {
     const s = ctx.subject();
-    return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences?k=${key}` : undefined;
+    return s
+      ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences${path}?k=${key}`
+      : undefined;
   };
   async function prefCall<T = Preferences>(
-    method: "GET" | "PUT" | "DELETE",
+    method: "GET" | "PUT" | "PATCH" | "DELETE",
     body?: unknown,
     query: Record<string, string> = {},
+    path = "",
   ): Promise<T | null> {
-    const base = prefUrl();
+    const base = prefUrl(path);
     if (!base) return null;
     const url = `${base}${Object.entries(query)
       .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
@@ -643,6 +670,14 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!res.ok) return failed(res, "preferences");
     return (await res.json()) as T;
   }
+  const entryOf = (e: PreferenceEntry) =>
+    typeof e === "string"
+      ? e
+      : {
+          ...e,
+          ...(e.expiresAt instanceof Date ? { expiresAt: e.expiresAt.toISOString() } : {}),
+          ...(e.addedAt instanceof Date ? { addedAt: e.addedAt.toISOString() } : {}),
+        };
   /** Adds values to a stated list preference (read, merge without duplicates, write). */
   async function addTo(k: "not_interested" | "hidden_brands", add: string | string[]) {
     const extra = (Array.isArray(add) ? add : [add]).filter((x) => typeof x === "string" && x);
@@ -672,6 +707,36 @@ export function createFeatures(ctx: FeaturesCtx) {
     /** Recommendations never show items of these brands (`hidden_brands`). */
     hideBrand: (brands: string | string[]): Promise<Preferences | null> =>
       addTo("hidden_brands", brands),
+    /**
+     * Adds entries to a list preference without sending the whole list (PF-73). An entry may carry
+     * its own `weight`, `expiresAt` and `note`; `ttlDays` is how long a `hidden_items` entry
+     * without `expiresAt` lasts (default 90). A list past its cap loses its oldest entries and the
+     * answer's `warnings` says so.
+     */
+    add: (
+      key: string,
+      entries: PreferenceEntry | PreferenceEntry[],
+      o: { ttlDays?: number } = {},
+    ): Promise<PreferenceWrite | null> =>
+      prefCall("PATCH", {
+        add: { [key]: (Array.isArray(entries) ? entries : [entries]).map(entryOf) },
+        ...(o.ttlDays ? { ttlDays: o.ttlDays } : {}),
+      }),
+    /** Removes values from a list preference. */
+    remove: (key: string, values: string | string[]): Promise<PreferenceWrite | null> =>
+      prefCall("PATCH", { remove: { [key]: Array.isArray(values) ? values : [values] } }),
+    /** Hides items: recommendations never show them to this visitor (`hidden_items`). */
+    hide: (ids: string | string[], o: { ttlDays?: number } = {}): Promise<PreferenceWrite | null> =>
+      preferences.add("hidden_items", ids, o),
+    /** A page of the hide list, newest first; `cursor` is the previous page's `nextCursor`. */
+    async hiddenItems(
+      o: { cursor?: string; limit?: number } = {},
+    ): Promise<HiddenItemsPage | null> {
+      const q: Record<string, string> = {};
+      if (o.cursor) q.cursor = o.cursor;
+      if (o.limit) q.limit = String(o.limit);
+      return (await prefCall("GET", undefined, q, "/hidden-items")) as HiddenItemsPage | null;
+    },
   };
 
   // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.

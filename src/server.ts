@@ -114,6 +114,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       clear: none,
       notInterested: none,
       hideBrand: none,
+      add: none,
+      remove: none,
+      hide: none,
+      hiddenItems: none,
       topics: async () => ({ topics: [], channels: [] }),
       setTopic: none,
       pause: none,
@@ -169,6 +173,7 @@ export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: bo
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();
 export const hideBrand = (_brands: string | string[]) => none();
+export const hide = (_ids: string | string[], _o?: { ttlDays?: number }) => none();
 export const messages = main.messages;
 export const use = (_p: unknown) => {};
 export const fillSlots = (_root?: unknown) => Promise.resolve();
