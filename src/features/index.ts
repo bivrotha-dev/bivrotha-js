@@ -21,7 +21,7 @@ import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from
 export type { ReadMeta, ServerTiming } from "./deadline";
 export { globMatch };
 
-type Gate = { status(p: "analytics" | "personalization"): string };
+type Gate = { status(p: "analytics" | "personalization" | "recommendations"): string };
 
 export interface FeaturesCtx {
   endpoint: string;
@@ -458,7 +458,7 @@ export interface RecommendOpts {
    * The visitor's first request and session. The lookalike strategy requires it for a visitor with
    * no subject (consent declined or not yet given); for_you, new_for_you and a re-rank read its
    * `events` as the current visit (RC-67); every other strategy ignores it. When you send no
-   * `context` and the visitor allows personalization, the last 20 item events of this visit
+   * `context` and the visitor allows personalization or recommendations, the last 20 item events of this visit
    * (viewed, added_to_cart, saved, offer_made, searched; kept in sessionStorage as track() saw
    * them) are sent as `context.events`. A `context` of your own replaces them. An invalid value
    * answers 400 by field path.
@@ -1182,10 +1182,21 @@ export function createFeatures(ctx: FeaturesCtx) {
     const subject = allowed() || undefined;
     const { client, timeoutMs, throwOnError, ...o2 } = o;
     // RC-67: the events of this visit rank for_you, new_for_you and a re-rank with no wait for the
-    // profile. Attached only for a visitor who allows personalization, and never over a context of
-    // the caller's own.
-    const visit = o2.context === undefined && allowed() ? (ctx.visitEvents?.() ?? []) : [];
-    const opts = visit.length > 0 ? { ...o2, context: { events: visit } } : o2;
+    // profile. Attached only for a visitor who allows personalization or recommendations, and never
+    // over a context of the caller's own. With no subject the consent purposes ride along, as the
+    // edge reads them for a visitor it cannot look up.
+    const grants = (["recommendations", "personalization"] as const).filter(
+      (p) => ctx.gate.status(p) === "granted",
+    );
+    const visit = o2.context === undefined && grants.length > 0 ? (ctx.visitEvents?.() ?? []) : [];
+    const opts =
+      visit.length > 0
+        ? {
+            ...o2,
+            context: { events: visit },
+            ...(o2.consent === undefined && !subject ? { consent: { purposes: [...grants] } } : {}),
+          }
+        : o2;
     const mark = { "x-bivrotha-client": `${client ?? "sdk"}/${ctx.version ?? "0.0.0"}` };
     const wait = timeoutMs ?? ctx.recommendTimeoutMs ?? RECOMMEND_TIMEOUT_MS;
     if (!Number.isInteger(wait) || wait < 20 || wait > 60000)

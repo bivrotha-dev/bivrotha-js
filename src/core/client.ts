@@ -1566,7 +1566,8 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       if (withdrawn.length && !opts.recordConsent && !quietRevoke) sendRevokeNotice(withdrawn);
     }
     for (const p of PURPOSES) seen[p] = gate.status(p);
-    if (gate.status("personalization") !== "granted") clearVisit(ns);
+    if (gate.status("personalization") !== "granted" && gate.status("recommendations") !== "granted")
+      clearVisit(ns);
     if (gate.status("analytics") === "denied")
       q.purge(); // held events are discarded on denial
     else {
@@ -1710,8 +1711,12 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   }
 
   function enqueue(name: string, attrs: Attrs, to?: TrackOptions & IdentifyOptions) {
-    // the visit recommend() attaches (RC-67): only what a visitor who allows personalization did
-    if (!destroyed && gate.status("personalization") === "granted") noteVisit(ns, name, attrs);
+    // the visit recommend() attaches (RC-67): only what a visitor who allows personalization or recommendations did
+    if (
+      !destroyed &&
+      (gate.status("personalization") === "granted" || gate.status("recommendations") === "granted")
+    )
+      noteVisit(ns, name, attrs);
     if (destroyed || halted || gate.status("analytics") === "denied") return; // denied: drop outright
     if (cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
