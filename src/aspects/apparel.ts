@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Size per garment type and size system, body measurements, fit, cut, style, fabric, occasion, colors, brands.: 169 aspects. */
+/** Size per garment type and size system, body measurements, fit, cut, style, fabric, occasion, colors, brands.: 171 aspects. */
 export interface ApparelAspects {
   /** Size system preference */
   "apparel.size_system_preference"?: "us" | "uk" | "eu" | "fr" | "it" | "de" | "jp" | "cn" | "kr" | "au" | "br" | "mx" | "alpha";
@@ -13,7 +13,7 @@ export interface ApparelAspects {
   /** Brand size map */
   "apparel.brand_size_map"?: Array<Record<string, unknown>>;
   /** Size feedback */
-  "apparel.size_feedback"?: Array<Record<string, unknown>>;
+  "apparel.size_feedback"?: unknown[];
   /** Size recommendation accuracy */
   "apparel.size_recommendation_accuracy"?: number;
   /** Chest bust cm */
@@ -47,13 +47,13 @@ export interface ApparelAspects {
   /** Knitwear size */
   "apparel.knitwear_size"?: "xxs" | "xs" | "s" | "m" | "l" | "xl" | "xxl" | "3xl";
   /** Shirt collar size */
-  "apparel.shirt_collar_size"?: string;
+  "apparel.shirt_collar_size"?: Record<string, unknown>;
   /** Sleeve length */
   "apparel.sleeve_length"?: string;
   /** Shirt fit cut */
   "apparel.shirt_fit_cut"?: "extra_slim" | "slim" | "tailored" | "regular" | "classic";
   /** Jacket size */
-  "apparel.jacket_size"?: string;
+  "apparel.jacket_size"?: Record<string, unknown>;
   /** Jacket length */
   "apparel.jacket_length"?: "short" | "regular" | "long" | "extra_long";
   /** Suit drop */
@@ -61,17 +61,17 @@ export interface ApparelAspects {
   /** Outerwear size */
   "apparel.outerwear_size"?: "xxs" | "xs" | "s" | "m" | "l" | "xl" | "xxl" | "3xl" | "4xl";
   /** Dress size */
-  "apparel.dress_size"?: string;
+  "apparel.dress_size"?: Record<string, unknown>;
   /** Skirt size */
-  "apparel.skirt_size"?: string;
+  "apparel.skirt_size"?: Record<string, unknown>;
   /** Jeans waist */
   "apparel.jeans_waist"?: number;
   /** Jeans inseam */
   "apparel.jeans_inseam"?: number;
   /** Trouser size */
-  "apparel.trouser_size"?: string;
+  "apparel.trouser_size"?: Record<string, unknown>;
   /** Shorts size */
-  "apparel.shorts_size"?: string;
+  "apparel.shorts_size"?: Record<string, unknown>;
   /** Activewear size */
   "apparel.activewear_size"?: "xxs" | "xs" | "s" | "m" | "l" | "xl" | "xxl" | "3xl";
   /** Bra band size */
@@ -83,7 +83,7 @@ export interface ApparelAspects {
   /** Underwear size */
   "apparel.underwear_size"?: "xs" | "s" | "m" | "l" | "xl" | "xxl" | "3xl";
   /** Swim top size */
-  "apparel.swim_top_size"?: string;
+  "apparel.swim_top_size"?: Record<string, unknown>;
   /** Swim bottom size */
   "apparel.swim_bottom_size"?: "xs" | "s" | "m" | "l" | "xl" | "xxl";
   /** Sleepwear size */
@@ -91,9 +91,9 @@ export interface ApparelAspects {
   /** Hosiery size */
   "apparel.hosiery_size"?: "a" | "b" | "c" | "d" | "s" | "m" | "l" | "xl";
   /** Sock size */
-  "apparel.sock_size"?: string;
+  "apparel.sock_size"?: Record<string, unknown>;
   /** Hat size */
-  "apparel.hat_size"?: string;
+  "apparel.hat_size"?: Record<string, unknown>;
   /** Glove size */
   "apparel.glove_size"?: "xs" | "s" | "m" | "l" | "xl";
   /** Belt size */
@@ -203,7 +203,7 @@ export interface ApparelAspects {
   /** Pierced ears */
   "apparel.pierced_ears"?: boolean;
   /** Ring size */
-  "apparel.ring_size"?: string;
+  "apparel.ring_size"?: Record<string, unknown>;
   /** Watch style */
   "apparel.watch_style"?: "dress" | "sport" | "dive" | "smart" | "fashion" | "vintage" | "none";
   /** Eyewear frame shape */
@@ -342,6 +342,10 @@ export interface ApparelAspects {
   "apparel.made_to_measure_buyer"?: boolean;
   /** Shapewear use */
   "apparel.shapewear_use"?: "never" | "occasion" | "regular";
+  /** Vintage size offset */
+  "apparel.vintage_size_offset"?: Record<string, unknown>;
+  /** Shops by measurements */
+  "apparel.measurement_first_shopper"?: boolean;
 }
 /** Every aspect key of the apparel domain. */
 export type ApparelAspectKey = keyof ApparelAspects;

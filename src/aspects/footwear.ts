@@ -17,7 +17,7 @@ export interface FootwearAspects {
   /** JP / cm size */
   "footwear.size_jp_cm"?: number;
   /** Kids' size */
-  "footwear.size_kids"?: Array<string>;
+  "footwear.size_kids"?: unknown[];
   /** Foot length */
   "footwear.foot_length_mm"?: number;
   /** Foot width */
@@ -125,7 +125,7 @@ export interface FootwearAspects {
   /** Buys shoes for others */
   "footwear.household_shoe_buyer"?: Array<"self" | "partner" | "children" | "parent" | "none_other">;
   /** Everyday shoe size */
-  "footwear.shoe_size"?: string;
+  "footwear.shoe_size"?: Record<string, unknown>;
   /** Shoe styles bought */
   "footwear.shoe_styles"?: Array<"sneakers" | "boots" | "loafers" | "oxfords" | "sandals" | "heels" | "flats" | "mules" | "slippers" | "clogs">;
   /** Footwear category affinity */

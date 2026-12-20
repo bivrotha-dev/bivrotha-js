@@ -9,7 +9,7 @@ export interface CommerceAspects {
   /** Top size */
   "commerce.top_size"?: "xxs" | "xs" | "s" | "m" | "l" | "xl" | "xxl" | "3xl" | "4xl" | "5xl";
   /** Bottom size */
-  "commerce.bottom_size"?: string;
+  "commerce.bottom_size"?: Record<string, unknown>;
   /** One size tolerance */
   "commerce.one_size_tolerance"?: "avoids" | "neutral" | "prefers";
   /** Size system */

@@ -458,7 +458,7 @@ export type { WeightManagementAspects, WeightManagementAspectKey } from "./weigh
 export type { WholesaleDistributionAspects, WholesaleDistributionAspectKey } from "./wholesale_distribution";
 export type { YogaMindfulnessAspects, YogaMindfulnessAspectKey } from "./yoga_mindfulness";
 
-/** The values of every standard aspect (14641 keys in 227 domains). Opt in: the type checker pays for all of them; import one domain in application code. */
+/** The values of every standard aspect (14643 keys in 227 domains). Opt in: the type checker pays for all of them; import one domain in application code. */
 export type AspectValues =
     AccessibilityAspects
   & AccountAspects
