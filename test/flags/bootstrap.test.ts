@@ -1,3 +1,4 @@
+import { failed } from "../../src/core/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import conformance from "../../../conformance.json" with { type: "json" };
 import { createFlags, type Flag, type FlagsCtx } from "../../src/flags/index";
@@ -147,6 +148,7 @@ describe("shared conformance: flagSync", () => {
     serve({ flags: c.flags });
     const track = vi.fn();
     const fl = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: (p: string) => (c.consent.includes(p) ? "granted" : "denied") },

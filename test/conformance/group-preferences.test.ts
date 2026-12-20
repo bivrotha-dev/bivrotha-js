@@ -39,7 +39,10 @@ for (const c of cases) {
       gate: { status: () => "granted" },
       subject: () => "anon_1",
     });
-    const o = { group: c.call.group, consent: c.call.consent };
+    const o = {
+      ...(c.call.group ? { group: c.call.group } : {}),
+      ...(c.call.consent ? { consent: c.call.consent } : {}),
+    };
     const out = await {
       "preferences.set": () => p.set(c.call.values ?? {}, o),
       "preferences.get": () => p.get(o),
@@ -49,7 +52,7 @@ for (const c of cases) {
       "preferences.pause": () => p.pause(c.call.until ?? ""),
       "preferences.resume": () => p.resume(),
       "preferences.topics": () => p.topics(),
-    }[c.call.op]?.();
+    }[c.call.op as "preferences.set"]?.();
     expect(out).toEqual(c.result);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [u, init] = fetchMock.mock.calls[0] ?? [];

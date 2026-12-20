@@ -43,7 +43,7 @@ describe("flags", () => {
   });
   it("emits one exposure, and nothing personal without consent", async () => {
     const track = vi.fn();
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) }));
+    const fetchMock = vi.fn(async (..._a: unknown[]) => ({ ok: true, json: async () => ({ flags: [flag] }) }));
     vi.stubGlobal("fetch", fetchMock);
     const mk = (s: string) =>
       createFlags({
@@ -76,6 +76,7 @@ describe("flags", () => {
       vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) })),
     );
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -105,6 +106,7 @@ describe("flags", () => {
     );
     let id = "u1";
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },

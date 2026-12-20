@@ -1,3 +1,4 @@
+import { failed } from "../../src/core/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import vectors from "../../../flags-v2-vectors.json" with { type: "json" };
 import {
@@ -50,6 +51,7 @@ describe("min_sdk (AJ-73)", () => {
       })),
     );
     const flags = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -95,6 +97,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     return {
       track,
       f: createFlags({
+        failed,
         endpoint: "http://x",
         propertyKey: "k",
         gate: { status: () => "granted" },
@@ -172,6 +175,7 @@ describe("a document older than the max age is revalidated on the next evaluatio
   afterEach(() => vi.useRealTimers());
   const mk = (extra: Partial<Parameters<typeof createFlags>[0]> = {}) =>
     createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },

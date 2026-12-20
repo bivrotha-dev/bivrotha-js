@@ -67,7 +67,7 @@ it("lookalike sends timeoutMs in the query, not the body", async () => {
   const r = await m.api.lookalike({ localHour: 9 }, { timeoutMs: 100 });
   expect(String(m.f.mock.calls[0]?.[0])).toContain("&timeoutMs=100");
   expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body))).not.toHaveProperty("timeoutMs");
-  expect(r.fallback).toBe("deadline");
+  expect((r as { fallback?: string }).fallback).toBe("deadline");
 });
 
 it("profile at the deadline is an unknown visitor, marked", async () => {

@@ -45,8 +45,11 @@ for (const c of cases) {
       "preferences.add": () => p.add(c.call.key ?? "", c.call.entries ?? [], o),
       "preferences.remove": () => p.remove(c.call.key ?? "", c.call.values ?? []),
       "preferences.hide": () => p.hide(c.call.ids ?? "", o),
-      "preferences.hiddenItems": () => p.hiddenItems({ cursor: c.call.cursor, limit: c.call.limit }),
-    }[c.call.op]?.();
+      "preferences.hiddenItems": () => p.hiddenItems({
+          ...(c.call.cursor ? { cursor: c.call.cursor } : {}),
+          ...(c.call.limit ? { limit: c.call.limit } : {}),
+        }),
+    }[c.call.op as "preferences.add"]?.();
     expect(out).toEqual(c.result);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [u, init] = fetchMock.mock.calls[0] ?? [];
