@@ -4,6 +4,10 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- Paging and blending (RC-50, RC-58): `recommend` takes `paging`, `cursor` and `mix` (`RecommendMixEntry`); the answer carries `nextCursor` and `mix` (`RecMixServed`) and each item its own `strategy` (the component that supplied it in a blend). `recommendPages(opts)` yields every page of one ranked list by following `nextCursor`. A cursor call carries no `subject`.
+
 ### Changed
 
 - `debugOverlay` now defaults to off (DX-27). `?bv_debug=1` alone no longer opens the overlay: enable it with `debugOverlay: true` in code, remote config `debugOverlay: true`, `localStorage.bv_debug = "1"` or a signed link (`?bv_debug=<token>` from `POST /api/v1/properties/{id}/debug-links`); `"signed"` accepts only the link. The overlay is built with `createElement`/`textContent` and a constructable stylesheet (CSSOM where a browser has none): no `innerHTML`, no inline `<style>`, so it needs neither a Trusted Types policy nor `style-src 'unsafe-inline'`.

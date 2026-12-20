@@ -1,7 +1,7 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
 import { failed } from "./core/errors";
-import { type RecResponse, withResponse } from "./core/recs";
+import { pagesOf, type RecResponse, withResponse } from "./core/recs";
 import { globMatch as matchKey } from "./core/rules";
 import type {
   LookalikeIndexBuilding,
@@ -63,6 +63,8 @@ import type {
   RecommendAlwaysField,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendMixEntry,
+  RecMixServed,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -191,6 +193,8 @@ export type {
   RecommendAlwaysField,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendMixEntry,
+  RecMixServed,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -335,6 +339,12 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   recommend(o: RecommendOpts): Promise<RecItems>;
   /** Up to ten rails in one call (POST /v1/recommend/batch): one entry per rail, in order; counts as one lookup. */
   recommendBatch(o: RecommendBatchOpts): Promise<RecBatch>;
+  /**
+   * Pages through one ranked list (RC-50): sends `o` with `paging: true`, then each page's
+   * `nextCursor`, and yields every page until the last. `limit` (1 to 100) is the page size, so a
+   * list reaches up to 1000 items. `for await (const page of bv.recommendPages({ slot: "grid" }))`.
+   */
+  recommendPages(o: Omit<RecommendOpts, "paging" | "cursor">): AsyncGenerator<RecItems, void, undefined>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
@@ -854,6 +864,14 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser
         ? lazyFeatures().then((f) => f.recommendBatch(o))
         : Promise.resolve({ personalized: false, results: o.requests.map(() => noRecs()) }),
+    recommendPages: (o) =>
+      pagesOf(
+        (x) =>
+          browser
+            ? lazyFeatures().then((f) => f.recommend(x as RecommendOpts))
+            : Promise.resolve(noRecs()),
+        o,
+      ),
     lookalike: (x, o) =>
       browser
         ? lazyFeatures().then((f) => f.lookalike(x, o))
@@ -1027,6 +1045,9 @@ const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecIt
 
 export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
 export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => need().recommendBatch(o);
+export const recommendPages = (
+  o: Omit<RecommendOpts, "paging" | "cursor">,
+): AsyncGenerator<RecItems, void, undefined> => need().recommendPages(o);
 export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
