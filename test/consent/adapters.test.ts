@@ -117,6 +117,30 @@ describe("CMP gates", () => {
   });
 });
 
+describe("IAB consent strings (CS-84)", () => {
+  it("gppGate hands over the GPP string the CMP published, undefined before it has one", () => {
+    let data: Record<string, unknown> | undefined;
+    g.__gpp = (cmd: string) => (cmd === "getGPPData" ? data : undefined);
+    const gate = gppGate();
+    expect(gate.consentString()).toBeUndefined();
+    data = { gppString: "DBABzw~1YNN" };
+    expect(gate.consentString()).toBe("DBABzw~1YNN");
+    data = { gppString: "" };
+    expect(gate.consentString()).toBeUndefined();
+  });
+  it("tcfGate hands over the TC string of the loaded tcData, undefined before it", () => {
+    const gate = tcfGate();
+    expect(gate.consentString()).toBeUndefined();
+    g.__tcfapi = (_c: string, _v: number, cb: (d: unknown, ok: boolean) => void) =>
+      cb({ eventStatus: "useractioncomplete", tcString: "CPxyz", purpose: { consents: {} } }, true);
+    expect(gate.consentString()).toBe("CPxyz");
+  });
+  it("a gate with no CMP on the page has no string and does not throw", () => {
+    expect(gppGate().consentString()).toBeUndefined();
+    expect(tcfGate().consentString()).toBeUndefined();
+  });
+});
+
 describe("more CMP gates", () => {
   it("Osano maps ACCEPT/DENY; unknown before the CMP loads", () => {
     expect(osanoGate().status("analytics")).toBe("unknown");
