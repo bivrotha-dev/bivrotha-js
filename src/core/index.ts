@@ -1,6 +1,7 @@
 import { type Client, createClient } from "./client";
 import type {
   Attrs,
+  GroupContext,
   IdentifyOptions,
   InitOptions,
   RegisteredEvents,
@@ -49,6 +50,8 @@ export const identify = (
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
+/** Sets (no argument: clears) the groups every later event is about (`groupId`, `groups`). */
+export const setGroupContext = (ctx?: GroupContext) => need().setGroupContext(ctx);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);

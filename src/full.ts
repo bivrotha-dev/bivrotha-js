@@ -29,6 +29,7 @@ import type {
   FlagKey,
   FlagValue,
   FlagVariant,
+  GroupContext,
   IdentifyOptions,
   InitOptions,
   Purpose,
@@ -272,6 +273,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   /** Sets (no argument: clears) the role sent as `context.role` on later events. */
   setRole(role?: string): void;
+  /** Sets (no argument: clears) the groups every later event is about: `groupId` and `groups` (one per kind). */
+  setGroupContext(ctx?: GroupContext): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
@@ -695,6 +698,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     alias: c.alias,
     group: c.group,
     setRole: c.setRole,
+    setGroupContext: c.setGroupContext,
     trait: c.trait,
     getAnonymousId: c.getAnonymousId,
     setAnonymousId: c.setAnonymousId,
@@ -840,6 +844,8 @@ export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
 /** Sets (no argument: clears) the role sent as `context.role` on later events. */
 export const setRole = (role?: string) => need().setRole(role);
+/** Sets (no argument: clears) the groups every later event is about: `groupId` and `groups` (one per kind). */
+export const setGroupContext = (ctx?: GroupContext) => need().setGroupContext(ctx);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
