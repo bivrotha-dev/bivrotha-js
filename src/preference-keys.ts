@@ -18,6 +18,7 @@ export type StandardPreferenceKey =
   | "channel_sms"
   | "channel_push"
   | "channel_in_app"
+  | "automated_decision_opt_out"
   | "not_interested"
   | "hidden_brands"
   | "hidden_items"
@@ -78,6 +79,7 @@ export const PREFERENCE_ASPECTS: Readonly<Record<string, string>> = {
   channel_push: "communication_preferences.push_opt_in",
   channel_in_app: "communication_preferences.in_app_messages_enabled",
   condition: "marketplace_buyer.preferred_item_condition",
+  automated_decision_opt_out: "predictions_scores.automated_decision_opt_out",
 };
 
 /**
