@@ -426,13 +426,15 @@ export interface AppContext {
   namespace?: string;
 }
 
-/** `context.campaign`: the utm_* parameters of the landing URL. */
+/** `context.campaign`: the utm_* parameters and `community` of the landing URL. */
 export interface CampaignContext {
   source?: string;
   medium?: string;
   name?: string;
   term?: string;
   content?: string;
+  /** `?community=` of the landing URL: the community the person arrived from. */
+  community?: string;
 }
 
 export interface WireEvent {
