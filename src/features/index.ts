@@ -331,6 +331,10 @@ export type RecItems = RecItem[] & {
   strategy?: string;
   slot?: string;
   variant?: string;
+  /** The experiment flag the slot is bound to (`variant` is the arm). */
+  flagKey?: string;
+  /** True when the visitor was really assigned the arm (consent, rollout and audience held): the widgets send `$exposure` for it. */
+  exposed?: boolean;
   /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out) or `empty_catalog`; for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
   fallback?: string;
   /** The edge's own timing of this call, to subtract from your measured round trip. */
@@ -584,6 +588,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       strategy?: string;
       slot?: string;
       variant?: string;
+      flagKey?: string;
+      exposed?: boolean;
       fallback?: string;
       personalized?: boolean;
       searchId?: string;
@@ -608,6 +614,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       strategy: r.strategy,
       slot: r.slot ?? o.slot,
       variant: r.variant,
+      flagKey: r.flagKey,
+      exposed: r.exposed,
       fallback: r.fallback,
       personalized: r.personalized,
       removed: r.removed,

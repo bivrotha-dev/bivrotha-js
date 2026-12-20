@@ -4,6 +4,9 @@ export interface RecResponse {
   strategy?: string | undefined;
   slot?: string | undefined;
   variant?: string | undefined;
+  /** The experiment flag the slot is bound to, and whether the visitor was really assigned the arm. */
+  flagKey?: string | undefined;
+  exposed?: boolean | undefined;
   fallback?: string | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
