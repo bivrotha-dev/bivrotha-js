@@ -7,7 +7,7 @@
 import { setDntPolicy, setGpcPolicy } from "../consent/gate";
 import { toWireBatch } from "./batch";
 import type { HandoffOptions } from "../plugins/handoff";
-import { type Client, SCRIPT_URL, SDK_NAME, SDK_VERSION } from "./client";
+import { type Client, SCRIPT_URL, SDK_NAME, SDK_VERSION } from "./client-base";
 import { BivrothaError, failed, sentIds } from "./errors";
 import type { Queue } from "./queue";
 import { noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";

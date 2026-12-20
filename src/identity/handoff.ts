@@ -4,7 +4,7 @@
 // link is made only when the visitor has agreed to personalization on the destination. The token
 // lives 60 seconds (up to 300) and redeems once. This is not the cross-domain Network-ID handoff
 // (`handoff: { domains }` in the client options), which needs TCF consent and carries a Network ID.
-import { DEFAULT_ENDPOINT } from "../core/client";
+import { DEFAULT_ENDPOINT } from "../core/client-base";
 import { ROUTES } from "../core/routes.gen";
 
 /** The query parameter that carries the token on a link. */

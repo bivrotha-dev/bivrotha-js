@@ -1,4 +1,4 @@
-import { type Client, createClient } from "./client";
+import { type Client, type ClientEnv, createClientBase } from "./client-base";
 import type {
   Attrs,
   FlushOptions,
@@ -12,11 +12,19 @@ import type {
   TrackOptions,
 } from "./types";
 
-export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
+export { type Client, noopClient, SDK_VERSION } from "./client-base";
 export { canonicalPurpose, PURPOSES } from "./purpose";
 export { globMatch } from "./glob";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
+
+/**
+ * The core entry's client: it builds, queues and sends events at once and loads its extras (consent
+ * transitions, diagnostics, device accounts, reset) right after start, so those are available from
+ * `ready()`. `@bivrotha/sdk` itself links the extras in and has them at once.
+ */
+export const createClient = (opts: InitOptions, env?: ClientEnv): Client =>
+  createClientBase(opts, env, { load: () => import("./client-ext") });
 
 let client: Client | undefined;
 let schemas: InitOptions["schemas"];

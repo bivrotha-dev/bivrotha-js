@@ -200,6 +200,8 @@ export class Queue {
   watch: boolean;
   onError: (e: unknown) => void;
   released = false;
+  /** Releases the tab-liveness lock (set while the tab holds it). */
+  unlock: (() => void) | undefined;
   private lost = 0;
   private reported = false;
   private chan: BroadcastChannel | undefined;
@@ -318,6 +320,7 @@ export class Queue {
     if (this.released) return;
     this.released = true;
     this.open?.stop();
+    this.unlock?.();
     if (this.persist && this.items.length) this.backend?.touch?.(this.tabId, 0);
     this.chan?.close();
     this.chan = undefined;

@@ -30,7 +30,6 @@ export interface Tabs {
 
 /** Joins the tab-liveness lock, opens the purge channel and starts the adoption timer. */
 export function openTabs(q: Queue): Tabs {
-  let unlock: (() => void) | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
   const locks = locksApi();
   // released while this chunk was loading: no lock, no timer, nothing to adopt
@@ -42,7 +41,7 @@ export function openTabs(q: Queue): Tabs {
         () =>
           new Promise<void>((r) => {
             if (q.released) r();
-            else unlock = r;
+            else q.unlock = r;
           }),
       )
       .catch(() => {});
@@ -117,7 +116,6 @@ export function openTabs(q: Queue): Tabs {
     stop() {
       if (timer !== undefined) clearInterval(timer);
       timer = undefined;
-      unlock?.();
     },
   };
 }

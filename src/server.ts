@@ -3,7 +3,7 @@
 // the same API without the browser SDK: every call is inert and promises resolve to empty values
 // (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
-import { noopClient } from "./core/client";
+import { noopClient } from "./core/client-base";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { RefundInput } from "./core/refund";
 import type { TouchInput } from "./core/touch";
@@ -43,7 +43,7 @@ export {
   tcfGate,
 } from "./consent/index";
 export { type ManualGate, manualGate } from "./consent/manual";
-export { noopClient, SDK_VERSION } from "./core/client";
+export { noopClient, SDK_VERSION } from "./core/client-base";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven, type Units, units } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
