@@ -89,8 +89,12 @@ export interface InterestOptions {
 
 /** What `profile()` takes. */
 export interface ProfileDocumentOptions {
-  /** Sections to return; default all. An unknown name is a 400 listing the valid ones. */
-  include?: (ProfileSection | "audience" | "audiences")[];
+  /**
+   * Sections to return; default all. An unknown name is a 400 listing the valid ones. `computed.meta`
+   * is `computed` plus `computedMeta`: per computed trait its type, when it was computed, the start
+   * of its window, the first and last event it read, and its source.
+   */
+  include?: (ProfileSection | "audience" | "audiences" | "computed.meta")[];
   /** Globs over `<section>.<key>`, e.g. `["interest.private/brand/*"]`. At most 50, 256 characters each. */
   keys?: string[];
   /**
@@ -183,7 +187,7 @@ const int = (name: string, v: number, lo: number, hi: number): string =>
 export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOptions = {}): void {
   if (o.include?.length) {
     for (const s of o.include)
-      if (!SECTIONS.includes(s) && s !== "audience" && s !== "audiences")
+      if (!SECTIONS.includes(s) && s !== "audience" && s !== "audiences" && s !== "computed.meta")
         fail(`unknown section "${s}"; valid sections: ${SECTIONS.join(", ")}`);
     q.set("include", o.include.join(","));
   }
