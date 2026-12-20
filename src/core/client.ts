@@ -90,6 +90,18 @@ declare module "./types" {
      * `visitor_token`; harmless otherwise. A static `visitorToken` is used when this is not set.
      */
     visitorTokenProvider?: (anonymousId: string) => string | Promise<string>;
+    /**
+     * Identity proof (IN-71): returns your identity provider's signed token (a JWT) for the signed-in
+     * person, or an empty string when nobody is signed in. Asked before each batch send and sent as
+     * `X-Bivrotha-Identity`; the edge checks it against the issuers registered for the property
+     * (`PUT /api/v1/properties/{id}/identity-issuers`) and takes `accountId` from its claim, so the
+     * account id is proven, not claimed. A token that does not verify keeps the events queued and they
+     * are retried with the next token; a property with `requireVerifiedAccount` refuses an `accountId`
+     * sent without one. With it the `beacon` transport falls back to fetch once a token was obtained
+     * (a beacon cannot carry the header).
+     * @since unreleased
+     */
+    identityToken?: () => string | Promise<string>;
   }
 }
 
@@ -684,12 +696,12 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   // A beacon cannot carry the app id header: with an app id the caller's fetch path is used. With an
   // injected fetch there is no sendBeacon at all: the same send is a keepalive fetch of it.
   const beacon = (body: string, op = "batch", t?: string): boolean => {
-    if (opts.fetch) {
+    if (opts.fetch || heldIdentity) {
       void http(op, url("/v1/batch"), {
         method: "POST",
         body,
         keepalive: true,
-        headers: { ...appHeaders, ...(t ? { "X-Bivrotha-Visitor": t } : {}) },
+        headers: { ...appHeaders, ...heldIdentityHeaders(), ...(t ? { "X-Bivrotha-Visitor": t } : {}) },
       }).catch(() => {});
       return true;
     }
@@ -720,6 +732,20 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     }
     return proofToken;
   }
+  // ---- identity proof (IN-71) ----
+  let heldIdentity: string | undefined; // the last token obtained: the only one a page-hide send can use
+  async function identityHeaders(): Promise<Record<string, string>> {
+    if (!opts.identityToken) return {};
+    try {
+      heldIdentity = (await opts.identityToken()) || undefined;
+    } catch (e) {
+      heldIdentity = undefined;
+      reportError("identityToken", e);
+    }
+    return heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
+  }
+  const heldIdentityHeaders = (): Record<string, string> =>
+    heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
   const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -1036,7 +1062,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     }
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
-    const post = (proof?: string) =>
+    const post = async (proof?: string) =>
       http(
         "batch",
         url("/v1/batch"),
@@ -1045,6 +1071,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
           headers: {
             "content-type": "application/json",
             ...appHeaders,
+            ...(await identityHeaders()),
             ...(proof ? { "X-Bivrotha-Visitor": proof } : {}),
           },
           body,
@@ -1060,6 +1087,12 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       let perr: BivrothaError | undefined;
       if (!res.ok && proofRefused(res)) {
         perr = await failed(res.clone(), "send").catch((e: BivrothaError) => e);
+        // IN-71: the identity token is expired or missing: keep the events, the next send asks for a fresh one
+        if (
+          opts.identityToken &&
+          (perr.code === "identity_token_invalid" || perr.code === "identity_token_required")
+        )
+          throw perr;
         if (perr.code === "visitor_token_required" || perr.code === "visitor_token_invalid") {
           if (opts.visitorTokenProvider) {
             tok = await writeProof(true); // once: a fresh token, then the same batch
@@ -1462,7 +1495,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         method: "POST",
         body,
         keepalive: true,
-        headers: appHeaders,
+        headers: { ...appHeaders, ...heldIdentityHeaders() },
       }).catch(() => {});
     }
   }
@@ -1867,6 +1900,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       gate.clear?.();
       tokenDropped = true;
       proofToken = undefined;
+      heldIdentity = undefined; // the next person's token is asked for
       recorded = "";
       quietRevoke = true;
       try {
