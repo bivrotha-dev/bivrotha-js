@@ -24,6 +24,12 @@ export {
   type RefundMoney,
   refundAttrs,
 } from "./refund";
+export {
+  RISK_FLAG_EVENTS,
+  type RiskFlagAction,
+  type RiskFlagInput,
+  riskFlagAttrs,
+} from "./risk-flag";
 export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./touch";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
