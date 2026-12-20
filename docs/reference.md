@@ -307,6 +307,8 @@ exported symbol has no release.
 | `RecommendOpts` | `personalWeight` | 0.4.1 |
 | `RecommendOpts` | `query` | unreleased |
 | `RecommendOpts` | `searchId` | unreleased |
+| `RecommendOpts` | `since` | ? |
+| `RecommendOpts` | `savedSearchIds` | ? |
 | `RecommendOpts` | `offset` | unreleased |
 | `RecommendOpts` | `interestContext` | unreleased |
 | `RecommendOpts` | `weights` | 0.4.1 |
