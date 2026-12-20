@@ -1178,7 +1178,7 @@ export function createFeatures(ctx: FeaturesCtx) {
   /**
    * The aspects worth asking the current visitor next, ranked by what the answer would add to the
    * profile (PF-119). Null without personalization consent or before an anonymous id exists;
-   * `consent: "missing"` answers no questions. Write the answer with `preferences.set({ aspects: { [key]: value } })`.
+   * `consent: "missing"` answers no questions. Write the answer with `preferences.set({ [key]: value })`: the aspect key is the preference key (PF-71).
    */
   async function nextQuestions(o: NextQuestionsOptions = {}): Promise<NextQuestions | null> {
     const subject = allowed();

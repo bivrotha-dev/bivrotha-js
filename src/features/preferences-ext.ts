@@ -1,4 +1,5 @@
 import type { Preferences, PreferencesCleared } from "../core/edge-types.gen";
+import { applyPreferenceKeys } from "../preference-keys";
 import type { FeaturesCtx } from "./index";
 
 /** Channels a topic row switches (the preference centre's columns). */
@@ -60,6 +61,8 @@ export interface PreferenceOptions {
   consent?: PreferenceConsent;
   /** `get` only: also return `definitions`, the org's keys with label, translations, group and order (PF-79). */
   definitions?: boolean;
+  /** `get` only: read just these entries (1..50), each a name or an aspect key such as `commerce.favorite_brands` (PF-71). */
+  keys?: string[];
 }
 
 /**
@@ -90,7 +93,10 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
     const u = url("", o.group);
     if (!u) return null;
     const withDefs = method === "GET" && o.definitions && !o.group ? "&include=definitions" : "";
-    const res = await http("preferences", `${u}${withDefs}`, {
+    const q = new URLSearchParams();
+    if (method === "GET") applyPreferenceKeys(q, o.keys);
+    const withKeys = q.size ? `&${q}` : "";
+    const res = await http("preferences", `${u}${withDefs}${withKeys}`, {
       method,
       headers: body ? vt({ "content-type": "application/json" }) : vt(),
       ...(body ? { body: JSON.stringify(body) } : {}),
