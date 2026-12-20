@@ -773,7 +773,12 @@ export function createFeatures(ctx: FeaturesCtx) {
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
   async function lookalikeScore(
     seed: string,
-    o: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null } = {},
+    o: {
+      subject?: LookalikeOpts["subject"];
+      context?: LookalikeContext | null;
+      /** Also answer `explain` (the closest dimensions) and `explainValues`. */
+      explain?: boolean;
+    } = {},
   ): Promise<LookalikeScoreResponse> {
     if (!seed) throw new Error("lookalikeScore: seed is required");
     return post<LookalikeScoreResponse>(ROUTES.lookalikeScore, { seed, ...o }, "lookalikeScore");
