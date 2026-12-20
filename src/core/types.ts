@@ -206,6 +206,15 @@ export interface TrackOptions extends SendOptions {
    * whatever their eventId. 1 to 256 characters.
    */
   dedupeKey?: string;
+  /**
+   * The id your page's ad pixel gives the same conversion (Meta's `eventID`, TikTok's `event_id`):
+   * the ad destinations send it as the event id instead of the Bivrotha event id, so the platform
+   * counts the browser event and the server event once. 1 to 256 characters; anything else is
+   * ignored. Sent as `attributes.$dedupe_id`.
+   *
+   * @since unreleased
+   */
+  dedupeId?: string;
   /** Where this event happened (`context.surface`), in place of the `surface` of `init`. */
   surface?: string;
 }
