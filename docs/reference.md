@@ -240,6 +240,7 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
 | `ProfileDocumentOptions` | `locale` | ? |
+| `ProfileDocumentOptions` | `explainLocale` | unreleased |
 | `ProfileDocumentOptions` | `scope` | ? |
 | `ProfileDocumentOptions` | `property` | unreleased |
 | `ProfileDocumentOptions` | `interestContext` | ? |

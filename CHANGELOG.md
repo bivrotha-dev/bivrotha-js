@@ -13,6 +13,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `explainLocale` on `profile` and the profile options (PF-103): with `explain: true`, each explained value also carries `reasonText` and `reasonKind` in that locale.
 - Property scope (EV-76): `identify(ids, traits, { scope: "property" })` keeps the value for this property only, and `profile({ property: "self" })` reads each trait as this property holds it.
 - `storedConsent(local?)` (CS-12): a consent gate fed by the consent stored for the signed-in person, so one answer holds on every device (`init({ consent: storedConsent(cmpGate), visitorToken })`). A denial anywhere wins; an unreadable document leaves what was known. `registerConsentGate`, `STORED_CONSENT_REFRESH_MS`; `consent: "stored"` works once `storedConsent` is imported. Types `StoredConsent`, `StoredConsentSource`; `ConsentGate` has the optional `bind`, `refresh`, `clear`, `unbind`.
 - `recordConsent` option (CS-27): the SDK writes the visitor's answer with `PUT /v1/consent/self` (public key) before the first batch and withdraws with `DELETE /v1/consent/self`, instead of the `consent.revoke` event.
