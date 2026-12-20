@@ -43,6 +43,8 @@ export interface FeaturesCtx {
   throwOnError?: boolean;
   /** The client's error hook: a failure recommend() swallowed is reported as kind `recommend`. */
   reportError?: (kind: string, error: unknown) => void;
+  /** The item events of this visit, oldest first (RC-67): recommend() sends them as `context.events`. */
+  visitEvents?: () => { type: string; itemId?: string; query?: string }[];
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
   failed: typeof failed;
   /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
@@ -272,6 +274,8 @@ export interface RecommendRules {
   explore?: { share: number };
   /** RC-62: for_you and new_for_you: how much the person's recent items lift items that look like them, per vector space (0 to 1, default 0.3). */
   vectorBlend?: number;
+  /** RC-67: for_you, new_for_you and re-rank: how much the events of the current visit (`context.events`) add to the stored taste, 0 to 1 (default 0.6; 0 turns the visit off). */
+  sessionBlend?: number;
   /** Shown too often without a click: demote or leave out (needs the org's impression memory). */
   fatigue?: RecommendFatigue;
 }
@@ -451,9 +455,13 @@ export interface RecommendOpts {
    */
   fields?: Array<RecommendField | RecommendAlwaysField>;
   /**
-   * Lookalike strategy only: the visitor's first request and session. Required for a visitor with
-   * no subject (consent declined or not yet given); ignored by every other strategy. An invalid
-   * value answers 400 by field path.
+   * The visitor's first request and session. The lookalike strategy requires it for a visitor with
+   * no subject (consent declined or not yet given); for_you, new_for_you and a re-rank read its
+   * `events` as the current visit (RC-67); every other strategy ignores it. When you send no
+   * `context` and the visitor allows personalization, the last 20 item events of this visit
+   * (viewed, added_to_cart, saved, offer_made, searched; kept in sessionStorage as track() saw
+   * them) are sent as `context.events`. A `context` of your own replaces them. An invalid value
+   * answers 400 by field path.
    */
   context?: LookalikeContext;
   /** Lookalike strategy only: the banner state, `{ purposes: ["personalization_site"] }`. Never grants network use or the request purpose. */
@@ -616,7 +624,8 @@ export type RecommendReasonCode =
   | "sponsored"
   | "bundle_with"
   | "good_price"
-  | "visually_similar";
+  | "visually_similar"
+  | "session";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -633,7 +642,9 @@ export interface LookalikeOpts {
 }
 /**
  * First request and session: referrer, utm {source, medium, campaign}, userAgent, landingUrl,
- * localHour (0-23), events (at most 50, each {type: viewed | searched | added_to_cart, itemId, query}).
+ * landingCategory, landingItemId, landingOwner (what the landing page is about, RC-98), localHour
+ * (0-23), events (at most 50, each {type: viewed | searched | added_to_cart | saved | offer_made |
+ * followed_owner | filtered, itemId, query, owner, category, brand, size, priceMin, priceMax}).
  */
 export type LookalikeContext = Record<string, unknown>;
 
@@ -940,8 +951,8 @@ export interface RecItem {
   fallback?: boolean;
   /** `true` on an item placed by `sponsored` (reason code `sponsored`): show the Sponsored label (RC-69). */
   sponsored?: boolean;
-  /** Provenance of the reason: first_party, profile_interests or catalog. */
-  source?: "first_party" | "profile_interests" | "catalog";
+  /** Provenance of the reason: first_party, profile_interests, request_context or catalog. */
+  source?: "first_party" | "profile_interests" | "catalog" | "request_context";
   /** When the ranking was computed (ISO 8601). */
   asOf?: string;
   recId?: string | undefined;
@@ -1169,7 +1180,12 @@ export function createFeatures(ctx: FeaturesCtx) {
   // same for everyone, so a browser or CDN may keep it for 60 seconds (RC-78).
   async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
-    const { client, timeoutMs, throwOnError, ...opts } = o;
+    const { client, timeoutMs, throwOnError, ...o2 } = o;
+    // RC-67: the events of this visit rank for_you, new_for_you and a re-rank with no wait for the
+    // profile. Attached only for a visitor who allows personalization, and never over a context of
+    // the caller's own.
+    const visit = o2.context === undefined && allowed() ? (ctx.visitEvents?.() ?? []) : [];
+    const opts = visit.length > 0 ? { ...o2, context: { events: visit } } : o2;
     const mark = { "x-bivrotha-client": `${client ?? "sdk"}/${ctx.version ?? "0.0.0"}` };
     const wait = timeoutMs ?? ctx.recommendTimeoutMs ?? RECOMMEND_TIMEOUT_MS;
     if (!Number.isInteger(wait) || wait < 20 || wait > 60000)
