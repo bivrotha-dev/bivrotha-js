@@ -701,6 +701,22 @@ describe("typed context and the session (EV-21, EV-22)", () => {
     c.destroy();
   });
 
+  it("takes a surface per call and any valid surface word at init (MK-86)", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      surface: "embed",
+    });
+    c.track("a");
+    c.track("b", {}, { surface: "world" });
+    await c.flush();
+    const [a, b] = sentEvents();
+    expect(a.context.surface).toBe("embed");
+    expect(b.context.surface).toBe("world");
+    c.destroy();
+  });
+
   it("uses the host app's session id when one is handed in", async () => {
     const c = createClient({
       ...base,

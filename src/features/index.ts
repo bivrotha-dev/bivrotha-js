@@ -117,11 +117,13 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, lookalike (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike (kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
   segmentId?: string;
+  /** Where the answer is shown (MK-86): the word of `context.surface`, for example `embed` or `world`. */
+  surface?: string;
   /** Re-rank mode: rank only these ids. */
   candidateIds?: string[];
   /** Re-rank with attributes: brand, size, category, price (number or {amount, currency}) and any other attribute. */
@@ -172,6 +174,11 @@ export interface RecommendOpts {
   /** Skip this many ranked items before `limit` (0 to 900); with `query`, `candidateIds` or `candidates`. */
   offset?: number;
   /**
+   * Whose interests from the profile the ranking reads (MK-6): `"buy"` (default, the person's
+   * taste), `"sell"` or `"source"`. What a seller lists never raises a buyer's brand affinity.
+   */
+  interestContext?: "buy" | "sell" | "source";
+  /**
    * Item-vector blend (MK-40; needs a declared vector space on the catalog). `vector` (0..1) is the
    * weight of vector similarity: `similar` scores `w * similarity + (1 - w) * catalog score`
    * (default 0.7), `for_you` adds `w * similarity` to the taste score (default 0.3). 0 ignores the
@@ -208,7 +215,26 @@ export interface RecommendOpts {
   context?: LookalikeContext;
   /** Lookalike strategy only: the banner state, `{ purposes: ["personalization_site"] }`. Never grants network use or the request purpose. */
   consent?: { purposes: string[] };
+  /**
+   * The non-personal strategies tried, in order, when the requested one finds nothing (RC-51):
+   * `trending`, `popular`, `newest`, `popular_in_segment` (needs `segmentId`), `back_in_stock`,
+   * `price_dropped`; at most 5. Absent: trending, popular, newest. `[]`: none, the answer is then
+   * empty and `fallback` says why. A slot can store a default.
+   */
+  fallbacks?: RecommendFallback[];
+  /** Fewer items than this (0 to `limit`) answers an empty list with `fallback: "below_min"` and `available`. */
+  minItems?: number;
+  /** `true` fills a list shorter than `limit` from `fallbacks`; each added item has `fallback: true` and its own `reason.code`. */
+  topUp?: boolean;
 }
+/** A strategy `fallbacks` may name: none reads the visitor's own data. */
+export type RecommendFallback =
+  | "trending"
+  | "popular"
+  | "newest"
+  | "popular_in_segment"
+  | "back_in_stock"
+  | "price_dropped";
 /** A catalog field `fields` may select; `price` brings `previousPrice` and `currency` with it. */
 export type RecommendField =
   | "title"
@@ -224,7 +250,8 @@ export type RecommendField =
   | "stock"
   | "owner"
   | "locale"
-  | "updatedAt";
+  | "updatedAt"
+  | "listedAt";
 /** Answered with every item whatever `fields` selects. */
 export type RecommendAlwaysField =
   | "id"
@@ -252,6 +279,7 @@ export type RecommendReasonCode =
   | "back_in_stock"
   | "price_dropped"
   | "newest"
+  | "recently_updated"
   | "lookalike"
   | "pinned"
   | "candidate"
@@ -264,6 +292,7 @@ export interface LookalikeOpts {
   subject?: { anonymousId?: string; accountId?: string } | null;
   /** The site's consent banner state; without it only non-personal context is used. */
   consent?: { purposes: string[] } | null;
+  /** `site` (default): this site only. `network` needs sharing and the visitor's stored consent. `auto`: site first, network when the site has too little support (counts toward the 10 network queries per property and client address per day). A spent daily budget answers `budget_exhausted` with `retryAfter`. */
   scope?: "site" | "network" | "auto";
   outcomes?: string[];
   explain?: boolean;
@@ -316,8 +345,12 @@ export interface RemovedItem {
 export interface RecMeta {
   /** The candidates left out (re-rank mode, session avoid and budget, preference filters). */
   removed?: RemovedItem[];
-  /** Why the answer is not the slot's own ranking, for example `empty_scope` or `empty_catalog`. */
-  fallback?: "empty_scope" | (string & {});
+  /** Why the answer is not the slot's own ranking, for example `empty_scope`, `empty_catalog` or `below_min`. */
+  fallback?: "empty_scope" | "below_min" | (string & {});
+  /** `topUp`: how many items were added from the fallbacks (each has `fallback: true`). */
+  toppedUp?: number;
+  /** `below_min`: how many items were found (the list is empty). */
+  available?: number;
   /** The request's scope, echoed. */
   scope?: { owner: string };
   /** True when the request's `session` shaped the answer. */
@@ -352,6 +385,91 @@ export type RecItems = RecItem[] & {
   total?: number;
 };
 
+/** What the edge answers for one rail (the recommend response). */
+interface RecWire {
+  recId?: string;
+  strategy?: string;
+  slot?: string;
+  variant?: string;
+  fallback?: string;
+  personalized?: boolean;
+  searchId?: string;
+  total?: number;
+  wearer?: string;
+  wearerConfidence?: number;
+  items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
+}
+type RecWireFull = RecWire & RecMeta;
+
+/** The answer of one rail as `recommend()` returns it: the items with the response on the array. */
+function recItems(
+  r: RecWireFull,
+  o: { slot?: string | undefined; searchId?: string | undefined },
+  serverTiming?: ServerTiming,
+): RecItems {
+  const items = (r.items ?? []).map(({ itemId, ...i }) => ({
+    ...i,
+    id: i.id ?? String(itemId),
+    score: i.score ?? 0,
+    recId: r.recId,
+    strategy: r.strategy,
+    slot: r.slot ?? o.slot,
+    variant: r.variant,
+    searchId: r.searchId ?? o.searchId,
+  }));
+  return withResponse(items, {
+    recId: r.recId,
+    strategy: r.strategy,
+    slot: r.slot ?? o.slot,
+    variant: r.variant,
+    fallback: r.fallback,
+    personalized: r.personalized,
+    removed: r.removed,
+    scope: r.scope,
+    sessionApplied: r.sessionApplied,
+    persisted: r.persisted,
+    searchId: r.searchId ?? o.searchId,
+    total: r.total,
+    toppedUp: r.toppedUp,
+    available: r.available,
+    wearer: r.wearer,
+    wearerConfidence: r.wearerConfidence,
+    serverTiming,
+  }) as RecItems;
+}
+
+/** The options of `recommendBatch`: the visitor is stated once, each rail is a recommend body without it. */
+export interface RecommendBatchOpts {
+  /** One to ten rails: the options of `recommend()` except `purpose`, `context`, `consent` and `client`. */
+  requests: Array<Omit<RecommendOpts, "purpose" | "context" | "consent" | "client">>;
+  /** `true`: the rails run in order and an item appears only in the first rail that picks it. */
+  dedupe?: boolean;
+  /** Item ids left out of every rail. */
+  seenIds?: string[];
+  /** Default recommendations; short or PURPOSE_ form. */
+  purpose?: string;
+  /** Lookalike rails: the visitor's first request and session. */
+  context?: LookalikeContext;
+  /** Lookalike rails: the banner state. */
+  consent?: { purposes: string[] };
+  /** Who is calling, as on `recommend()`. */
+  client?: string;
+}
+/** A rail that failed on its own (for example `unknown_slot`); the other rails answered. */
+export interface RecBatchError {
+  error: string;
+  message: string;
+  fields: Array<{ path: string; rule: string }>;
+  docs?: string;
+  retryable?: boolean;
+}
+/** The answer of `recommendBatch`: one entry per rail, in order. */
+export interface RecBatch {
+  /** `true` when any rail read the visitor's own data. */
+  personalized: boolean;
+  results: Array<RecItems | RecBatchError>;
+}
+
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
   id: string;
@@ -377,6 +495,8 @@ export interface RecItem {
   };
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
+  /** `true` on an item `topUp` added from a fallback strategy; its `reason.code` says which. */
+  fallback?: boolean;
   /** Provenance of the reason: first_party, profile_interests or catalog. */
   source?: "first_party" | "profile_interests" | "catalog";
   /** When the ranking was computed (ISO 8601). */
@@ -585,46 +705,41 @@ export function createFeatures(ctx: FeaturesCtx) {
           })
         : await http("recommend", `${base}/v1/recommend?k=${key}&${query}`, { headers: mark });
     if (!res.ok) return failed(res, "recommend");
+    const r = (await res.json()) as RecWireFull;
+    const out = recItems(r, o, readMeta(res).serverTiming);
+    ctx.trace?.("recommend", { n: out.length, strategy: r.strategy });
+    return out;
+  }
+
+  /**
+   * Several rails in one call (RC-48): POST /v1/recommend/batch with this visitor as the subject.
+   * `results` has one entry per rail in order: the rail's items (as `recommend()` answers them) or
+   * `{ error, message, fields }` for a rail that failed on its own, so one bad rail does not fail
+   * the page. The call counts as one lookup however many rails it holds.
+   */
+  async function recommendBatch(o: RecommendBatchOpts): Promise<RecBatch> {
+    const subject = allowed() || undefined;
+    const { client, requests, ...rest } = o;
+    const mark = { "x-bivrotha-client": `${client ?? "sdk"}/${ctx.version ?? "0.0.0"}` };
+    const res = await http("recommend", `${base}/v1/recommend/batch?k=${key}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...mark },
+      body: JSON.stringify({
+        ...(subject ? { subject } : {}),
+        ...rest,
+        requests: requests.map((r) => ({ ...r, limit: r.limit ?? 6 })),
+      }),
+    });
+    if (!res.ok) return failed(res, "recommend");
     const r = (await res.json()) as {
-      recId?: string;
-      strategy?: string;
-      slot?: string;
-      variant?: string;
-      fallback?: string;
       personalized?: boolean;
-      searchId?: string;
-      total?: number;
-      wearer?: string;
-      wearerConfidence?: number;
-      items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
-    } & RecMeta;
-    const items = (r.items ?? []).map(({ itemId, ...i }) => ({
-      ...i,
-      id: i.id ?? String(itemId),
-      score: i.score ?? 0,
-      recId: r.recId,
-      strategy: r.strategy,
-      slot: r.slot ?? o.slot,
-      variant: r.variant,
-      searchId: r.searchId ?? o.searchId,
-    }));
-    return withResponse(items, {
-      recId: r.recId,
-      strategy: r.strategy,
-      slot: r.slot ?? o.slot,
-      variant: r.variant,
-      fallback: r.fallback,
-      personalized: r.personalized,
-      removed: r.removed,
-      scope: r.scope,
-      sessionApplied: r.sessionApplied,
-      persisted: r.persisted,
-      searchId: r.searchId ?? o.searchId,
-      total: r.total,
-      wearer: r.wearer,
-      wearerConfidence: r.wearerConfidence,
-      serverTiming: readMeta(res).serverTiming,
-    }) as RecItems;
+      results?: (RecWireFull | RecBatchError)[];
+    };
+    const results = (r.results ?? []).map((x, i) =>
+      "error" in x ? x : recItems(x, requests[i] ?? {}),
+    );
+    ctx.trace?.("recommend", { rails: results.length });
+    return { personalized: r.personalized ?? false, results };
   }
 
   async function post<T>(
@@ -838,5 +953,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, featuresLabelled, recommend, lookalike, lookalikeScore, profile, preferences, messages };
+  return { features, featuresLabelled, recommend, recommendBatch, lookalike, lookalikeScore, profile, preferences, messages };
 }

@@ -7,7 +7,16 @@ import { noopClient } from "./core/client";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from "./core/types";
 // type-only: erased from the bundle, so the browser code never loads
-import type { FeatureMap, FullOptions, Instance, RecItem, RecItems, RecommendOpts } from "./full";
+import type {
+  FeatureMap,
+  FullOptions,
+  Instance,
+  RecBatch,
+  RecItem,
+  RecItems,
+  RecommendBatchOpts,
+  RecommendOpts,
+} from "./full";
 
 export { capturable } from "./autocapture/index";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
@@ -48,9 +57,13 @@ export type {
   PreferencesCleared,
   PreferencesDocument,
   Profile,
+  RecBatch,
+  RecBatchError,
   RecItem,
   RecItems,
   RecommendAlwaysField,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -116,6 +129,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     featuresLabelled: async () => ({}),
     profile: async () => ({}),
     recommend: async () => withResponse<RecItem[], RecResponse>([]) as RecItems,
+    recommendBatch: async (o) => ({
+      personalized: false,
+      results: o.requests.map(() => withResponse<RecItem[], RecResponse>([]) as RecItems),
+    }),
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ status: "insufficient_support" }),
     profileDocument: none,
@@ -172,6 +189,7 @@ export const reset = nop;
 export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
 export const recommend = (o: RecommendOpts): Promise<RecItems> => main.recommend(o);
+export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => main.recommendBatch(o);
 export const lookalike = (context?: unknown, o?: unknown) =>
   main.lookalike(context as never, o as never);
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);

@@ -1536,6 +1536,7 @@ export function createClient(opts: InitOptions): Client {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         surface: opts.surface ?? "web",
         sessionId,
+        ...(to?.surface ? { surface: to.surface } : {}),
         ...(opts.app ? { app: opts.app } : {}),
         ...(landing ? { campaign: landing } : {}),
         ...((to?.role ?? role) ? { role: to?.role ?? role } : {}),

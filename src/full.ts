@@ -56,9 +56,13 @@ import type {
   PreferenceWrite,
   ReadMeta,
   TruncatedWarning,
+  RecBatch,
+  RecBatchError,
   RecItem,
   RecItems,
   RecommendAlwaysField,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -150,6 +154,14 @@ export {
   bindAuth,
 } from "./identity/auth";
 export {
+  createFirstPartyHandoff,
+  FIRST_PARTY_PARAM,
+  type FirstPartyClient,
+  type FirstPartyHandoff,
+  type FirstPartyHandoffOptions,
+  type FirstPartyRedeemed,
+} from "./identity/handoff";
+export {
   commerce,
   ecommercePlugin,
   errorPlugin,
@@ -172,9 +184,13 @@ export type {
   PreferenceWrite,
   ReadMeta,
   TruncatedWarning,
+  RecBatch,
+  RecBatchError,
   RecItem,
   RecItems,
   RecommendAlwaysField,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -317,6 +333,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
   recommend(o: RecommendOpts): Promise<RecItems>;
+  /** Up to ten rails in one call (POST /v1/recommend/batch): one entry per rail, in order; counts as one lookup. */
+  recommendBatch(o: RecommendBatchOpts): Promise<RecBatch>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
@@ -832,6 +850,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) =>
       browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve(noRecs()),
+    recommendBatch: (o) =>
+      browser
+        ? lazyFeatures().then((f) => f.recommendBatch(o))
+        : Promise.resolve({ personalized: false, results: o.requests.map(() => noRecs()) }),
     lookalike: (x, o) =>
       browser
         ? lazyFeatures().then((f) => f.lookalike(x, o))
@@ -1004,6 +1026,7 @@ export const featuresLabelled = (
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 
 export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
+export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => need().recommendBatch(o);
 export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
