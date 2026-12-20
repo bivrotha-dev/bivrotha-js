@@ -428,6 +428,18 @@ The id surfaces on errors: `BivrothaError.requestId` is the body's `requestId`, 
 `X-Request-Id`, else the id the SDK sent (a network error has no answer). `onError` receives it as
 `requestId`, and the debug overlay shows the id of the batch beside each event with a copy button.
 
+### Trace context
+
+An event can carry the W3C trace context of the page's request, so a trace that starts in your
+tracer continues through Bivrotha: the `traceparent` option returns the value for each event, and
+`propagateTrace: true` attaches the traceparent of the active OpenTelemetry span when the option
+returns none (the SDK reads the global the OpenTelemetry API registers and has no dependency on
+it). Nothing is sent by default: a page leaks no trace id unless you ask. The option's own value
+wins over the span's; an invalid value (not `00-<32 hex>-<16 hex>-<2 hex>`, all-zero ids) is never
+sent and the event still goes. The edge answers a request that carried a valid `traceparent` with
+`traceresponse` (your trace id, the edge's span id; readable from the page) and keeps the trace
+id: `GET /api/v1/requests?traceId=<id>` finds the call, and `GET /v1/events?traceId=<id>` the events.
+
 ## Wire format
 
 Each event is the edge envelope: `eventId` (UUIDv7), `eventName`, `schemaVersion: 1`, `occurredAt`,
