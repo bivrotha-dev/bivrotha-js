@@ -35,7 +35,13 @@ it("features request/response match the edge fixture", async () => {
 it("recommend request/response match the edge fixture", async () => {
   const w = recommendWire;
   const m = api(w.response);
-  const items = await m.api.recommend({ catalog: "shop", candidateIds: ["a", "b"], limit: 1 });
+  const items = await m.api.recommend({
+    catalog: "shop",
+    candidateIds: ["a", "b"],
+    limit: 1,
+    locale: "es-MX",
+    rules: { collapse: "groupId" },
+  });
   expect(items).toEqual([
     {
       id: "a",

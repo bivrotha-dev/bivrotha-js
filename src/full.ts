@@ -72,6 +72,11 @@ import type {
   RecommendAlwaysField,
   RecommendAttributeMatch,
   RecommendationClickedProps,
+  RecommendationDismissedProps,
+  RecommendFatigue,
+  RecommendRules,
+  RecommendSponsored,
+  RecommendSponsoredReport,
   RecommendationShownProps,
   RecommendBatchOpts,
   RecommendFallback,
@@ -386,7 +391,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   ): AsyncGenerator<RecItems, void, undefined>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
-  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
+  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. Seeds with an exclude group (RC-102) also answer `similarity` and `excludeSimilarity`; the score is their difference. */
   lookalikeScore(
     seed: string,
     o?: {
@@ -458,6 +463,15 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
     hide(ids: string | string[], o?: { ttlDays?: number }): Promise<PreferenceWrite | null>;
     /** A page of the visitor's hide list. */
     hiddenItems(o?: { cursor?: string; limit?: number }): Promise<HiddenItemsPage | null>;
+  };
+  /** What the visitor does with recommendations besides clicking them. */
+  recommendations: {
+    /**
+     * "Not interested" (RC-68): sends `recommendation_dismissed`. The item (scope `item`, default) or
+     * its brand (scope `brand`) goes to the visitor's `not_interested` / `hidden_brands` list and is not
+     * recommended again; it needs no consent. Remove the card yourself, or use `<bv-recommended dismissible>`.
+     */
+    dismiss(p: RecommendationDismissedProps): void;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -972,6 +986,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       set: (id, wearer) => lazyWearers().then((w) => w.set(id, wearer)),
       remove: (id) => lazyWearers().then((w) => w.remove(id)),
     },
+    recommendations: {
+      dismiss: (p) => {
+        const { recId, itemId, ...rest } = p;
+        track("recommendation_dismissed", { recId, itemId, ...rest });
+      },
+    },
     preferences: {
       get: (o) => (browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null)),
       set: (values, o) =>
@@ -1208,6 +1228,10 @@ export const follow = (kind: FollowKind, ids: string | string[]) =>
 /** Stops following (shorthand for `preferences.unfollow`). */
 export const unfollow = (kind: FollowKind, ids: string | string[]) =>
   need().preferences.unfollow(kind, ids);
+/** "Not interested" on a recommended item (RC-68): shorthand for `recommendations.dismiss`. */
+export const recommendations = {
+  dismiss: (p: RecommendationDismissedProps) => need().recommendations.dismiss(p),
+};
 /** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
 export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),
