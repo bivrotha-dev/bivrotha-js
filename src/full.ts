@@ -118,7 +118,6 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
-export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export type {
   AspectAffinity,
   AspectSource,

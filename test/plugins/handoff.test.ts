@@ -20,6 +20,7 @@ const gate: ConsentGate = {
 
 type Call = { path: string; body: Record<string, unknown> };
 let calls: Call[];
+let assign: ReturnType<typeof vi.spyOn>;
 let answer: (path: string) => { status: number; body: unknown };
 const fakeFetch = vi.fn(async (u: unknown, init?: RequestInit) => {
   const url = new URL(String(u));
@@ -48,11 +49,17 @@ beforeEach(() => {
       ? { status: 200, body: { token: "ho_1" } }
       : { status: 200, body: { network_id: "nid_1", same_org: false } };
   localStorage.clear();
-  history.replaceState({}, "", "/page?x=1");
+  // a click that follows a listed link leaves the window on that host: start every test on the page
+  (window as unknown as { happyDOM: { setURL(u: string): void } }).happyDOM.setURL("http://localhost:3000/page?x=1");
   vi.stubGlobal("fetch", fakeFetch);
   fakeFetch.mockClear();
+  // a held click ends in location.assign, which would move the test window to the listed host
+  assign = vi.spyOn(location, "assign").mockImplementation(() => {});
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  assign.mockRestore();
+});
 
 const link = (href: string) => {
   const a = document.createElement("a");
@@ -63,15 +70,16 @@ const link = (href: string) => {
 /** Clicks `a`; what its href was while the click was being handled, and whether it was cancelled. */
 function click(a: HTMLElement) {
   let seen: string | null = null;
-  const peek = () => {
+  let prevented = false;
+  const peek = (e: Event) => {
     seen = a.getAttribute("href");
-    // a later (bubble) listener: stops the page from really navigating in the test
+    prevented = e.defaultPrevented; // what the SDK did, before this listener cancels the navigation
+    e.preventDefault(); // a later (bubble) listener: stops the page from really navigating in the test
   };
   document.addEventListener("click", peek);
-  const e = new MouseEvent("click", { bubbles: true, cancelable: true });
-  a.dispatchEvent(e);
+  a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   document.removeEventListener("click", peek);
-  return { seen: seen as string | null, prevented: e.defaultPrevented };
+  return { seen: seen as string | null, prevented };
 }
 
 describe("handoff helpers", () => {

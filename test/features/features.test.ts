@@ -33,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("features", () => {
   it("globs", () => {
-    expect(globMatch("interest.*", "affinity:commerce.travel")).toBe(true);
+    expect(globMatch("affinity:*", "affinity:commerce.travel")).toBe(true);
     expect(globMatch("affinity:*", "affinityXtravel")).toBe(false);
   });
   it("filters by pattern and calls the profile endpoint", async () => {

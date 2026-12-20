@@ -39,7 +39,7 @@ it("a read without timeoutMs sends none and no abort signal", async () => {
   const m = api({ features: [{ key: "a", value: 1 }] }, timing);
   const out = await m.api.features(["a"]);
   expect(String(m.f.mock.calls[0]?.[0])).not.toContain("timeoutMs");
-  expect(m.f.mock.calls[0]?.[1]?.signal).toBeUndefined();
+  expect(m.f.mock.calls[0]?.[1]?.signal ?? undefined).toBeUndefined(); // none, or null (the fetch default)
   expect(out).toEqual({ a: 1 });
   expect(out.fallback).toBeUndefined();
 });

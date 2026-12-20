@@ -17,7 +17,7 @@ export type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";
 export { uuidv7 } from "./core/uuid";
 
 /** Same version as the package; a test keeps the two equal. */
-export const WORKER_VERSION = "0.4.0";
+export const WORKER_VERSION = "0.4.1";
 const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 /** The name of the alarm the app registers so the queue is flushed while the worker is idle. */
 export const ALARM_NAME = "bivrotha-flush";
