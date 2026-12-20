@@ -29,6 +29,7 @@ import type { Instance } from "./full";
 
 export { type StaticGate, staticGate } from "./consent/gate";
 export { type Money, money } from "./core/money";
+export { duration, type Quantity, quantity } from "./core/values";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";

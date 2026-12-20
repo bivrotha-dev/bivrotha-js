@@ -36,6 +36,7 @@ export {
 export { noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven } from "./core/money";
+export { duration, type Quantity, quantity } from "./core/values";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
