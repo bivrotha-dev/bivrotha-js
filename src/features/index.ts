@@ -270,6 +270,8 @@ export interface RecommendRules {
   collapse?: "groupId" | "none";
   /** That share (0 to 0.5) of the list is catalog items the strategy did not rank, flagged `exploration` (RC-Q4). */
   explore?: { share: number };
+  /** RC-62: for_you and new_for_you: how much the person's recent items lift items that look like them, per vector space (0 to 1, default 0.3). */
+  vectorBlend?: number;
   /** Shown too often without a click: demote or leave out (needs the org's impression memory). */
   fatigue?: RecommendFatigue;
 }
@@ -325,7 +327,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with, visually_similar (items whose vector is closest to the anchor's or to `vector`; kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together / more_from_owner. */
   itemId?: string;
@@ -419,7 +421,13 @@ export interface RecommendOpts {
    * (default 0.7), `for_you` adds `w * similarity` to the taste score (default 0.3). 0 ignores the
    * vectors. A slot's weights apply unless you set them here.
    */
-  weights?: { vector?: number };
+  weights?: {
+    vector?: number;
+    /** RC-62: per declared vector space, 0 to 1: how much `similar` adds that space's cosine to the anchor (default 0). */
+    vectors?: Record<string, number>;
+  };
+  /** RC-62, `visually_similar`: rank against this instead of the anchor's stored vector: `values` (exactly the space's dimension; search by photo) or `text` (a computed space; search by words). `space` defaults to `image`, else the catalog's first. */
+  vector?: { space?: string; values?: number[]; text?: string };
   /** Stay inside one catalog owner (a store): candidates and popularity come from that owner only. */
   scope?: { owner: string };
   /** Rules per stated preference key, on top of the slot's; a key here overrides the slot's. */
@@ -607,7 +615,8 @@ export type RecommendReasonCode =
   | "exploration"
   | "sponsored"
   | "bundle_with"
-  | "good_price";
+  | "good_price"
+  | "visually_similar";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
