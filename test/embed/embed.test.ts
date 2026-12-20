@@ -52,6 +52,17 @@ describe("createEmbed", () => {
     expect(recs.items).toHaveLength(2);
   });
 
+  it("puts the catalog of the answer on shown and clicked feedback (RC-28)", async () => {
+    const { embed, fetch } = setup();
+    await embed.feedback("shown", { recId: "r1", slot: "s", catalog: "shop", itemIds: ["a"] });
+    await embed.feedback("clicked", { recId: "r1", slot: "s", catalog: "shop", itemId: "a" });
+    await embed.feedback("clicked", { recId: "r1", slot: "s", itemId: "a" });
+    const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies[0].attributes.catalog).toBe("shop");
+    expect(bodies[1].attributes.catalog).toBe("shop");
+    expect(bodies[2].attributes.catalog).toBeUndefined();
+  });
+
   it("reports feedback as recommendation events with no id", async () => {
     const { embed, fetch } = setup();
     await embed.feedback("clicked", {

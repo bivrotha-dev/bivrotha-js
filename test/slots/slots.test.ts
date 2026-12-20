@@ -87,6 +87,31 @@ describe("recommendation events from slots", () => {
     expect(track).toHaveBeenCalledWith("recommendation_clicked", { ...rec, itemId: "b" });
     s.stop();
   });
+  it("puts the answer's catalog on recommendation_shown and recommendation_clicked (RC-28)", async () => {
+    document.body.innerHTML = html;
+    const track = vi.fn();
+    const rec = { recId: "r1", strategy: "similar", slot: "home" };
+    const s = slots({
+      recommend: vi.fn(async () =>
+        Object.assign([{ id: "a", score: 1, ...rec }], { catalog: "shop" }),
+      ),
+      track,
+      config: () => ({}),
+    });
+    await s.run();
+    expect(track).toHaveBeenCalledWith("recommendation_shown", {
+      ...rec,
+      catalog: "shop",
+      itemIds: ["a"],
+    });
+    document.querySelector("a")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(track).toHaveBeenCalledWith("recommendation_clicked", {
+      ...rec,
+      catalog: "shop",
+      itemId: "a",
+    });
+    s.stop();
+  });
   it("sends nothing extra without a recId", async () => {
     document.body.innerHTML = html;
     const track = vi.fn();
