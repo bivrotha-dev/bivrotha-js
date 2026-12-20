@@ -174,6 +174,7 @@ export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export { PROFILE_LIMIT_RULE, profileLimitsOf } from "./profile-limits";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
