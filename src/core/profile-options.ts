@@ -75,6 +75,11 @@ export interface ProfileDocumentOptions {
   /** With `explain: "display"`: the language of `reasonText` (a BCP 47 tag; en, es, fr, de, it, pt, nl, ja ship; default en). */
   locale?: string;
   /**
+   * With `explain: true`: also `reasonText` and `reasonKind` on each explained value, in this locale (PF-103).
+   * @since unreleased
+   */
+  explainLocale?: string;
+  /**
    * `"merged"` (default) reads the visitor as one profile; `"property"` reads only what this
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
    */
@@ -167,6 +172,10 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
   if (o.locale !== undefined) {
     if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.locale)) fail("locale is a BCP 47 tag such as en or pt-BR");
     q.set("locale", o.locale);
+  }
+  if (o.explainLocale !== undefined) {
+    if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.explainLocale)) fail("explainLocale is a BCP 47 tag such as en or pt-BR");
+    q.set("explainLocale", o.explainLocale);
   }
   const i = o.interests;
   if (i?.limit !== undefined) q.set("interests.limit", int("interests.limit", i.limit, 1, 500));
