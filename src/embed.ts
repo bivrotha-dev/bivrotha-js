@@ -78,7 +78,7 @@ export interface EmbedFeedback {
   /** 0-based rank of a clicked item. */
   position?: number | undefined;
   /** The signal level behind the answer or item (RC-60): item, product or cluster. */
-  level?: "item" | "product" | "cluster" | undefined;
+  level?: "item" | "product" | "cluster" | "group" | undefined;
   revenue?: { amount: string; currency: string } | undefined;
 }
 
