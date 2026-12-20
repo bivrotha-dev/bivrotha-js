@@ -512,7 +512,7 @@ export type RecItems = RecItem[] & {
   /** The experiment flag the slot is bound to (`variant` is the arm). */
   flagKey?: string;
   /** True when the visitor was really assigned the arm (consent, rollout and audience held): the widgets send `$exposure` for it. */
-  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out), `empty_catalog`, or `unavailable` (the call failed and the SDK resolved an empty list, see `error`); for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
+  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out), `empty_catalog`, or `unavailable` (the call failed and the SDK resolved an empty list, see `error`); for lookalike also `insufficient_support`, `index_building`, `waiting_for_data` (fewer than 50 eligible profiles) or `not_configured`; treat a value you do not know as "no lookalike numbers". */
   fallback?: string;
   /** With `fallback: "unavailable"`: what failed. `status` is the HTTP status, 0 for a timeout (`code` `timeout`) or a network error (`network_error`). */
   error?: { status: number; code?: string };
