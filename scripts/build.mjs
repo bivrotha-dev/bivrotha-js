@@ -177,6 +177,18 @@ console.log(
 // holds the core entry, as a page downloads it (entry + static chunks, each gzipped), to its budget.
 const coreLimit = 7 * 1024;
 const core = files["core.js"];
+// where the core's bytes are: each file of the page's download and the modules in it (minified bytes)
+for (const f of ["core.js", ...core.chunks]) {
+  const out = esm.metafile.outputs[`dist/${f}`];
+  const own = sizeOf(`dist/${f}`);
+  const mods = Object.entries(out?.inputs ?? {})
+    .map(([m, i]) => [m, i.bytesInOutput])
+    .filter(([, b]) => b > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([m, b]) => `${m.replace(/^src\//, "")} ${b}`)
+    .join(", ");
+  console.log(`core static: ${f} ${own.bytes} B, ${own.gzipBytes} B gz: ${mods}`);
+}
 if (core.totalGzipBytes > coreLimit)
   throw new Error(
     `core.js with its static chunks is ${core.totalGzipBytes} B gzip, over the ${coreLimit} B budget`,

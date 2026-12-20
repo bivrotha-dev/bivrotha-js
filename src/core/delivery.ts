@@ -100,8 +100,6 @@ export interface Delivery {
   forget(): void;
   /** This SDK against the remote config's version guidance. */
   sdkStatus(): SdkStatus;
-  /** reset() (CS-79): the old anonymous id's visitor tokens stop working. Fire and forget. */
-  revokeToken(url: string, token: string, subject: string): void;
   /** Cross-domain handoff (docs/network.md); stopped by destroy(). */
   startHandoff(o: HandoffOptions): void;
   destroy(): void;
@@ -274,23 +272,6 @@ export function createDelivery(env: DeliveryEnv): Delivery {
 
   // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
   const haltKey = `${ns}wr`;
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
-      | (WrongRegion & { at: number; used?: string; key?: string })
-      | null;
-    // the record only holds for the endpoint and key it was made for: a fixed region option retries
-    if (
-      kept &&
-      Date.now() - kept.at < 3_600_000 &&
-      kept.used === endpoint() &&
-      kept.key === opts.propertyKey
-    ) {
-      s.halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
-      q.purge();
-    } else sessionStorage.removeItem(haltKey);
-  } catch {
-    // no sessionStorage: the first 421 of this page halts it
-  }
   function halt(body: unknown) {
     const b = (body ?? {}) as Partial<WrongRegion>;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -838,7 +819,7 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     }
     if (hit === remoteOrigin && hit !== originOf(configured)) {
       s.cspBlocked = hit;
-      env.rejectEndpoint(`cspev:${hit}`, hostOf(hit), "csp");
+      rejectEndpoint(`cspev:${hit}`, hostOf(hit), "csp");
     }
   };
   if (dom) {
@@ -854,14 +835,6 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     record,
     readStored,
     sdkStatus: () => sdkStatusOf(s.cfg, SDK_NAME, SDK_VERSION),
-    revokeToken(u, token, subject) {
-      fetch(u, {
-        method: "POST",
-        keepalive: true,
-        headers: { ...appHeaders, "content-type": "application/json", "x-bivrotha-visitor": token },
-        body: JSON.stringify({ subject }),
-      }).catch(() => {});
-    },
     startHandoff(handoff) {
       void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
         ([h, a]) => {

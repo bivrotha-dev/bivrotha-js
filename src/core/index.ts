@@ -14,7 +14,7 @@ import type {
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { canonicalPurpose, PURPOSES } from "./purpose";
-export { globMatch } from "./rules";
+export { globMatch } from "./glob";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 

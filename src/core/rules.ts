@@ -1,16 +1,8 @@
+import { matchAny } from "./glob";
 import type { Attrs, RemoteConfig, SdkStatus, SdkStatusName } from "./types";
 
-/** 'affinity:*' style glob: '*' matches any run of characters. */
-export function globMatch(pattern: string, s: string): boolean {
-  const re = pattern
-    .split("*")
-    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${re}$`).test(s);
-}
-
-export const matchAny = (patterns: string[] | undefined, s: string): boolean =>
-  !!patterns?.some((p) => globMatch(p, s));
+// the glob is its own module so the core chunk does not carry the rest of this file
+export { globMatch, matchAny } from "./glob";
 
 /** Stable 0..1 bucket (FNV-1a 32) so sampling is sticky per visitor and event. */
 export function unit(...parts: string[]): number {

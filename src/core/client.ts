@@ -5,9 +5,9 @@ import { resolveGate } from "./consent";
 import type { Delivery, DeliveryEnv, Shared } from "./delivery";
 import { BivrothaError } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
-import { Queue, type QueueBackend } from "./queue";
+import { kvBackend, Queue, type QueueBackend } from "./queue";
 import { REGIONS } from "./routes.gen";
-import { matchAny } from "./rules";
+import { matchAny } from "./glob";
 import {
   type AsyncStore,
   cached,
@@ -499,26 +499,22 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const q = new Queue(maxQueue, `${ns}q`, { watch: dom, onError: storageFail });
   q.onOverflow = (n) =>
     reportError("queue_overflow", new Error(`the queue is full: ${n} oldest event(s) dropped`), n);
-  if (queueTarget) {
-    // the backends are lazy chunks: events held before one opens are mirrored when it attaches
-    const kv = (st: Store | AsyncStore) =>
-      import("./queue-kv").then((m): QueueBackend => m.kvBackend(`${ns}q`, st, storageFail));
-    void ("store" in queueTarget
-      ? kv(queueTarget.store)
-      : import("./queue-idb")
-          .then((m) => m.idbBackend(`${ns}q`, storageFail))
-          .catch((e) => {
-            // private mode or no IndexedDB: keep the queue in localStorage
-            log.info("indexedDB is not available, the offline queue stays in localStorage", e);
-            return kv(localStore());
-          })
-    )
-      .then((b) => {
-        if (s.destroyed) return;
-        q.use(b);
-        if (q.persist) void loadQueue();
-      })
-      .catch(storageFail);
+  if (queueTarget && "store" in queueTarget)
+    q.use(kvBackend(`${ns}q`, queueTarget.store, storageFail));
+  else if (queueTarget) {
+    const attach = (b: QueueBackend) => {
+      if (s.destroyed) return;
+      q.use(b);
+      if (q.persist) void loadQueue();
+    };
+    void import("./queue-idb")
+      .then((m) => m.idbBackend(`${ns}q`, storageFail))
+      .then(attach)
+      .catch((e) => {
+        // private mode or no IndexedDB: keep the queue in localStorage
+        log.info("indexedDB is not available, the offline queue stays in localStorage", e);
+        attach(kvBackend(`${ns}q`, localStore(), storageFail));
+      });
   }
   const retry = {
     maxRetries: 10,
@@ -620,6 +616,25 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       ...(events === undefined ? {} : { events }),
     };
     return lastError;
+  }
+
+  // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${ns}wr`) ?? "null") as
+      | (WrongRegion & { at: number; used?: string; key?: string })
+      | null;
+    // the record only holds for the endpoint and key it was made for: a fixed region option retries
+    if (
+      kept &&
+      Date.now() - kept.at < 3_600_000 &&
+      kept.used === endpoint() &&
+      kept.key === opts.propertyKey
+    ) {
+      s.halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
+      q.purge();
+    } else sessionStorage.removeItem(`${ns}wr`);
+  } catch {
+    // no sessionStorage: the first 421 of this page halts it
   }
 
   // Last known config first, so a kill switch applies before the network answers.
@@ -1042,12 +1057,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const unsub = gate.subscribe(onConsent);
   gate.bind?.({ read: () => load().then((d) => d.readStored()) });
   onConsent();
-  try {
-    // a 421 wrong_region of this tab's session is restored by the delivery chunk (it halts the client)
-    if (sessionStorage.getItem(`${ns}wr`)) via(() => {});
-  } catch {
-    // no sessionStorage
-  }
 
   const client: Client = {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
@@ -1134,8 +1143,16 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       // on the network, and the token expires on its own if this call is lost.
       const vt = visitorToken();
       if (vt && granted()) {
-        const [u, subject] = [url("/v1/visitor-tokens/revoke"), anon];
-        via((d) => d.revokeToken(u, vt, subject));
+        fetch(url("/v1/visitor-tokens/revoke"), {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            ...appHeaders,
+            "content-type": "application/json",
+            "x-bivrotha-visitor": vt,
+          },
+          body: JSON.stringify({ subject: anon }),
+        }).catch(() => {});
       }
       accountId = undefined;
       groupId = undefined;
