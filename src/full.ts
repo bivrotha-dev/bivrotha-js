@@ -350,7 +350,12 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
   lookalikeScore(
     seed: string,
-    o?: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null },
+    o?: {
+      subject?: LookalikeOpts["subject"];
+      context?: LookalikeContext | null;
+      /** Also answer `explain` (the closest dimensions) and `explainValues`. */
+      explain?: boolean;
+    },
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
