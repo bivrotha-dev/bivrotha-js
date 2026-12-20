@@ -21,7 +21,8 @@ export type ProfileSection =
   | "affinities"
   | "state"
   | "freshness"
-  | "completeness";
+  | "completeness"
+  | "follows";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
@@ -104,6 +105,12 @@ export interface ProfileDocumentOptions {
    */
   explainLocale?: string;
   /**
+   * With the interests section: drop network interests whose newest signal is older than this bucket.
+   * A network interest carries `recency` (`7d`, `30d`, `90d` or `older`), never a time (PF-36).
+   * @since unreleased
+   */
+  networkRecency?: "7d" | "30d" | "90d";
+  /**
    * `"merged"` (default) reads the visitor as one profile; `"property"` reads only what this
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
    */
@@ -157,6 +164,7 @@ const SECTIONS: readonly string[] = [
   "state",
   "freshness",
   "completeness",
+  "follows",
 ];
 
 const fail = (m: string): never => {
@@ -211,6 +219,11 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
     if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.explainLocale))
       fail("explainLocale is a BCP 47 tag such as en or pt-BR");
     q.set("explainLocale", o.explainLocale);
+  }
+  if (o.networkRecency !== undefined) {
+    if (!["7d", "30d", "90d"].includes(o.networkRecency))
+      fail('networkRecency is "7d", "30d" or "90d"');
+    q.set("networkRecency", o.networkRecency);
   }
   const i = o.interests;
   if (i?.limit !== undefined) q.set("interests.limit", int("interests.limit", i.limit, 1, 500));

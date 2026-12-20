@@ -169,6 +169,8 @@ export interface RecommendFilters {
   /** `true`: only items with an image; `false`: only items without. */
   hasImage?: boolean;
   inStock?: boolean;
+  /** `bundle_with`: how many items the bundle needs (1 to 100); the answer's `bundle.missing` says how many the owner is short, and the default limit rises to it. */
+  minItems?: number;
   excludeSeen?: boolean;
   /** Default true. `false` lets an anchor that also ranks stay in `viewed_together` and `bought_together`. */
   excludeAnchors?: boolean;
@@ -259,12 +261,14 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with (kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together / more_from_owner. */
   itemId?: string;
   /** Anchor items (at most 50), each an id or `{id, weight}`; replace `itemId` (sending both is a 400 naming `itemId`) and, as anchors, `seenIds`. `similar` averages over them; the pair strategies multiply each anchor's counts by its weight. */
   itemIds?: Array<string | { id: string; weight?: number }>;
+  /** `bundle_with`: the items in the cart, besides or instead of `itemId` (at most 100). The bundle is of the owner of `itemId`, else the owner most of them share. They are left out of the answer. */
+  cartItemIds?: string[];
   segmentId?: string;
   /** Where the answer is shown (MK-86): the word of `context.surface`, for example `embed` or `world`. */
   surface?: string;
@@ -504,7 +508,8 @@ export type RecommendReasonCode =
   | "ending_soon"
   | "more_from_owner"
   | "exploration"
-  | "sponsored";
+  | "sponsored"
+  | "bundle_with";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -578,6 +583,8 @@ export interface RecMeta {
   toppedUp?: number;
   /** `below_min`: how many items were found (the list is empty). */
   available?: number;
+  /** `bundle_with`: the owner every item is from and how full the bundle is. */
+  bundle?: { owner: string; anchorCount: number; minItems: number; missing: number; available: number };
   /** Paged answers (RC-50): the cursor of the next page (send it as `cursor`); absent on the last page. */
   nextCursor?: string;
   /** The level of the signal behind the first item (RC-60); absent for strategies with no co-signals. */
@@ -756,6 +763,8 @@ export interface RecItem {
     itemId?: string;
     signal?: "vector" | "catalog";
     matched?: string[];
+    /** `followed_owner`: what the person follows that this item came from. */
+    target?: { type: "seller" | "store" | "owner" | "brand" | "category"; id: string };
     /** `followed_owner`: the owner of this item that the visitor follows. */
     owner?: string;
     /** `back_in_stock` and `price_dropped`: how the person touched the item (the strongest wins). */
