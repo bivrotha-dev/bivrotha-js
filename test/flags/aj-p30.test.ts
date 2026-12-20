@@ -178,7 +178,7 @@ describe("a document older than the max age is revalidated on the next evaluatio
     vi.stubGlobal("fetch", (url: string, init?: unknown) =>
       String(url).includes("/v1/flags/usage")
         ? Promise.resolve({ status: 204, ok: true })
-        : fetchMock(url, init),
+        : (fetchMock as (...a: unknown[]) => unknown)(url, init),
     );
   });
   afterEach(() => vi.useRealTimers());
