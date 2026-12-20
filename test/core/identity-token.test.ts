@@ -44,7 +44,12 @@ type Case = {
   tokens: string[] | null;
   responses: Answer[];
   writes?: number;
-  expect: { requests: number; identityHeaders: (string | null)[]; tokenCalls: number; queued: number };
+  expect: {
+    requests: number;
+    identityHeaders: (string | null)[];
+    tokenCalls: number;
+    queued: number;
+  };
 };
 const shared = (suite as unknown as { identityToken: { cases: Case[] } }).identityToken.cases;
 
@@ -67,7 +72,9 @@ for (const c of shared.filter((x) => !x.sdks || x.sdks.includes("js"))) {
       await cl.flush();
     }
     expect(fetchMock).toHaveBeenCalledTimes(c.expect.requests);
-    expect(fetchMock.mock.calls.map(sentHeader).map((h) => h ?? null)).toEqual(c.expect.identityHeaders);
+    expect(fetchMock.mock.calls.map(sentHeader).map((h) => h ?? null)).toEqual(
+      c.expect.identityHeaders,
+    );
     expect(calls).toBe(c.expect.tokenCalls);
     fetchMock.mockImplementation(async () => new Response("{}", { status: 202 }));
     await cl.flush();

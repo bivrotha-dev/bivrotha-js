@@ -26,6 +26,13 @@ import type {
 } from "./core/profile-options";
 import { pagesOf, type RecResponse, withResponse } from "./core/recs";
 import { globMatch as matchKey } from "./core/rules";
+import {
+  type SuggestionConvertedProps,
+  type SuggestionEditedProps,
+  type SuggestionProps,
+  type SuggestionRejectedProps,
+  suggestionAttrs,
+} from "./core/suggestions";
 import type {
   Attrs,
   AutocaptureRules,
@@ -51,13 +58,6 @@ import type {
   TrackOptions,
   UndeclaredFlagKey,
 } from "./core/types";
-import {
-  type SuggestionConvertedProps,
-  type SuggestionEditedProps,
-  type SuggestionProps,
-  type SuggestionRejectedProps,
-  suggestionAttrs,
-} from "./core/suggestions";
 import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
@@ -81,13 +81,10 @@ import type {
   RecommendAttributeMatch,
   RecommendationClickedProps,
   RecommendationDismissedProps,
-  RecommendFatigue,
-  RecommendRules,
-  RecommendSponsored,
-  RecommendSponsoredReport,
   RecommendationShownProps,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendFatigue,
   RecommendField,
   RecommendFilters,
   RecommendMixEntry,
@@ -98,6 +95,9 @@ import type {
   RecommendReasonCode,
   RecommendRule,
   RecommendRuleRange,
+  RecommendRules,
+  RecommendSponsored,
+  RecommendSponsoredReport,
   RecommendRules,
   RecommendSession,
   RemovedItem,
@@ -165,7 +165,6 @@ export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export type { BivrothaClient } from "./core/client.gen";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven, type Units, units } from "./core/money";
-export { duration, type Quantity, quantity } from "./core/values";
 export type {
   AspectAffinity,
   AspectSource,
@@ -183,7 +182,7 @@ export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
-export { PROFILE_LIMIT_RULE, profileLimitsOf } from "./profile-limits";
+export { duration, type Quantity, quantity } from "./core/values";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
@@ -209,6 +208,7 @@ export {
   pageViewPlugin,
   replayLinkPlugin,
 } from "./plugins/index";
+export { PROFILE_LIMIT_RULE, profileLimitsOf } from "./profile-limits";
 export { proxyEndpoint } from "./proxy/index";
 // Read results, generated from the edge OpenAPI (tools/sdk-gen).
 export type {

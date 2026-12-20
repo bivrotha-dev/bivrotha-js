@@ -16,7 +16,6 @@ import type {
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { canonicalPurpose, PURPOSES } from "./purpose";
-export { globMatch } from "./rules";
 export {
   REFUND_KINDS,
   type RefundInput,
@@ -26,27 +25,28 @@ export {
   refundAttrs,
 } from "./refund";
 export {
+  type DisputeInput,
+  type DisputeKind,
+  disputeClosedAttrs,
+  disputeOpenedAttrs,
+  RETURN_EVENTS,
+  RETURN_REASONS,
+  type ReturnedLine,
+  type ReturnOutcome,
+  type ReturnReason,
+  type ReturnRequestedInput,
+  type ReturnResolvedInput,
+  returnRequestedAttrs,
+  returnResolvedAttrs,
+} from "./returns";
+export {
   RISK_FLAG_EVENTS,
   type RiskFlagAction,
   type RiskFlagInput,
   riskFlagAttrs,
 } from "./risk-flag";
+export { globMatch } from "./rules";
 export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./touch";
-export {
-  type DisputeInput,
-  type DisputeKind,
-  RETURN_EVENTS,
-  RETURN_REASONS,
-  type ReturnOutcome,
-  type ReturnReason,
-  type ReturnRequestedInput,
-  type ReturnResolvedInput,
-  type ReturnedLine,
-  disputeClosedAttrs,
-  disputeOpenedAttrs,
-  returnRequestedAttrs,
-  returnResolvedAttrs,
-} from "./returns";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 

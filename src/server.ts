@@ -43,11 +43,11 @@ export {
 export { noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven, type Units, units } from "./core/money";
-export { duration, type Quantity, quantity } from "./core/values";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export { duration, type Quantity, quantity } from "./core/values";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export type {
   FeatureMap,
@@ -75,18 +75,10 @@ export type {
   RecommendAttributeMatch,
   RecommendationClickedProps,
   RecommendationDismissedProps,
-  RecommendFatigue,
-  RecommendRules,
-  RecommendSponsored,
-  RecommendSponsoredReport,
   RecommendationShownProps,
-  SuggestionConvertedProps,
-  SuggestionEditedProps,
-  SuggestionProps,
-  SuggestionRejectedProps,
-  SuggestionRejectReason,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendFatigue,
   RecommendField,
   RecommendFilters,
   RecommendMixEntry,
@@ -98,9 +90,17 @@ export type {
   RecommendRule,
   RecommendRuleRange,
   RecommendRules,
+  RecommendRules,
   RecommendSession,
+  RecommendSponsored,
+  RecommendSponsoredReport,
   RemovedItem,
   SlotOptions,
+  SuggestionConvertedProps,
+  SuggestionEditedProps,
+  SuggestionProps,
+  SuggestionRejectedProps,
+  SuggestionRejectReason,
 } from "./full";
 export {
   type AuthProvider,

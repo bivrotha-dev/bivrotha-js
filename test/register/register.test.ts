@@ -140,7 +140,7 @@ const OK: Line[] = [
   ["node", 'void node.identify({ accountId: "a", traits: { plan: "pro", $set: 1 } });'],
   ["node", 'void node.traits({ accountId: "a" }, { seats: 2 });'],
   ["mobile", 'void mobile.identify({ accountId: "a" }, { plan: "pro" });'],
-  ["mobile", 'void mobile.traits({ seats: 2, $inc: 1 });'],
+  ["mobile", "void mobile.traits({ seats: 2, $inc: 1 });"],
 ];
 
 // every line is one compile error
@@ -195,7 +195,10 @@ const PLAIN: Line[] = [
   ["sdk", 'identify({ accountId: "a" }, { anything: 1 }); trait({ plan: "x" });'],
   ["node", 'void node.identify({ accountId: "a", traits: { anything: 1 } });'],
   ["node", 'void node.traits({ accountId: "a" }, { anything: 1 });'],
-  ["mobile", 'void mobile.identify({ accountId: "a" }, { anything: 1 }); void mobile.traits({ a: 1 });'],
+  [
+    "mobile",
+    'void mobile.identify({ accountId: "a" }, { anything: 1 }); void mobile.traits({ a: 1 });',
+  ],
 ];
 
 describe("Register (DX-24)", () => {

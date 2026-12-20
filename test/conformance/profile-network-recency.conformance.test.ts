@@ -16,7 +16,8 @@ interface Case {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("shared conformance suite: profile network recency", () => {
-  for (const c of (whole as unknown as { profileNetworkRecency: { cases: Case[] } }).profileNetworkRecency.cases) {
+  for (const c of (whole as unknown as { profileNetworkRecency: { cases: Case[] } })
+    .profileNetworkRecency.cases) {
     it(c.name, async () => {
       const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));
       vi.stubGlobal("fetch", f);

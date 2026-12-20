@@ -17,7 +17,6 @@ import {
   type Store,
 } from "./storage";
 import { eventTraceparent } from "./trace";
-import { clearVisit, noteVisit, readVisit, type VisitEvent } from "./visit";
 import type {
   Attrs,
   CampaignContext,
@@ -48,6 +47,7 @@ import type {
 } from "./types";
 import { scrubContext } from "./url-strip";
 import { uuidv7 } from "./uuid";
+import { clearVisit, noteVisit, readVisit, type VisitEvent } from "./visit";
 
 // The option is declared next to the code that reads it; interfaces merge.
 declare module "./types" {
@@ -708,7 +708,11 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         method: "POST",
         body,
         keepalive: true,
-        headers: { ...appHeaders, ...heldIdentityHeaders(), ...(t ? { "X-Bivrotha-Visitor": t } : {}) },
+        headers: {
+          ...appHeaders,
+          ...heldIdentityHeaders(),
+          ...(t ? { "X-Bivrotha-Visitor": t } : {}),
+        },
       }).catch(() => {});
       return true;
     }
@@ -1569,7 +1573,10 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       if (withdrawn.length && !opts.recordConsent && !quietRevoke) sendRevokeNotice(withdrawn);
     }
     for (const p of PURPOSES) seen[p] = gate.status(p);
-    if (gate.status("personalization") !== "granted" && gate.status("recommendations") !== "granted")
+    if (
+      gate.status("personalization") !== "granted" &&
+      gate.status("recommendations") !== "granted"
+    )
       clearVisit(ns);
     if (gate.status("analytics") === "denied")
       q.purge(); // held events are discarded on denial
@@ -1668,7 +1675,8 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     const landing = campaignOf();
     const pin = to?.schemaVersion ?? opts.schemaVersions?.[eventName];
     if (groupId !== undefined) attrs.$group_id = groupId;
-    if (typeof to?.dedupeId === "string" && to.dedupeId && to.dedupeId.length <= 256) attrs.$dedupe_id = to.dedupeId; // IN-37
+    if (typeof to?.dedupeId === "string" && to.dedupeId && to.dedupeId.length <= 256)
+      attrs.$dedupe_id = to.dedupeId; // IN-37
     // per call, then setGroupContext, then init, then group()
     const group = to?.groupId ?? groupContext.groupId ?? opts.groupId ?? groupId;
     const named = { ...opts.groups, ...groupContext.groups, ...to?.groups };

@@ -761,7 +761,13 @@ export interface RecMeta {
   /** `below_min`: how many items were found (the list is empty). */
   available?: number;
   /** `bundle_with`: the owner every item is from and how full the bundle is. */
-  bundle?: { owner: string; anchorCount: number; minItems: number; missing: number; available: number };
+  bundle?: {
+    owner: string;
+    anchorCount: number;
+    minItems: number;
+    missing: number;
+    available: number;
+  };
   /** Paged answers (RC-50): the cursor of the next page (send it as `cursor`); absent on the last page. */
   nextCursor?: string;
   /** The level of the signal behind the first item (RC-60); absent for strategies with no co-signals. */
@@ -1092,7 +1098,12 @@ export type {
 
 /** The locale the client option names: its tag, or the visitor's language for "browser" (RC-74). */
 function defaultLocale(option: string | undefined = "browser"): string | undefined {
-  const tag = option === "browser" ? (typeof navigator !== "undefined" ? navigator.language : undefined) : option;
+  const tag =
+    option === "browser"
+      ? typeof navigator !== "undefined"
+        ? navigator.language
+        : undefined
+      : option;
   return tag && /^[A-Za-z0-9_-]{1,35}$/.test(tag) ? tag : undefined;
 }
 

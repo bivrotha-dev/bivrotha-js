@@ -24,7 +24,10 @@ describe("refundAttrs (EV-105, EV-106)", () => {
     expect(
       refundAttrs({
         orderId: "o9",
-        items: [{ item_id: "a", quantity: 2, amount: { amount: "1.50", currency: "USD" } }, { item_id: "b" }],
+        items: [
+          { item_id: "a", quantity: 2, amount: { amount: "1.50", currency: "USD" } },
+          { item_id: "b" },
+        ],
       }).items,
     ).toEqual([
       { item_id: "a", quantity: 2, amount: { amount: "1.50", currency: "USD" } },
@@ -36,11 +39,18 @@ describe("refundAttrs (EV-105, EV-106)", () => {
     expect(() => refundAttrs({ orderId: "x".repeat(257) })).toThrow(TypeError);
     // @ts-expect-error not a kind
     expect(() => refundAttrs({ orderId: "o", kind: "gift" })).toThrow(TypeError);
-    expect(() => refundAttrs({ orderId: "o", amount: { amount: "-1", currency: "EUR" } })).toThrow(TypeError);
-    expect(() => refundAttrs({ orderId: "o", amount: { amount: "1", currency: "EURO" } })).toThrow(TypeError);
+    expect(() => refundAttrs({ orderId: "o", amount: { amount: "-1", currency: "EUR" } })).toThrow(
+      TypeError,
+    );
+    expect(() => refundAttrs({ orderId: "o", amount: { amount: "1", currency: "EURO" } })).toThrow(
+      TypeError,
+    );
     expect(() => refundAttrs({ orderId: "o", items: [{ item_id: "" }] })).toThrow(TypeError);
     expect(() =>
-      refundAttrs({ orderId: "o", items: Array.from({ length: 101 }, (_, i) => ({ item_id: `i${i}` })) }),
+      refundAttrs({
+        orderId: "o",
+        items: Array.from({ length: 101 }, (_, i) => ({ item_id: `i${i}` })),
+      }),
     ).toThrow(TypeError);
   });
 });

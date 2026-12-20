@@ -29,11 +29,11 @@ import type { Instance } from "./full";
 
 export { type StaticGate, staticGate } from "./consent/gate";
 export { type Money, money, type Units, units } from "./core/money";
-export { duration, type Quantity, quantity } from "./core/values";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export { duration, type Quantity, quantity } from "./core/values";
 
 /** Same version as the package; a test keeps the two equal. */
 export const WORKER_VERSION = "0.4.1";

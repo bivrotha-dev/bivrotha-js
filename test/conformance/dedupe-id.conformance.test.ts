@@ -18,7 +18,11 @@ describe("shared conformance suite: dedupeId", () => {
   for (const c of fragment.dedupeId.cases.filter((x) => x.scope === "browser")) {
     it(c.name, async () => {
       const id = "id" in c ? (c.id as string) : "x".repeat((c as { idLength: number }).idLength);
-      const client = createClient({ propertyKey: "bvp_test", remoteConfig: false, consent: granted });
+      const client = createClient({
+        propertyKey: "bvp_test",
+        remoteConfig: false,
+        consent: granted,
+      });
       client.track("purchase", { order_id: "o1" }, { dedupeId: id });
       await client.flush();
       const body = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));

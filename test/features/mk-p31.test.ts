@@ -65,7 +65,9 @@ const shared = JSON.parse(
 describe("saved searches conformance", () => {
   for (const c of shared) {
     it(c.name, async () => {
-      const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(c.answer)));
+      const f = vi.fn(
+        async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(c.answer)),
+      );
       vi.stubGlobal("fetch", f);
       const api = createSearchesExt({
         failed,

@@ -65,7 +65,9 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
     expect(h.out).toEqual(["wrote out.ts (2 events)"]);
     expect(h.err).toEqual(["bivrotha-events is now: bivrotha generate --api --format ts-augment"]);
     // EV-63: the trait plan is the type Traits and Register.traits, never an event
-    expect(h.files["out.ts"]).toContain('export type Traits = {\n  plan?: "free" | "pro" | "team";');
+    expect(h.files["out.ts"]).toContain(
+      'export type Traits = {\n  plan?: "free" | "pro" | "team";',
+    );
     expect(h.files["out.ts"]).toContain("traits: Traits;");
     expect(h.files["out.ts"]).not.toContain("  traits: {");
   });
