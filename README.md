@@ -150,6 +150,12 @@ exported symbol has no release.
 | `CmpGateOptions` | `map` | 0.4.1 |
 | `CmpGateOptions` | `nativeFirst` | 0.4.1 |
 | `CmpGateOptions` | `categoryMap` | 0.4.1 |
+| `FirstPartyHandoffOptions` | `client` | ? |
+| `FirstPartyHandoffOptions` | `propertyKey` | ? |
+| `FirstPartyHandoffOptions` | `endpoint` | ? |
+| `FirstPartyHandoffOptions` | `appId` | ? |
+| `FirstPartyHandoffOptions` | `fetch` | ? |
+| `FirstPartyHandoffOptions` | `param` | ? |
 | `FlagOptions` | `exposure` | ? |
 | `FlagOptions` | `segments` | 0.3.0 |
 | `FlagOptions` | `traits` | 0.3.0 |
@@ -233,6 +239,7 @@ exported symbol has no release.
 | `RecommendOpts` | `strategy` | 0.3.0 |
 | `RecommendOpts` | `itemId` | 0.3.0 |
 | `RecommendOpts` | `segmentId` | 0.3.0 |
+| `RecommendOpts` | `surface` | ? |
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
@@ -309,6 +316,7 @@ exported symbol has no release.
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
 | `TrackOptions` | `dedupeKey` | ? |
+| `TrackOptions` | `surface` | ? |
 | `WorkerOptions` | `key` | 0.4.1 |
 | `WorkerOptions` | `endpoint` | 0.4.1 |
 | `WorkerOptions` | `storage` | 0.4.1 |
