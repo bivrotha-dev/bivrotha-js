@@ -55,8 +55,8 @@ describe("per-domain aspect types (PF-58)", () => {
     const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
     expect(pkg.exports["./aspects/*"].types).toBe("./dist/types/aspects/*.d.ts");
     // `./aspects/apparel` resolves to dist/types/aspects/apparel.d.ts, which tsc writes from this file
-    expect(readFileSync(new URL("../../src/aspects/apparel.ts", import.meta.url), "utf8")).toContain(
-      "export interface ApparelAspects",
-    );
+    expect(
+      readFileSync(new URL("../../src/aspects/apparel.ts", import.meta.url), "utf8"),
+    ).toContain("export interface ApparelAspects");
   });
 });

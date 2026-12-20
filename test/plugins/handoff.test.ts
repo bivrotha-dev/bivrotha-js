@@ -50,7 +50,9 @@ beforeEach(() => {
       : { status: 200, body: { network_id: "nid_1", same_org: false } };
   localStorage.clear();
   // a click that follows a listed link leaves the window on that host: start every test on the page
-  (window as unknown as { happyDOM: { setURL(u: string): void } }).happyDOM.setURL("http://localhost:3000/page?x=1");
+  (window as unknown as { happyDOM: { setURL(u: string): void } }).happyDOM.setURL(
+    "http://localhost:3000/page?x=1",
+  );
   vi.stubGlobal("fetch", fakeFetch);
   fakeFetch.mockClear();
   // a held click ends in location.assign, which would move the test window to the listed host

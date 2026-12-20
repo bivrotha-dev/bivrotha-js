@@ -3,11 +3,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { cmpGate } from "../../src/consent/gate";
-import {
-  checkStepCase,
-  type Recorded,
-  type StepCase,
-} from "../../../conformance-kit/src/compare";
+import { checkStepCase, type Recorded, type StepCase } from "../../../conformance-kit/src/compare";
 import { createClient } from "../../src/core/client";
 import { type BivrothaError, failed } from "../../src/core/errors";
 import { expandBatch } from "../core/wire";

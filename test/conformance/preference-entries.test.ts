@@ -45,7 +45,8 @@ for (const c of cases) {
       "preferences.add": () => p.add(c.call.key ?? "", c.call.entries ?? [], o),
       "preferences.remove": () => p.remove(c.call.key ?? "", c.call.values ?? []),
       "preferences.hide": () => p.hide(c.call.ids ?? "", o),
-      "preferences.hiddenItems": () => p.hiddenItems({
+      "preferences.hiddenItems": () =>
+        p.hiddenItems({
           ...(c.call.cursor ? { cursor: c.call.cursor } : {}),
           ...(c.call.limit ? { limit: c.call.limit } : {}),
         }),

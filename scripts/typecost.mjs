@@ -67,7 +67,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ([n, what]) =>
       `| ${what} | ${got[n].seconds.toFixed(2)} s | ${mb(got[n].memory)} | ${got[n].types.toLocaleString("en-US")} |`,
   );
-  const table = ["| Fixture | Check time | Memory | Types |", "| --- | --- | --- | --- |", ...rows].join("\n");
+  const table = [
+    "| Fixture | Check time | Memory | Types |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+  ].join("\n");
   console.log(process.argv.includes("--markdown") ? table : `${table}\n`);
   const b = got.baseline;
   const d = got.domain;

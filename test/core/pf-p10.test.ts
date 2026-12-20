@@ -34,7 +34,12 @@ describe("event context role, forSelf, recipient and wearer (PF-18, PF-19, PF-20
     const [a, b, cc, d] = sent;
     expect(a?.context).toMatchObject({ role: "buyer" });
     expect(a?.context.forSelf).toBeUndefined();
-    expect(b?.context).toMatchObject({ role: "seller", forSelf: false, recipient: "children", wearer: "mia" });
+    expect(b?.context).toMatchObject({
+      role: "seller",
+      forSelf: false,
+      recipient: "children",
+      wearer: "mia",
+    });
     expect(cc?.context).toMatchObject({ role: "staff", forSelf: true });
     expect(d?.context.role).toBeUndefined();
     c.destroy();

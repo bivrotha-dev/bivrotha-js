@@ -76,7 +76,9 @@ const addons = ["features", "flags", "slots", "overlay", "integrations"];
 const addonFile = (n) => `bivrotha.${n}.global.js`;
 await build({
   ...common,
-  entryPoints: Object.fromEntries(addons.map((n) => [`bivrotha.${n}.global`, `src/addons/${n}.ts`])),
+  entryPoints: Object.fromEntries(
+    addons.map((n) => [`bivrotha.${n}.global`, `src/addons/${n}.ts`]),
+  ),
   outdir: "dist",
   format: "iife",
 });

@@ -5,7 +5,11 @@ import { failed } from "../../src/core/errors";
 
 type Case = {
   name: string;
-  call: { channel: "email" | "sms" | "push"; state: "subscribed" | "unsubscribed"; reason?: string };
+  call: {
+    channel: "email" | "sms" | "push";
+    state: "subscribed" | "unsubscribed";
+    reason?: string;
+  };
   request: { method: string; path: string; body: Record<string, unknown> };
 };
 const cases = (suite as unknown as { subscriptions: { cases: Case[] } }).subscriptions.cases;

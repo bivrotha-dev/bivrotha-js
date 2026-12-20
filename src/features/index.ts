@@ -339,11 +339,11 @@ export type RecItems = RecItem[] & {
   personalized?: boolean;
   removed?: RemovedItem[];
 } & RecMeta & {
-  /** The request's `searchId`. */
-  searchId?: string;
-  /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
-  total?: number;
-};
+    /** The request's `searchId`. */
+    searchId?: string;
+    /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
+    total?: number;
+  };
 
 /** A renderable recommendation. recId, strategy and slot are for the shown/clicked events. */
 export interface RecItem {
@@ -537,10 +537,13 @@ export function createFeatures(ctx: FeaturesCtx) {
   ): Promise<FeatureMap & ReadMeta> {
     const got = await fetchFeatures(patterns, opts);
     const { fallback, serverTiming } = got;
-    return hiddenMeta(Object.fromEntries(Object.entries(got as LabelledFeatureMap).map(([k, f]) => [k, f.value])), {
-      ...(fallback ? { fallback } : {}),
-      ...(serverTiming ? { serverTiming } : {}),
-    });
+    return hiddenMeta(
+      Object.fromEntries(Object.entries(got as LabelledFeatureMap).map(([k, f]) => [k, f.value])),
+      {
+        ...(fallback ? { fallback } : {}),
+        ...(serverTiming ? { serverTiming } : {}),
+      },
+    );
   }
 
   /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
@@ -670,9 +673,13 @@ export function createFeatures(ctx: FeaturesCtx) {
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
     const { qs, signal } = deadline(o.timeoutMs);
-    const res = await send("profile", `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}${qs}`, {
-      signal,
-    });
+    const res = await send(
+      "profile",
+      `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}${qs}`,
+      {
+        signal,
+      },
+    );
     if (!res.ok) return failed(res, "profile");
     const meta = readMeta(res);
     // at the deadline the edge answers {profile: null, fallback: "deadline"}: an unknown visitor, marked
@@ -814,5 +821,14 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, featuresLabelled, recommend, lookalike, lookalikeScore, profile, preferences, messages };
+  return {
+    features,
+    featuresLabelled,
+    recommend,
+    lookalike,
+    lookalikeScore,
+    profile,
+    preferences,
+    messages,
+  };
 }

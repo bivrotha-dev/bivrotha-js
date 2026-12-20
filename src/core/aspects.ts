@@ -14873,8 +14873,25 @@ export type AspectKey =
   | "yoga_mindfulness.apparel_spend_band";
 /** The value of each aspect whose shape is more than a scalar (map, object, list of records, range, money). */
 export interface AspectValues {
-  "accessibility.assistive_tech_used": Array<"screen_reader" | "magnifier" | "switch_access" | "voice_control" | "eye_tracking" | "braille_display" | "hearing_aid" | "cochlear_implant" | "captioning_device" | "other">;
-  "accessibility.caption_style": { font_size?: string; colour?: string; background_opacity?: number; position?: string; speaker_labels?: boolean };
+  "accessibility.assistive_tech_used": Array<
+    | "screen_reader"
+    | "magnifier"
+    | "switch_access"
+    | "voice_control"
+    | "eye_tracking"
+    | "braille_display"
+    | "hearing_aid"
+    | "cochlear_implant"
+    | "captioning_device"
+    | "other"
+  >;
+  "accessibility.caption_style": {
+    font_size?: string;
+    colour?: string;
+    background_opacity?: number;
+    position?: string;
+    speaker_labels?: boolean;
+  };
   "accessibility.assistive_tech_versions": Record<string, string>;
   "account.plan_entitlements": Array<string>;
   "account.addons": Array<string>;
@@ -14890,13 +14907,41 @@ export interface AspectValues {
   "apparel.kids_size_by_age": Record<string, string>;
   "apparel.favorite_brands": Array<string>;
   "apparel.brand_fit_notes": Record<string, string>;
-  "apparel.size_profile": { tops?: string; bottoms?: string; dresses?: string; outerwear?: string; underwear?: string; size_system?: "us" | "uk" | "eu" | "fr" | "it" | "jp" | "cn" | "au" | "kr" | "br" | "mx" | "alpha" };
+  "apparel.size_profile": {
+    tops?: string;
+    bottoms?: string;
+    dresses?: string;
+    outerwear?: string;
+    underwear?: string;
+    size_system?:
+      | "us"
+      | "uk"
+      | "eu"
+      | "fr"
+      | "it"
+      | "jp"
+      | "cn"
+      | "au"
+      | "kr"
+      | "br"
+      | "mx"
+      | "alpha";
+  };
   "apparel.style_preferences": Array<string>;
-  "apparel.style_profile": { archetypes?: Array<string>; colours?: Array<string>; fits?: Array<string>; trend_orientation?: string; completed_on?: string };
+  "apparel.style_profile": {
+    archetypes?: Array<string>;
+    colours?: Array<string>;
+    fits?: Array<string>;
+    trend_orientation?: string;
+    completed_on?: string;
+  };
   "apparel.brand_affinities": Record<string, number>;
   "apparel.category_spend": Record<string, number | { amount: number; currency: string }>;
   "appliances.appliance_age_map": Record<string, number>;
-  "appliances.replacement_intent_by_type": Record<string, "none" | "considering" | "shopping" | "buying_now">;
+  "appliances.replacement_intent_by_type": Record<
+    string,
+    "none" | "considering" | "shopping" | "buying_now"
+  >;
   "appliances.appliance_brand_names": Array<string>;
   "appliances.warranty_status_map": Record<string, "in_manufacturer" | "extended" | "expired">;
   "automotive.brands_considered": Array<string>;
@@ -14906,12 +14951,54 @@ export interface AspectValues {
   "b2b_firmographics.headcount_by_country": Record<string, number>;
   "b2b_procurement.tax_exemption_jurisdictions": Array<string>;
   "b2b_saas_usage.feature_entitlements": Array<string>;
-  "b2b_saas_usage.departments_using": Array<"engineering" | "product" | "design" | "marketing" | "sales" | "support" | "finance" | "hr" | "operations" | "legal" | "it">;
+  "b2b_saas_usage.departments_using": Array<
+    | "engineering"
+    | "product"
+    | "design"
+    | "marketing"
+    | "sales"
+    | "support"
+    | "finance"
+    | "hr"
+    | "operations"
+    | "legal"
+    | "it"
+  >;
   "b2b_saas_usage.features_used_30d": Array<string>;
   "b2b_saas_usage.advanced_features_used": Array<string>;
-  "b2b_saas_usage.integrations_connected": Array<"crm" | "chat" | "email" | "calendar" | "storage" | "identity_provider" | "analytics" | "payments" | "ticketing" | "data_warehouse" | "ci_cd" | "marketing_automation" | "docs_storage" | "code_repository" | "chat_workspace" | "browser" | "project_management" | "none">;
+  "b2b_saas_usage.integrations_connected": Array<
+    | "crm"
+    | "chat"
+    | "email"
+    | "calendar"
+    | "storage"
+    | "identity_provider"
+    | "analytics"
+    | "payments"
+    | "ticketing"
+    | "data_warehouse"
+    | "ci_cd"
+    | "marketing_automation"
+    | "docs_storage"
+    | "code_repository"
+    | "chat_workspace"
+    | "browser"
+    | "project_management"
+    | "none"
+  >;
   "b2b_saas_usage.api_endpoints_used": Array<string>;
-  "b2b_saas_usage.sdk_languages": Array<"javascript" | "python" | "java" | "go" | "ruby" | "php" | "dotnet" | "swift" | "kotlin" | "rust">;
+  "b2b_saas_usage.sdk_languages": Array<
+    | "javascript"
+    | "python"
+    | "java"
+    | "go"
+    | "ruby"
+    | "php"
+    | "dotnet"
+    | "swift"
+    | "kotlin"
+    | "rust"
+  >;
   "b2b_saas_usage.beta_programs_joined": Array<string>;
   "b2b_saas_usage.module_adoption": Record<string, number>;
   "b2b_saas_usage.modules_licensed_unused": Array<string>;
@@ -14935,7 +15022,14 @@ export interface AspectValues {
   "civic_nonprofit.cause_affinities": Record<string, number>;
   "classifieds.category_browse_share": Record<string, number>;
   "climbing.outdoor_areas": Array<{ id: string; name?: string }>;
-  "collectibles.wantlist_items": Array<{ id: string; name?: string; category?: string; set?: string; variant?: string; max_price?: number | { amount: number; currency: string } }>;
+  "collectibles.wantlist_items": Array<{
+    id: string;
+    name?: string;
+    category?: string;
+    set?: string;
+    variant?: string;
+    max_price?: number | { amount: number; currency: string };
+  }>;
   "comics_manga.favorite_publisher_names": Array<string>;
   "comics_manga.favorite_creator_names": Array<string>;
   "comics_manga.series_followed": Array<string>;
@@ -14949,37 +15043,125 @@ export interface AspectValues {
   "commerce.purchase_seasonality": Record<string, number>;
   "commerce.country_of_origin_preference": Array<string>;
   "commerce.delivery_instructions": Array<string>;
-  "commerce.purchase_history": Record<string, { orders?: number; units?: number; spend?: number | { amount: number; currency: string }; last_purchase_on?: string }>;
+  "commerce.purchase_history": Record<
+    string,
+    {
+      orders?: number;
+      units?: number;
+      spend?: number | { amount: number; currency: string };
+      last_purchase_on?: string;
+    }
+  >;
   "commerce.order_line_categories": Record<string, number>;
   "commerce.category_recency": Record<string, number>;
   "commerce.purchase_timestamps": Array<string>;
-  "commerce.order_history": Array<{ id: string; placed_at?: string; channel?: string; total?: number | { amount: number; currency: string }; status?: string; line_count?: number }>;
+  "commerce.order_history": Array<{
+    id: string;
+    placed_at?: string;
+    channel?: string;
+    total?: number | { amount: number; currency: string };
+    status?: string;
+    line_count?: number;
+  }>;
   "commerce.order_line_brands": Record<string, string>;
   "commerce.category_spend": Record<string, number | { amount: number; currency: string }>;
-  "commerce.shipping_address": { recipient?: string; line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string; is_default?: boolean };
+  "commerce.shipping_address": {
+    recipient?: string;
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+    is_default?: boolean;
+  };
   "commerce.purchased_categories": Array<string>;
-  "commerce.order_items": Array<{ id: string; sku?: string; name?: string; category?: string; brand?: string; quantity?: number; price?: number | { amount: number; currency: string }; purchased_at?: string }>;
-  "commerce.cross_category_basket_pairs": Array<{ category_a: string; category_b: string; lift?: number }>;
-  "communication_preferences.blackout_periods": Array<{ from: string; to: string; reason?: string }>;
+  "commerce.order_items": Array<{
+    id: string;
+    sku?: string;
+    name?: string;
+    category?: string;
+    brand?: string;
+    quantity?: number;
+    price?: number | { amount: number; currency: string };
+    purchased_at?: string;
+  }>;
+  "commerce.cross_category_basket_pairs": Array<{
+    category_a: string;
+    category_b: string;
+    lift?: number;
+  }>;
+  "communication_preferences.blackout_periods": Array<{
+    from: string;
+    to: string;
+    reason?: string;
+  }>;
   "communication_preferences.preferred_send_time": Array<number>;
-  "communication_preferences.quiet_hours_by_channel": Record<string, { from?: string; to?: string }>;
+  "communication_preferences.quiet_hours_by_channel": Record<
+    string,
+    { from?: string; to?: string }
+  >;
   "communication_preferences.topic_frequency_caps": Record<string, number>;
   "communication_preferences.language_by_channel": Record<string, string>;
-  "communication_preferences.delivery_mode_by_topic": Record<string, "immediate" | "digest" | "none">;
-  "communication_preferences.callback_time_window": { days?: Array<string>; from_hour?: number; to_hour?: number };
+  "communication_preferences.delivery_mode_by_topic": Record<
+    string,
+    "immediate" | "digest" | "none"
+  >;
+  "communication_preferences.callback_time_window": {
+    days?: Array<string>;
+    from_hour?: number;
+    to_hour?: number;
+  };
   "construction_trades.licence_jurisdictions": Array<string>;
   "construction_trades.tool_brand_names": Array<string>;
   "construction_trades.supplier_names": Array<string>;
   "contact.email_secondary": Array<string>;
   "contact.phone_secondary": Array<string>;
-  "contact.postal_address_primary": { line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string };
-  "contact.postal_address_shipping": Array<{ line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string; use_count?: number }>;
-  "contact.postal_address_billing": { line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string };
+  "contact.postal_address_primary": {
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+  };
+  "contact.postal_address_shipping": Array<{
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+    use_count?: number;
+  }>;
+  "contact.postal_address_billing": {
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+  };
   "contact.messaging_handles": Array<{ app: string; handle: string; opted_in?: boolean }>;
   "contact.emergency_contact": { name?: string; phone?: string; relationship?: string };
-  "contact.delegate_contact": { name?: string; relationship?: string; phone?: string; email?: string };
-  "contact.reachable_channels": Array<"email" | "sms" | "phone" | "push" | "web_push" | "messaging" | "direct_mail">;
-  "contact.alternate_addresses": Array<{ label?: string; line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string }>;
+  "contact.delegate_contact": {
+    name?: string;
+    relationship?: string;
+    phone?: string;
+    email?: string;
+  };
+  "contact.reachable_channels": Array<
+    "email" | "sms" | "phone" | "push" | "web_push" | "messaging" | "direct_mail"
+  >;
+  "contact.alternate_addresses": Array<{
+    label?: string;
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+  }>;
   "creator_economy.platform_names": Array<string>;
   "creator_economy.content_language_creator": Array<string>;
   "crm_sales_users.vertical_focus": Array<string>;
@@ -14987,10 +15169,19 @@ export interface AspectValues {
   "crypto_web3.wallet_addresses": Array<string>;
   "crypto_web3.crypto_platform_names": Array<string>;
   "crypto_web3.wallet_software_names": Array<string>;
-  "cycling.registered_events": Array<{ id: string; name?: string; date?: string; distance?: number; location?: string }>;
+  "cycling.registered_events": Array<{
+    id: string;
+    name?: string;
+    date?: string;
+    distance?: number;
+    location?: string;
+  }>;
   "dating_relationships.height_preference_range": { min: number; max: number };
   "demographics.languages_spoken": Array<string>;
-  "demographics.language_proficiency": Record<string, "beginner" | "elementary" | "intermediate" | "advanced" | "fluent" | "native">;
+  "demographics.language_proficiency": Record<
+    string,
+    "beginner" | "elementary" | "intermediate" | "advanced" | "fluent" | "native"
+  >;
   "design_creative_tools.design_tool_names": Array<string>;
   "developer_tools.frontend_framework_names": Array<string>;
   "developer_tools.backend_framework_names": Array<string>;
@@ -14998,41 +15189,111 @@ export interface AspectValues {
   "device_tech.session_device_mix": Record<string, number>;
   "device_tech.local_active_hours": Array<number>;
   "device_tech.app_platforms": Array<"phone" | "tablet" | "watch" | "tv" | "desktop">;
-  "device_tech.app_permissions": Array<"notifications" | "location" | "camera" | "microphone" | "contacts" | "photos" | "bluetooth" | "tracking" | "calendar" | "health" | "motion">;
-  "device_tech.smart_home_devices": Array<"speaker" | "display" | "thermostat" | "camera" | "lock" | "lighting" | "appliance" | "hub" | "tv">;
+  "device_tech.app_permissions": Array<
+    | "notifications"
+    | "location"
+    | "camera"
+    | "microphone"
+    | "contacts"
+    | "photos"
+    | "bluetooth"
+    | "tracking"
+    | "calendar"
+    | "health"
+    | "motion"
+  >;
+  "device_tech.smart_home_devices": Array<
+    | "speaker"
+    | "display"
+    | "thermostat"
+    | "camera"
+    | "lock"
+    | "lighting"
+    | "appliance"
+    | "hub"
+    | "tv"
+  >;
   "device_tech.app_usage": Record<string, number>;
-  "device_tech.known_devices": Array<{ id: string; class?: string; first_seen_at?: string; last_seen_at?: string }>;
+  "device_tech.known_devices": Array<{
+    id: string;
+    class?: string;
+    first_seen_at?: string;
+    last_seen_at?: string;
+  }>;
   "ecommerce_merchant.marketplace_names": Array<string>;
   "ecommerce_merchant.seasonality_peak_months": Array<number>;
   "education.qualifications_held": Array<string>;
   "education.professional_certifications": Array<string>;
   "education.languages_learning": Array<string>;
-  "education.language_certificates": Array<{ language: string; certificate?: string; level?: string }>;
+  "education.language_certificates": Array<{
+    language: string;
+    certificate?: string;
+    level?: string;
+  }>;
   "education.programming_languages_known": Array<string>;
   "education.student_organizations": Array<string>;
   "education_professional.certification_areas": Array<string>;
   "elearning_moocs.favorite_instructor_names": Array<string>;
-  "electronics.monitor_setup": { count?: number; size_in?: number; resolution?: string; refresh_hz?: number };
-  "electronics.tv_display": { size_in?: number; panel_type?: string; resolution?: string; smart_platform?: string };
+  "electronics.monitor_setup": {
+    count?: number;
+    size_in?: number;
+    resolution?: string;
+    refresh_hz?: number;
+  };
+  "electronics.tv_display": {
+    size_in?: number;
+    panel_type?: string;
+    resolution?: string;
+    smart_platform?: string;
+  };
   "electronics.brand_affinity": Record<string, number>;
-  "electronics.electronics_owned": Array<{ id: string; model?: string; purchased_at?: string; warranty_ends_on?: string }>;
+  "electronics.electronics_owned": Array<{
+    id: string;
+    model?: string;
+    purchased_at?: string;
+    warranty_ends_on?: string;
+  }>;
   "email_newsletters.open_rate_by_topic": Record<string, number>;
   "email_newsletters.click_rate_by_topic": Record<string, number>;
-  "employment.skill_proficiency": Record<string, "beginner" | "intermediate" | "advanced" | "expert">;
+  "employment.skill_proficiency": Record<
+    string,
+    "beginner" | "intermediate" | "advanced" | "expert"
+  >;
   "esports.titles_played_names": Array<string>;
   "esports.favorite_players_names": Array<string>;
-  "events_ticketing.event_types_attended": Array<"concert" | "theatre" | "sport" | "conference" | "festival" | "comedy" | "family_show" | "exhibition" | "workshop" | "nightlife">;
-  "events_ticketing.addon_purchases": Array<"parking" | "ticket_insurance" | "food_voucher" | "fast_lane" | "merch_bundle" | "cloakroom">;
+  "events_ticketing.event_types_attended": Array<
+    | "concert"
+    | "theatre"
+    | "sport"
+    | "conference"
+    | "festival"
+    | "comedy"
+    | "family_show"
+    | "exhibition"
+    | "workshop"
+    | "nightlife"
+  >;
+  "events_ticketing.addon_purchases": Array<
+    "parking" | "ticket_insurance" | "food_voucher" | "fast_lane" | "merch_bundle" | "cloakroom"
+  >;
   "events_ticketing.venues_attended": Array<string>;
   "events_ticketing.preferred_days": Array<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun">;
   "events_ticketing.favorite_performers": Array<string>;
-  "events_ticketing.upcoming_events": Array<{ id: string; date?: string; venue?: string; ticket_count?: number }>;
+  "events_ticketing.upcoming_events": Array<{
+    id: string;
+    date?: string;
+    venue?: string;
+    ticket_count?: number;
+  }>;
   "events_ticketing.event_type_affinity": Record<string, number>;
   "events_ticketing.genre_by_event_category": Record<string, string>;
   "eyewear_vision.rx_sphere": { right?: number; left?: number };
   "eyewear_vision.rx_cylinder": { right?: number; left?: number };
   "eyewear_vision.rx_axis": { right?: number; left?: number };
-  "eyewear_vision.rx_prism": { right?: { amount?: number; base?: "up" | "down" | "in" | "out" }; left?: { amount?: number; base?: "up" | "down" | "in" | "out" } };
+  "eyewear_vision.rx_prism": {
+    right?: { amount?: number; base?: "up" | "down" | "in" | "out" };
+    left?: { amount?: number; base?: "up" | "down" | "in" | "out" };
+  };
   "eyewear_vision.contact_lens_base_curve": { right?: number; left?: number };
   "eyewear_vision.contact_lens_diameter": { right?: number; left?: number };
   "finance.portfolio_allocation": Record<string, number>;
@@ -15063,21 +15324,97 @@ export interface AspectValues {
   "genealogy_ancestry.surnames_researched": Array<string>;
   "genealogy_ancestry.dna_provider_names": Array<string>;
   "genealogy_ancestry.ethnicity_estimate_regions": Record<string, number>;
-  "gifting_occasions.gift_recipients": Array<{ relationship?: string; name?: string; birthday?: string; preferences?: Array<string> }>;
-  "gifting_occasions.recipient_relationships": Array<"partner" | "spouse" | "child" | "parent" | "grandparent" | "grandchild" | "sibling" | "friend" | "coworker" | "boss" | "teacher" | "in_law" | "niece_nephew" | "host" | "client">;
-  "gifting_occasions.recipient_age_bands": Array<"baby" | "toddler" | "child" | "tween" | "teen" | "young_adult" | "adult" | "senior">;
+  "gifting_occasions.gift_recipients": Array<{
+    relationship?: string;
+    name?: string;
+    birthday?: string;
+    preferences?: Array<string>;
+  }>;
+  "gifting_occasions.recipient_relationships": Array<
+    | "partner"
+    | "spouse"
+    | "child"
+    | "parent"
+    | "grandparent"
+    | "grandchild"
+    | "sibling"
+    | "friend"
+    | "coworker"
+    | "boss"
+    | "teacher"
+    | "in_law"
+    | "niece_nephew"
+    | "host"
+    | "client"
+  >;
+  "gifting_occasions.recipient_age_bands": Array<
+    "baby" | "toddler" | "child" | "tween" | "teen" | "young_adult" | "adult" | "senior"
+  >;
   "gifting_occasions.recipient_interests": Array<string>;
   "gifting_occasions.recipient_sizes": Record<string, { clothing?: string; shoe?: string }>;
-  "gifting_occasions.occasions_celebrated": Array<"birthday" | "christmas" | "hanukkah" | "diwali" | "eid" | "lunar_new_year" | "valentines" | "mothers_day" | "fathers_day" | "anniversary" | "wedding" | "baby_shower" | "graduation" | "housewarming" | "retirement" | "thank_you" | "get_well" | "sympathy" | "teacher_appreciation" | "secret_santa">;
-  "gifting_occasions.occasion_calendar": Array<{ recipient?: string; occasion?: string; date?: string }>;
+  "gifting_occasions.occasions_celebrated": Array<
+    | "birthday"
+    | "christmas"
+    | "hanukkah"
+    | "diwali"
+    | "eid"
+    | "lunar_new_year"
+    | "valentines"
+    | "mothers_day"
+    | "fathers_day"
+    | "anniversary"
+    | "wedding"
+    | "baby_shower"
+    | "graduation"
+    | "housewarming"
+    | "retirement"
+    | "thank_you"
+    | "get_well"
+    | "sympathy"
+    | "teacher_appreciation"
+    | "secret_santa"
+  >;
+  "gifting_occasions.occasion_calendar": Array<{
+    recipient?: string;
+    occasion?: string;
+    date?: string;
+  }>;
   "gifting_occasions.upcoming_recipient_birthdays": Array<string>;
   "gifting_occasions.wedding_registry": { registry?: string; role?: string; event_date?: string };
   "gifting_occasions.baby_registry": { registry?: string; role?: string };
   "gifting_occasions.wishlist_items": Array<string>;
-  "gifting_occasions.budget_by_relationship": Record<string, number | { amount: number; currency: string }>;
-  "gifting_occasions.gift_category_preferences": Array<"experiences" | "gift_cards" | "jewelry" | "apparel" | "beauty" | "electronics" | "toys" | "books" | "home" | "food_drink" | "flowers" | "personalized" | "subscriptions" | "charity_donation">;
-  "gifting_occasions.upcoming_occasions": Array<{ id: string; type?: string; date?: string; recipient_relationship?: string }>;
-  "gifting_occasions.gift_ideas": Array<{ id: string; name?: string; recipient?: string; occasion?: string }>;
+  "gifting_occasions.budget_by_relationship": Record<
+    string,
+    number | { amount: number; currency: string }
+  >;
+  "gifting_occasions.gift_category_preferences": Array<
+    | "experiences"
+    | "gift_cards"
+    | "jewelry"
+    | "apparel"
+    | "beauty"
+    | "electronics"
+    | "toys"
+    | "books"
+    | "home"
+    | "food_drink"
+    | "flowers"
+    | "personalized"
+    | "subscriptions"
+    | "charity_donation"
+  >;
+  "gifting_occasions.upcoming_occasions": Array<{
+    id: string;
+    type?: string;
+    date?: string;
+    recipient_relationship?: string;
+  }>;
+  "gifting_occasions.gift_ideas": Array<{
+    id: string;
+    name?: string;
+    recipient?: string;
+    occasion?: string;
+  }>;
   "gifting_occasions.holidays_celebrated": Array<string>;
   "gifting_occasions.holiday_gift_timing": Record<string, string>;
   "gifting_occasions.interests_by_recipient": Record<string, Array<string>>;
@@ -15090,13 +15427,26 @@ export interface AspectValues {
   "healthcare_professional.clinical_content_topics": Array<string>;
   "healthcare_provider.preferred_provider_languages": Array<string>;
   "home.home_size_sqm": { min: number; max: number };
-  "home.bedding_preferences": { bed_size?: string; firmness?: string; sleep_temp?: string; fabric?: string };
+  "home.bedding_preferences": {
+    bed_size?: string;
+    firmness?: string;
+    sleep_temp?: string;
+    fabric?: string;
+  };
   "home.appliance_age": Record<string, number>;
   "home.renovation_budget": { min: number; max: number };
-  "home.renovation_history": Array<{ area: string; year?: number; spend_band?: string; delivery?: "diy" | "pro" }>;
+  "home.renovation_history": Array<{
+    area: string;
+    year?: number;
+    spend_band?: string;
+    delivery?: "diy" | "pro";
+  }>;
   "hospitality.loyalty_program_ids": Array<string>;
   "household.relocation_history": Array<string>;
-  "household.purchase_decision_makers": Record<string, "self" | "partner" | "shared" | "other_adult" | "child_influenced">;
+  "household.purchase_decision_makers": Record<
+    string,
+    "self" | "partner" | "shared" | "other_adult" | "child_influenced"
+  >;
   "hunting_fishing.hunting_licence_regions": Array<string>;
   "hunting_fishing.fishing_licence_regions": Array<string>;
   "identity.external_id": { system: string; id: string };
@@ -15106,49 +15456,323 @@ export interface AspectValues {
   "identity.data_sources": Array<string>;
   "identity.linked_contacts": Array<{ customer_id: string; link_type?: string }>;
   "identity.hashed_identifier_map": Record<string, string>;
-  "identity.linked_accounts": Array<{ system: string; account_ref: string; link_type?: string; linked_at?: string; source?: string }>;
-  "insurance.renewal_calendar": Array<{ line: string; renewal_date: string; carrier?: string; auto_renew?: boolean }>;
-  "interests_hobbies.interest_categories": Array<"arts_crafts" | "outdoors" | "sports" | "reading" | "music" | "gaming" | "cooking" | "gardening" | "diy_home" | "collecting" | "technology" | "travel" | "fitness" | "fashion" | "beauty" | "photography" | "film_tv" | "pets" | "automotive" | "science" | "history" | "spirituality" | "volunteering" | "nature_wildlife" | "food_drink">;
+  "identity.linked_accounts": Array<{
+    system: string;
+    account_ref: string;
+    link_type?: string;
+    linked_at?: string;
+    source?: string;
+  }>;
+  "insurance.renewal_calendar": Array<{
+    line: string;
+    renewal_date: string;
+    carrier?: string;
+    auto_renew?: boolean;
+  }>;
+  "interests_hobbies.interest_categories": Array<
+    | "arts_crafts"
+    | "outdoors"
+    | "sports"
+    | "reading"
+    | "music"
+    | "gaming"
+    | "cooking"
+    | "gardening"
+    | "diy_home"
+    | "collecting"
+    | "technology"
+    | "travel"
+    | "fitness"
+    | "fashion"
+    | "beauty"
+    | "photography"
+    | "film_tv"
+    | "pets"
+    | "automotive"
+    | "science"
+    | "history"
+    | "spirituality"
+    | "volunteering"
+    | "nature_wildlife"
+    | "food_drink"
+  >;
   "interests_hobbies.recently_started_hobbies": Array<string>;
   "interests_hobbies.lapsed_hobbies": Array<string>;
   "interests_hobbies.club_memberships": Array<string>;
-  "interests_hobbies.arts_crafts_types": Array<"knitting" | "crochet" | "sewing" | "quilting" | "embroidery" | "cross_stitch" | "jewelry_making" | "beading" | "scrapbooking" | "card_making" | "calligraphy" | "candle_making" | "soap_making" | "resin" | "macrame" | "weaving" | "leatherwork" | "paper_craft">;
-  "interests_hobbies.craft_supply_affinity": Array<"yarn" | "fabric" | "thread" | "beads" | "paper" | "paint" | "resin" | "wax" | "wood" | "clay" | "leather" | "tools">;
-  "interests_hobbies.visual_arts_media": Array<"drawing" | "watercolor" | "acrylic" | "oil" | "pastel" | "digital_art" | "printmaking" | "sculpture" | "ceramics" | "pottery" | "glass">;
-  "interests_hobbies.photography_genres": Array<"landscape" | "portrait" | "wildlife" | "street" | "macro" | "astro" | "sports" | "travel" | "food" | "film">;
-  "interests_hobbies.performing_arts_practice": Array<"acting" | "dance" | "singing" | "comedy" | "magic" | "choir">;
-  "interests_hobbies.reading_genres": Array<"literary_fiction" | "mystery_thriller" | "romance" | "fantasy" | "science_fiction" | "horror" | "historical_fiction" | "biography" | "history" | "self_help" | "business" | "science" | "true_crime" | "poetry" | "graphic_novels" | "young_adult" | "children">;
+  "interests_hobbies.arts_crafts_types": Array<
+    | "knitting"
+    | "crochet"
+    | "sewing"
+    | "quilting"
+    | "embroidery"
+    | "cross_stitch"
+    | "jewelry_making"
+    | "beading"
+    | "scrapbooking"
+    | "card_making"
+    | "calligraphy"
+    | "candle_making"
+    | "soap_making"
+    | "resin"
+    | "macrame"
+    | "weaving"
+    | "leatherwork"
+    | "paper_craft"
+  >;
+  "interests_hobbies.craft_supply_affinity": Array<
+    | "yarn"
+    | "fabric"
+    | "thread"
+    | "beads"
+    | "paper"
+    | "paint"
+    | "resin"
+    | "wax"
+    | "wood"
+    | "clay"
+    | "leather"
+    | "tools"
+  >;
+  "interests_hobbies.visual_arts_media": Array<
+    | "drawing"
+    | "watercolor"
+    | "acrylic"
+    | "oil"
+    | "pastel"
+    | "digital_art"
+    | "printmaking"
+    | "sculpture"
+    | "ceramics"
+    | "pottery"
+    | "glass"
+  >;
+  "interests_hobbies.photography_genres": Array<
+    | "landscape"
+    | "portrait"
+    | "wildlife"
+    | "street"
+    | "macro"
+    | "astro"
+    | "sports"
+    | "travel"
+    | "food"
+    | "film"
+  >;
+  "interests_hobbies.performing_arts_practice": Array<
+    "acting" | "dance" | "singing" | "comedy" | "magic" | "choir"
+  >;
+  "interests_hobbies.reading_genres": Array<
+    | "literary_fiction"
+    | "mystery_thriller"
+    | "romance"
+    | "fantasy"
+    | "science_fiction"
+    | "horror"
+    | "historical_fiction"
+    | "biography"
+    | "history"
+    | "self_help"
+    | "business"
+    | "science"
+    | "true_crime"
+    | "poetry"
+    | "graphic_novels"
+    | "young_adult"
+    | "children"
+  >;
   "interests_hobbies.reading_format": Array<"print" | "ebook" | "audiobook">;
-  "interests_hobbies.outdoor_activities": Array<"hiking" | "backpacking" | "camping" | "climbing" | "kayaking" | "canoeing" | "paddleboarding" | "fishing" | "hunting" | "cycling" | "mountain_biking" | "trail_running" | "skiing" | "snowboarding" | "surfing" | "sailing" | "scuba" | "geocaching" | "foraging" | "stargazing">;
-  "interests_hobbies.outdoor_gear_owned": Array<"tent" | "sleeping_bag" | "backpack" | "stove" | "kayak" | "bike" | "skis" | "snowboard" | "climbing_rack" | "fishing_rod" | "wetsuit" | "gps">;
-  "interests_hobbies.fishing_type": Array<"freshwater" | "saltwater" | "fly" | "ice" | "spearfishing">;
-  "interests_hobbies.hunting_type": Array<"big_game" | "upland_bird" | "waterfowl" | "bowhunting" | "small_game">;
-  "interests_hobbies.licenses_held": Array<"fishing" | "hunting" | "boating" | "diving" | "pilot" | "ham_radio">;
-  "interests_hobbies.gardening_type": Array<"vegetables" | "flowers" | "herbs" | "houseplants" | "succulents" | "lawn" | "landscaping" | "hydroponics" | "bonsai" | "orchids" | "permaculture">;
-  "interests_hobbies.maker_tech": Array<"3d_printing" | "laser_cutting" | "cnc" | "electronics" | "arduino" | "raspberry_pi" | "robotics" | "drones">;
-  "interests_hobbies.model_building": Array<"scale_models" | "model_railways" | "rc_cars" | "rc_aircraft" | "warhammer_miniatures" | "dioramas" | "lego">;
-  "interests_hobbies.collecting_categories": Array<"coins" | "stamps" | "trading_cards" | "comics" | "vinyl" | "sneakers" | "watches" | "wine" | "art" | "antiques" | "toys" | "action_figures" | "memorabilia" | "books" | "minerals" | "plush" | "funko">;
-  "interests_hobbies.culinary_specialties": Array<"baking" | "bread" | "pastry" | "bbq_smoking" | "grilling" | "fermentation" | "canning" | "cheesemaking" | "pasta" | "sushi" | "cake_decorating" | "cocktails">;
-  "interests_hobbies.homebrewing": Array<"beer" | "wine" | "cider" | "kombucha" | "mead" | "spirits">;
-  "interests_hobbies.puzzles_games": Array<"jigsaw" | "crossword" | "sudoku" | "logic" | "chess" | "bridge" | "board_games" | "escape_rooms" | "trivia">;
-  "interests_hobbies.dance_styles": Array<"salsa" | "ballroom" | "swing" | "ballet" | "hip_hop" | "contemporary" | "tango" | "line_dance" | "pole">;
-  "interests_hobbies.history_heritage": Array<"genealogy" | "military_history" | "local_history" | "archaeology" | "reenactment" | "museums">;
-  "interests_hobbies.science_hobbies": Array<"astronomy" | "amateur_radio" | "meteorology" | "geology" | "entomology" | "citizen_science">;
-  "interests_hobbies.motor_hobbies": Array<"car_restoration" | "track_days" | "car_shows" | "motorcycling" | "off_roading" | "karting" | "detailing">;
-  "interests_hobbies.conventions_attended": Array<"comic_con" | "craft_fair" | "maker_faire" | "car_show" | "game_convention" | "book_festival" | "trade_show">;
+  "interests_hobbies.outdoor_activities": Array<
+    | "hiking"
+    | "backpacking"
+    | "camping"
+    | "climbing"
+    | "kayaking"
+    | "canoeing"
+    | "paddleboarding"
+    | "fishing"
+    | "hunting"
+    | "cycling"
+    | "mountain_biking"
+    | "trail_running"
+    | "skiing"
+    | "snowboarding"
+    | "surfing"
+    | "sailing"
+    | "scuba"
+    | "geocaching"
+    | "foraging"
+    | "stargazing"
+  >;
+  "interests_hobbies.outdoor_gear_owned": Array<
+    | "tent"
+    | "sleeping_bag"
+    | "backpack"
+    | "stove"
+    | "kayak"
+    | "bike"
+    | "skis"
+    | "snowboard"
+    | "climbing_rack"
+    | "fishing_rod"
+    | "wetsuit"
+    | "gps"
+  >;
+  "interests_hobbies.fishing_type": Array<
+    "freshwater" | "saltwater" | "fly" | "ice" | "spearfishing"
+  >;
+  "interests_hobbies.hunting_type": Array<
+    "big_game" | "upland_bird" | "waterfowl" | "bowhunting" | "small_game"
+  >;
+  "interests_hobbies.licenses_held": Array<
+    "fishing" | "hunting" | "boating" | "diving" | "pilot" | "ham_radio"
+  >;
+  "interests_hobbies.gardening_type": Array<
+    | "vegetables"
+    | "flowers"
+    | "herbs"
+    | "houseplants"
+    | "succulents"
+    | "lawn"
+    | "landscaping"
+    | "hydroponics"
+    | "bonsai"
+    | "orchids"
+    | "permaculture"
+  >;
+  "interests_hobbies.maker_tech": Array<
+    | "3d_printing"
+    | "laser_cutting"
+    | "cnc"
+    | "electronics"
+    | "arduino"
+    | "raspberry_pi"
+    | "robotics"
+    | "drones"
+  >;
+  "interests_hobbies.model_building": Array<
+    | "scale_models"
+    | "model_railways"
+    | "rc_cars"
+    | "rc_aircraft"
+    | "warhammer_miniatures"
+    | "dioramas"
+    | "lego"
+  >;
+  "interests_hobbies.collecting_categories": Array<
+    | "coins"
+    | "stamps"
+    | "trading_cards"
+    | "comics"
+    | "vinyl"
+    | "sneakers"
+    | "watches"
+    | "wine"
+    | "art"
+    | "antiques"
+    | "toys"
+    | "action_figures"
+    | "memorabilia"
+    | "books"
+    | "minerals"
+    | "plush"
+    | "funko"
+  >;
+  "interests_hobbies.culinary_specialties": Array<
+    | "baking"
+    | "bread"
+    | "pastry"
+    | "bbq_smoking"
+    | "grilling"
+    | "fermentation"
+    | "canning"
+    | "cheesemaking"
+    | "pasta"
+    | "sushi"
+    | "cake_decorating"
+    | "cocktails"
+  >;
+  "interests_hobbies.homebrewing": Array<
+    "beer" | "wine" | "cider" | "kombucha" | "mead" | "spirits"
+  >;
+  "interests_hobbies.puzzles_games": Array<
+    | "jigsaw"
+    | "crossword"
+    | "sudoku"
+    | "logic"
+    | "chess"
+    | "bridge"
+    | "board_games"
+    | "escape_rooms"
+    | "trivia"
+  >;
+  "interests_hobbies.dance_styles": Array<
+    | "salsa"
+    | "ballroom"
+    | "swing"
+    | "ballet"
+    | "hip_hop"
+    | "contemporary"
+    | "tango"
+    | "line_dance"
+    | "pole"
+  >;
+  "interests_hobbies.history_heritage": Array<
+    "genealogy" | "military_history" | "local_history" | "archaeology" | "reenactment" | "museums"
+  >;
+  "interests_hobbies.science_hobbies": Array<
+    "astronomy" | "amateur_radio" | "meteorology" | "geology" | "entomology" | "citizen_science"
+  >;
+  "interests_hobbies.motor_hobbies": Array<
+    | "car_restoration"
+    | "track_days"
+    | "car_shows"
+    | "motorcycling"
+    | "off_roading"
+    | "karting"
+    | "detailing"
+  >;
+  "interests_hobbies.conventions_attended": Array<
+    | "comic_con"
+    | "craft_fair"
+    | "maker_faire"
+    | "car_show"
+    | "game_convention"
+    | "book_festival"
+    | "trade_show"
+  >;
   "interests_hobbies.fandoms": Array<string>;
-  "interests_hobbies.hobby_content_sources": Array<"video" | "podcasts" | "magazines" | "forums" | "blogs" | "social" | "books">;
+  "interests_hobbies.hobby_content_sources": Array<
+    "video" | "podcasts" | "magazines" | "forums" | "blogs" | "social" | "books"
+  >;
   "interests_hobbies.hobby_wishlist_items": Array<string>;
   "interests_hobbies.affinity_scores": Record<string, number>;
   "interests_hobbies.top_interests": Array<string>;
-  "interests_hobbies.interest_graph": Record<string, { intensity?: number; last_engaged_at?: string; first_seen_at?: string; source?: "declared" | "observed" | "inferred" | "third_party"; trajectory?: "rising" | "stable" | "declining" | "dormant" }>;
+  "interests_hobbies.interest_graph": Record<
+    string,
+    {
+      intensity?: number;
+      last_engaged_at?: string;
+      first_seen_at?: string;
+      source?: "declared" | "observed" | "inferred" | "third_party";
+      trajectory?: "rising" | "stable" | "declining" | "dormant";
+    }
+  >;
   "interests_hobbies.interest_recency": Record<string, string>;
-  "interests_hobbies.interest_source_by_interest": Record<string, "declared" | "observed" | "inferred" | "third_party">;
+  "interests_hobbies.interest_source_by_interest": Record<
+    string,
+    "declared" | "observed" | "inferred" | "third_party"
+  >;
   "interests_hobbies.interest_first_seen": Record<string, string>;
-  "interests_hobbies.interest_trajectory": Record<string, "rising" | "stable" | "declining" | "dormant">;
+  "interests_hobbies.interest_trajectory": Record<
+    string,
+    "rising" | "stable" | "declining" | "dormant"
+  >;
   "interests_hobbies.emerging_interests": Array<string>;
   "interests_hobbies.declining_interests": Array<string>;
-  "interests_hobbies.interest_purchase_stage": Record<string, "browsing" | "researching" | "buying" | "repeat" | "lapsed">;
+  "interests_hobbies.interest_purchase_stage": Record<
+    string,
+    "browsing" | "researching" | "buying" | "repeat" | "lapsed"
+  >;
   "interests_hobbies.aspirational_interests": Array<string>;
   "interests_hobbies.seasonal_interest_peaks": Record<string, Array<number>>;
   "interests_hobbies.interest_spend_map": Record<string, string>;
@@ -15167,14 +15791,34 @@ export interface AspectValues {
   "job_seeker.applications_by_function": Record<string, number>;
   "legal_services.attorney_languages": Array<string>;
   "lending_credit.lender_names": Array<string>;
-  "life_events.life_event_timeline": Array<{ event: string; date?: string; source?: string; confidence?: number }>;
+  "life_events.life_event_timeline": Array<{
+    event: string;
+    date?: string;
+    source?: string;
+    confidence?: number;
+  }>;
   "lifecycle_rfm.cohort_retention": Record<string, boolean>;
   "lifecycle_rfm.category_recency_days": Record<string, number>;
   "lifecycle_rfm.category_frequency_12m": Record<string, number>;
-  "lifecycle_rfm.category_monetary_12m": Record<string, number | { amount: number; currency: string }>;
-  "lifecycle_rfm.category_rfm_segment": Record<string, "champion" | "loyal" | "at_risk" | "lapsed" | "new" | "occasional">;
+  "lifecycle_rfm.category_monetary_12m": Record<
+    string,
+    number | { amount: number; currency: string }
+  >;
+  "lifecycle_rfm.category_rfm_segment": Record<
+    string,
+    "champion" | "loyal" | "at_risk" | "lapsed" | "new" | "occasional"
+  >;
   "location.home_geo": { lat?: number; lng?: number };
-  "location.region_hierarchy": { continent?: string; subregion?: string; country?: string; region?: string; county?: string; city?: string; district?: string; postal_area?: string };
+  "location.region_hierarchy": {
+    continent?: string;
+    subregion?: string;
+    country?: string;
+    region?: string;
+    county?: string;
+    city?: string;
+    district?: string;
+    postal_area?: string;
+  };
   "location.work_geo": { lat?: number; lng?: number };
   "location.second_home_geo": { lat?: number; lng?: number };
   "location.frequent_locations": Array<string>;
@@ -15182,17 +15826,38 @@ export interface AspectValues {
   "location.ip_geo": { city?: string; region?: string; country?: string };
   "location.places_visited_categories": Array<{ category: string; count?: number }>;
   "location.current_weather": { condition?: string; temp_c?: number; precipitation?: number };
-  "location.natural_hazard_risk": { flood?: number; wildfire?: number; storm?: number; earthquake?: number; heat?: number };
+  "location.natural_hazard_risk": {
+    flood?: number;
+    wildfire?: number;
+    storm?: number;
+    earthquake?: number;
+    heat?: number;
+  };
   "location.area_household_type_mix": { families?: number; singles?: number; retirees?: number };
   "location.geo_jurisdiction_flags": Array<string>;
   "location.precise_location": { lat?: number; lng?: number };
-  "location.postal_address": Array<{ type?: string; line1?: string; line2?: string; city?: string; region?: string; postal_code?: string; country?: string; from?: string; to?: string }>;
+  "location.postal_address": Array<{
+    type?: string;
+    line1?: string;
+    line2?: string;
+    city?: string;
+    region?: string;
+    postal_code?: string;
+    country?: string;
+    from?: string;
+    to?: string;
+  }>;
   "location.frequented_zones": Array<{ zone: string; visit_share?: number }>;
   "lodging_hotels.hotel_group_names": Array<string>;
   "lodging_hotels.wishlist_properties": Array<string>;
   "logistics_shipping.carriers_used_names": Array<string>;
   "loyalty.tier_history": Array<{ tier: string; changed_on: string }>;
-  "loyalty.points_redemption": Array<{ date?: string; points?: number; reward?: string; channel?: string }>;
+  "loyalty.points_redemption": Array<{
+    date?: string;
+    points?: number;
+    reward?: string;
+    channel?: string;
+  }>;
   "loyalty.points_expiry_schedule": Array<{ date: string; points: number }>;
   "loyalty.redemption_category_shares": Record<string, number>;
   "loyalty_programs_external.program_memberships": Array<string>;
@@ -15206,11 +15871,21 @@ export interface AspectValues {
   "marketing_engagement.open_time_histogram": Record<string, number>;
   "marketing_engagement.paid_audience_membership": Array<string>;
   "marketing_engagement.brand_awareness": Array<string>;
-  "marketing_engagement.alert_subscriptions": Array<{ kind?: string; target?: string; created_at?: string }>;
+  "marketing_engagement.alert_subscriptions": Array<{
+    kind?: string;
+    target?: string;
+    created_at?: string;
+  }>;
   "marketing_engagement.attribution_touchpoint_counts": Record<string, number>;
-  "marketing_engagement.attributed_revenue_by_channel": Record<string, number | { amount: number; currency: string }>;
+  "marketing_engagement.attributed_revenue_by_channel": Record<
+    string,
+    number | { amount: number; currency: string }
+  >;
   "marketing_engagement.offer_type_response_rates": Record<string, number>;
-  "marketing_engagement.send_time_optimum_by_channel": Record<string, { weekday?: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"; hour?: number }>;
+  "marketing_engagement.send_time_optimum_by_channel": Record<
+    string,
+    { weekday?: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"; hour?: number }
+  >;
   "marketing_engagement.creative_wearout_flags": Array<string>;
   "marketing_practitioner.ad_platform_names": Array<string>;
   "media_content.streaming_services_subscribed": Array<{ id: string; name?: string }>;
@@ -15231,16 +15906,57 @@ export interface AspectValues {
   "music.recommended_artists": Array<{ id: string; name?: string }>;
   "music.artist_affinity": Record<string, number>;
   "news_publishing.followed_journalists": Array<{ id: string; name?: string }>;
-  "nutrition_tracking.macro_split_target": { protein_pct?: number; carb_pct?: number; fat_pct?: number };
-  "nutrition_tracking.macro_split_logged": { protein_pct?: number; carb_pct?: number; fat_pct?: number };
+  "nutrition_tracking.macro_split_target": {
+    protein_pct?: number;
+    carb_pct?: number;
+    fat_pct?: number;
+  };
+  "nutrition_tracking.macro_split_logged": {
+    protein_pct?: number;
+    carb_pct?: number;
+    fat_pct?: number;
+  };
   "parenting.child_ages": Array<number>;
   "parenting.kids_clothing_sizes": Array<string>;
-  "parenting.school_type_choice": Record<string, "public" | "charter" | "private" | "religious" | "international" | "montessori" | "homeschool" | "boarding">;
+  "parenting.school_type_choice": Record<
+    string,
+    | "public"
+    | "charter"
+    | "private"
+    | "religious"
+    | "international"
+    | "montessori"
+    | "homeschool"
+    | "boarding"
+  >;
   "parenting.activities_per_child": Record<string, Array<string>>;
   "payments_wallets.wallet_names_used": Array<string>;
   "payments_wallets.p2p_app_names": Array<string>;
-  "personality_psychographics.core_values": Array<"family" | "security" | "achievement" | "freedom" | "tradition" | "adventure" | "creativity" | "community" | "health" | "status" | "sustainability" | "faith" | "independence" | "learning">;
-  "personality_psychographics.big_five_profile": { openness?: number; conscientiousness?: number; extraversion?: number; agreeableness?: number; neuroticism?: number; source?: string; assessed_on?: string };
+  "personality_psychographics.core_values": Array<
+    | "family"
+    | "security"
+    | "achievement"
+    | "freedom"
+    | "tradition"
+    | "adventure"
+    | "creativity"
+    | "community"
+    | "health"
+    | "status"
+    | "sustainability"
+    | "faith"
+    | "independence"
+    | "learning"
+  >;
+  "personality_psychographics.big_five_profile": {
+    openness?: number;
+    conscientiousness?: number;
+    extraversion?: number;
+    agreeableness?: number;
+    neuroticism?: number;
+    source?: string;
+    assessed_on?: string;
+  };
   "pets.pet_names": Array<string>;
   "pets.dog_breeds": Array<string>;
   "pets.cat_breeds": Array<string>;
@@ -15248,23 +15964,70 @@ export interface AspectValues {
   "podcasts.favourite_hosts": Array<{ id: string; name?: string }>;
   "predictions_scores.propensity_scores": Record<string, number>;
   "predictions_scores.inferred_segments": Array<string>;
-  "predictions_scores.predicted_category_spend_12m": Record<string, number | { amount: number; currency: string }>;
-  "privacy_consent.consent_receipts": Array<{ scope?: string; state?: string; at?: string; source?: string; notice_version?: string; collector?: string; proof_hash?: string }>;
-  "privacy_consent.lawful_basis": Record<string, "consent" | "contract" | "legitimate_interest" | "legal_obligation">;
-  "privacy_consent.rights_requests": Array<{ type?: string; status?: string; opened_at?: string; closed_at?: string; verification?: string }>;
-  "privacy_consent.channel_suppressions": Array<"email" | "sms" | "phone" | "push" | "direct_mail" | "ads">;
-  "privacy_consent.consent_records": Array<{ purpose?: string; channel?: string; state?: string; at?: string; notice_version?: string; collection_point?: string }>;
-  "privacy_consent.dsar_status": Array<{ request_id?: string; status?: "received" | "verifying" | "in_progress" | "completed" | "refused" }>;
+  "predictions_scores.predicted_category_spend_12m": Record<
+    string,
+    number | { amount: number; currency: string }
+  >;
+  "privacy_consent.consent_receipts": Array<{
+    scope?: string;
+    state?: string;
+    at?: string;
+    source?: string;
+    notice_version?: string;
+    collector?: string;
+    proof_hash?: string;
+  }>;
+  "privacy_consent.lawful_basis": Record<
+    string,
+    "consent" | "contract" | "legitimate_interest" | "legal_obligation"
+  >;
+  "privacy_consent.rights_requests": Array<{
+    type?: string;
+    status?: string;
+    opened_at?: string;
+    closed_at?: string;
+    verification?: string;
+  }>;
+  "privacy_consent.channel_suppressions": Array<
+    "email" | "sms" | "phone" | "push" | "direct_mail" | "ads"
+  >;
+  "privacy_consent.consent_records": Array<{
+    purpose?: string;
+    channel?: string;
+    state?: string;
+    at?: string;
+    notice_version?: string;
+    collection_point?: string;
+  }>;
+  "privacy_consent.dsar_status": Array<{
+    request_id?: string;
+    status?: "received" | "verifying" | "in_progress" | "completed" | "refused";
+  }>;
   "privacy_consent.consent_by_domain": Record<string, boolean>;
-  "privacy_consent.regional_opt_outs": Record<string, Array<"sale" | "share" | "targeted_ads" | "profiling">>;
-  "product_engagement.platform_mix": Array<"web" | "mobile" | "desktop" | "tv" | "watch" | "voice" | "kiosk">;
-  "product_engagement.onboarding_steps_completed": Array<"profile" | "preferences" | "first_core_action" | "invite" | "connect_integration" | "tutorial" | "payment_method">;
+  "privacy_consent.regional_opt_outs": Record<
+    string,
+    Array<"sale" | "share" | "targeted_ads" | "profiling">
+  >;
+  "product_engagement.platform_mix": Array<
+    "web" | "mobile" | "desktop" | "tv" | "watch" | "voice" | "kiosk"
+  >;
+  "product_engagement.onboarding_steps_completed": Array<
+    | "profile"
+    | "preferences"
+    | "first_core_action"
+    | "invite"
+    | "connect_integration"
+    | "tutorial"
+    | "payment_method"
+  >;
   "product_engagement.features_used": Array<string>;
   "product_engagement.feature_first_used": Record<string, string>;
   "product_engagement.experiments_exposed": Array<string>;
   "product_engagement.feature_flags_enabled": Array<string>;
   "product_engagement.retention_week_n": Record<string, boolean>;
-  "product_engagement.accessibility_features_used": Array<"screen_reader" | "zoom" | "captions" | "reduced_motion" | "high_contrast" | "keyboard_nav">;
+  "product_engagement.accessibility_features_used": Array<
+    "screen_reader" | "zoom" | "captions" | "reduced_motion" | "high_contrast" | "keyboard_nav"
+  >;
   "product_engagement.recent_views": Array<string>;
   "product_engagement.category_views": Record<string, number>;
   "product_engagement.recent_sessions": Array<string>;
@@ -15278,9 +16041,18 @@ export interface AspectValues {
   "real_estate_professional.designations": Array<string>;
   "recipes_cooking.recipe_search_terms_top": Array<string>;
   "recruiting_employer.hiring_locations": Array<string>;
-  "referral_advocacy.ugc_posts": Array<{ platform?: string; date?: string; reuse_permitted?: boolean }>;
+  "referral_advocacy.ugc_posts": Array<{
+    platform?: string;
+    date?: string;
+    reuse_permitted?: boolean;
+  }>;
   "referral_advocacy.influence_topics": Array<string>;
-  "religion_beliefs.religion_data_consent": { scope?: string; at?: string; purpose?: string; withdrawn?: boolean };
+  "religion_beliefs.religion_data_consent": {
+    scope?: string;
+    at?: string;
+    purpose?: string;
+    withdrawn?: boolean;
+  };
   "religion_beliefs.religious_milestone_dates": Record<string, string>;
   "religious_organization.spiritual_gifts": Array<string>;
   "remittances.destination_countries": Array<string>;
@@ -15290,24 +16062,65 @@ export interface AspectValues {
   "restaurants_dining.favourite_restaurants": Array<{ id: string; name?: string }>;
   "returns_exchanges.return_rate_by_category": Record<string, number>;
   "reviews_ratings.star_rating_distribution": Record<string, number>;
-  "running_endurance.registered_races": Array<{ id: string; name?: string; date?: string; distance?: number; location?: string }>;
+  "running_endurance.registered_races": Array<{
+    id: string;
+    name?: string;
+    date?: string;
+    distance?: number;
+    location?: string;
+  }>;
   "search_behavior.query_category_mix": Record<string, number>;
   "search_behavior.entry_keyword_themes": Array<string>;
   "self_improvement_coaching.top_strengths": Array<string>;
   "social_community.social_handles": Array<string>;
-  "social_community.social_networks_active": Array<"microblog" | "photo" | "short_video" | "long_video" | "professional" | "messaging" | "forum" | "livestream" | "audio" | "podcast">;
+  "social_community.social_networks_active": Array<
+    | "microblog"
+    | "photo"
+    | "short_video"
+    | "long_video"
+    | "professional"
+    | "messaging"
+    | "forum"
+    | "livestream"
+    | "audio"
+    | "podcast"
+  >;
   "social_community.follower_count_by_network": Record<string, number>;
   "social_community.creator_niches": Array<string>;
-  "social_community.brand_followed_networks": Array<"microblog" | "photo" | "short_video" | "long_video" | "professional" | "messaging" | "forum" | "livestream" | "audio">;
+  "social_community.brand_followed_networks": Array<
+    | "microblog"
+    | "photo"
+    | "short_video"
+    | "long_video"
+    | "professional"
+    | "messaging"
+    | "forum"
+    | "livestream"
+    | "audio"
+  >;
   "social_community.community_badges": Array<string>;
   "social_community.community_groups": Array<string>;
-  "social_community.ugc_content_formats": Array<"photo" | "video" | "text" | "review_photo" | "review_video" | "recipe" | "look_outfit" | "tutorial" | "unboxing" | "livestream">;
+  "social_community.ugc_content_formats": Array<
+    | "photo"
+    | "video"
+    | "text"
+    | "review_photo"
+    | "review_video"
+    | "recipe"
+    | "look_outfit"
+    | "tutorial"
+    | "unboxing"
+    | "livestream"
+  >;
   "social_community.review_categories": Array<string>;
   "social_community.communities": Array<string>;
   "social_network_usage.content_format_mix": Record<string, number>;
   "social_network_usage.hashtags_followed": Array<string>;
   "social_network_usage.interest_topics_inferred": Array<string>;
-  "sporting_goods.sport_levels": Record<string, "beginner" | "recreational" | "intermediate" | "advanced" | "competitive" | "elite">;
+  "sporting_goods.sport_levels": Record<
+    string,
+    "beginner" | "recreational" | "intermediate" | "advanced" | "competitive" | "elite"
+  >;
   "sporting_goods.gear_owned_by_sport": Record<string, Array<string>>;
   "sporting_goods.gear_replacement_due": Array<string>;
   "sporting_goods.bat_length_drop": { length?: number; drop?: number };
@@ -15320,15 +16133,34 @@ export interface AspectValues {
   "sports_fandom.sports_sponsor_brand_recall": Array<{ id: string; name?: string }>;
   "sports_fandom.home_market_teams": Array<{ id: string; name?: string }>;
   "support_service.service_notes": Array<string>;
-  "support_service.survey_responses": Array<{ survey?: string; date?: string; score?: number; comment?: string }>;
+  "support_service.survey_responses": Array<{
+    survey?: string;
+    date?: string;
+    score?: number;
+    comment?: string;
+  }>;
   "support_service.repair_requests": Array<{ product?: string; date?: string; outcome?: string }>;
   "support_service.contact_reasons_mix_12m": Record<string, number>;
   "surveys_research.panels_joined": Array<string>;
   "sustainability_values.boycotts": Array<string>;
-  "telecom_utilities.broadband_availability": Array<"dsl" | "cable" | "fiber" | "fixed_wireless" | "satellite">;
-  "telecom_utilities.bundle_services": Array<"mobile" | "broadband" | "tv" | "landline" | "streaming" | "security" | "energy">;
-  "telecom_utilities.fuel_types": Array<"electricity" | "gas" | "oil" | "lpg" | "heat_network" | "solar">;
-  "telecom_utilities.priority_services_register": Array<"medical_equipment" | "visual_impairment" | "hearing_impairment" | "mobility" | "age_over_75" | "young_children" | "language_support">;
+  "telecom_utilities.broadband_availability": Array<
+    "dsl" | "cable" | "fiber" | "fixed_wireless" | "satellite"
+  >;
+  "telecom_utilities.bundle_services": Array<
+    "mobile" | "broadband" | "tv" | "landline" | "streaming" | "security" | "energy"
+  >;
+  "telecom_utilities.fuel_types": Array<
+    "electricity" | "gas" | "oil" | "lpg" | "heat_network" | "solar"
+  >;
+  "telecom_utilities.priority_services_register": Array<
+    | "medical_equipment"
+    | "visual_impairment"
+    | "hearing_impairment"
+    | "mobility"
+    | "age_over_75"
+    | "young_children"
+    | "language_support"
+  >;
   "telecom_utilities.roaming_destinations_12m": Array<string>;
   "toys_games_tabletop.favorite_characters_name": Array<string>;
   "translation_localization.language_pairs": Array<string>;
@@ -15357,7 +16189,9 @@ export interface AspectValues {
   "wholesale_distribution.reseller_certificate_jurisdictions": Array<string>;
 }
 /** The value type of an aspect: its declared shape for a compound aspect, `unknown` otherwise. */
-export type AspectValue<K extends AspectKey> = K extends keyof AspectValues ? AspectValues[K] : unknown;
+export type AspectValue<K extends AspectKey> = K extends keyof AspectValues
+  ? AspectValues[K]
+  : unknown;
 /** An aspect the org defines for itself: `x.<name>` (POST /api/v1/aspects/custom). */
 export type CustomAspectKey = `x.${string}`;
 /** Traits keyed by aspect: `identify({ "demographics.age_band": "25_34" })`. */

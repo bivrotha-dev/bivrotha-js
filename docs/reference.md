@@ -32,85 +32,85 @@ needs nothing. `AspectKey` and its siblings come from the types-only subpath:
 Call `init(options)` once; the bare functions act on that instance. Calling one before `init` throws
 `bivrotha: call init() first` (the script-tag `bv(...)` logs instead of throwing).
 
-| Function                                                                                   | Does                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `init(options)`                                                                            | starts the default instance (destroys a previous one)                                                                                                                                                          |
-| `track(name, attrs?)`                                                                      | queues an event                                                                                                                                                                                                |
-| `identify({ accountId }, traits?)`                                                         | sets the account id on this and later events; sends an `identify` event carrying `traits`                                                                                                                      |
-| `trait(traits)`                                                                            | sends a `trait` event (profile traits)                                                                                                                                                                         |
-| `alias(previousId)`                                                                        | sends an `alias` event linking `previousId` (e.g. a pre-login account id) to the current subject                                                                                                               |
-| `group(groupId, traits?)`                                                                  | sends a `group` event; later events carry `$group_id`                                                                                                                                                          |
-| `getAnonymousId()`                                                                         | the visitor's anonymous id (a UUIDv7)                                                                                                                                                                          |
-| `setAnonymousId(id)`                                                                       | replaces it, e.g. with one your server or another subdomain issued; stored only after consent                                                                                                                  |
-| `reset()`                                                                                  | forgets account, group and queued events; new anonymous id and session. Call on logout                                                                                                                         |
-| `flush()`                                                                                  | sends queued events now (resolves when the batch is handed to the network)                                                                                                                                     |
-| `ready()`                                                                                  | resolves once the remote config loaded (or after 3 s)                                                                                                                                                          |
-| `features(patterns)`                                                                       | profile features whose key matches a glob (`["affinity:*", "intent"]`; `*` matches any run of characters, [rules](https://bivrotha.com/docs/guides/profiles#feature-keys-and-globs)); `{}` without personalization consent                                                                                                               |
-| `recommend({ candidateIds, limit?, seenIds? })`                                            | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                                                                                                                |
-| `messages.list({ limit? })` / `messages.markRead(ids)`                                     | unread in-app messages journeys sent to this visitor (`{ id, journeyId, step, template, createdAt }[]`, newest first); render `template` yourself and mark read once shown. `[]` before an anonymous id exists |
-| `lookalike(context?, opts?)` | `Promise<LookalikeResponse>`: one type per `status` (`ok`, `insufficient_support`, `no_consent`, `index_building`); numbers exist only on `ok` |
-| `lookalikeScore(seed, opts?)` | `Promise<LookalikeScoreResponse>`: `score` and `percentile` exist only when `status` is `ok` |
-| `profileDocument(opts?)` | `Promise<Profile \| null>`; null without personalization consent |
-| `preferences.get/set/clear()` | `Promise<PreferencesDocument \| null>` (`clear` answers `PreferencesCleared`); work without personalization consent (only an anonymous id) |
-| `notInterested(ids)` / `hideBrand(brands)`                                                 | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                          |
-| `config()`                                                                                 | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                     |
-| `flag(key, { fallback?, segments? })`                                                      | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                              |
+| Function                                                                                   | Does                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init(options)`                                                                            | starts the default instance (destroys a previous one)                                                                                                                                                                      |
+| `track(name, attrs?)`                                                                      | queues an event                                                                                                                                                                                                            |
+| `identify({ accountId }, traits?)`                                                         | sets the account id on this and later events; sends an `identify` event carrying `traits`                                                                                                                                  |
+| `trait(traits)`                                                                            | sends a `trait` event (profile traits)                                                                                                                                                                                     |
+| `alias(previousId)`                                                                        | sends an `alias` event linking `previousId` (e.g. a pre-login account id) to the current subject                                                                                                                           |
+| `group(groupId, traits?)`                                                                  | sends a `group` event; later events carry `$group_id`                                                                                                                                                                      |
+| `getAnonymousId()`                                                                         | the visitor's anonymous id (a UUIDv7)                                                                                                                                                                                      |
+| `setAnonymousId(id)`                                                                       | replaces it, e.g. with one your server or another subdomain issued; stored only after consent                                                                                                                              |
+| `reset()`                                                                                  | forgets account, group and queued events; new anonymous id and session. Call on logout                                                                                                                                     |
+| `flush()`                                                                                  | sends queued events now (resolves when the batch is handed to the network)                                                                                                                                                 |
+| `ready()`                                                                                  | resolves once the remote config loaded (or after 3 s)                                                                                                                                                                      |
+| `features(patterns)`                                                                       | profile features whose key matches a glob (`["affinity:*", "intent"]`; `*` matches any run of characters, [rules](https://bivrotha.com/docs/guides/profiles#feature-keys-and-globs)); `{}` without personalization consent |
+| `recommend({ candidateIds, limit?, seenIds? })`                                            | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                                                                                                                            |
+| `messages.list({ limit? })` / `messages.markRead(ids)`                                     | unread in-app messages journeys sent to this visitor (`{ id, journeyId, step, template, createdAt }[]`, newest first); render `template` yourself and mark read once shown. `[]` before an anonymous id exists             |
+| `lookalike(context?, opts?)`                                                               | `Promise<LookalikeResponse>`: one type per `status` (`ok`, `insufficient_support`, `no_consent`, `index_building`); numbers exist only on `ok`                                                                             |
+| `lookalikeScore(seed, opts?)`                                                              | `Promise<LookalikeScoreResponse>`: `score` and `percentile` exist only when `status` is `ok`                                                                                                                               |
+| `profileDocument(opts?)`                                                                   | `Promise<Profile \| null>`; null without personalization consent                                                                                                                                                           |
+| `preferences.get/set/clear()`                                                              | `Promise<PreferencesDocument \| null>` (`clear` answers `PreferencesCleared`); work without personalization consent (only an anonymous id)                                                                                 |
+| `notInterested(ids)` / `hideBrand(brands)`                                                 | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                                      |
+| `config()`                                                                                 | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                                 |
+| `flag(key, { fallback?, segments? })`                                                      | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                                          |
 | `flagSync(key, { fallback?, segments? })`                                                  | `flag` without waiting: from the rule set in memory (`bootstrap.flags`, the copy kept from the last visit, or an earlier read), else the server's bootstrapped variant, else `fallback`; starts the load when none is held |
-| `flagValueSync(key, fallback, opts?)`                                                      | `flagValue` without waiting; `fallback` until a rule set is held                                                                                                                                               |
-| `flagsReady()`                                                                             | `true` once a rule set is held in memory                                                                                                                                                                       |
-| `featuresSync(patterns)`                                                                   | `features` without waiting: `bootstrap.features` and earlier answers; `{}` without personalization consent                                                                                                    |
-| `use(plugin)`                                                                              | registers a plugin                                                                                                                                                                                             |
-| `fillSlots(root?)`                                                                         | fills `[data-bv-slot]` elements now                                                                                                                                                                            |
-| `instance()`                                                                               | the default `Instance` object                                                                                                                                                                                  |
-| `createInstance(options)`                                                                  | an independent instance (see below)                                                                                                                                                                            |
-| `uuidv7()`                                                                                 | a UUIDv7 (the edge requires v7 event ids)                                                                                                                                                                      |
-| `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`, `registerConsentAlias` | consent, see [consent.md](consent.md)                                                                                                                                                                          |
-| `autocapture(track, rules)`, `capturable(el, rules)`                                       | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                                                                                                                      |
-| `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce`         | plugins                                                                                                                                                                                                        |
-| `proxyEndpoint(base)`                                                                      | validates and normalises a first-party proxy URL (https only)                                                                                                                                                  |
-| `createClient`, `noopClient`                                                               | the low-level collection client used by instances                                                                                                                                                              |
+| `flagValueSync(key, fallback, opts?)`                                                      | `flagValue` without waiting; `fallback` until a rule set is held                                                                                                                                                           |
+| `flagsReady()`                                                                             | `true` once a rule set is held in memory                                                                                                                                                                                   |
+| `featuresSync(patterns)`                                                                   | `features` without waiting: `bootstrap.features` and earlier answers; `{}` without personalization consent                                                                                                                 |
+| `use(plugin)`                                                                              | registers a plugin                                                                                                                                                                                                         |
+| `fillSlots(root?)`                                                                         | fills `[data-bv-slot]` elements now                                                                                                                                                                                        |
+| `instance()`                                                                               | the default `Instance` object                                                                                                                                                                                              |
+| `createInstance(options)`                                                                  | an independent instance (see below)                                                                                                                                                                                        |
+| `uuidv7()`                                                                                 | a UUIDv7 (the edge requires v7 event ids)                                                                                                                                                                                  |
+| `cmpGate`, the CMP adapters (`…Gate`), `gpcActive`, `setGpcPolicy`, `registerConsentAlias` | consent, see [consent.md](consent.md)                                                                                                                                                                                      |
+| `autocapture(track, rules)`, `capturable(el, rules)`                                       | autocapture, see [autocapture-and-plugins.md](autocapture-and-plugins.md)                                                                                                                                                  |
+| `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`, `commerce`         | plugins                                                                                                                                                                                                                    |
+| `proxyEndpoint(base)`                                                                      | validates and normalises a first-party proxy URL (https only)                                                                                                                                                              |
+| `createClient`, `noopClient`                                                               | the low-level collection client used by instances                                                                                                                                                                          |
 
 ## Options
 
-| Option                 | Default                                                    | Meaning                                                                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `propertyKey`          | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                  |
-| `consent`              | unknown (fail closed)                                      | a CMP window global name (has/onChange) or any `ConsentGate`                                                                                                                          |
-| `endpoint`             | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                      |
-| `proxy`                | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
-| `batchSize`            | 20                                                         | events per request                                                                                                                                                                    |
-| `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
-| `maxQueue`             | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                        |
-| `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed |
-| `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
+| Option                 | Default                                                    | Meaning                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `propertyKey`          | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                                                                                                                                                                     |
+| `consent`              | unknown (fail closed)                                      | a CMP window global name (has/onChange) or any `ConsentGate`                                                                                                                                                                                                                                                                             |
+| `endpoint`             | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                                                                                                                                                                         |
+| `proxy`                | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                                                                                                                                                                          |
+| `batchSize`            | 20                                                         | events per request                                                                                                                                                                                                                                                                                                                       |
+| `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                                                                                                                                                                      |
+| `maxQueue`             | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                                                                                                                                                                           |
+| `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed      |
+| `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                                                                                                                                                                                  |
 | `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request" |
-| `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request |
-| `onResponse`           | none                                                       | `(r: ResponseInfo) => void`, after each answer, once per attempt, for failures too (`status` 0 on a network error) |
-| `requestId`            | a UUIDv7                                                   | `() => string`: the id sent with each request, 8 to 128 of `A-Z a-z 0-9 . _ : -` |
-| `requestIdHeader`      | `false`                                                    | `true` sends the id as the `X-Request-Id` header on every fetch instead of `rid` in the query |
-| `transport`            | `"fetch"`                                                  | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both)                                    |
-| `storage`              | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page)                                         |
-| `cookieDomain`         | current host                                               | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`)                                                                                                   |
-| `cookieDays`           | 365                                                        | cookie lifetime                                                                                                                                                                       |
-| `sessionTimeoutMs`     | 1800000                                                    | inactivity before a new `$session_id`                                                                                                                                                 |
-| `sampleRate`           | 1                                                          | share of visitors whose events are sent (sticky per anonymous id)                                                                                                                     |
-| `respectGpc`           | `true`                                                     | `false`, or a predicate such as `() => visitorInCalifornia()`, to decide per region. Ignoring GPC can be unlawful where it is binding                                                 |
-| `debug`                | `"warn"`                                                   | `true` (= `"debug"`), or `"silent" \| "error" \| "warn" \| "info" \| "debug"`                                                                                                         |
-| `logger`               | `console`                                                  | `{ error, warn, info, debug }`                                                                                                                                                        |
-| `name`                 | `""`                                                       | storage namespace; required to differ for a second instance on the page                                                                                                               |
-| `remoteConfig`         | `true`                                                     | fetch the property's remote config after consent ([remote-config.md](remote-config.md))                                                                                               |
-| `autocapture`          | off                                                        | `true` or rules ([autocapture-and-plugins.md](autocapture-and-plugins.md))                                                                                                            |
-| `plugins`              | `[]`                                                       | plugins to start                                                                                                                                                                      |
-| `pollMs`               | 0                                                          | live flags and profile: poll interval (minimum 10000)                                                                                                                                 |
-| `stream`               | `false`                                                    | live flags over Server-Sent Events while a flag listener exists (remote `flagsStream` overrides)                                                                                      |
-| `maxAccountsPerDevice` | 3                                                          | distinct accounts sharing one device's anonymous id; a further account gets a fresh id and is never linked. `0` = no cap                                                              |
-| `profilePatterns`      | `["*"]`                                                    | features watched by `onProfileChange` and `profile()`                                                                                                                                 |
-| `predictedTraits`      | `false`                                                    | flags: fetch the document with `&subject=` so rules see the visitor's `predicted.<model>` scores (not CDN-cached)                                                                     |
-| `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                               |
-| `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                        |
-| `debugOverlay`         | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                     |
-| `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                              |
-| `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                            |
+| `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request                                                                                                                                                                                                                                                                                          |
+| `onResponse`           | none                                                       | `(r: ResponseInfo) => void`, after each answer, once per attempt, for failures too (`status` 0 on a network error)                                                                                                                                                                                                                       |
+| `requestId`            | a UUIDv7                                                   | `() => string`: the id sent with each request, 8 to 128 of `A-Z a-z 0-9 . _ : -`                                                                                                                                                                                                                                                         |
+| `requestIdHeader`      | `false`                                                    | `true` sends the id as the `X-Request-Id` header on every fetch instead of `rid` in the query                                                                                                                                                                                                                                            |
+| `transport`            | `"fetch"`                                                  | `"fetch"` (keepalive), `"beacon"` (sendBeacon, falls back to fetch), `"image"` (GET `/v1/pixel`, one event per request, for pages that block both)                                                                                                                                                                                       |
+| `storage`              | `"localStorage"`                                           | `"cookie"` (id in a first-party cookie, queue in localStorage), `"localStorage"`, `"memory"` / `"none"` (nothing persisted, new id each page)                                                                                                                                                                                            |
+| `cookieDomain`         | current host                                               | e.g. `".example.com"` to share the id across subdomains (needs `storage: "cookie"`)                                                                                                                                                                                                                                                      |
+| `cookieDays`           | 365                                                        | cookie lifetime                                                                                                                                                                                                                                                                                                                          |
+| `sessionTimeoutMs`     | 1800000                                                    | inactivity before a new `$session_id`                                                                                                                                                                                                                                                                                                    |
+| `sampleRate`           | 1                                                          | share of visitors whose events are sent (sticky per anonymous id)                                                                                                                                                                                                                                                                        |
+| `respectGpc`           | `true`                                                     | `false`, or a predicate such as `() => visitorInCalifornia()`, to decide per region. Ignoring GPC can be unlawful where it is binding                                                                                                                                                                                                    |
+| `debug`                | `"warn"`                                                   | `true` (= `"debug"`), or `"silent" \| "error" \| "warn" \| "info" \| "debug"`                                                                                                                                                                                                                                                            |
+| `logger`               | `console`                                                  | `{ error, warn, info, debug }`                                                                                                                                                                                                                                                                                                           |
+| `name`                 | `""`                                                       | storage namespace; required to differ for a second instance on the page                                                                                                                                                                                                                                                                  |
+| `remoteConfig`         | `true`                                                     | fetch the property's remote config after consent ([remote-config.md](remote-config.md))                                                                                                                                                                                                                                                  |
+| `autocapture`          | off                                                        | `true` or rules ([autocapture-and-plugins.md](autocapture-and-plugins.md))                                                                                                                                                                                                                                                               |
+| `plugins`              | `[]`                                                       | plugins to start                                                                                                                                                                                                                                                                                                                         |
+| `pollMs`               | 0                                                          | live flags and profile: poll interval (minimum 10000)                                                                                                                                                                                                                                                                                    |
+| `stream`               | `false`                                                    | live flags over Server-Sent Events while a flag listener exists (remote `flagsStream` overrides)                                                                                                                                                                                                                                         |
+| `maxAccountsPerDevice` | 3                                                          | distinct accounts sharing one device's anonymous id; a further account gets a fresh id and is never linked. `0` = no cap                                                                                                                                                                                                                 |
+| `profilePatterns`      | `["*"]`                                                    | features watched by `onProfileChange` and `profile()`                                                                                                                                                                                                                                                                                    |
+| `predictedTraits`      | `false`                                                    | flags: fetch the document with `&subject=` so rules see the visitor's `predicted.<model>` scores (not CDN-cached)                                                                                                                                                                                                                        |
+| `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                                                                                                                                                                                  |
+| `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                                                                                                                                                                           |
+| `debugOverlay`         | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                                                                                                                                                                        |
+| `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                                                                                                                                                                                 |
+| `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                                                                                                                                                                               |
 
 Local development: `endpoint: "http://127.0.0.1:8787"` points the SDK at `bivrotha dev` (the CLI's
 local edge). It accepts events and also serves the remote config (`/v1/sdk-config`), flags
@@ -138,197 +138,197 @@ Generated by `node tools/sdk-since.mjs`; `node tools/sdk-surface.mjs --check` fa
 exported symbol has no release.
 
 <!-- since:options:start -->
-| Type | Option | Since |
-|---|---|---|
-| `BindAuthOptions` | `groupPrefix` | 0.3.0 |
-| `BindAuthOptions` | `legacyGroupPrefix` | 0.3.0 |
-| `CmpGateOptions` | `map` | 0.4.1 |
-| `CmpGateOptions` | `nativeFirst` | 0.4.1 |
-| `CmpGateOptions` | `categoryMap` | 0.4.1 |
-| `FlagOptions` | `exposure` | 0.4.1 |
-| `FlagOptions` | `segments` | 0.3.0 |
-| `FlagOptions` | `traits` | 0.3.0 |
-| `FlagOptions` | `preferences` | 0.4.1 |
-| `FlagOptions` | `bucketId` | 0.4.1 |
-| `FlagOptions` | `groups` | 0.4.1 |
-| `FullOptions` | `endpoint` | 0.2.0 |
-| `FullOptions` | `autocapture` | 0.2.0 |
-| `FullOptions` | `proxy` | 0.2.0 |
-| `FullOptions` | `plugins` | 0.2.0 |
-| `FullOptions` | `pollMs` | 0.2.0 |
-| `FullOptions` | `stream` | 0.3.0 |
-| `FullOptions` | `flagsMaxAgeMs` | unreleased |
-| `FullOptions` | `profilePatterns` | 0.2.0 |
-| `FullOptions` | `bootstrap` | 0.4.1 |
-| `FullOptions` | `segments` | 0.2.0 |
-| `FullOptions` | `predictedTraits` | 0.3.0 |
-| `FullOptions` | `subjectContext` | 0.4.1 |
-| `FullOptions` | `onFlagsChange` | 0.2.0 |
-| `FullOptions` | `onProfileChange` | 0.2.0 |
-| `FullOptions` | `slots` | 0.2.0 |
-| `FullOptions` | `debugOverlay` | 0.2.0 |
-| `InitOptions` | `propertyKey` | 0.2.0 |
-| `InitOptions` | `consent` | 0.2.0 |
-| `InitOptions` | `consentCategoryMap` | 0.4.1 |
-| `InitOptions` | `endpoint` | 0.2.0 |
-| `InitOptions` | `region` | 0.4.1 |
-| `InitOptions` | `groupId` | 0.4.1 |
-| `InitOptions` | `actor` | 0.4.1 |
-| `InitOptions` | `visitorToken` | 0.3.0 |
-| `InitOptions` | `batchSize` | 0.2.0 |
-| `InitOptions` | `flushIntervalMs` | 0.2.0 |
-| `InitOptions` | `maxQueue` | 0.2.0 |
-| `InitOptions` | `retry` | 0.2.0 |
-| `InitOptions` | `requestTimeoutMs` | 0.2.0 |
-| `InitOptions` | `transport` | 0.2.0 |
-| `InitOptions` | `storage` | 0.2.0 |
-| `InitOptions` | `cookieDomain` | 0.2.0 |
-| `InitOptions` | `cookieDays` | 0.2.0 |
-| `InitOptions` | `consentCookie` | unreleased |
-| `InitOptions` | `sessionTimeoutMs` | 0.2.0 |
-| `InitOptions` | `sessionId` | 0.4.1 |
-| `InitOptions` | `surface` | 0.4.1 |
-| `InitOptions` | `app` | 0.4.1 |
-| `InitOptions` | `role` | 0.4.1 |
-| `InitOptions` | `sampleRate` | 0.2.0 |
-| `InitOptions` | `respectGpc` | 0.2.0 |
-| `InitOptions` | `debug` | 0.2.0 |
-| `InitOptions` | `logger` | 0.2.0 |
-| `InitOptions` | `beforeSend` | 0.2.0 |
-| `InitOptions` | `onError` | 0.2.0 |
-| `InitOptions` | `onConsentChange` | 0.2.0 |
-| `InitOptions` | `name` | 0.2.0 |
-| `InitOptions` | `maxAccountsPerDevice` | 0.3.0 |
-| `InitOptions` | `remoteConfig` | 0.2.0 |
-| `InitOptions` | `fetch` | 0.4.1 |
-| `InitOptions` | `onRequest` | unreleased |
-| `InitOptions` | `onResponse` | unreleased |
-| `InitOptions` | `requestId` | unreleased |
-| `InitOptions` | `requestIdHeader` | unreleased |
-| `InitOptions` | `validate` | 0.4.1 |
-| `InitOptions` | `schemas` | 0.4.1 |
-| `InitOptions` | `schemaVersions` | 0.4.1 |
-| `InterestOptions` | `limit` | 0.4.1 |
-| `InterestOptions` | `minScore` | 0.4.1 |
-| `InterestOptions` | `prefix` | 0.4.1 |
-| `LookalikeOpts` | `subject` | 0.4.0 |
-| `LookalikeOpts` | `consent` | 0.4.0 |
-| `LookalikeOpts` | `scope` | 0.4.0 |
-| `LookalikeOpts` | `outcomes` | 0.4.0 |
-| `LookalikeOpts` | `explain` | 0.4.0 |
-| `LookalikeOpts` | `timeoutMs` | 0.4.1 |
-| `ProfileDocumentOptions` | `include` | 0.4.1 |
-| `ProfileDocumentOptions` | `keys` | 0.4.1 |
-| `ProfileDocumentOptions` | `explain` | 0.4.1 |
-| `ProfileDocumentOptions` | `scope` | 0.4.1 |
-| `ProfileDocumentOptions` | `interests` | 0.4.1 |
-| `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
-| `ProfileDocumentOptions` | `timeoutMs` | 0.4.1 |
-| `ProfileDocumentOptions` | `afterEvent` | 0.4.1 |
-| `ProfileDocumentOptions` | `waitMs` | 0.4.1 |
-| `RecommendOpts` | `slot` | 0.3.0 |
-| `RecommendOpts` | `catalog` | 0.3.0 |
-| `RecommendOpts` | `strategy` | 0.3.0 |
-| `RecommendOpts` | `itemId` | 0.3.0 |
-| `RecommendOpts` | `segmentId` | 0.3.0 |
-| `RecommendOpts` | `candidateIds` | 0.2.0 |
-| `RecommendOpts` | `candidates` | 0.4.0 |
-| `RecommendOpts` | `wearer` | 0.4.1 |
-| `RecommendOpts` | `seenIds` | 0.2.0 |
-| `RecommendOpts` | `timeoutMs` | 0.4.1 |
-| `RecommendOpts` | `filters` | 0.3.0 |
-| `RecommendOpts` | `rules` | 0.3.0 |
-| `RecommendOpts` | `personalWeight` | 0.4.1 |
-| `RecommendOpts` | `query` | 0.4.1 |
-| `RecommendOpts` | `searchId` | 0.4.1 |
-| `RecommendOpts` | `offset` | 0.4.1 |
-| `RecommendOpts` | `weights` | 0.4.1 |
-| `RecommendOpts` | `scope` | 0.4.1 |
-| `RecommendOpts` | `preferences` | 0.4.1 |
-| `RecommendOpts` | `session` | 0.4.1 |
-| `RecommendOpts` | `limit` | 0.2.0 |
-| `RecommendOpts` | `purpose` | 0.3.0 |
-| `RecommendOpts` | `client` | 0.4.1 |
-| `RecommendOpts` | `fields` | 0.3.0 |
-| `RecommendOpts` | `context` | 0.4.1 |
-| `RecommendOpts` | `consent` | 0.4.1 |
-| `RegistryOptions` | `token` | 0.4.1 |
-| `RegistryOptions` | `org` | 0.4.1 |
-| `RegistryOptions` | `base` | 0.4.1 |
-| `RegistryOptions` | `fetch` | 0.4.1 |
-| `RemoteConfig` | `enabled` | 0.2.0 |
-| `RemoteConfig` | `disabledEvents` | 0.2.0 |
-| `RemoteConfig` | `disabledSdkVersions` | 0.2.0 |
-| `RemoteConfig` | `allowEvents` | 0.2.0 |
-| `RemoteConfig` | `denyEvents` | 0.2.0 |
-| `RemoteConfig` | `sampling` | 0.2.0 |
-| `RemoteConfig` | `redact` | 0.2.0 |
-| `RemoteConfig` | `sessionTimeoutSeconds` | 0.4.1 |
-| `RemoteConfig` | `urlStripParams` | unreleased |
-| `RemoteConfig` | `batch` | 0.2.0 |
-| `RemoteConfig` | `endpoint` | 0.2.0 |
-| `RemoteConfig` | `autocapture` | 0.2.0 |
-| `RemoteConfig` | `plugins` | 0.2.0 |
-| `RemoteConfig` | `purposes` | 0.2.0 |
-| `RemoteConfig` | `slots` | 0.2.0 |
-| `RemoteConfig` | `maxAccountsPerDevice` | 0.3.0 |
-| `RemoteConfig` | `pollMs` | 0.2.0 |
-| `RemoteConfig` | `flagsStream` | 0.3.0 |
-| `RemoteConfig` | `flagsMaxAgeMs` | unreleased |
-| `RemoteConfig` | `sdk` | 0.2.0 |
-| `RemoteConfig` | `sdkVersions` | unreleased |
-| `RemoteConfig` | `rightsPortal` | 0.3.0 |
-| `SendOptions` | `actor` | 0.4.1 |
-| `SlotConfig` | `enabled` | 0.2.0 |
-| `SlotConfig` | `type` | 0.3.0 |
-| `SlotConfig` | `message` | 0.3.0 |
-| `SlotConfig` | `inbox` | 0.3.0 |
-| `SlotConfig` | `title` | 0.2.0 |
-| `SlotConfig` | `limit` | 0.2.0 |
-| `SlotConfig` | `candidates` | 0.2.0 |
-| `SlotConfig` | `slot` | 0.3.0 |
-| `SlotConfig` | `strategy` | 0.3.0 |
-| `SlotConfig` | `catalog` | 0.3.0 |
-| `SlotConfig` | `itemId` | 0.3.0 |
-| `SlotConfig` | `filters` | 0.3.0 |
-| `SlotConfig` | `rules` | 0.3.0 |
-| `SlotOptions` | `lookup` | 0.2.0 |
-| `SlotOptions` | `render` | 0.2.0 |
-| `SnippetOptions` | `propertyKey` | 0.2.0 |
-| `SnippetOptions` | `version` | 0.2.0 |
-| `SnippetOptions` | `integrity` | 0.2.0 |
-| `SnippetOptions` | `build` | 0.4.1 |
-| `SnippetOptions` | `init` | 0.2.0 |
-| `SnippetOptions` | `channel` | 0.2.0 |
-| `SnippetOptions` | `cdn` | 0.2.0 |
-| `SnippetOptions` | `endpoint` | 0.2.0 |
-| `SnippetOptions` | `nonce` | 0.3.0 |
-| `SnippetOptions` | `global` | 0.3.0 |
-| `TrackOptions` | `role` | 0.4.1 |
-| `TrackOptions` | `forSelf` | 0.4.1 |
-| `TrackOptions` | `recipient` | 0.4.1 |
-| `TrackOptions` | `wearer` | 0.4.1 |
-| `TrackOptions` | `groupId` | 0.4.1 |
-| `TrackOptions` | `excludeFrom` | 0.4.1 |
-| `TrackOptions` | `schemaVersion` | 0.4.1 |
-| `TrackOptions` | `dedupeKey` | unreleased |
-| `WorkerOptions` | `key` | 0.4.1 |
-| `WorkerOptions` | `endpoint` | 0.4.1 |
-| `WorkerOptions` | `storage` | 0.4.1 |
-| `WorkerOptions` | `consent` | 0.4.1 |
-| `WorkerOptions` | `actor` | 0.4.1 |
-| `WorkerOptions` | `surface` | 0.4.1 |
-| `WorkerOptions` | `appId` | 0.4.1 |
-| `WorkerOptions` | `allowEvents` | 0.4.1 |
-| `WorkerOptions` | `locale` | 0.4.1 |
-| `WorkerOptions` | `batchSize` | 0.4.1 |
-| `WorkerOptions` | `maxQueue` | 0.4.1 |
-| `WorkerOptions` | `maxEventAgeMs` | 0.4.1 |
-| `WorkerOptions` | `requestTimeoutMs` | 0.4.1 |
-| `WorkerOptions` | `remoteConfig` | 0.4.1 |
-| `WorkerOptions` | `onError` | 0.4.1 |
-| `WorkerOptions` | `fetch` | 0.4.1 |
-| `WorkerOptions` | `now` | 0.4.1 |
+| Type                     | Option                  | Since      |
+| ------------------------ | ----------------------- | ---------- |
+| `BindAuthOptions`        | `groupPrefix`           | 0.3.0      |
+| `BindAuthOptions`        | `legacyGroupPrefix`     | 0.3.0      |
+| `CmpGateOptions`         | `map`                   | 0.4.1      |
+| `CmpGateOptions`         | `nativeFirst`           | 0.4.1      |
+| `CmpGateOptions`         | `categoryMap`           | 0.4.1      |
+| `FlagOptions`            | `exposure`              | 0.4.1      |
+| `FlagOptions`            | `segments`              | 0.3.0      |
+| `FlagOptions`            | `traits`                | 0.3.0      |
+| `FlagOptions`            | `preferences`           | 0.4.1      |
+| `FlagOptions`            | `bucketId`              | 0.4.1      |
+| `FlagOptions`            | `groups`                | 0.4.1      |
+| `FullOptions`            | `endpoint`              | 0.2.0      |
+| `FullOptions`            | `autocapture`           | 0.2.0      |
+| `FullOptions`            | `proxy`                 | 0.2.0      |
+| `FullOptions`            | `plugins`               | 0.2.0      |
+| `FullOptions`            | `pollMs`                | 0.2.0      |
+| `FullOptions`            | `stream`                | 0.3.0      |
+| `FullOptions`            | `flagsMaxAgeMs`         | unreleased |
+| `FullOptions`            | `profilePatterns`       | 0.2.0      |
+| `FullOptions`            | `bootstrap`             | 0.4.1      |
+| `FullOptions`            | `segments`              | 0.2.0      |
+| `FullOptions`            | `predictedTraits`       | 0.3.0      |
+| `FullOptions`            | `subjectContext`        | 0.4.1      |
+| `FullOptions`            | `onFlagsChange`         | 0.2.0      |
+| `FullOptions`            | `onProfileChange`       | 0.2.0      |
+| `FullOptions`            | `slots`                 | 0.2.0      |
+| `FullOptions`            | `debugOverlay`          | 0.2.0      |
+| `InitOptions`            | `propertyKey`           | 0.2.0      |
+| `InitOptions`            | `consent`               | 0.2.0      |
+| `InitOptions`            | `consentCategoryMap`    | 0.4.1      |
+| `InitOptions`            | `endpoint`              | 0.2.0      |
+| `InitOptions`            | `region`                | 0.4.1      |
+| `InitOptions`            | `groupId`               | 0.4.1      |
+| `InitOptions`            | `actor`                 | 0.4.1      |
+| `InitOptions`            | `visitorToken`          | 0.3.0      |
+| `InitOptions`            | `batchSize`             | 0.2.0      |
+| `InitOptions`            | `flushIntervalMs`       | 0.2.0      |
+| `InitOptions`            | `maxQueue`              | 0.2.0      |
+| `InitOptions`            | `retry`                 | 0.2.0      |
+| `InitOptions`            | `requestTimeoutMs`      | 0.2.0      |
+| `InitOptions`            | `transport`             | 0.2.0      |
+| `InitOptions`            | `storage`               | 0.2.0      |
+| `InitOptions`            | `cookieDomain`          | 0.2.0      |
+| `InitOptions`            | `cookieDays`            | 0.2.0      |
+| `InitOptions`            | `consentCookie`         | unreleased |
+| `InitOptions`            | `sessionTimeoutMs`      | 0.2.0      |
+| `InitOptions`            | `sessionId`             | 0.4.1      |
+| `InitOptions`            | `surface`               | 0.4.1      |
+| `InitOptions`            | `app`                   | 0.4.1      |
+| `InitOptions`            | `role`                  | 0.4.1      |
+| `InitOptions`            | `sampleRate`            | 0.2.0      |
+| `InitOptions`            | `respectGpc`            | 0.2.0      |
+| `InitOptions`            | `debug`                 | 0.2.0      |
+| `InitOptions`            | `logger`                | 0.2.0      |
+| `InitOptions`            | `beforeSend`            | 0.2.0      |
+| `InitOptions`            | `onError`               | 0.2.0      |
+| `InitOptions`            | `onConsentChange`       | 0.2.0      |
+| `InitOptions`            | `name`                  | 0.2.0      |
+| `InitOptions`            | `maxAccountsPerDevice`  | 0.3.0      |
+| `InitOptions`            | `remoteConfig`          | 0.2.0      |
+| `InitOptions`            | `fetch`                 | 0.4.1      |
+| `InitOptions`            | `onRequest`             | unreleased |
+| `InitOptions`            | `onResponse`            | unreleased |
+| `InitOptions`            | `requestId`             | unreleased |
+| `InitOptions`            | `requestIdHeader`       | unreleased |
+| `InitOptions`            | `validate`              | 0.4.1      |
+| `InitOptions`            | `schemas`               | 0.4.1      |
+| `InitOptions`            | `schemaVersions`        | 0.4.1      |
+| `InterestOptions`        | `limit`                 | 0.4.1      |
+| `InterestOptions`        | `minScore`              | 0.4.1      |
+| `InterestOptions`        | `prefix`                | 0.4.1      |
+| `LookalikeOpts`          | `subject`               | 0.4.0      |
+| `LookalikeOpts`          | `consent`               | 0.4.0      |
+| `LookalikeOpts`          | `scope`                 | 0.4.0      |
+| `LookalikeOpts`          | `outcomes`              | 0.4.0      |
+| `LookalikeOpts`          | `explain`               | 0.4.0      |
+| `LookalikeOpts`          | `timeoutMs`             | 0.4.1      |
+| `ProfileDocumentOptions` | `include`               | 0.4.1      |
+| `ProfileDocumentOptions` | `keys`                  | 0.4.1      |
+| `ProfileDocumentOptions` | `explain`               | 0.4.1      |
+| `ProfileDocumentOptions` | `scope`                 | 0.4.1      |
+| `ProfileDocumentOptions` | `interests`             | 0.4.1      |
+| `ProfileDocumentOptions` | `lastEvents`            | 0.4.1      |
+| `ProfileDocumentOptions` | `timeoutMs`             | 0.4.1      |
+| `ProfileDocumentOptions` | `afterEvent`            | 0.4.1      |
+| `ProfileDocumentOptions` | `waitMs`                | 0.4.1      |
+| `RecommendOpts`          | `slot`                  | 0.3.0      |
+| `RecommendOpts`          | `catalog`               | 0.3.0      |
+| `RecommendOpts`          | `strategy`              | 0.3.0      |
+| `RecommendOpts`          | `itemId`                | 0.3.0      |
+| `RecommendOpts`          | `segmentId`             | 0.3.0      |
+| `RecommendOpts`          | `candidateIds`          | 0.2.0      |
+| `RecommendOpts`          | `candidates`            | 0.4.0      |
+| `RecommendOpts`          | `wearer`                | 0.4.1      |
+| `RecommendOpts`          | `seenIds`               | 0.2.0      |
+| `RecommendOpts`          | `timeoutMs`             | 0.4.1      |
+| `RecommendOpts`          | `filters`               | 0.3.0      |
+| `RecommendOpts`          | `rules`                 | 0.3.0      |
+| `RecommendOpts`          | `personalWeight`        | 0.4.1      |
+| `RecommendOpts`          | `query`                 | 0.4.1      |
+| `RecommendOpts`          | `searchId`              | 0.4.1      |
+| `RecommendOpts`          | `offset`                | 0.4.1      |
+| `RecommendOpts`          | `weights`               | 0.4.1      |
+| `RecommendOpts`          | `scope`                 | 0.4.1      |
+| `RecommendOpts`          | `preferences`           | 0.4.1      |
+| `RecommendOpts`          | `session`               | 0.4.1      |
+| `RecommendOpts`          | `limit`                 | 0.2.0      |
+| `RecommendOpts`          | `purpose`               | 0.3.0      |
+| `RecommendOpts`          | `client`                | 0.4.1      |
+| `RecommendOpts`          | `fields`                | 0.3.0      |
+| `RecommendOpts`          | `context`               | 0.4.1      |
+| `RecommendOpts`          | `consent`               | 0.4.1      |
+| `RegistryOptions`        | `token`                 | 0.4.1      |
+| `RegistryOptions`        | `org`                   | 0.4.1      |
+| `RegistryOptions`        | `base`                  | 0.4.1      |
+| `RegistryOptions`        | `fetch`                 | 0.4.1      |
+| `RemoteConfig`           | `enabled`               | 0.2.0      |
+| `RemoteConfig`           | `disabledEvents`        | 0.2.0      |
+| `RemoteConfig`           | `disabledSdkVersions`   | 0.2.0      |
+| `RemoteConfig`           | `allowEvents`           | 0.2.0      |
+| `RemoteConfig`           | `denyEvents`            | 0.2.0      |
+| `RemoteConfig`           | `sampling`              | 0.2.0      |
+| `RemoteConfig`           | `redact`                | 0.2.0      |
+| `RemoteConfig`           | `sessionTimeoutSeconds` | 0.4.1      |
+| `RemoteConfig`           | `urlStripParams`        | unreleased |
+| `RemoteConfig`           | `batch`                 | 0.2.0      |
+| `RemoteConfig`           | `endpoint`              | 0.2.0      |
+| `RemoteConfig`           | `autocapture`           | 0.2.0      |
+| `RemoteConfig`           | `plugins`               | 0.2.0      |
+| `RemoteConfig`           | `purposes`              | 0.2.0      |
+| `RemoteConfig`           | `slots`                 | 0.2.0      |
+| `RemoteConfig`           | `maxAccountsPerDevice`  | 0.3.0      |
+| `RemoteConfig`           | `pollMs`                | 0.2.0      |
+| `RemoteConfig`           | `flagsStream`           | 0.3.0      |
+| `RemoteConfig`           | `flagsMaxAgeMs`         | unreleased |
+| `RemoteConfig`           | `sdk`                   | 0.2.0      |
+| `RemoteConfig`           | `sdkVersions`           | unreleased |
+| `RemoteConfig`           | `rightsPortal`          | 0.3.0      |
+| `SendOptions`            | `actor`                 | 0.4.1      |
+| `SlotConfig`             | `enabled`               | 0.2.0      |
+| `SlotConfig`             | `type`                  | 0.3.0      |
+| `SlotConfig`             | `message`               | 0.3.0      |
+| `SlotConfig`             | `inbox`                 | 0.3.0      |
+| `SlotConfig`             | `title`                 | 0.2.0      |
+| `SlotConfig`             | `limit`                 | 0.2.0      |
+| `SlotConfig`             | `candidates`            | 0.2.0      |
+| `SlotConfig`             | `slot`                  | 0.3.0      |
+| `SlotConfig`             | `strategy`              | 0.3.0      |
+| `SlotConfig`             | `catalog`               | 0.3.0      |
+| `SlotConfig`             | `itemId`                | 0.3.0      |
+| `SlotConfig`             | `filters`               | 0.3.0      |
+| `SlotConfig`             | `rules`                 | 0.3.0      |
+| `SlotOptions`            | `lookup`                | 0.2.0      |
+| `SlotOptions`            | `render`                | 0.2.0      |
+| `SnippetOptions`         | `propertyKey`           | 0.2.0      |
+| `SnippetOptions`         | `version`               | 0.2.0      |
+| `SnippetOptions`         | `integrity`             | 0.2.0      |
+| `SnippetOptions`         | `build`                 | 0.4.1      |
+| `SnippetOptions`         | `init`                  | 0.2.0      |
+| `SnippetOptions`         | `channel`               | 0.2.0      |
+| `SnippetOptions`         | `cdn`                   | 0.2.0      |
+| `SnippetOptions`         | `endpoint`              | 0.2.0      |
+| `SnippetOptions`         | `nonce`                 | 0.3.0      |
+| `SnippetOptions`         | `global`                | 0.3.0      |
+| `TrackOptions`           | `role`                  | 0.4.1      |
+| `TrackOptions`           | `forSelf`               | 0.4.1      |
+| `TrackOptions`           | `recipient`             | 0.4.1      |
+| `TrackOptions`           | `wearer`                | 0.4.1      |
+| `TrackOptions`           | `groupId`               | 0.4.1      |
+| `TrackOptions`           | `excludeFrom`           | 0.4.1      |
+| `TrackOptions`           | `schemaVersion`         | 0.4.1      |
+| `TrackOptions`           | `dedupeKey`             | unreleased |
+| `WorkerOptions`          | `key`                   | 0.4.1      |
+| `WorkerOptions`          | `endpoint`              | 0.4.1      |
+| `WorkerOptions`          | `storage`               | 0.4.1      |
+| `WorkerOptions`          | `consent`               | 0.4.1      |
+| `WorkerOptions`          | `actor`                 | 0.4.1      |
+| `WorkerOptions`          | `surface`               | 0.4.1      |
+| `WorkerOptions`          | `appId`                 | 0.4.1      |
+| `WorkerOptions`          | `allowEvents`           | 0.4.1      |
+| `WorkerOptions`          | `locale`                | 0.4.1      |
+| `WorkerOptions`          | `batchSize`             | 0.4.1      |
+| `WorkerOptions`          | `maxQueue`              | 0.4.1      |
+| `WorkerOptions`          | `maxEventAgeMs`         | 0.4.1      |
+| `WorkerOptions`          | `requestTimeoutMs`      | 0.4.1      |
+| `WorkerOptions`          | `remoteConfig`          | 0.4.1      |
+| `WorkerOptions`          | `onError`               | 0.4.1      |
+| `WorkerOptions`          | `fetch`                 | 0.4.1      |
+| `WorkerOptions`          | `now`                   | 0.4.1      |
 <!-- since:options:end -->
 
 ## Hooks
@@ -530,7 +530,8 @@ the `online` event. When the page is hidden, the queue is sent with `sendBeacon`
 
 ```ts
 const r = await bivrotha.lookalike({ landingPage: "/sale" });
-if (r.status === "ok") console.log(r.conversion?.rate); // number | undefined
+if (r.status === "ok")
+  console.log(r.conversion?.rate); // number | undefined
 else console.log(r.status); // "insufficient_support" | "no_consent" | "index_building": no numbers
 ```
 

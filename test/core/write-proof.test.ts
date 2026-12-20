@@ -100,7 +100,10 @@ describe("write proof (EV-23)", () => {
       class {
         referrerPolicy?: string;
         set src(v: string) {
-          imgs.push({ src: v, ...(this.referrerPolicy ? { referrerPolicy: this.referrerPolicy } : {}) });
+          imgs.push({
+            src: v,
+            ...(this.referrerPolicy ? { referrerPolicy: this.referrerPolicy } : {}),
+          });
         }
       },
     );

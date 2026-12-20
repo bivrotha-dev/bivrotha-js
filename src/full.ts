@@ -285,7 +285,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Profile features matching glob patterns; {} without personalization consent. */
   features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
   /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
-  featuresLabelled(patterns: string[], opts?: { timeoutMs?: number }): Promise<LabelledFeatureMap & ReadMeta>;
+  featuresLabelled(
+    patterns: string[],
+    opts?: { timeoutMs?: number },
+  ): Promise<LabelledFeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -311,7 +314,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
     get(o?: PreferenceOptions): Promise<PreferencesDocument | null>;
     /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
-    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferencesDocument | null>;
+    set(
+      values: Record<string, unknown>,
+      o?: PreferenceOptions,
+    ): Promise<PreferencesDocument | null>;
     /** What was removed, per source. */
     clear(o?: PreferenceOptions): Promise<PreferencesCleared | null>;
     /** The topics the org offers, with each channel's default and whether it is required. */
@@ -629,10 +635,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   let closeStream: (() => void) | undefined;
   let streamGen = 0;
   const syncStream = () => {
-    const on =
-      browser &&
-      (c.config().flagsStream ?? opts.stream ?? false) &&
-      wantFlags();
+    const on = browser && (c.config().flagsStream ?? opts.stream ?? false) && wantFlags();
     if (!on) {
       streamGen++;
       closeStream?.();
@@ -833,11 +836,8 @@ export const track: TrackFn<RegisteredEvents> = (
   attrs?: Attrs,
   options?: TrackOptions,
 ) => need().track(name, attrs, options);
-export const identify = (
-  ids: { accountId: string },
-  traits?: Attrs,
-  options?: IdentifyOptions,
-) => need().identify(ids, traits, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
