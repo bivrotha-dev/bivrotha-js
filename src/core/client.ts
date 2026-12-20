@@ -1098,6 +1098,7 @@ export function createClient(opts: InitOptions): Client {
       ...(to?.append ? { $append: to.append } : {}),
       ...(to?.remove ? { $remove: to.remove } : {}),
       ...(to?.unset ? { $unset: to.unset } : {}),
+      ...(to?.scope === "property" ? { scope: "property" as const } : {}),
       ...(to?.excludeFrom?.length ? { excludeFrom: to.excludeFrom } : {}),
       provenance: { sdk: SDK_NAME, sdkVersion: SDK_VERSION },
       ...(tp ? { traceparent: tp } : {}),
@@ -1152,6 +1153,8 @@ export function createClient(opts: InitOptions): Client {
   const client: Client = {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
     identify: (ids, traits = {}, o) => {
+      if (o?.scope !== undefined && o.scope !== "org" && o.scope !== "property")
+        throw new RangeError('identify: scope is "org" or "property"');
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
       enqueue("identify", traits, o);

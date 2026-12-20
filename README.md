@@ -225,6 +225,7 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
 | `ProfileDocumentOptions` | `scope` | ? |
+| `ProfileDocumentOptions` | `property` | unreleased |
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
 | `ProfileDocumentOptions` | `timeoutMs` | ? |
