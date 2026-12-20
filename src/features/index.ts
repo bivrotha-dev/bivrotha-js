@@ -408,6 +408,13 @@ export interface RecommendOpts {
   /** Your id of this search: echoed on the answer and on every item, and sent as `searchId` on the
    * `searched`, `recommendation_shown` and `recommendation_clicked` events of the search. */
   searchId?: string;
+  /**
+   * `saved_search_matches` (RC-73): only items that matched a saved search after this time (RFC 3339;
+   * default 14 days ago). Send the answer's `nextSince` to read what is new since. Not with another strategy.
+   */
+  since?: string;
+  /** `saved_search_matches`: read only these saved searches (at most 50 ids); default all of the person's. */
+  savedSearchIds?: string[];
   /** Skip this many ranked items before `limit` (0 to 900); with `query`, `candidateIds` or `candidates`. */
   offset?: number;
   /**
@@ -616,7 +623,9 @@ export type RecommendReasonCode =
   | "sponsored"
   | "bundle_with"
   | "good_price"
-  | "visually_similar";
+  | "visually_similar"
+  | "query_match"
+  | "saved_search";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -768,6 +777,8 @@ export type RecItems = RecItem[] & {
     searchId?: string;
     /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
     total?: number;
+    /** `saved_search_matches`: send it as `since` for the next read; absent without consent. */
+    nextSince?: string;
   };
 
 /** What the edge answers for one rail (the recommend response). */
@@ -782,6 +793,7 @@ interface RecWire {
   personalized?: boolean;
   searchId?: string;
   total?: number;
+  nextSince?: string;
   wearer?: string;
   wearerConfidence?: number;
   networkInterests?: boolean;
@@ -821,6 +833,7 @@ function recItems(
     persisted: r.persisted,
     searchId: r.searchId ?? o.searchId,
     total: r.total,
+    nextSince: r.nextSince,
     toppedUp: r.toppedUp,
     available: r.available,
     nextCursor: r.nextCursor,

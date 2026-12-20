@@ -30,6 +30,7 @@ export type StandardPreferenceKey =
   | "topics"
   | "paused_until"
   | "wearers"
+  | "saved_searches"
   | "aspects";
 
 /** One entry of the `sizes` preference (PF-72): a size in one garment domain. At most 100 entries, none twice. */
