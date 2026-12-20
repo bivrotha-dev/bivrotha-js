@@ -186,6 +186,7 @@ exported symbol has no release.
 | `InitOptions` | `region` | 0.4.1 |
 | `InitOptions` | `allowedEndpoints` | unreleased |
 | `InitOptions` | `groupId` | 0.4.1 |
+| `InitOptions` | `groups` | ? |
 | `InitOptions` | `actor` | 0.4.1 |
 | `InitOptions` | `visitorToken` | 0.3.0 |
 | `InitOptions` | `batchSize` | 0.2.0 |
@@ -193,6 +194,8 @@ exported symbol has no release.
 | `InitOptions` | `maxQueue` | 0.2.0 |
 | `InitOptions` | `retry` | 0.2.0 |
 | `InitOptions` | `requestTimeoutMs` | 0.2.0 |
+| `InitOptions` | `recommendTimeoutMs` | ? |
+| `InitOptions` | `throwOnError` | ? |
 | `InitOptions` | `transport` | 0.2.0 |
 | `InitOptions` | `storage` | 0.2.0 |
 | `InitOptions` | `cookieDomain` | 0.2.0 |
@@ -236,6 +239,7 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `include` | 0.4.1 |
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
+| `ProfileDocumentOptions` | `locale` | ? |
 | `ProfileDocumentOptions` | `scope` | ? |
 | `ProfileDocumentOptions` | `property` | unreleased |
 | `ProfileDocumentOptions` | `interestContext` | ? |
@@ -260,8 +264,10 @@ exported symbol has no release.
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
 | `RecommendOpts` | `wearer` | ? |
+| `RecommendOpts` | `locale` | ? |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
 | `RecommendOpts` | `timeoutMs` | ? |
+| `RecommendOpts` | `throwOnError` | ? |
 | `RecommendOpts` | `filters` | 0.3.0 |
 | `RecommendOpts` | `rules` | 0.3.0 |
 | `RecommendOpts` | `personalWeight` | 0.4.1 |
@@ -343,6 +349,7 @@ exported symbol has no release.
 | `TrackOptions` | `recipient` | ? |
 | `TrackOptions` | `wearer` | ? |
 | `TrackOptions` | `groupId` | 0.4.1 |
+| `TrackOptions` | `groups` | ? |
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
 | `TrackOptions` | `dedupeKey` | ? |

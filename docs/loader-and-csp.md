@@ -77,7 +77,7 @@ the gzip budgets of `.size-limit.json`:
 | --- | --- | --- |
 | core | `dist/core.js` | 7 KB |
 | full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 20 KB |
-| features (lazy) | `dist/features.js` | 3 KB |
+| features (lazy) | `dist/features.js` | 4 KB |
 | worker (service workers) | `dist/worker.js` | 5 KB |
 | full, single file | `dist/full.single.js` | 20 KB |
 | script tag core (bivrotha.core.global.js) | `dist/bivrotha.core.global.js` | 9 KB |
