@@ -75,6 +75,8 @@ export interface EmbedFeedback {
   viewedItemIds?: string[] | undefined;
   /** 0-based rank of a clicked item. */
   position?: number | undefined;
+  /** The signal level behind the answer or item (RC-60): item, product or cluster. */
+  level?: "item" | "product" | "cluster" | undefined;
   revenue?: { amount: string; currency: string } | undefined;
 }
 
@@ -168,6 +170,7 @@ export function createEmbed(o: EmbedOptions): Embed {
       }
       if (f.viewedItemIds) attributes.viewedItemIds = f.viewedItemIds;
       if (f.position !== undefined) attributes.position = f.position;
+      if (f.level) attributes.level = f.level;
       if (f.revenue) attributes.revenue = f.revenue;
       await post(
         "/v1/events",

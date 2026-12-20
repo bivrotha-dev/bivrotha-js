@@ -61,6 +61,7 @@ describe("createEmbed", () => {
       itemId: "a",
       position: 1,
     });
+    await embed.feedback("clicked", { recId: "r1", slot: "s", itemId: "b", level: "product" });
     await embed.feedback("shown", { recId: "r1", slot: "s", itemIds: ["a", "b"], viewedItemIds: ["a"] });
     await embed.feedback("converted", {
       recId: "r1",
@@ -69,6 +70,8 @@ describe("createEmbed", () => {
       revenue: { amount: "12.30", currency: "EUR" },
     });
     const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies[1].attributes.level).toBe("product");
+    bodies.splice(1, 1);
     expect(bodies.map((b) => b.eventName)).toEqual([
       "recommendation_clicked",
       "recommendation_shown",

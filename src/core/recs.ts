@@ -23,6 +23,8 @@ export interface RecResponse {
   wearerConfidence?: number | undefined;
   toppedUp?: number | undefined;
   available?: number | undefined;
+  /** The level of the signal behind the first item (RC-60): item, product or cluster; absent for strategies with no co-signals. */
+  signalLevel?: "item" | "product" | "cluster" | undefined;
   /** Paged answers (RC-50): the cursor of the next page; absent on the last. */
   nextCursor?: string | undefined;
   /** Blended answers (RC-58): what each component served. */
