@@ -50,13 +50,18 @@ interface Deps {
 type RecFeedback = Record<string, string>;
 const recFeedback = new WeakMap<Element, RecFeedback>();
 
-const feedbackOf = (first: RecItem | undefined, slot: string): RecFeedback | undefined => {
+const feedbackOf = (
+  first: RecItem | undefined,
+  slot: string,
+  catalog?: string,
+): RecFeedback | undefined => {
   if (!first?.recId) return undefined;
   const f: Record<string, string | undefined> = {
     recId: first.recId,
     slot: first.slot ?? slot,
     strategy: first.strategy,
     variant: first.variant,
+    catalog, // RC-28: the catalog of the answer, so its events count in that catalog only
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as RecFeedback;
 };
@@ -141,7 +146,7 @@ async function fillOne(el: Element, deps: Deps, o: SlotOptions): Promise<void> {
   if (!paint(el, items, name, rc.title, o)) return;
   deps.track("slot_viewed", { slot: name, items: items.map((i) => i.id) });
   // measured like the widgets: the strategy report counts slots that carry a recId
-  const fb = feedbackOf(recs[0], req.slot ?? name);
+  const fb = feedbackOf(recs[0], req.slot ?? name, (recs as { catalog?: string }).catalog);
   if (fb) {
     recFeedback.set(el, fb);
     deps.track("recommendation_shown", { ...fb, itemIds: items.map((i) => i.id) });

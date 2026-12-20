@@ -67,6 +67,8 @@ export interface EmbedFeedback {
   slot: string;
   strategy?: string | undefined;
   variant?: string | undefined;
+  /** The catalog of the answer (RC-28); the event then counts in that catalog only. */
+  catalog?: string | undefined;
   /** The clicked or converted item. */
   itemId?: string | undefined;
   /** The items shown (in order) or converted. */
@@ -155,6 +157,7 @@ export function createEmbed(o: EmbedOptions): Embed {
         variant: w.variant,
         fallback: w.fallback,
         personalized: w.personalized,
+        catalog: w.catalog,
         total: w.total,
       }) as EmbedItems;
     },
@@ -163,6 +166,7 @@ export function createEmbed(o: EmbedOptions): Embed {
       const attributes: Record<string, unknown> = { recId: f.recId, slot: f.slot };
       if (f.strategy) attributes.strategy = f.strategy;
       if (f.variant) attributes.variant = f.variant;
+      if (f.catalog) attributes.catalog = f.catalog;
       if (f.itemId) attributes.itemId = f.itemId;
       if (f.itemIds?.length) {
         if (kind === "converted") attributes.items = f.itemIds.map((itemId) => ({ itemId }));
