@@ -54,6 +54,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `profileDocument(opts?)` | `Promise<Profile \| null>`; null without personalization consent |
 | `preferences.get/set/clear()` | `Promise<PreferencesDocument \| null>` (`clear` answers `PreferencesCleared`); work without personalization consent (only an anonymous id) |
 | `notInterested(ids)` / `hideBrand(brands)`                                                 | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                          |
+| `hideOwner(owners)` / `follow(kind, ids)` / `unfollow(kind, ids)` | `hidden_owners` (recommendations never show the owners' items), and `followed_owners`, `followed_brands` or `followed_categories` for `kind` `owner`, `brand` or `category` (also under `preferences.`); up to 5,000 each; `from_followed` and a rule with `preference` read the follow lists with consent |
 | `config()`                                                                                 | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                     |
 | `flag(key, { fallback?, segments? })`                                                      | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                              |
 | `flagSync(key, { fallback?, segments? })`                                                  | `flag` without waiting: from the rule set in memory (`bootstrap.flags`, the copy kept from the last visit, or an earlier read), else the server's bootstrapped variant, else `fallback`; starts the load when none is held |
@@ -161,6 +162,8 @@ exported symbol has no release.
 | `FlagOptions` | `preferences` | 0.4.1 |
 | `FlagOptions` | `bucketId` | 0.4.1 |
 | `FlagOptions` | `groups` | ? |
+| `FlushOptions` | `wait` | unreleased |
+| `FlushOptions` | `timeoutMs` | unreleased |
 | `FullOptions` | `endpoint` | 0.2.0 |
 | `FullOptions` | `autocapture` | 0.2.0 |
 | `FullOptions` | `proxy` | 0.2.0 |
@@ -200,12 +203,16 @@ exported symbol has no release.
 | `InitOptions` | `sessionId` | 0.4.1 |
 | `InitOptions` | `surface` | 0.4.1 |
 | `InitOptions` | `app` | 0.4.1 |
+| `InitOptions` | `role` | ? |
 | `InitOptions` | `sampleRate` | 0.2.0 |
 | `InitOptions` | `respectGpc` | 0.2.0 |
+| `InitOptions` | `regionConsent` | ? |
 | `InitOptions` | `debug` | 0.2.0 |
 | `InitOptions` | `logger` | 0.2.0 |
 | `InitOptions` | `beforeSend` | 0.2.0 |
 | `InitOptions` | `onError` | 0.2.0 |
+| `InitOptions` | `recordConsent` | ? |
+| `InitOptions` | `disabled` | unreleased |
 | `InitOptions` | `onConsentChange` | 0.2.0 |
 | `InitOptions` | `name` | 0.2.0 |
 | `InitOptions` | `maxAccountsPerDevice` | 0.3.0 |
@@ -232,17 +239,28 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
 | `ProfileDocumentOptions` | `scope` | ? |
 | `ProfileDocumentOptions` | `property` | unreleased |
+| `ProfileDocumentOptions` | `interestContext` | ? |
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
 | `ProfileDocumentOptions` | `timeoutMs` | ? |
+| `ProfileDocumentOptions` | `afterEvent` | ? |
+| `ProfileDocumentOptions` | `waitMs` | ? |
+| `RecommendBatchOpts` | `requests` | ? |
+| `RecommendBatchOpts` | `dedupe` | ? |
+| `RecommendBatchOpts` | `seenIds` | ? |
+| `RecommendBatchOpts` | `purpose` | ? |
+| `RecommendBatchOpts` | `context` | ? |
+| `RecommendBatchOpts` | `consent` | ? |
+| `RecommendBatchOpts` | `client` | ? |
 | `RecommendOpts` | `slot` | 0.3.0 |
 | `RecommendOpts` | `catalog` | 0.3.0 |
 | `RecommendOpts` | `strategy` | 0.3.0 |
 | `RecommendOpts` | `itemId` | 0.3.0 |
 | `RecommendOpts` | `segmentId` | 0.3.0 |
-| `RecommendOpts` | `surface` | ? |
+| `RecommendOpts` | `surface` | unreleased |
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
+| `RecommendOpts` | `wearer` | ? |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
 | `RecommendOpts` | `timeoutMs` | ? |
 | `RecommendOpts` | `filters` | 0.3.0 |
@@ -251,6 +269,7 @@ exported symbol has no release.
 | `RecommendOpts` | `query` | ? |
 | `RecommendOpts` | `searchId` | ? |
 | `RecommendOpts` | `offset` | ? |
+| `RecommendOpts` | `interestContext` | ? |
 | `RecommendOpts` | `weights` | 0.4.1 |
 | `RecommendOpts` | `scope` | ? |
 | `RecommendOpts` | `preferences` | ? |
@@ -261,10 +280,14 @@ exported symbol has no release.
 | `RecommendOpts` | `fields` | 0.3.0 |
 | `RecommendOpts` | `context` | ? |
 | `RecommendOpts` | `consent` | ? |
+| `RecommendOpts` | `fallbacks` | ? |
+| `RecommendOpts` | `minItems` | ? |
+| `RecommendOpts` | `topUp` | ? |
 | `RegistryOptions` | `token` | 0.4.1 |
 | `RegistryOptions` | `org` | 0.4.1 |
 | `RegistryOptions` | `base` | 0.4.1 |
 | `RegistryOptions` | `fetch` | 0.4.1 |
+| `RemoteConfig` | `consent` | ? |
 | `RemoteConfig` | `enabled` | 0.2.0 |
 | `RemoteConfig` | `disabledEvents` | 0.2.0 |
 | `RemoteConfig` | `disabledSdkVersions` | 0.2.0 |
@@ -288,6 +311,7 @@ exported symbol has no release.
 | `RemoteConfig` | `sdk` | 0.2.0 |
 | `RemoteConfig` | `sdkVersions` | ? |
 | `RemoteConfig` | `rightsPortal` | 0.3.0 |
+| `RemoteConfig` | `debuggerUrl` | ? |
 | `SendOptions` | `actor` | 0.4.1 |
 | `SlotConfig` | `enabled` | 0.2.0 |
 | `SlotConfig` | `type` | 0.3.0 |
@@ -315,11 +339,15 @@ exported symbol has no release.
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
 | `SnippetOptions` | `trustedTypesPolicy` | unreleased |
+| `TrackOptions` | `role` | ? |
+| `TrackOptions` | `forSelf` | ? |
+| `TrackOptions` | `recipient` | ? |
+| `TrackOptions` | `wearer` | ? |
 | `TrackOptions` | `groupId` | 0.4.1 |
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
 | `TrackOptions` | `dedupeKey` | ? |
-| `TrackOptions` | `surface` | ? |
+| `TrackOptions` | `surface` | unreleased |
 | `WorkerOptions` | `key` | 0.4.1 |
 | `WorkerOptions` | `endpoint` | 0.4.1 |
 | `WorkerOptions` | `storage` | 0.4.1 |

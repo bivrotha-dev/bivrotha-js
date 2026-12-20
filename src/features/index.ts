@@ -53,6 +53,13 @@ export type PreferenceWarning = {
   suggestion?: string;
 };
 /** A list was longer than its cap: `dropped` entries went (the oldest of a PATCH, the tail of a PUT). */
+/** What a visitor can follow (`preferences.follow`); each kind is one stored list. */
+export type FollowKind = "owner" | "brand" | "category";
+const FOLLOW_KEYS: Record<FollowKind, string> = {
+  owner: "followed_owners",
+  brand: "followed_brands",
+  category: "followed_categories",
+};
 export type TruncatedWarning = { code: "truncated"; key: string; cap: number; dropped: number };
 /**
  * One element of a list preference (PF-75): a plain value, or the value with its own strength
@@ -111,13 +118,56 @@ export interface RecommendSession {
   confidence?: number;
 }
 
+/** A number range for a typed attribute match; at least one bound. */
+export interface RecommendRange {
+  gte?: number;
+  gt?: number;
+  lte?: number;
+  lt?: number;
+}
+/** One value of `filters.attributes`: a scalar (equal), a list (any of, at most 100) or a number range. */
+export type RecommendAttributeMatch = string | number | boolean | Array<string | number | boolean> | RecommendRange;
+/** The filters of a recommend request (docs/recommendations.md, "Every filter, and how it matches"). */
+export interface RecommendFilters {
+  priceMin?: number;
+  priceMax?: number;
+  currency?: string;
+  /** A category also covers the ones below it: `Shoes` matches `Shoes > Running` and `Shoes/Running`, not `Shoestring`. */
+  categories?: string[];
+  brands?: string[];
+  owners?: string[];
+  locale?: string;
+  /** Per attribute: a value, a list (any of) or a range `{gte, gt, lte, lt}`. Every key must match. */
+  attributes?: Record<string, RecommendAttributeMatch>;
+  /** Drops an item whose attribute matches any entry (same shapes as `attributes`). */
+  excludeAttributes?: Record<string, RecommendAttributeMatch>;
+  /** At most 1000 owners. */
+  excludeOwners?: string[];
+  /** At most 100 brands. */
+  excludeBrands?: string[];
+  /** At most 100 categories; each also excludes the ones below it. */
+  excludeCategories?: string[];
+  /** RFC 3339: only items listed at or after it. */
+  createdSince?: string;
+  /** `true`: only items with an image; `false`: only items without. */
+  hasImage?: boolean;
+  inStock?: boolean;
+  excludeSeen?: boolean;
+  excludePurchased?: boolean;
+  excludeIds?: string[];
+  /** Re-rank mode: drop candidate ids the catalog does not hold (removed reason `unknown`). */
+  knownOnly?: boolean;
+  /** The same switch as `knownOnly`. */
+  strict?: boolean;
+}
+
 /** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed (kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
@@ -148,9 +198,10 @@ export interface RecommendOpts {
    * with `fallback: "deadline"` and `personalized: false`. The browser gives up 50 ms after it.
    */
   timeoutMs?: number;
-  /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
-   * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
-  filters?: Record<string, unknown>;
+  /** priceMin, priceMax, currency, categories (a category also covers the ones below it), brands, owners, locale,
+   * attributes, excludeAttributes, excludeOwners, excludeBrands, excludeCategories, createdSince, hasImage, inStock,
+   * excludeSeen, excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
+  filters?: RecommendFilters | Record<string, unknown>;
   rules?: Record<string, unknown>;
   /**
    * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
@@ -284,7 +335,8 @@ export type RecommendReasonCode =
   | "pinned"
   | "candidate"
   | "stated_preference"
-  | "interest";
+  | "interest"
+  | "followed_owner";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -492,6 +544,8 @@ export interface RecItem {
     itemId?: string;
     signal?: "vector" | "catalog";
     matched?: string[];
+    /** `followed_owner`: the owner of this item that the visitor follows. */
+    owner?: string;
   };
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
@@ -846,6 +900,11 @@ export function createFeatures(ctx: FeaturesCtx) {
     const prev = Array.isArray(cur) ? cur.filter((x): x is string => typeof x === "string") : [];
     return prefCall("PUT", { values: { [k]: [...new Set([...prev, ...extra])] } });
   }
+  const followKey = (kind: FollowKind): string => {
+    const k = FOLLOW_KEYS[kind];
+    if (!k) throw new TypeError("follow: kind must be owner, brand or category");
+    return k;
+  };
   const preferences = {
     /** `{definitions: true}` also returns the org's preference vocabulary (labels, groups, order). */
     get: (o: { definitions?: boolean } = {}): Promise<Preferences | null> =>
@@ -884,6 +943,19 @@ export function createFeatures(ctx: FeaturesCtx) {
     /** Removes values from a list preference. */
     remove: (key: string, values: string | string[]): Promise<PreferenceWrite | null> =>
       prefCall("PATCH", { remove: { [key]: Array.isArray(values) ? values : [values] } }),
+    /** Recommendations never show items of these owners (sellers, authors; `hidden_owners`, up to 5,000). */
+    hideOwner: (owners: string | string[]): Promise<PreferenceWrite | null> =>
+      preferences.add("hidden_owners", owners),
+    /**
+     * Follows owners, brands or categories (`followed_owners`, `followed_brands`, `followed_categories`,
+     * up to 5,000 each): the `from_followed` strategy and a recommend rule with `preference` read them
+     * for a visitor who consented to recommendations.
+     */
+    follow: (kind: FollowKind, ids: string | string[]): Promise<PreferenceWrite | null> =>
+      preferences.add(followKey(kind), ids),
+    /** Stops following: removes the values from the list `follow` wrote. */
+    unfollow: (kind: FollowKind, ids: string | string[]): Promise<PreferenceWrite | null> =>
+      preferences.remove(followKey(kind), ids),
     /** Hides items: recommendations never show them to this visitor (`hidden_items`). */
     hide: (ids: string | string[], o: { ttlDays?: number } = {}): Promise<PreferenceWrite | null> =>
       preferences.add("hidden_items", ids, o),

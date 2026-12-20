@@ -145,6 +145,24 @@ describe("preferences", () => {
     expect(u.searchParams.get("cursor")).toBe("c1");
     expect(u.searchParams.get("limit")).toBe("50");
   });
+  it("hideOwner, follow and unfollow write the owner, brand and category lists (RC-53, RC-54)", async () => {
+    const { f, api } = mk("denied");
+    await api.preferences.hideOwner(["seller-12", "seller-13"]);
+    await api.preferences.follow("owner", "seller-3");
+    await api.preferences.follow("brand", ["Acme"]);
+    await api.preferences.follow("category", ["Shoes"]);
+    await api.preferences.unfollow("owner", ["seller-3"]);
+    const bodies = f.mock.calls.map((c) => JSON.parse(String(c[1]?.body)));
+    expect(f.mock.calls.every((c) => c[1]?.method === "PATCH")).toBe(true);
+    expect(bodies).toEqual([
+      { add: { hidden_owners: ["seller-12", "seller-13"] } },
+      { add: { followed_owners: ["seller-3"] } },
+      { add: { followed_brands: ["Acme"] } },
+      { add: { followed_categories: ["Shoes"] } },
+      { remove: { followed_owners: ["seller-3"] } },
+    ]);
+    expect(() => api.preferences.follow("shop" as never, "x")).toThrow(/owner, brand or category/);
+  });
   it("need an anonymous id", async () => {
     const { f, api } = mk("granted", null);
     expect(await api.preferences.get()).toBeNull();
