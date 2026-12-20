@@ -60,6 +60,14 @@ export interface Register {}
 /** The event map of `Register`, or any name with any attributes when the app declares none. */
 export type RegisteredEvents = Register extends { events: infer E extends EventMap } ? E : EventMap;
 
+/**
+ * The traits of `Register` (the trait plan, `bivrotha generate`), or any attributes when the app
+ * declares none. Names starting with `$` (`$set`, `$inc` ...) are operators and are never checked.
+ */
+export type RegisteredTraits = Register extends { traits: infer T extends object }
+  ? T & { [operator: `$${string}`]: unknown }
+  : Attrs;
+
 /** What a flag resolves to: its variant keys and the type of its value. */
 export interface FlagShape {
   variant: string;

@@ -5,7 +5,14 @@
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client";
 import { type RecResponse, withResponse } from "./core/recs";
-import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from "./core/types";
+import type {
+  Attrs,
+  EventMap,
+  RegisteredEvents,
+  RegisteredTraits,
+  RemoteConfig,
+  TrackFn,
+} from "./core/types";
 // type-only: erased from the bundle, so the browser code never loads
 import type {
   FeatureMap,
@@ -209,7 +216,7 @@ export const instance = <E extends EventMap = RegisteredEvents>(): Instance<E> =
   main as unknown as Instance<E>;
 export const config = (): RemoteConfig => ({});
 export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs, _o?: unknown) => {};
-export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
+export const identify = (_ids: { accountId: string }, _traits?: RegisteredTraits) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
 export const setRole = (_role?: string) => {};

@@ -74,6 +74,12 @@ const plan: JsonSchema[] = [
     required: ["plan"],
   },
   { title: "page_viewed", type: "object", properties: { path: { type: "string" } } },
+  // the trait plan (EV-63): types identify() and trait(), and is no event
+  {
+    title: "traits",
+    type: "object",
+    properties: { plan: { type: "string", enum: ["free", "pro"] }, seats: { type: "integer" } },
+  },
 ];
 const EVENTS = eventMapSource(plan, "Events", { register: PACKAGES });
 
@@ -90,7 +96,7 @@ type Line = [pkg: Pkg, code: string];
 const IMPORTS: Line[] = [
   [
     "sdk",
-    'import { commerce, flag, flagValue, init, instance, type Plugin, track } from "@bivrotha/sdk";',
+    'import { commerce, flag, flagValue, identify, init, instance, type Plugin, track, trait } from "@bivrotha/sdk";',
   ],
   ["react", 'import { useFlag, useTrack } from "@bivrotha/react";'],
   ["node", 'declare const node: import("@bivrotha/node").Bivrotha;'],
@@ -126,6 +132,15 @@ const OK: Line[] = [
   ["mobile", 'void mobile.track("page_viewed");'],
   ["mobile", 'export const g: Promise<"control" | "on"> = mobile.variant("dark");'],
   ["mobile", 'export const h: Promise<boolean> = mobile.value("dark", true);'],
+  // traits: a planned trait is checked, a `$` name is an operator and never checked
+  ["sdk", 'identify({ accountId: "a" }, { plan: "pro", seats: 3 });'],
+  ["sdk", 'identify({ accountId: "a" }, { $inc: { seats: 1 } });'],
+  ["sdk", 'instance().identify({ accountId: "a" }, { plan: "free" });'],
+  ["sdk", 'trait({ plan: "pro", $unset: ["seats"] });'],
+  ["node", 'void node.identify({ accountId: "a", traits: { plan: "pro", $set: 1 } });'],
+  ["node", 'void node.traits({ accountId: "a" }, { seats: 2 });'],
+  ["mobile", 'void mobile.identify({ accountId: "a" }, { plan: "pro" });'],
+  ["mobile", 'void mobile.traits({ seats: 2, $inc: 1 });'],
 ];
 
 // every line is one compile error
@@ -149,6 +164,14 @@ const BAD: Line[] = [
   ["mobile", 'void mobile.track("signup");'],
   ["mobile", 'void mobile.variant("nope");'],
   ["mobile", 'void mobile.value("dark", "yes");'],
+  ["sdk", 'identify({ accountId: "a" }, { plan: "gold" });'],
+  ["sdk", 'identify({ accountId: "a" }, { nope: 1 });'],
+  ["sdk", 'instance().identify({ accountId: "a" }, { seats: "many" });'],
+  ["sdk", "trait({ nope: true });"],
+  ["node", 'void node.identify({ accountId: "a", traits: { plan: "gold" } });'],
+  ["node", 'void node.traits({ accountId: "a" }, { nope: 1 });'],
+  ["mobile", 'void mobile.identify({ accountId: "a" }, { plan: "gold" });'],
+  ["mobile", "void mobile.traits({ nope: 1 });"],
 ];
 
 // no generated file in the project: nothing is checked, as before this hook existed
@@ -169,6 +192,10 @@ const PLAIN: Line[] = [
   ["mobile", 'void mobile.track("x");'],
   ["mobile", 'export const g: Promise<string> = mobile.variant("any");'],
   ["mobile", 'export const h: Promise<number> = mobile.value("any", 1);'],
+  ["sdk", 'identify({ accountId: "a" }, { anything: 1 }); trait({ plan: "x" });'],
+  ["node", 'void node.identify({ accountId: "a", traits: { anything: 1 } });'],
+  ["node", 'void node.traits({ accountId: "a" }, { anything: 1 });'],
+  ["mobile", 'void mobile.identify({ accountId: "a" }, { anything: 1 }); void mobile.traits({ a: 1 });'],
 ];
 
 describe("Register (DX-24)", () => {

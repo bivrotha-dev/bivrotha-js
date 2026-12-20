@@ -43,6 +43,7 @@ import type {
   InitOptions,
   Purpose,
   RegisteredEvents,
+  RegisteredTraits,
   RemoteConfig,
   SdkStatus,
   SendOptions,
@@ -341,14 +342,14 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
  */
 export interface Instance<E extends EventMap = RegisteredEvents> extends BivrothaClient<E> {
   track: TrackFn<E>;
-  identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
+  identify(ids: { accountId: string }, traits?: RegisteredTraits, options?: IdentifyOptions): void;
   alias(previousId: string): void;
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
   /** Sets (no argument: clears) the role sent as `context.role` on later events. */
   setRole(role?: string): void;
   /** Sets (no argument: clears) the groups every later event is about: `groupId` and `groups` (one per kind). */
   setGroupContext(ctx?: GroupContext): void;
-  trait(traits: Attrs): void;
+  trait(traits: RegisteredTraits): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
   /**
@@ -1157,8 +1158,11 @@ export const track: TrackFn<RegisteredEvents> = (
   attrs?: Attrs,
   options?: TrackOptions,
 ) => need().track(name, attrs, options);
-export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
-  need().identify(ids, traits, options);
+export const identify = (
+  ids: { accountId: string },
+  traits?: RegisteredTraits,
+  options?: IdentifyOptions,
+) => need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
@@ -1166,7 +1170,7 @@ export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
 export const setRole = (role?: string) => need().setRole(role);
 /** Sets (no argument: clears) the groups every later event is about: `groupId` and `groups` (one per kind). */
 export const setGroupContext = (ctx?: GroupContext) => need().setGroupContext(ctx);
-export const trait = (t: Attrs) => need().trait(t);
+export const trait = (t: RegisteredTraits) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = (o?: FlushOptions) => need().flush(o);
