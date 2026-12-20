@@ -1,12 +1,13 @@
 import { ALL_PURPOSES, setDntPolicy, setGpcPolicy } from "../consent/gate";
 import type { HandoffOptions } from "../plugins/handoff";
-import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
-import { BivrothaError, failed, sentIds } from "./errors";
+// type-only: the network half stays out of this module's static graph (see createClient)
+import type { Delivery, DeliveryEnv, Shared } from "./delivery";
+import { BivrothaError } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { kvBackend, Queue, type QueueBackend } from "./queue";
 import { REGIONS } from "./routes.gen";
-import { matchAny, noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";
+import { matchAny, sdkStatusOf } from "./rules";
 import {
   type AsyncStore,
   cached,
@@ -32,20 +33,15 @@ import type {
   Logger,
   LogLevel,
   Purpose,
-  Receipt,
   RegisteredTraits,
   RemoteConfig,
-  RequestInfo,
-  ResponseInfo,
   SdkStatus,
   SendOptions,
   StorageKind,
-  StoredConsent,
   TrackOptions,
   WireEvent,
   WrongRegion,
 } from "./types";
-import { scrubContext } from "./url-strip";
 import { uuidv7 } from "./uuid";
 import { clearVisit, noteVisit, readVisit, type VisitEvent } from "./visit";
 
@@ -112,26 +108,24 @@ export const SDK_VERSION = "0.4.1";
 export const SDK_NAME = "bivrotha-js";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 /** The script this bundle was loaded from (script-tag builds only); a CSP block of it is reported. */
-const SCRIPT_URL =
+export const SCRIPT_URL =
   typeof document !== "undefined" && document.currentScript instanceof HTMLScriptElement
     ? document.currentScript.src
     : "";
-const originOf = (u: string): string | undefined => {
+export const originOf = (u: string): string | undefined => {
   try {
     return new URL(u, globalThis.location?.href).origin;
   } catch {
     return undefined;
   }
 };
-const hostOf = (u: string): string => {
+export const hostOf = (u: string): string => {
   try {
     return new URL(u, globalThis.location?.href).host;
   } catch {
     return u.slice(0, 80);
   }
 };
-/** The oldest event the edge accepts: 395 days (GET /v1/limits `maxBackfillAgeSeconds`). */
-const DEFAULT_MAX_AGE_MS = 395 * 864e5;
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
@@ -334,12 +328,6 @@ export function noopClient(opts?: Pick<InitOptions, "propertyKey" | "name" | "te
   };
 }
 
-const b64url = (s: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(s)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-
 /** Names this module copy holds: tells a clash inside one copy from a clash with another copy. */
 const claimed = new Set<string>();
 
@@ -396,21 +384,6 @@ function checkPropertyKey(key: string, warn: (msg: string) => void): void {
   if (!key.startsWith("bvp_")) warn("propertyKey should start with bvp_");
 }
 
-/**
- * True when a cross-origin request with these headers already needs a preflight: any header
- * outside the CORS-safelisted set (a JSON content type is not one).
- */
-function preflights(h: Record<string, string>): boolean {
-  return Object.entries(h).some(([k, v]) => {
-    const n = k.toLowerCase();
-    if (n === "accept" || n === "accept-language" || n === "content-language") return false;
-    return !(
-      n === "content-type" &&
-      /^(text\/plain|multipart\/form-data|application\/x-www-form-urlencoded)/i.test(v)
-    );
-  });
-}
-
 /** What the client runs in. */
 export interface ClientEnv {
   /**
@@ -423,6 +396,10 @@ export interface ClientEnv {
 /**
  * The browser client. Without `env` it is for a page: where there is no `window` (server, worker)
  * it answers with the inert client. `@bivrotha/sdk/worker` passes `{ dom: false }`.
+ *
+ * This is the half that holds state: the queue, consent, ids, the session and the event builder.
+ * The network half (batch send, remote config, consent calls, page-hide send) is `./delivery`, a
+ * lazy chunk loaded when the first of them is needed.
  */
 export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   if (opts.disabled) return noopClient(opts); // nothing is read, written, sent or listened to
@@ -441,18 +418,34 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const log = makeLogger(opts);
   if (opts.test) log.info("test mode: events go to the test stream");
   const rawGate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
+  // What the two halves of the client read and write (see ./delivery).
+  const s: Shared = {
+    cfg: {},
+    cfgLoaded: false,
+    halted: undefined, // 421 wrong_region: the client has stopped (CS-56)
+    destroyed: false,
+    failures: 0,
+    sending: false,
+    lastSend: undefined,
+    nextRetryAt: undefined,
+    cfgFetchedAt: undefined,
+    etag: undefined,
+    expired: 0,
+    cspBlocked: undefined,
+    timer: undefined,
+  };
   // CS-1: where the region's policy (remote config `consent`) is opt_out, a purpose the gate has no
   // answer for counts as granted when the region lists it in defaultPurposes. "denied" (a banner
   // refusal, or a GPC/DNT purpose) always wins; with no remote block the gate stays fail closed.
   // CS-2: the same for a purpose the region runs on legitimate interest or contract, in any mode.
   const gate: ConsentGate = {
     status: (p) => {
-      const s = rawGate.status(p);
-      const c = cfg.consent;
-      if (s !== "unknown" || !c) return s;
+      const st = rawGate.status(p);
+      const c = s.cfg.consent;
+      if (st !== "unknown" || !c) return st;
       return (c.mode === "opt_out" && c.defaultPurposes.includes(p)) || c.purposeBasis?.[p]
         ? "granted"
-        : s;
+        : st;
     },
     subscribe: (fn) => rawGate.subscribe(fn),
     // a stored-consent gate (CS-12) is bound, refreshed and cleared through this wrapper too
@@ -514,7 +507,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     q.use(kvBackend(`${ns}q`, queueTarget.store, storageFail));
   else if (queueTarget) {
     const attach = (b: QueueBackend) => {
-      if (destroyed) return;
+      if (s.destroyed) return;
       q.use(b);
       if (q.persist) void loadQueue();
     };
@@ -537,10 +530,8 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const configKey = `${ns}cfg`;
   // The config cache can be a few KB: never in a cookie (sent with every request to the site).
   const cfgStore = hydrate ? store : persistsQueue(storageKind) ? makeStore("localStorage") : store;
-  let cfg: RemoteConfig = {};
   const cfgSubs = new Set<(c: RemoteConfig) => void>();
   const sentSubs = new Set<(e: WireEvent[], requestId: string) => void>();
-  let lastId = ""; // the request id of the batch send() or a beacon handled last
   let anon = uuidv7();
   /** The first anonymous id this browser saw (`bv_fid`, AJ-68); only held while consent is granted. */
   let fid: string | undefined;
@@ -556,23 +547,9 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   let campaign: CampaignContext | undefined;
   let wasGranted = false;
   let quietRevoke = false; // reset() is re-reading the gate: nothing is announced for the old person
-  let failures = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let timerAt = 0;
-  let sending = false;
-  let holdUntil = 0; // the edge said the bucket is empty: no send before this time
-  let quotaWarned = false; // 429 quota_exceeded: the one console warning (OP-45)
-  let quotaPaused = false; // the last send met quota_exceeded: the queue is kept, nothing is retried
-  let destroyed = false;
-  let expired = 0;
-  let halted: WrongRegion | undefined; // 421 wrong_region: the client has stopped (CS-56)
   // what diagnostics() reports
-  let lastSend: Diagnostics["lastSend"];
   let lastError: Diagnostics["lastError"];
-  let cfgFetchedAt: string | undefined;
-  let cfgLoaded = false;
-  let cfgAt = 0; // when the config was last confirmed (a worker revalidates on flush, not on a timer)
-  let nextRetryAt: number | undefined;
 
   // The page's own endpoint (option, proxy or region), else the default. The remote config may move
   // collection only to an origin the page allowed (DX-26): `allowedEndpoints`, default this one.
@@ -585,7 +562,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     (opts.allowedEndpoints ?? [configured]).map(originOf).filter((o): o is string => !!o),
   );
   const noted = new Set<string>(); // remote endpoint values and CSP blocks already reported
-  let cspBlocked: string | undefined; // origin of a remote endpoint the page's CSP refused
   /** Reports once per distinct value and sends the internal event with the next batch (analytics consent). */
   const rejectEndpoint = (key: string, host: string, reason: "not_allowed" | "csp") => {
     if (noted.has(key)) return false;
@@ -594,10 +570,10 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     return true;
   };
   const remoteEndpoint = (): string | undefined => {
-    const r = typeof cfg.endpoint === "string" ? cfg.endpoint : undefined;
+    const r = typeof s.cfg.endpoint === "string" ? s.cfg.endpoint : undefined;
     if (!r) return undefined;
     const o = originOf(r);
-    if (o && o === cspBlocked) return undefined;
+    if (o && o === s.cspBlocked) return undefined;
     if (o && (allowedOrigins.has(o) || o === originOf(configured))) return r;
     if (rejectEndpoint(`ep:${r}`, hostOf(r), "not_allowed"))
       reportError("endpoint", new Error(`remote endpoint ${hostOf(r)} is not in allowedEndpoints`));
@@ -617,151 +593,11 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
-
-  // ---- one http path (DX-18) and the client request id (DX-92) ----
-  const hook = <T>(f: ((r: T) => void) | undefined, r: T) => {
-    try {
-      f?.(r);
-    } catch (e) {
-      reportError("hook", e);
-    }
-  };
-  const newId = () => {
-    try {
-      return (opts.requestId ?? uuidv7)();
-    } catch {
-      return uuidv7();
-    }
-  };
-  /**
-   * Stamps a request with an id and describes it for onRequest. The id travels as the X-Request-Id
-   * header when `requestIdHeader` is set or the request already preflights; as the `rid` query
-   * parameter on writes, beacons and pixels (`via: "query"`); a plain GET carries none, because a
-   * header would add a preflight and a query parameter would defeat the edge's cache.
-   */
-  function mark(op: string, u: string, init: RequestInit, attempt: number, via?: "query") {
-    const method = init.method ?? "GET";
-    const headers = { ...(init.headers as Record<string, string> | undefined) };
-    const id = newId();
-    let out = u;
-    let sent = id;
-    if (via !== "query" && (opts.requestIdHeader || (method === "GET" && preflights(headers))))
-      headers["X-Request-Id"] = id;
-    else if (via === "query" || method !== "GET")
-      out = `${u}${u.includes("?") ? "&" : "?"}rid=${encodeURIComponent(id)}`;
-    else sent = "";
-    let path = out;
-    try {
-      path = new URL(out).pathname;
-    } catch {
-      // a relative endpoint: the url is the path
-    }
-    const info: RequestInfo = {
-      op,
-      method,
-      url: out,
-      path,
-      attempt,
-      requestId: sent,
-      client: "edge",
-      ...(typeof init.body === "string"
-        ? { bytes: new TextEncoder().encode(init.body).length }
-        : {}),
-    };
-    return { url: out, init: { ...init, headers }, info };
-  }
-  async function http(op: string, u: string, init: RequestInit = {}, attempt = 0) {
-    const m = mark(op, u, init, attempt);
-    hook(opts.onRequest, m.info);
-    const t0 = performance.now();
-    const answer = (status: number, requestId: string, error?: unknown): ResponseInfo => ({
-      ...m.info,
-      requestId,
-      status,
-      durationMs: performance.now() - t0,
-      ok: status >= 200 && status < 300,
-      // only the batch is retried by the client itself
-      willRetry:
-        op === "batch" &&
-        (status === 0 || status === 408 || status === 429 || status >= 500) &&
-        (retry.maxRetries <= 0 || attempt + 1 < retry.maxRetries),
-      ...(error === undefined ? {} : { error }),
-    });
-    try {
-      const res = await (opts.fetch ?? fetch)(m.url, m.init);
-      if (m.info.requestId) sentIds.set(res, m.info.requestId);
-      const rid = res.headers?.get?.("x-request-id") || m.info.requestId;
-      hook(opts.onResponse, answer(res.status, rid));
-      return res;
-    } catch (e) {
-      if (e && typeof e === "object" && m.info.requestId)
-        Object.assign(e, { requestId: m.info.requestId });
-      hook(opts.onResponse, answer(0, m.info.requestId, e));
-      throw e;
-    }
-  }
-  // A beacon cannot carry the app id header: with an app id the caller's fetch path is used. With an
-  // injected fetch there is no sendBeacon at all: the same send is a keepalive fetch of it.
-  const beacon = (body: string, op = "batch", t?: string): boolean => {
-    if (opts.fetch || heldIdentity) {
-      void http(op, url("/v1/batch"), {
-        method: "POST",
-        body,
-        keepalive: true,
-        headers: {
-          ...appHeaders,
-          ...heldIdentityHeaders(),
-          ...(t ? { "X-Bivrotha-Visitor": t } : {}),
-        },
-      }).catch(() => {});
-      return true;
-    }
-    if (opts.appId || !dom || !navigator.sendBeacon) return false;
-    const m = mark(op, url("/v1/batch") + vtq(t), { method: "POST", body }, 0, "query");
-    hook(opts.onRequest, m.info); // a beacon has no answer to report
-    lastId = m.info.requestId;
-    return navigator.sendBeacon(m.url, body) === true;
-  };
-  // `vt` is the write-proof token where a header cannot be set (EV-23).
-  const vtq = (t?: string) => (t ? `&vt=${encodeURIComponent(t)}` : "");
-  // ---- write proof (EV-23) ----
-  let proofToken: string | undefined;
-  // "v1.<expiry seconds>.<mac>": expired (or about to) tokens are asked for again
-  const stale = (t: string) =>
-    Number(/^v1\.(\d+)\./.exec(t)?.[1] ?? Number.POSITIVE_INFINITY) * 1000 < Date.now() + 3e4;
-  const staticProof = () => visitorToken() || undefined;
-  /** The token to send right now without asking (the page-hide beacon cannot wait). */
-  const heldProof = () => (proofToken && !stale(proofToken) ? proofToken : staticProof());
-  async function writeProof(renew?: boolean): Promise<string | undefined> {
-    if (proofToken && !renew && !stale(proofToken)) return proofToken;
-    if (!opts.visitorTokenProvider) return staticProof();
-    try {
-      proofToken = (await opts.visitorTokenProvider(anon)) || undefined;
-    } catch (e) {
-      proofToken = undefined;
-      reportError("visitorTokenProvider", e);
-    }
-    return proofToken;
-  }
-  // ---- identity proof (IN-71) ----
-  let heldIdentity: string | undefined; // the last token obtained: the only one a page-hide send can use
-  async function identityHeaders(): Promise<Record<string, string>> {
-    if (!opts.identityToken) return {};
-    try {
-      heldIdentity = (await opts.identityToken()) || undefined;
-    } catch (e) {
-      heldIdentity = undefined;
-      reportError("identityToken", e);
-    }
-    return heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
-  }
-  const heldIdentityHeaders = (): Record<string, string> =>
-    heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
-  const batchSize = () => cfg.batch?.size ?? opts.batchSize ?? 20;
-  const interval = () => cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
+  const batchSize = () => s.cfg.batch?.size ?? opts.batchSize ?? 20;
+  const interval = () => s.cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
   const purposeOf = (name: string): Purpose | undefined => {
-    for (const [glob, p] of Object.entries(cfg.purposes ?? {}))
+    for (const [glob, p] of Object.entries(s.cfg.purposes ?? {}))
       if (matchAny([glob], name)) return canonicalPurpose(p);
     return "analytics";
   };
@@ -805,42 +641,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
 
   // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
   const haltKey = `${ns}wr`;
-  const haltFor = 3_600_000;
-  function halt(body: unknown) {
-    const b = (body ?? {}) as Partial<WrongRegion>;
-    const str = (v: unknown) => (typeof v === "string" ? v : "");
-    halted = {
-      region: str(b.region),
-      edgeRegion: str(b.edgeRegion),
-      endpoint: str(b.endpoint),
-    };
-    q.purge();
-    try {
-      sessionStorage.setItem(
-        haltKey,
-        JSON.stringify({
-          at: Date.now(),
-          used: endpoint(),
-          key: opts.propertyKey,
-          ...halted,
-        }),
-      );
-    } catch {
-      // storage blocked: the halt lasts for this page only
-    }
-    const { region, endpoint: pinned } = halted; // not `endpoint`: the function above is used earlier here
-    log.warn(`wrong_region: this property's data lives in "${region}"; set region: "${region}"`);
-    try {
-      opts.onError?.({
-        kind: "wrong_region",
-        error: new BivrothaError(`wrong_region: use ${pinned}`, 421, "wrong_region", body),
-        region,
-        endpoint: pinned,
-      });
-    } catch (e) {
-      log.error("onError threw", e);
-    }
-  }
   try {
     const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
       | (WrongRegion & { at: number; used?: string; key?: string })
@@ -848,11 +648,11 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     // the record only holds for the endpoint and key it was made for: a fixed region option retries
     if (
       kept &&
-      Date.now() - kept.at < haltFor &&
+      Date.now() - kept.at < 3_600_000 &&
       kept.used === endpoint() &&
       kept.key === opts.propertyKey
     ) {
-      halted = {
+      s.halted = {
         region: kept.region,
         edgeRegion: kept.edgeRegion,
         endpoint: kept.endpoint,
@@ -863,536 +663,69 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     // no sessionStorage: the first 421 of this page halts it
   }
 
-  // ---- remote config (WEB-14/15) ----
-  let etag: string | undefined;
-  async function loadConfig(): Promise<void> {
-    if (opts.remoteConfig === false || halted) return;
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
-    try {
-      const res = await http("config", url("/v1/sdk-config"), {
-        signal: ctl.signal,
-        headers: { ...appHeaders, ...(etag ? { "if-none-match": etag } : {}) },
-      });
-      if (res.status === 304) {
-        cfgFetchedAt = new Date().toISOString();
-        cfgAt = Date.now();
-        return;
-      }
-      if (res.status === 421) {
-        const body = await res.json().catch(() => undefined);
-        if (body?.error === "wrong_region") return halt(body);
-      }
-      if (!res.ok) return await failed(res, "sdk-config");
-      etag = res.headers.get("etag") ?? undefined;
-      cfgAt = Date.now();
-      applyConfig((await res.json()) as RemoteConfig, true);
-    } catch (e) {
-      reportError("config", e);
-    } finally {
-      clearTimeout(t);
-    }
-  }
-  function applyConfig(next: RemoteConfig, fresh: boolean) {
-    cfg = next && typeof next === "object" ? next : {};
-    cfgLoaded = true;
-    if (fresh) cfgFetchedAt = new Date().toISOString();
-    // The region policy applies to this page load only: it is not cached, because the visitor's
-    // region can differ on the next visit. respectGpc, when given, wins over its GPC half.
-    const { consent: region, ...cacheable } = cfg;
-    if (region && typeof region === "object") {
-      if (opts.respectGpc === undefined) setGpcPolicy(region.honorGpc, region.gpcRemoves);
-      setDntPolicy(region.honorDnt === true, region.dntRemoves);
-      onConsent(); // what the signals deny may have changed
-    }
-    // config is not personal data, but storage still waits for consent
-    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cacheable));
-    for (const f of cfgSubs) f(cfg);
-    log.debug("config", cfg);
-    // DX-56: one warning or info line per process, shown at the default level ("silent" mutes it)
-    if (fresh && opts.debug !== "silent")
-      noteSdkVersion(cfg, sdkStatusOf(cfg, SDK_NAME, SDK_VERSION), {
-        warn: (...a) => (opts.logger ?? console).warn("[bivrotha]", ...a),
-        info: (...a) => (opts.logger ?? console).info("[bivrotha]", ...a),
-      });
-    if (cfg.enabled === false) q.purge(); // kill switch: nothing held either
-  }
   // Last known config first, so a kill switch applies before the network answers.
   try {
-    const cached = cfgStore.get(configKey);
-    if (cached) {
-      cfg = JSON.parse(cached) as RemoteConfig;
-      cfgLoaded = true;
+    const cachedCfg = cfgStore.get(configKey);
+    if (cachedCfg) {
+      s.cfg = JSON.parse(cachedCfg) as RemoteConfig;
+      s.cfgLoaded = true;
     }
   } catch {
     // corrupt cache: wait for the network copy
   }
-  // Fetched only after analytics consent: before that nothing is sent, so nothing needs the rules,
-  // and an unconsented visitor causes no network request at all.
   let readyResolve: () => void = () => {};
   const readyP = new Promise<void>((r) => {
     readyResolve = r;
   });
   const readyTimer = setTimeout(() => readyResolve(), 3000);
-  let cfgFirst: Promise<void> | undefined;
-  const firstConfig = () =>
-    (cfgFirst ??= Promise.race([loadConfig(), new Promise<void>((r) => setTimeout(r, 3000))]).then(
-      () => readyResolve(),
-    ));
   if (opts.remoteConfig === false) readyResolve();
-  // Re-check every minute so a kill switch reaches long-lived pages within a minute (edge caches 30 s).
-  const cfgTimer =
-    opts.remoteConfig === false || !dom
-      ? undefined
-      : setInterval(
-          () => cfgFirst && document.visibilityState !== "hidden" && void loadConfig(),
-          60_000,
-        );
 
-  // ---- delivery ----
+  // ---- the network half, loaded when first needed ----
+  let dv: Delivery | undefined;
+  let dvP: Promise<Delivery> | undefined;
+  const load = (): Promise<Delivery> =>
+    (dvP ??= import("./delivery").then((m) => {
+      const d = m.createDelivery(denv);
+      if (s.destroyed) d.destroy();
+      return (dv = d);
+    }));
+  /** Runs `f` on the network half: at once when it is loaded, else when it has loaded. */
+  const via = (f: (d: Delivery) => unknown) => {
+    if (dv) f(dv);
+    else
+      void load()
+        .then(f)
+        .catch((e) => reportError("sdk", e));
+  };
+  const firstConfig = () => via((d) => d.firstConfig());
+
   function schedule(ms: number) {
-    if (destroyed) return;
+    if (s.destroyed) return;
     // the earliest wanted send wins: a retry backoff must not wait behind a long flush interval
-    if (timer !== undefined) {
+    if (s.timer !== undefined) {
       if (timerAt <= Date.now() + ms) return;
-      clearTimeout(timer);
+      clearTimeout(s.timer);
     }
     timerAt = Date.now() + ms;
     // setTimeout overflows past 2^31 ms (about 25 days) and then fires at once: flush() re-checks holdUntil
-    timer = setTimeout(
+    s.timer = setTimeout(
       () => {
-        timer = undefined;
+        s.timer = undefined;
         void flush();
       },
       Math.min(ms, 2 ** 31 - 1),
     );
   }
 
-  /**
-   * The batch body: shared fields once in `defaults` (EV-20) and one `sentAt`, stamped here when the
-   * batch leaves, never when an event was queued: the edge shifts each event's occurredAt by
-   * (its clock - sentAt), so an event held offline for a week keeps its time and a skewed device
-   * clock is corrected.
-   */
-  const wire = (batch: WireEvent[]) => JSON.stringify(toWireBatch(batch, new Date().toISOString()));
-
-  /** The edge's receipt statuses; anything else it might add is reported as `unknown`. */
-  const RECEIPT_STATUSES = [
-    "accepted",
-    "quarantined",
-    "rejected",
-    "duplicate",
-    "test",
-    "anonymous",
-    "sampled",
-    "overBudget",
-  ];
-  const ruleFields = (v: unknown): Receipt["fields"] => {
-    if (!Array.isArray(v)) return undefined;
-    const out = v
-      .filter((f) => f && typeof f.path === "string" && typeof f.rule === "string")
-      .map((f) => ({
-        path: f.path as string,
-        rule: f.rule as string,
-        ...(typeof f.message === "string" ? { message: f.message } : {}),
-      }));
-    return out.length ? out : undefined;
-  };
-  /** A receipt per event of the batch from the 2xx answer's `events` (request order); `unknown` when it has none. */
-  async function receiptsOf(res: Response, batch: WireEvent[], requestId?: string) {
-    const body = await Promise.resolve()
-      .then(() => res.json())
-      .catch(() => undefined);
-    const list: unknown[] = Array.isArray(body?.events) ? body.events : [];
-    return batch.map((e, i): Receipt => {
-      const r = list[i] as Record<string, unknown> | undefined;
-      const status = RECEIPT_STATUSES.includes(r?.status as string)
-        ? (r?.status as Receipt["status"])
-        : "unknown";
-      const fields = ruleFields(r?.fields);
-      return {
-        eventId: e.eventId,
-        status,
-        ...(typeof r?.reason === "string" ? { reason: r.reason } : {}),
-        ...(fields ? { fields } : {}),
-        ...(requestId ? { requestId } : {}),
-      };
-    });
-  }
-  const receiptsFor = (
-    batch: WireEvent[],
-    status: Receipt["status"],
-    extra: Omit<Receipt, "eventId" | "status"> = {},
-  ): Receipt[] => batch.map((e) => ({ eventId: e.eventId, status, ...extra }));
-
-  interface Answer {
-    receipts: Receipt[];
-    requestId?: string;
-  }
-  /**
-   * Sends one batch and says what the edge answered per event. Throws for a failure worth retrying.
-   * `viaFetch` forces the fetch transport (a beacon or a pixel has no answer to read).
-   */
-  async function send(batch: WireEvent[], viaFetch = false): Promise<Answer> {
-    const body = wire(batch);
-    const transport = viaFetch || !dom ? "fetch" : (opts.transport ?? "fetch");
-    // with an injected fetch the send below is already a keepalive fetch, and its answer is checked
-    lastId = "";
-    let tok = await writeProof();
-    // beacon and image transports are fire and forget: no answer to read, so every receipt is unknown
-    const unanswered = (): Answer => {
-      const requestId = lastId || undefined;
-      lastSend = {
-        at: new Date().toISOString(),
-        events: batch.length,
-        ...(requestId ? { requestId } : {}),
-      };
-      return {
-        receipts: receiptsFor(batch, "unknown", requestId ? { requestId } : {}),
-        ...(requestId ? { requestId } : {}),
-      };
-    };
-    if (transport === "beacon" && !opts.fetch && beacon(body, "batch", tok)) return unanswered();
-    if (transport === "image") {
-      // One request per event keeps the URL well under the edge's 8,192-byte cap.
-      for (const e of batch) {
-        const img = new Image();
-        // the Referer's origin is what the edge checks on an image request that has no Origin
-        img.referrerPolicy = "origin";
-        const m = mark(
-          "batch",
-          `${url("/v1/pixel")}&d=${b64url(JSON.stringify({ events: [e] }))}${vtq(tok)}`,
-          {},
-          failures,
-          "query",
-        );
-        hook(opts.onRequest, m.info);
-        img.src = m.url;
-      }
-      return unanswered();
-    }
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), opts.requestTimeoutMs ?? 10_000);
-    const post = async (proof?: string) =>
-      http(
-        "batch",
-        url("/v1/batch"),
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            ...appHeaders,
-            ...(await identityHeaders()),
-            ...(proof ? { "X-Bivrotha-Visitor": proof } : {}),
-          },
-          body,
-          keepalive: body.length < 60_000, // keepalive bodies are capped at 64 KB
-          signal: ctl.signal,
-        },
-        failures,
-      );
-    // the property asks for write proof and the token is missing or wrong
-    const proofRefused = (r: Response) => r.status === 401 || r.status === 403;
-    try {
-      let res = await post(tok);
-      let perr: BivrothaError | undefined;
-      if (!res.ok && proofRefused(res)) {
-        perr = await failed(res.clone(), "send").catch((e: BivrothaError) => e);
-        // IN-71: the identity token is expired or missing: keep the events, the next send asks for a fresh one
-        if (
-          opts.identityToken &&
-          (perr.code === "identity_token_invalid" || perr.code === "identity_token_required")
-        )
-          throw perr;
-        if (perr.code === "visitor_token_required" || perr.code === "visitor_token_invalid") {
-          if (opts.visitorTokenProvider) {
-            tok = await writeProof(true); // once: a fresh token, then the same batch
-            res = await post(tok);
-            perr = res.ok
-              ? undefined
-              : await failed(res.clone(), "send").catch((e: BivrothaError) => e);
-          }
-          // events stay queued and are retried with backoff: the app can still supply a token
-          if (perr) throw perr;
-        }
-      }
-      lastId = res.headers?.get?.("x-request-id") || sentIds.get(res) || "";
-      const requestId = lastId || undefined;
-      // an answer with nothing left, or a 429, says how long until a request passes
-      if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
-        const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
-        holdUntil = Date.now() + 1000 * (wait > 0 ? wait : 1);
-      }
-      // An answer that is not retryable (the body says so; else a 4xx other than 408/429) is
-      // permanent: drop rather than retry forever. Delivery is at-least-once; eventId dedupes.
-      if (res.ok) {
-        const receipts = await receiptsOf(res, batch, requestId);
-        const n = (s: Receipt["status"]) => receipts.filter((r) => r.status === s).length;
-        lastSend = {
-          at: new Date().toISOString(),
-          events: batch.length,
-          ...(requestId ? { requestId } : {}),
-          accepted: n("accepted"),
-          quarantined: n("quarantined"),
-          rejected: n("rejected"),
-        };
-        return { receipts, ...(requestId ? { requestId } : {}) };
-      }
-      const err = await failed(res, "send").catch((e: BivrothaError) => e);
-      if (res.status === 421 && err.code === "wrong_region") {
-        halt(err.body); // not retried and not repeated: the client is stopped
-        return { receipts: receiptsFor(batch, "dropped", { reason: "wrong_region" }) };
-      }
-      if (err.code === "quota_exceeded") {
-        // OP-45: the plan's quota is used up until resetsAt. Retrying every interval cannot help, and
-        // dropping the batch loses the events: keep the queue (its size cap still applies) and stop
-        // flushing until the quota is back.
-        const at = Date.parse((err.body as { resetsAt?: string } | undefined)?.resetsAt ?? "");
-        if (at > Date.now()) holdUntil = at;
-        quotaPaused = true;
-        if (!quotaWarned) {
-          quotaWarned = true;
-          log.warn(
-            "the plan's quota is used up; events are kept and sending stops until the quota resets",
-            err.body,
-          );
-        }
-        return { receipts: [] };
-      }
-      if (res.status < 400 || err.retryable) throw err;
-      reportError("send", err, batch.length, { eventIds: batch.map((e) => e.eventId) });
-      const fields = ruleFields((err.body as { fields?: unknown } | undefined)?.fields);
-      return {
-        receipts: receiptsFor(batch, "rejected", {
-          reason: err.code ?? `http_${err.status}`,
-          ...(fields ? { fields } : {}),
-          ...(err.requestId ? { requestId: err.requestId } : {}),
-        }),
-        ...(err.requestId ? { requestId: err.requestId } : {}),
-      };
-    } finally {
-      clearTimeout(t);
-    }
-  }
-
-  /** Drops queued events the edge would refuse as `max_age`; they are counted in droppedExpired(). */
-  const expire = () => {
-    expired += q.expire(Date.now() - (opts.maxEventAgeMs ?? DEFAULT_MAX_AGE_MS));
-  };
-
-  /** Applies remote rules, redaction and beforeSend; returns the events to send. Removed events get a `dropped` receipt in `dropped`. */
-  function prepare(batch: WireEvent[], dropped: Receipt[] = []): WireEvent[] {
-    const out: WireEvent[] = [];
-    const drop = (e: WireEvent, reason: string) =>
-      dropped.push({ eventId: e.eventId, status: "dropped", reason });
-    for (const e of batch) {
-      const why = rejectReason(cfg, e.eventName, SDK_VERSION, anon, opts.sampleRate ?? 1);
-      if (why) {
-        log.debug("dropped", e.eventName, why);
-        drop(e, String(why));
-        continue;
-      }
-      const need = purposeOf(e.eventName);
-      if (!need || !granted(need)) {
-        drop(e, "no_consent");
-        continue;
-      }
-      let ev: WireEvent | null = {
-        ...e,
-        context: scrubContext(e.context, cfg.urlStripParams),
-        attributes: redact(e.attributes, cfg.redact),
-      };
-      if (opts.beforeSend) {
-        try {
-          ev = opts.beforeSend(ev);
-        } catch (err) {
-          reportError("hook", err, 1);
-          ev = null; // a failing hook must not leak an event it meant to scrub
-        }
-      }
-      if (ev) out.push(ev);
-      else drop(e, "before_send");
-    }
-    return out;
-  }
-
-  /** What one pass of the send loop did. */
-  interface Step {
-    receipts: Receipt[];
-    requestIds: string[];
-    /** nothing can be sent now */
-    blocked?: "no_consent" | "offline";
-    /** ms until a retry or the edge's hold passes (`failed`: a batch failed and was kept) */
-    waitMs?: number;
-    failed?: boolean;
-  }
-  const idle = (): Step => ({ receipts: [], requestIds: [] });
-  let running: Promise<Step> | undefined;
-  /** One batch. Callers during a send join it instead of starting a second. */
-  function step(viaFetch = false): Promise<Step> {
-    running ??= run(viaFetch).finally(() => {
-      running = undefined;
-    });
-    return running;
-  }
-  async function run(viaFetch: boolean): Promise<Step> {
-    if (!hydrated) await hydration; // a custom async store is read before anything is sent
-    await loading; // and what an earlier tab left is in the queue
-    if (destroyed || halted) return idle();
-    if (!granted()) return { ...idle(), blocked: "no_consent" };
-    if (q.items.length === 0) return idle();
-    if (holdUntil > Date.now()) {
-      schedule(holdUntil - Date.now());
-      return { ...idle(), waitMs: holdUntil - Date.now() };
-    }
-    // offline: the queue drains on the "online" event
-    if (typeof navigator !== "undefined" && navigator.onLine === false)
-      return { ...idle(), blocked: "offline" };
-    await recording; // the answer is on the edge before the first batch (recordConsent)
-    await firstConfig(); // the kill switch and rules must be known before the first send
-    // no timer keeps a worker's copy fresh: it is checked when it is about to be used
-    if (!dom && cfgAt && Date.now() - cfgAt > 60_000) await loadConfig();
-    if (destroyed || halted || q.items.length === 0) return idle();
-    sending = true;
-    expire();
-    const head = q.take(batchSize());
-    const dropped: Receipt[] = [];
-    const batch = prepare(head, dropped);
-    const ordered = (rs: Receipt[]) => {
-      const by = new Map(rs.map((r) => [r.eventId, r]));
-      return head.flatMap((e) => by.get(e.eventId) ?? []);
-    };
-    try {
-      const answer: Answer = batch.length > 0 ? await send(batch, viaFetch) : { receipts: [] };
-      if (halted) {
-        sending = false; // wrong_region: halt() emptied the queue
-        return idle();
-      }
-      if (quotaPaused) {
-        // quota_exceeded: the batch stays queued, the next try is at holdUntil
-        quotaPaused = false;
-        sending = false;
-        schedule(Math.max(holdUntil - Date.now(), 60_000));
-        return idle();
-      }
-      q.drop(head.length);
-      failures = 0;
-      nextRetryAt = undefined;
-      if (batch.length) for (const f of sentSubs) f(batch, lastId);
-      sending = false;
-      if (q.items.length > 0) schedule(0);
-      return {
-        receipts: ordered([...dropped, ...answer.receipts]),
-        requestIds: answer.requestId ? [answer.requestId] : [],
-      };
-    } catch (err) {
-      failures++;
-      const rid = (err as BivrothaError).requestId;
-      let receipts: Receipt[] = [];
-      if (retry.maxRetries > 0 && failures >= retry.maxRetries) {
-        q.drop(head.length);
-        failures = 0;
-        reportError("send", err, head.length, { eventIds: head.map((e) => e.eventId) });
-        const lost = { reason: "max_retries", ...(rid ? { requestId: rid } : {}) };
-        receipts = ordered([...receiptsFor(batch, "dropped", lost), ...dropped]);
-      } else {
-        log.info("send failed, will retry", err);
-        remember("send", err, head.length);
-      }
-      // exponential backoff with full jitter, and never sooner than the server asked
-      const wait = ((err as BivrothaError).retryAfter ?? 0) * 1000;
-      if (wait > 0) holdUntil = Math.max(holdUntil, Date.now() + wait); // a send already queued must wait too
-      const jitter = Math.random() * Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures);
-      const delay = Math.max(wait, jitter);
-      schedule(delay);
-      nextRetryAt = Date.now() + delay;
-      sending = false;
-      return {
-        receipts,
-        requestIds: rid && receipts.length ? [rid] : [],
-        waitMs: delay,
-        failed: true,
-      };
-    }
-  }
-
-  /** Resolves with `p`, or with undefined after `ms`. */
-  const within = <T>(p: Promise<T>, ms: number): Promise<T | undefined> =>
-    new Promise((resolve) => {
-      const t = setTimeout(resolve, Math.max(0, ms), undefined);
-      const done = (v?: T) => {
-        clearTimeout(t);
-        resolve(v);
-      };
-      p.then(done, () => done());
-    });
-
-  async function flush(o: FlushOptions = {}): Promise<FlushResult> {
-    const delivered = o.wait === "delivered";
-    const receipts: Receipt[] = [];
-    const requestIds: string[] = [];
-    let reason: FlushResult["reason"];
+  function flush(o: FlushOptions = {}): Promise<FlushResult> {
     const mine = new Set(q.items.map((e) => e.eventId)); // what "delivered" waits for
-    const deadline = Date.now() + (o.timeoutMs ?? 5000);
-    const take = (s: Step) => {
-      receipts.push(...s.receipts);
-      requestIds.push(...s.requestIds);
-    };
-    try {
-      if (!delivered) {
-        let s = await step();
-        take(s);
-        reason = s.blocked;
-        if (!dom) {
-          // a worker may be stopped any moment: drain the batches in order, then leave no timer
-          while (!s.blocked && !s.failed && !s.waitMs && s.receipts.length && q.items.length > 0) {
-            s = await step();
-            take(s);
-            reason = s.blocked;
-          }
-          if (timer !== undefined) clearTimeout(timer);
-          timer = undefined;
-        }
-      } else {
-        while (q.items.some((e) => mine.has(e.eventId))) {
-          const s = await within(step(true), deadline - Date.now());
-          if (!s) {
-            reason = "timeout";
-            break;
-          }
-          take(s);
-          if (s.blocked) {
-            reason = s.blocked;
-            break;
-          }
-          if (!s.receipts.length && !s.waitMs) break; // stopped (destroyed, wrong region): no progress to wait for
-          if (s.waitMs) {
-            // the backoff or hold is served here, not by the timer: this call is the one waiting
-            if (s.waitMs >= deadline - Date.now()) {
-              reason = "timeout";
-              break;
-            }
-            await new Promise((r) => setTimeout(r, s.waitMs));
-            if (timer !== undefined) clearTimeout(timer);
-            timer = undefined;
-            holdUntil = 0;
-          }
-        }
-      }
-    } catch (e) {
-      reportError("send", e);
-    }
-    const n = (st: Receipt["status"]) => receipts.filter((r) => r.status === st).length;
-    return {
-      accepted: n("accepted"),
-      quarantined: n("quarantined"),
-      rejected: n("rejected"),
-      receipts,
-      requestIds: [...new Set(requestIds)],
-      sent: receipts.length,
-      pending: q.items.length,
-      ...(reason ? { reason } : {}),
-    };
+    return load().then(
+      (d) => d.flush(o, mine),
+      (e) => {
+        reportError("sdk", e);
+        return { ...emptyFlush("offline"), pending: q.items.length };
+      },
+    );
   }
 
   // ---- identity and session ----
@@ -1400,7 +733,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     if (opts.sessionId) return opts.sessionId(); // the host app owns the id
     const now = Date.now();
     // the property's timeout (event policy) wins over the option, so client and engine agree
-    const timeout = cfg.sessionTimeoutSeconds ? cfg.sessionTimeoutSeconds * 1000 : sessionTimeout;
+    const timeout = s.cfg.sessionTimeoutSeconds ? s.cfg.sessionTimeoutSeconds * 1000 : sessionTimeout;
     if (now - session.at > timeout) {
       session = { id: uuidv7(), at: now };
       campaign = undefined;
@@ -1425,7 +758,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         // corrupt: start over
       }
     }
-    const cap = cfg.maxAccountsPerDevice ?? opts.maxAccountsPerDevice ?? 3;
+    const cap = s.cfg.maxAccountsPerDevice ?? opts.maxAccountsPerDevice ?? 3;
     if (devAccounts.includes(id)) return;
     if (cap > 0 && devAccounts.length >= cap) {
       log.warn(`identify: more than ${cap} accounts on this device; not linking this one`);
@@ -1439,57 +772,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     if (wasGranted) store.set(`${ns}acc`, JSON.stringify(devAccounts));
   }
 
-  /** The consent section of the visitor's profile document, for a stored-consent gate (CS-12). */
-  async function readStoredConsent(): Promise<StoredConsent | undefined> {
-    if (halted || destroyed) return undefined;
-    const vt = visitorToken();
-    const res = await http(
-      "consent",
-      `${endpoint()}/v1/profiles/${encodeURIComponent(anon)}?k=${encodeURIComponent(opts.propertyKey)}&sections=consent${opts.test ? "&test=1" : ""}`,
-      { headers: { ...appHeaders, ...(vt ? { "x-bivrotha-visitor": vt } : {}) } },
-    );
-    if (!res.ok) return undefined; // stays unknown (fail closed); a later refresh tries again
-    return ((await res.json()) as { consent?: StoredConsent }).consent;
-  }
-
-  // ---- recordConsent (CS-27): the answer goes to the edge before the first batch ----
-  const RECORDED: Purpose[] = ["analytics", "measurement", "personalization", "advertising"];
-  let recorded = ""; // the answer last written: only a change is written again
-  let recording: Promise<void> | undefined;
-  function recordConsentNow() {
-    const answer: Record<string, boolean> = {};
-    for (const p of RECORDED) {
-      const st = gate.status(p);
-      if (st !== "unknown") answer[p] = st === "granted";
-    }
-    const key = JSON.stringify(answer);
-    if (key === "{}" || key === recorded) return;
-    recorded = key;
-    // everything denied is a withdrawal: DELETE, not an answer of "no" to each
-    const withdraw = Object.values(answer).every((v) => !v);
-    const vt = visitorToken();
-    const subject = anon;
-    recording = http("consent", url("/v1/consent/self"), {
-      method: withdraw ? "DELETE" : "PUT",
-      keepalive: true,
-      headers: {
-        "content-type": "application/json",
-        ...appHeaders,
-        ...(vt ? { "x-bivrotha-visitor": vt } : {}),
-      },
-      body: JSON.stringify(withdraw ? { subject } : { subject, purposes: answer }),
-    })
-      .then(async (res) => {
-        if (res.ok) return;
-        recorded = ""; // written again on the next change
-        reportError("consent", await failed(res, "consent").catch((e: BivrothaError) => e));
-      })
-      .catch((e) => {
-        recorded = "";
-        reportError("consent", e);
-      });
-  }
-
   /** What each purpose read at the last consent change: a notice goes out only for a purpose that was granted. */
   const seen: Partial<Record<Purpose, ConsentStatus>> = {};
 
@@ -1501,14 +783,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     const body = JSON.stringify({
       events: [make("consent.revoke", purposes ? { purposes: [...purposes] } : {})],
     });
-    if (!beacon(body, "revoke")) {
-      void http("revoke", url("/v1/batch"), {
-        method: "POST",
-        body,
-        keepalive: true,
-        headers: { ...appHeaders, ...heldIdentityHeaders() },
-      }).catch(() => {});
-    }
+    via((d) => d.revoke(body));
   }
 
   /** Called on consent change and at init. */
@@ -1521,7 +796,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       opts.remoteConfig !== false &&
       rawGate.status("analytics") === "unknown"
     )
-      void firstConfig();
+      firstConfig();
     if (g && !wasGranted) {
       wasGranted = true;
       const saved = store.get(`${ns}aid`);
@@ -1540,14 +815,14 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         store.set(`${ns}fid`, fid);
       }
       try {
-        const s = JSON.parse(store.get(`${ns}sid`) ?? "null");
-        if (s?.id && Date.now() - s.at < sessionTimeout) session = s;
+        const sv = JSON.parse(store.get(`${ns}sid`) ?? "null");
+        if (sv?.id && Date.now() - sv.at < sessionTimeout) session = sv;
       } catch {
         // no session yet
       }
-      void firstConfig();
+      firstConfig();
       q.persist = queueTarget !== undefined;
-      if (halted) q.purge();
+      if (s.halted) q.purge();
       else if (q.persist) void loadQueue();
       schedule(0);
     } else if (!g && wasGranted) {
@@ -1585,7 +860,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       const denied = PURPOSES.filter((p) => gate.status(p) === "denied").map(wirePurpose);
       if (denied.length) q.purge(new Set(denied));
     }
-    if (opts.recordConsent && !quietRevoke) recordConsentNow();
+    if (opts.recordConsent && !quietRevoke) via((d) => d.record());
     if (consentCookie && consentCookieName) {
       const v = PURPOSES.filter((p) => granted(p)).join(",");
       if (v !== consentCookieValue) {
@@ -1602,7 +877,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     loading = q
       .load()
       .then(() => {
-        if (q.items.length > 0 && granted() && !destroyed) schedule(0);
+        if (q.items.length > 0 && granted() && !s.destroyed) schedule(0);
       })
       .catch(storageFail);
     return loading;
@@ -1622,7 +897,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   /** utm_* and community of the current URL, remembered for the session; undefined when none was ever seen. */
   function campaignOf(): CampaignContext | undefined {
     if (!dom) return campaign;
-    const q = new URLSearchParams(location.search);
+    const qs = new URLSearchParams(location.search);
     const found: CampaignContext = {};
     for (const [k, v] of [
       ["source", "utm_source"],
@@ -1632,7 +907,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       ["content", "utm_content"],
       ["community", "community"],
     ] as const) {
-      const x = q.get(v);
+      const x = qs.get(v);
       if (x) found[k] = x.slice(0, 128);
     }
     if (Object.keys(found).length) campaign = found;
@@ -1725,62 +1000,18 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   function enqueue(name: string, attrs: Attrs, to?: TrackOptions & IdentifyOptions) {
     // the visit recommend() attaches (RC-67): only what a visitor who allows personalization or recommendations did
     if (
-      !destroyed &&
+      !s.destroyed &&
       (gate.status("personalization") === "granted" || gate.status("recommendations") === "granted")
     )
       noteVisit(ns, name, attrs);
-    if (destroyed || halted || gate.status("analytics") === "denied") return; // denied: drop outright
-    if (cfg.enabled === false) return; // kill switch: not even held
+    if (s.destroyed || s.halted || gate.status("analytics") === "denied") return; // denied: drop outright
+    if (s.cfg.enabled === false) return; // kill switch: not even held
     // unknown: hold in memory only (no storage, no network) until a decision arrives
     q.push(make(name, attrs, to));
     if (granted() && q.items.length >= batchSize()) void flush();
     else if (granted()) schedule(interval());
   }
 
-  const onHide = () => {
-    if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0 || halted)
-      return;
-    // no valid token: the events stay queued, a beacon the edge refuses would be lost
-    if (opts.visitorTokenProvider && !heldProof()) return;
-    expire();
-    const head = q.take(q.items.length);
-    const batch = prepare(head);
-    if (batch.length === 0) return void q.drop(head.length);
-    // eventId dedupes if the beacon and a fetch both land
-    if (beacon(wire(batch), "batch", heldProof())) {
-      q.drop(head.length);
-      for (const f of sentSubs) f(batch, lastId);
-    }
-  };
-  const onOnline = () => {
-    failures = 0;
-    schedule(0);
-  };
-  // DX-26: a Content-Security-Policy block of the endpoint or of this script is reported as kind
-  // "csp"; when the blocked origin is the remote endpoint the page falls back to its own endpoint.
-  const onCsp = (e: SecurityPolicyViolationEvent) => {
-    const blocked = e.blockedURI;
-    if (!blocked || destroyed) return;
-    const remoteOrigin = typeof cfg.endpoint === "string" ? originOf(cfg.endpoint) : undefined;
-    const mine = [originOf(endpoint()), remoteOrigin].filter((o): o is string => !!o);
-    const hit =
-      mine.find((o) => blocked.startsWith(o)) ??
-      (SCRIPT_URL && blocked.startsWith(SCRIPT_URL) ? SCRIPT_URL : undefined);
-    if (!hit) return;
-    if (!noted.has(`csp:${hit}:${e.effectiveDirective}`)) {
-      noted.add(`csp:${hit}:${e.effectiveDirective}`);
-      reportError("csp", { directive: e.effectiveDirective, blockedURI: blocked });
-    }
-    if (hit === remoteOrigin && hit !== originOf(configured)) {
-      cspBlocked = hit;
-      rejectEndpoint(`cspev:${hit}`, hostOf(hit), "csp");
-    }
-  };
-  if (dom) {
-    document.addEventListener("securitypolicyviolation", onCsp);
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("online", onOnline);
-  }
   setUp = true;
   for (const e of early) reportError("storage", e);
   // An async custom store answers after start: events tracked meanwhile are held in memory, the
@@ -1789,12 +1020,12 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     hydrate && !hydrate.sync
       ? hydrate.ready.then(() => {
           hydrated = true;
-          if (destroyed) return;
+          if (s.destroyed) return;
           try {
             const c = cfgStore.get(configKey);
-            if (c && !cfgLoaded) {
-              cfg = JSON.parse(c) as RemoteConfig;
-              cfgLoaded = true;
+            if (c && !s.cfgLoaded) {
+              s.cfg = JSON.parse(c) as RemoteConfig;
+              s.cfgLoaded = true;
             }
           } catch {
             // corrupt cache: wait for the network copy
@@ -1802,8 +1033,43 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
           onConsent();
         })
       : Promise.resolve();
+  const denv: DeliveryEnv = {
+    opts,
+    dom,
+    s,
+    q,
+    log,
+    gate,
+    ns,
+    configured,
+    retry,
+    appHeaders,
+    cfgStore,
+    configKey,
+    cfgSubs,
+    sentSubs,
+    noted,
+    endpoint,
+    url,
+    granted,
+    anon: () => anon,
+    visitorToken,
+    reportError,
+    remember,
+    batchSize,
+    interval,
+    purposeOf,
+    onConsent,
+    readyDone: () => readyResolve(),
+    preflight: async () => {
+      if (!hydrated) await hydration; // a custom async store is read before anything is sent
+      await loading; // and what an earlier tab left is in the queue
+    },
+    schedule,
+    rejectEndpoint,
+  };
   const unsub = gate.subscribe(onConsent);
-  gate.bind?.({ read: readStoredConsent });
+  gate.bind?.({ read: () => load().then((d) => d.readStored()) });
   onConsent();
 
   let stopHandoff: (() => void) | undefined;
@@ -1833,12 +1099,12 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     },
     getAccountId: () => accountId,
     flush,
-    droppedExpired: () => expired,
-    status: () => (halted ? "wrong_region" : "ok"),
-    wrongRegion: () => halted,
+    droppedExpired: () => s.expired,
+    status: () => (s.halted ? "wrong_region" : "ok"),
+    wrongRegion: () => s.halted,
     ready: () => Promise.all([hydration, readyP]).then(() => loading),
-    config: () => cfg,
-    sdkStatus: () => sdkStatusOf(cfg, SDK_NAME, SDK_VERSION),
+    config: () => s.cfg,
+    sdkStatus: () => sdkStatusOf(s.cfg, SDK_NAME, SDK_VERSION),
     onConfig(fn) {
       cfgSubs.add(fn);
       return () => cfgSubs.delete(fn);
@@ -1869,19 +1135,19 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         length: q.items.length,
         max: maxQueue,
         persisted: q.persist,
-        sending,
-        consecutiveFailures: failures,
-        ...(nextRetryAt !== undefined && failures > 0
-          ? { nextRetryAt: new Date(nextRetryAt).toISOString() }
+        sending: s.sending,
+        consecutiveFailures: s.failures,
+        ...(s.nextRetryAt !== undefined && s.failures > 0
+          ? { nextRetryAt: new Date(s.nextRetryAt).toISOString() }
           : {}),
       },
-      ...(lastSend ? { lastSend: { ...lastSend } } : {}),
+      ...(s.lastSend ? { lastSend: { ...s.lastSend } } : {}),
       ...(lastError ? { lastError: { ...lastError } } : {}),
       config: {
-        loaded: cfgLoaded,
-        ...(etag ? { etag } : {}),
-        ...(cfgFetchedAt ? { fetchedAt: cfgFetchedAt } : {}),
-        enabled: cfg.enabled !== false,
+        loaded: s.cfgLoaded,
+        ...(s.etag ? { etag: s.etag } : {}),
+        ...(s.cfgFetchedAt ? { fetchedAt: s.cfgFetchedAt } : {}),
+        enabled: s.cfg.enabled !== false,
       },
     }),
     setGroupContext(ctx) {
@@ -1924,9 +1190,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       // the old answers is removed if nothing grants any more. onConsentChange fires either way.
       gate.clear?.();
       tokenDropped = true;
-      proofToken = undefined;
-      heldIdentity = undefined; // the next person's token is asked for
-      recorded = "";
+      dv?.forget(); // the write proof, the identity token and the recorded answer of the old person
       quietRevoke = true;
       try {
         onConsent();
@@ -1934,7 +1198,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         quietRevoke = false;
       }
       // only the revoke notice is skipped: a CMP that still answers is written for the new person
-      if (opts.recordConsent) recordConsentNow();
+      if (opts.recordConsent) via((d) => d.record());
     },
     flagCache: {
       get: () => (wasGranted ? cfgStore.get(`${ns}flg`) : null),
@@ -1962,25 +1226,20 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         ...(opts.groupId ? { account: opts.groupId } : {}),
         ...groupsByKind,
       }),
-      http,
+      http: (op, u, init) => load().then((d) => d.http(op, u, init)),
       injected: opts.fetch !== undefined,
       visitorToken,
     }),
     destroy() {
-      destroyed = true;
+      s.destroyed = true;
       release();
       unsub();
       gate.unbind?.();
-      if (dom) {
-        document.removeEventListener("securitypolicyviolation", onCsp);
-        document.removeEventListener("visibilitychange", onHide);
-        window.removeEventListener("online", onOnline);
-      }
+      dv?.destroy();
       q.release(); // what is still queued stays stored for the next tab or instance
-      if (timer !== undefined) clearTimeout(timer);
-      if (cfgTimer !== undefined) clearInterval(cfgTimer);
+      if (s.timer !== undefined) clearTimeout(s.timer);
       clearTimeout(readyTimer);
-      timer = undefined;
+      s.timer = undefined;
       cfgSubs.clear();
       sentSubs.clear();
       stopHandoff?.();
@@ -1992,7 +1251,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     // a chunk of its own: pages without the option never load it
     void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
       ([h, a]) => {
-        if (destroyed) return;
+        if (s.destroyed) return;
         stopHandoff = h.startHandoff(
           {
             endpoint,

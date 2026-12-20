@@ -25,7 +25,9 @@ import type {
   ProfileDocumentOptions,
 } from "./core/profile-options";
 import { pagesOf, type RecResponse, withResponse } from "./core/recs";
+import { type RefundInput, refundAttrs } from "./core/refund";
 import { globMatch as matchKey } from "./core/rules";
+import { type TouchInput, touchAttrs } from "./core/touch";
 import {
   type SuggestionConvertedProps,
   type SuggestionEditedProps,
@@ -178,7 +180,37 @@ export type {
   ProfileSection,
 } from "./core/profile-options";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
+export {
+  REFUND_KINDS,
+  type RefundInput,
+  type RefundItem,
+  type RefundKind,
+  type RefundMoney,
+  refundAttrs,
+} from "./core/refund";
+export {
+  type DisputeInput,
+  type DisputeKind,
+  disputeClosedAttrs,
+  disputeOpenedAttrs,
+  RETURN_EVENTS,
+  RETURN_REASONS,
+  type ReturnedLine,
+  type ReturnOutcome,
+  type ReturnReason,
+  type ReturnRequestedInput,
+  type ReturnResolvedInput,
+  returnRequestedAttrs,
+  returnResolvedAttrs,
+} from "./core/returns";
+export {
+  RISK_FLAG_EVENTS,
+  type RiskFlagAction,
+  type RiskFlagInput,
+  riskFlagAttrs,
+} from "./core/risk-flag";
 export { globMatch } from "./core/rules";
+export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./core/touch";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export { duration, type Quantity, quantity } from "./core/values";
@@ -1204,6 +1236,23 @@ export const identify = (
   options?: IdentifyOptions,
 ) => need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
+/**
+ * Records that money went back for an order (EV-105): a `refund` event naming the order. The edge
+ * stores it as negative revenue, so the revenue report, experiments and lifetime value are net of
+ * it. With no `amount`, everything the purchase has left is refunded. Throws a TypeError on a bad
+ * order id, kind or amount. For a once-only refund send it from a server SDK with a deterministic
+ * event id, or use the management API with a `refundId`.
+ */
+export const refund = (r: RefundInput, options?: TrackOptions) =>
+  need().track("refund", refundAttrs(r), options);
+/**
+ * Records a touch of a declared touch type (MK-53): a `touch` event naming the type and the id of a
+ * partner, a code or a creator link. Attribution credits it like a marketing touch for the type's
+ * lookback. Throws a TypeError on a bad type or an id over 256 characters.
+ * @since unreleased
+ */
+export const touch = (type: string, id: string, input?: TouchInput, options?: TrackOptions) =>
+  need().track("touch", touchAttrs(type, id, input), options);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
 /** Sets (no argument: clears) the role sent as `context.role` on later events. */

@@ -5,6 +5,8 @@
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client";
 import { type RecResponse, withResponse } from "./core/recs";
+import type { RefundInput } from "./core/refund";
+import type { TouchInput } from "./core/touch";
 import type {
   Attrs,
   EventMap,
@@ -45,7 +47,37 @@ export { noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven, type Units, units } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
+export {
+  REFUND_KINDS,
+  type RefundInput,
+  type RefundItem,
+  type RefundKind,
+  type RefundMoney,
+  refundAttrs,
+} from "./core/refund";
+export {
+  type DisputeInput,
+  type DisputeKind,
+  disputeClosedAttrs,
+  disputeOpenedAttrs,
+  RETURN_EVENTS,
+  RETURN_REASONS,
+  type ReturnedLine,
+  type ReturnOutcome,
+  type ReturnReason,
+  type ReturnRequestedInput,
+  type ReturnResolvedInput,
+  returnRequestedAttrs,
+  returnResolvedAttrs,
+} from "./core/returns";
+export {
+  RISK_FLAG_EVENTS,
+  type RiskFlagAction,
+  type RiskFlagInput,
+  riskFlagAttrs,
+} from "./core/risk-flag";
 export { globMatch } from "./core/rules";
+export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./core/touch";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export { duration, type Quantity, quantity } from "./core/values";
@@ -227,6 +259,8 @@ export const config = (): RemoteConfig => ({});
 export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs, _o?: unknown) => {};
 export const identify = (_ids: { accountId: string }, _traits?: RegisteredTraits) => {};
 export const alias = (_previousId: string) => {};
+export const refund = (_r: RefundInput, _o?: unknown) => {};
+export const touch = (_type: string, _id: string, _input?: TouchInput, _o?: unknown) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
 export const setRole = (_role?: string) => {};
 export const setGroupContext = (_ctx?: unknown) => {};

@@ -1,6 +1,4 @@
 import { type Client, createClient } from "./client";
-import { type RefundInput, refundAttrs } from "./refund";
-import { type TouchInput, touchAttrs } from "./touch";
 import type {
   Attrs,
   FlushOptions,
@@ -16,37 +14,7 @@ import type {
 
 export { type Client, createClient, noopClient, SDK_VERSION } from "./client";
 export { canonicalPurpose, PURPOSES } from "./purpose";
-export {
-  REFUND_KINDS,
-  type RefundInput,
-  type RefundItem,
-  type RefundKind,
-  type RefundMoney,
-  refundAttrs,
-} from "./refund";
-export {
-  type DisputeInput,
-  type DisputeKind,
-  disputeClosedAttrs,
-  disputeOpenedAttrs,
-  RETURN_EVENTS,
-  RETURN_REASONS,
-  type ReturnedLine,
-  type ReturnOutcome,
-  type ReturnReason,
-  type ReturnRequestedInput,
-  type ReturnResolvedInput,
-  returnRequestedAttrs,
-  returnResolvedAttrs,
-} from "./returns";
-export {
-  RISK_FLAG_EVENTS,
-  type RiskFlagAction,
-  type RiskFlagInput,
-  riskFlagAttrs,
-} from "./risk-flag";
 export { globMatch } from "./rules";
-export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./touch";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 
@@ -76,23 +44,6 @@ export const track: TrackFn<RegisteredEvents> = (
   if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
   c.track(name, attrs, options);
 };
-/**
- * Records that money went back for an order (EV-105): a `refund` event naming the order. The edge
- * stores it as negative revenue, so the revenue report, experiments and lifetime value are net of
- * it. With no `amount`, everything the purchase has left is refunded. Throws a TypeError on a bad
- * order id, kind or amount. For a once-only refund send it from a server SDK with a deterministic
- * event id, or use the management API with a `refundId`.
- */
-export const refund = (r: RefundInput, options?: TrackOptions) =>
-  need().track("refund", refundAttrs(r), options);
-/**
- * Records a touch of a declared touch type (MK-53): a `touch` event naming the type and the id of a
- * partner, a code or a creator link. Attribution credits it like a marketing touch for the type's
- * lookback. Throws a TypeError on a bad type or an id over 256 characters.
- * @since unreleased
- */
-export const touch = (type: string, id: string, input?: TouchInput, options?: TrackOptions) =>
-  need().track("touch", touchAttrs(type, id, input), options);
 export const identify = (
   ids: { accountId: string },
   traits?: RegisteredTraits,
