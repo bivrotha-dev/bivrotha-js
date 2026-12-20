@@ -770,6 +770,20 @@ describe("typed context and the session (EV-21, EV-22)", () => {
     c.destroy();
     window.history.pushState({}, "", "/");
   });
+
+  it("sends ?community= as context.campaign.community for the session", async () => {
+    window.history.pushState({}, "", "/?community=discord:5550001");
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("a");
+    window.history.pushState({}, "", "/next");
+    c.track("b");
+    await c.flush();
+    const [a, b] = sentEvents();
+    expect(a.context.campaign).toEqual({ community: "discord:5550001" });
+    expect(b.context.campaign).toEqual({ community: "discord:5550001" });
+    c.destroy();
+    window.history.pushState({}, "", "/");
+  });
 });
 
 describe("dedupeKey (EV-18)", () => {
