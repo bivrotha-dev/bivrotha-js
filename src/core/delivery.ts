@@ -6,7 +6,8 @@
 // boundary moved. The state both halves read and write lives in `Shared`.
 import { setDntPolicy, setGpcPolicy } from "../consent/gate";
 import { toWireBatch } from "./batch";
-import { type Client, hostOf, originOf, SCRIPT_URL, SDK_NAME, SDK_VERSION } from "./client";
+import type { HandoffOptions } from "../plugins/handoff";
+import { type Client, SCRIPT_URL, SDK_NAME, SDK_VERSION } from "./client";
 import { BivrothaError, failed, sentIds } from "./errors";
 import type { Queue } from "./queue";
 import { noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";
@@ -23,6 +24,7 @@ import type {
   Purpose,
   Receipt,
   RemoteConfig,
+  SdkStatus,
   StoredConsent,
   WireEvent,
   WrongRegion,
@@ -65,7 +67,6 @@ export interface DeliveryEnv {
   configKey: string;
   cfgSubs: Set<(c: RemoteConfig) => void>;
   sentSubs: Set<(e: WireEvent[], requestId: string) => void>;
-  noted: Set<string>;
   endpoint(): string;
   url(path: string): string;
   granted(p?: Purpose): boolean;
@@ -82,7 +83,10 @@ export interface DeliveryEnv {
   /** A custom async store has answered and the queue's load is done. */
   preflight(): Promise<void>;
   schedule(ms: number): void;
-  rejectEndpoint(key: string, host: string, reason: "not_allowed" | "csp"): boolean;
+  /** Queues an event (the internal `$sdk_endpoint_rejected`). */
+  enqueue(name: string, attrs: Record<string, unknown>): void;
+  /** Installs the rule that picks the remote config's endpoint (`endpoint()` uses it from then on). */
+  setRemote(f: () => string | undefined): void;
 }
 
 export interface Delivery {
@@ -94,8 +98,29 @@ export interface Delivery {
   readStored(): Promise<StoredConsent | undefined>;
   /** reset(): what was held for the old person goes. */
   forget(): void;
+  /** This SDK against the remote config's version guidance. */
+  sdkStatus(): SdkStatus;
+  /** reset() (CS-79): the old anonymous id's visitor tokens stop working. Fire and forget. */
+  revokeToken(url: string, token: string, subject: string): void;
+  /** Cross-domain handoff (docs/network.md); stopped by destroy(). */
+  startHandoff(o: HandoffOptions): void;
   destroy(): void;
 }
+
+const originOf = (u: string): string | undefined => {
+  try {
+    return new URL(u, globalThis.location?.href).origin;
+  } catch {
+    return undefined;
+  }
+};
+const hostOf = (u: string): string => {
+  try {
+    return new URL(u, globalThis.location?.href).host;
+  } catch {
+    return u.slice(0, 80);
+  }
+};
 
 /** The oldest event the edge accepts: 395 days (GET /v1/limits `maxBackfillAgeSeconds`). */
 const DEFAULT_MAX_AGE_MS = 395 * 864e5;
@@ -184,8 +209,31 @@ const within = <T>(p: Promise<T>, ms: number): Promise<T | undefined> =>
 
 export function createDelivery(env: DeliveryEnv): Delivery {
   const { opts, dom, s, q, log, gate, ns, configured, retry, appHeaders, tr } = env;
-  const { cfgStore, configKey, cfgSubs, sentSubs, noted } = env;
+  const { cfgStore, configKey, cfgSubs, sentSubs } = env;
   const { endpoint, url, granted, reportError } = env;
+  // The remote config may move collection only to an origin the page allowed (DX-26):
+  // `allowedEndpoints`, default the page's own.
+  const allowedOrigins = new Set(
+    (opts.allowedEndpoints ?? [configured]).map(originOf).filter((o): o is string => !!o),
+  );
+  const noted = new Set<string>(); // remote endpoint values and CSP blocks already reported
+  /** Reports once per distinct value and sends the internal event with the next batch (analytics consent). */
+  const rejectEndpoint = (key: string, host: string, reason: "not_allowed" | "csp") => {
+    if (noted.has(key)) return false;
+    noted.add(key);
+    queueMicrotask(() => env.enqueue("$sdk_endpoint_rejected", { host, reason }));
+    return true;
+  };
+  env.setRemote((): string | undefined => {
+    const r = typeof s.cfg.endpoint === "string" ? s.cfg.endpoint : undefined;
+    if (!r) return undefined;
+    const o = originOf(r);
+    if (o && o === s.cspBlocked) return undefined;
+    if (o && (allowedOrigins.has(o) || o === originOf(configured))) return r;
+    if (rejectEndpoint(`ep:${r}`, hostOf(r), "not_allowed"))
+      reportError("endpoint", new Error(`remote endpoint ${hostOf(r)} is not in allowedEndpoints`));
+    return undefined;
+  });
   let holdUntil = 0; // the edge said the bucket is empty: no send before this time
   let quotaWarned = false; // 429 quota_exceeded: the one console warning (OP-45)
   let quotaPaused = false; // the last send met quota_exceeded: the queue is kept, nothing is retried
@@ -226,6 +274,23 @@ export function createDelivery(env: DeliveryEnv): Delivery {
 
   // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
   const haltKey = `${ns}wr`;
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
+      | (WrongRegion & { at: number; used?: string; key?: string })
+      | null;
+    // the record only holds for the endpoint and key it was made for: a fixed region option retries
+    if (
+      kept &&
+      Date.now() - kept.at < 3_600_000 &&
+      kept.used === endpoint() &&
+      kept.key === opts.propertyKey
+    ) {
+      s.halted = { region: kept.region, edgeRegion: kept.edgeRegion, endpoint: kept.endpoint };
+      q.purge();
+    } else sessionStorage.removeItem(haltKey);
+  } catch {
+    // no sessionStorage: the first 421 of this page halts it
+  }
   function halt(body: unknown) {
     const b = (body ?? {}) as Partial<WrongRegion>;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -782,17 +847,49 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     window.addEventListener("online", onOnline);
   }
 
+  let stopHandoff: (() => void) | undefined;
   return {
     flush,
     firstConfig,
     record,
     readStored,
+    sdkStatus: () => sdkStatusOf(s.cfg, SDK_NAME, SDK_VERSION),
+    revokeToken(u, token, subject) {
+      fetch(u, {
+        method: "POST",
+        keepalive: true,
+        headers: { ...appHeaders, "content-type": "application/json", "x-bivrotha-visitor": token },
+        body: JSON.stringify({ subject }),
+      }).catch(() => {});
+    },
+    startHandoff(handoff) {
+      void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
+        ([h, a]) => {
+          if (s.destroyed) return;
+          stopHandoff = h.startHandoff(
+            {
+              endpoint,
+              propertyKey: opts.propertyKey,
+              test: opts.test === true,
+              ...(opts.appId ? { appId: opts.appId } : {}),
+              gate,
+              subject: () => (granted() ? env.anon() : undefined),
+              log,
+              tcfPurposes: () => a.tcfPurposeConsents(),
+            },
+            handoff,
+          );
+        },
+      );
+    },
     forget() {
       proofToken = undefined;
       tr.heldIdentity = undefined; // the next person's token is asked for
       recorded = "";
     },
     destroy() {
+      stopHandoff?.();
+      stopHandoff = undefined;
       if (dom) {
         document.removeEventListener("securitypolicyviolation", onCsp);
         document.removeEventListener("visibilitychange", onHide);

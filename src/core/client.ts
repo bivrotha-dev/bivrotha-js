@@ -5,9 +5,9 @@ import { resolveGate } from "./consent";
 import type { Delivery, DeliveryEnv, Shared } from "./delivery";
 import { BivrothaError } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
-import { kvBackend, Queue, type QueueBackend } from "./queue";
+import { Queue, type QueueBackend } from "./queue";
 import { REGIONS } from "./routes.gen";
-import { matchAny, sdkStatusOf } from "./rules";
+import { matchAny } from "./rules";
 import {
   type AsyncStore,
   cached,
@@ -113,20 +113,6 @@ export const SCRIPT_URL =
   typeof document !== "undefined" && document.currentScript instanceof HTMLScriptElement
     ? document.currentScript.src
     : "";
-export const originOf = (u: string): string | undefined => {
-  try {
-    return new URL(u, globalThis.location?.href).origin;
-  } catch {
-    return undefined;
-  }
-};
-export const hostOf = (u: string): string => {
-  try {
-    return new URL(u, globalThis.location?.href).host;
-  } catch {
-    return u.slice(0, 80);
-  }
-};
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 
 export interface Client {
@@ -268,6 +254,15 @@ const emptyFlush = (reason: FlushResult["reason"] = "disabled"): FlushResult => 
   ...(reason ? { reason } : {}),
 });
 
+/** `sdkStatus()` until a remote config has been read (the version rules are in ./rules, loaded with it). */
+const okStatus = (): SdkStatus => ({
+  name: SDK_NAME,
+  version: SDK_VERSION,
+  status: "ok",
+  minSupported: null,
+  recommended: null,
+});
+
 /** Inert client for server rendering, non-browser runtimes and `disabled: true`: every call is a no-op. */
 export function noopClient(opts?: Pick<InitOptions, "propertyKey" | "name" | "test">): Client {
   const nop = () => {};
@@ -292,7 +287,7 @@ export function noopClient(opts?: Pick<InitOptions, "propertyKey" | "name" | "te
     setGroupContext: nop,
     ready: async () => {},
     config: () => ({}),
-    sdkStatus: () => sdkStatusOf({}, SDK_NAME, SDK_VERSION),
+    sdkStatus: okStatus,
     onConfig: () => nop,
     consent: unknownConsent,
     onSent: () => nop,
@@ -504,22 +499,26 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const q = new Queue(maxQueue, `${ns}q`, { watch: dom, onError: storageFail });
   q.onOverflow = (n) =>
     reportError("queue_overflow", new Error(`the queue is full: ${n} oldest event(s) dropped`), n);
-  if (queueTarget && "store" in queueTarget)
-    q.use(kvBackend(`${ns}q`, queueTarget.store, storageFail));
-  else if (queueTarget) {
-    const attach = (b: QueueBackend) => {
-      if (s.destroyed) return;
-      q.use(b);
-      if (q.persist) void loadQueue();
-    };
-    void import("./queue-idb")
-      .then((m) => m.idbBackend(`${ns}q`, storageFail))
-      .then(attach)
-      .catch((e) => {
-        // private mode or no IndexedDB: keep the queue in localStorage
-        log.info("indexedDB is not available, the offline queue stays in localStorage", e);
-        attach(kvBackend(`${ns}q`, localStore(), storageFail));
-      });
+  if (queueTarget) {
+    // the backends are lazy chunks: events held before one opens are mirrored when it attaches
+    const kv = (st: Store | AsyncStore) =>
+      import("./queue-kv").then((m): QueueBackend => m.kvBackend(`${ns}q`, st, storageFail));
+    void ("store" in queueTarget
+      ? kv(queueTarget.store)
+      : import("./queue-idb")
+          .then((m) => m.idbBackend(`${ns}q`, storageFail))
+          .catch((e) => {
+            // private mode or no IndexedDB: keep the queue in localStorage
+            log.info("indexedDB is not available, the offline queue stays in localStorage", e);
+            return kv(localStore());
+          })
+    )
+      .then((b) => {
+        if (s.destroyed) return;
+        q.use(b);
+        if (q.persist) void loadQueue();
+      })
+      .catch(storageFail);
   }
   const retry = {
     maxRetries: 10,
@@ -559,28 +558,10 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     (opts.region ? REGIONS[opts.region] : undefined) ??
     DEFAULT_ENDPOINT
   ).replace(/\/$/, "");
-  const allowedOrigins = new Set(
-    (opts.allowedEndpoints ?? [configured]).map(originOf).filter((o): o is string => !!o),
-  );
-  const noted = new Set<string>(); // remote endpoint values and CSP blocks already reported
-  /** Reports once per distinct value and sends the internal event with the next batch (analytics consent). */
-  const rejectEndpoint = (key: string, host: string, reason: "not_allowed" | "csp") => {
-    if (noted.has(key)) return false;
-    noted.add(key);
-    queueMicrotask(() => enqueue("$sdk_endpoint_rejected", { host, reason }));
-    return true;
-  };
-  const remoteEndpoint = (): string | undefined => {
-    const r = typeof s.cfg.endpoint === "string" ? s.cfg.endpoint : undefined;
-    if (!r) return undefined;
-    const o = originOf(r);
-    if (o && o === s.cspBlocked) return undefined;
-    if (o && (allowedOrigins.has(o) || o === originOf(configured))) return r;
-    if (rejectEndpoint(`ep:${r}`, hostOf(r), "not_allowed"))
-      reportError("endpoint", new Error(`remote endpoint ${hostOf(r)} is not in allowedEndpoints`));
-    return undefined;
-  };
-  const endpoint = () => (remoteEndpoint() ?? configured).replace(/\/$/, "");
+  // The delivery chunk installs the rule for a remote endpoint (it must be in `allowedEndpoints`);
+  // until it has loaded, nothing is sent, so the page's own endpoint is the one in use.
+  let remote: (() => string | undefined) | undefined;
+  const endpoint = () => (remote?.() ?? configured).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
   // A token handed in as a string belongs to the person it was minted for: reset() drops it (CS-14).
   // A function is asked again, so the next person's token is picked up.
@@ -639,30 +620,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       ...(events === undefined ? {} : { events }),
     };
     return lastError;
-  }
-
-  // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
-  const haltKey = `${ns}wr`;
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(haltKey) ?? "null") as
-      | (WrongRegion & { at: number; used?: string; key?: string })
-      | null;
-    // the record only holds for the endpoint and key it was made for: a fixed region option retries
-    if (
-      kept &&
-      Date.now() - kept.at < 3_600_000 &&
-      kept.used === endpoint() &&
-      kept.key === opts.propertyKey
-    ) {
-      s.halted = {
-        region: kept.region,
-        edgeRegion: kept.edgeRegion,
-        endpoint: kept.endpoint,
-      };
-      q.purge();
-    } else sessionStorage.removeItem(haltKey);
-  } catch {
-    // no sessionStorage: the first 421 of this page halts it
   }
 
   // Last known config first, so a kill switch applies before the network answers.
@@ -1060,7 +1017,6 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     configKey,
     cfgSubs,
     sentSubs,
-    noted,
     endpoint,
     url,
     granted,
@@ -1078,13 +1034,21 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       await loading; // and what an earlier tab left is in the queue
     },
     schedule,
-    rejectEndpoint,
+    enqueue,
+    setRemote: (f) => {
+      remote = f;
+    },
   };
   const unsub = gate.subscribe(onConsent);
   gate.bind?.({ read: () => load().then((d) => d.readStored()) });
   onConsent();
+  try {
+    // a 421 wrong_region of this tab's session is restored by the delivery chunk (it halts the client)
+    if (sessionStorage.getItem(`${ns}wr`)) via(() => {});
+  } catch {
+    // no sessionStorage
+  }
 
-  let stopHandoff: (() => void) | undefined;
   const client: Client = {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
     identify: (ids, traits: Attrs = {}, o) => {
@@ -1116,7 +1080,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     wrongRegion: () => s.halted,
     ready: () => Promise.all([hydration, readyP]).then(() => loading),
     config: () => s.cfg,
-    sdkStatus: () => sdkStatusOf(s.cfg, SDK_NAME, SDK_VERSION),
+    sdkStatus: () => (dv ? dv.sdkStatus() : okStatus()),
     onConfig(fn) {
       cfgSubs.add(fn);
       return () => cfgSubs.delete(fn);
@@ -1170,16 +1134,8 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       // on the network, and the token expires on its own if this call is lost.
       const vt = visitorToken();
       if (vt && granted()) {
-        fetch(url("/v1/visitor-tokens/revoke"), {
-          method: "POST",
-          keepalive: true,
-          headers: {
-            ...appHeaders,
-            "content-type": "application/json",
-            "x-bivrotha-visitor": vt,
-          },
-          body: JSON.stringify({ subject: anon }),
-        }).catch(() => {});
+        const [u, subject] = [url("/v1/visitor-tokens/revoke"), anon];
+        via((d) => d.revokeToken(u, vt, subject));
       }
       accountId = undefined;
       groupId = undefined;
@@ -1255,30 +1211,9 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       s.timer = undefined;
       cfgSubs.clear();
       sentSubs.clear();
-      stopHandoff?.();
-      stopHandoff = undefined;
     },
   };
-  const handoff = opts.handoff;
-  if (handoff?.domains?.length)
-    // a chunk of its own: pages without the option never load it
-    void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
-      ([h, a]) => {
-        if (s.destroyed) return;
-        stopHandoff = h.startHandoff(
-          {
-            endpoint,
-            propertyKey: opts.propertyKey,
-            test: opts.test === true,
-            ...(opts.appId ? { appId: opts.appId } : {}),
-            gate,
-            subject: () => (granted() ? anon : undefined),
-            log,
-            tcfPurposes: () => a.tcfPurposeConsents(),
-          },
-          handoff,
-        );
-      },
-    );
+  // cross-domain handoff: its own chunk, started by the delivery chunk, so pages without the option never load it
+  if (opts.handoff?.domains?.length) via((d) => d.startHandoff(opts.handoff as HandoffOptions));
   return client;
 }
