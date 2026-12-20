@@ -496,6 +496,8 @@ export interface RecMeta {
   available?: number;
   /** Paged answers (RC-50): the cursor of the next page (send it as `cursor`); absent on the last page. */
   nextCursor?: string;
+  /** The level of the signal behind the first item (RC-60); absent for strategies with no co-signals. */
+  signalLevel?: "item" | "product" | "cluster";
   /** Blended answers (RC-58): how many items each component served. */
   mix?: RecMixServed[];
   /** The request's scope, echoed. */
@@ -592,6 +594,7 @@ function recItems(
     toppedUp: r.toppedUp,
     available: r.available,
     nextCursor: r.nextCursor,
+    signalLevel: r.signalLevel,
     mix: r.mix,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
@@ -657,7 +660,11 @@ export interface RecItem {
     owner?: string;
     /** `back_in_stock` and `price_dropped`: how the person touched the item (the strongest wins). */
     interaction?: "offered" | "saved" | "viewed";
+    /** The level of the signal behind this item (RC-60): the item itself, its productKey or its cluster. */
+    level?: "item" | "product" | "cluster";
   };
+  /** With `fields: ["productKey"]` (RC-60). */
+  productKey?: string;
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
   /** `true` on an item `topUp` added from a fallback strategy; its `reason.code` says which. */
