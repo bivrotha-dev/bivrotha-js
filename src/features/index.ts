@@ -980,7 +980,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     return r;
   }
 
-  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
+  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. Seeds with an exclude group (RC-102) also answer `similarity` and `excludeSimilarity`; the score is their difference. */
   async function lookalikeScore(
     seed: string,
     o: {
