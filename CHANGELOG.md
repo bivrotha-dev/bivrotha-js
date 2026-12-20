@@ -4,6 +4,11 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+
+- `recommend()` follows one rule for failures (RC-79). One attempt, its own timeout (`timeoutMs` 20 to 60000, else the new init option `recommendTimeoutMs`, default 300 ms), never retried. A 429, a 5xx, a timeout and a network error no longer throw: the call resolves an empty list with `fallback: "unavailable"`, `personalized: false` and `error: { status, code }` (status 0, code `timeout` or `network_error`), and the failure goes to `onError`. A 400, 401, 403, 404, 413 and 421 still throw. `throwOnError: true` (init option or per call) restores throwing for everything. The request carries `timeoutMs` 50 ms shorter than the SDK's own, so the edge's deadline answer (`fallback: "deadline"`) arrives first; a call that sets `timeoutMs` is a POST. Behaviour change: a caller that relied on the exception for an outage sets `throwOnError`.
+
+
 ### Added
 
 - Version guidance: after the remote config loads the SDK compares its version with `sdkVersions["bivrotha-js"]` and logs one `sdk_below_min_supported` warning or one `sdk_update_recommended` line per process, with the entry's message and the stability page; sending is never stopped. `client.sdkStatus()` (also on the instance) returns `{ name, version, status, minSupported, recommended }`. `RemoteConfig.sdkVersions`; types `SdkStatus` and `SdkVersionGuidance`.

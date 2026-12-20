@@ -162,6 +162,10 @@ export interface Client {
     propertyKey: string;
     /** The SDK version, for the `X-Bivrotha-Client` header of recommend calls. */
     version?: string;
+    /** recommend()'s own timeout and failure rule (RC-79). */
+    recommendTimeoutMs?: number;
+    throwOnError?: boolean;
+    reportError(kind: string, error: unknown): void;
     gate: ConsentGate;
     subject(): string | undefined;
     /** Flag bucketing id: the account id once identified (sticky across devices), else anon. */
@@ -235,6 +239,7 @@ export function noopClient(): Client {
     featuresCtx: () => ({
       endpoint: DEFAULT_ENDPOINT,
       propertyKey: "",
+      reportError: nop,
       gate: { status: () => "unknown", subscribe: () => nop },
       subject: () => undefined,
       stickyId: () => undefined,
@@ -1241,6 +1246,11 @@ export function createClient(opts: InitOptions): Client {
       endpoint: endpoint(),
       propertyKey: opts.propertyKey,
       version: SDK_VERSION,
+      ...(opts.recommendTimeoutMs === undefined
+        ? {}
+        : { recommendTimeoutMs: opts.recommendTimeoutMs }),
+      ...(opts.throwOnError === undefined ? {} : { throwOnError: opts.throwOnError }),
+      reportError,
       gate,
       test: opts.test === true,
       subject: () => (granted() ? anon : undefined),

@@ -318,6 +318,17 @@ export interface InitOptions {
   retry?: RetryPolicy;
   /** Abort a send after this many ms. Default 10000. */
   requestTimeoutMs?: number;
+  /**
+   * How long `recommend()` waits, in ms, unless the call sets `timeoutMs`. Default 300. It makes one
+   * attempt and asks the edge for an answer 50 ms sooner, so a slow engine still gives a list.
+   */
+  recommendTimeoutMs?: number;
+  /**
+   * `true` makes `recommend()` throw on a 429, a 5xx, a timeout and a network error. By default it
+   * resolves an empty list with `fallback: "unavailable"` and `error`, and `onError` gets kind
+   * `recommend`; a 400, 401, 403, 404, 413 or 421 always throws. A call's `throwOnError` wins.
+   */
+  throwOnError?: boolean;
   /** fetch (default, keepalive), beacon (sendBeacon, falls back to fetch), image (GET pixel, one event per request; no response status). */
   transport?: Transport;
   /** Default "localStorage". */
