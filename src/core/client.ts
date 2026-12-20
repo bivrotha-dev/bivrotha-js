@@ -467,6 +467,8 @@ export function createClient(opts: InitOptions): Client {
   let timerAt = 0;
   let sending = false;
   let holdUntil = 0; // the edge said the bucket is empty: no send before this time
+  let quotaWarned = false; // 429 quota_exceeded: the one console warning (OP-45)
+  let quotaPaused = false; // the last send met quota_exceeded: the queue is kept, nothing is retried
   let destroyed = false;
   let expired = 0;
   let halted: WrongRegion | undefined; // 421 wrong_region: the client has stopped (CS-56)
@@ -872,10 +874,11 @@ export function createClient(opts: InitOptions): Client {
       clearTimeout(timer);
     }
     timerAt = Date.now() + ms;
+    // setTimeout overflows past 2^31 ms (about 25 days) and then fires at once: flush() re-checks holdUntil
     timer = setTimeout(() => {
       timer = undefined;
       void flush();
-    }, ms);
+    }, Math.min(ms, 2 ** 31 - 1));
   }
 
   /**
@@ -1057,6 +1060,22 @@ export function createClient(opts: InitOptions): Client {
         halt(err.body); // not retried and not repeated: the client is stopped
         return { receipts: receiptsFor(batch, "dropped", { reason: "wrong_region" }) };
       }
+      if (err.code === "quota_exceeded") {
+        // OP-45: the plan's quota is used up until resetsAt. Retrying every interval cannot help, and
+        // dropping the batch loses the events: keep the queue (its size cap still applies) and stop
+        // flushing until the quota is back.
+        const at = Date.parse((err.body as { resetsAt?: string } | undefined)?.resetsAt ?? "");
+        if (at > Date.now()) holdUntil = at;
+        quotaPaused = true;
+        if (!quotaWarned) {
+          quotaWarned = true;
+          log.warn(
+            "the plan's quota is used up; events are kept and sending stops until the quota resets",
+            err.body,
+          );
+        }
+        return { receipts: [] };
+      }
       if (res.status < 400 || err.retryable) throw err;
       reportError("send", err, batch.length, { eventIds: batch.map((e) => e.eventId) });
       const fields = ruleFields((err.body as { fields?: unknown } | undefined)?.fields);
@@ -1168,6 +1187,13 @@ export function createClient(opts: InitOptions): Client {
       const answer: Answer = batch.length > 0 ? await send(batch, viaFetch) : { receipts: [] };
       if (halted) {
         sending = false; // wrong_region: halt() emptied the queue
+        return idle();
+      }
+      if (quotaPaused) {
+        // quota_exceeded: the batch stays queued, the next try is at holdUntil
+        quotaPaused = false;
+        sending = false;
+        schedule(Math.max(holdUntil - Date.now(), 60_000));
         return idle();
       }
       q.drop(head.length);
