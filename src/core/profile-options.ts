@@ -21,8 +21,8 @@ export type ProfileSection =
   | "affinities"
   | "state"
   | "freshness"
-  | "completeness"
-  | "follows";
+  | "follows"
+  | "completeness";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
