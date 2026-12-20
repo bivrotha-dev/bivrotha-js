@@ -7,6 +7,18 @@ const ROWS = [
   { eventName: "checkout_done", version: 1, jsonSchema: { type: "object", properties: {} } },
 ];
 
+const BUNDLE = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $defs: {
+    signup: { type: "object", properties: {}, "x-bv-source": "org" },
+    checkout_done: { type: "object", properties: {}, "x-bv-source": "vocabulary" },
+  },
+  "x-bv-traits": {
+    type: "object",
+    properties: { plan: { enum: ["free", "pro", "team"] } },
+  },
+};
+
 /** Deps that record what the command did; `cli` is what `bivrotha auth token --json` answers. */
 function harness(o: { env?: Record<string, string>; cli?: "path" | "npx"; login?: object } = {}) {
   const spawned: { cmd: string; args: string[]; inherit: boolean }[] = [];
@@ -35,28 +47,27 @@ function harness(o: { env?: Record<string, string>; cli?: "path" | "npx"; login?
     err: (s) => void err.push(s),
     fetch: (async (url: string) => {
       urls.push(url);
-      return url.includes("cursor=")
-        ? new Response(JSON.stringify([ROWS[2]]))
-        : new Response(JSON.stringify([ROWS[0], ROWS[1]]), { headers: { "X-Next-Cursor": "n2" } });
+      return new Response(JSON.stringify(BUNDLE));
     }) as unknown as typeof fetch,
   };
   return { deps, spawned, urls, files, out, err };
 }
 
 describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
-  it("--api with BIVROTHA_TOKEN and BIVROTHA_ORG: app host, both pages, no CLI", async () => {
+  it("--api with BIVROTHA_TOKEN and BIVROTHA_ORG: app host, the bundle, no CLI", async () => {
     const h = harness({ env: { BIVROTHA_TOKEN: "bvpat_env", BIVROTHA_ORG: "o1" } });
     expect(await eventsCli(["--api", "out.ts"], h.deps)).toBe(0);
     expect(h.spawned).toEqual([]);
-    expect(h.urls).toEqual([
-      "https://app.bivrotha.com/api/v1/schemas?orgId=o1&limit=1000",
-      "https://app.bivrotha.com/api/v1/schemas?orgId=o1&limit=1000&cursor=n2",
-    ]);
+    expect(h.urls).toEqual(["https://app.bivrotha.com/api/v1/schemas/bundle?orgId=o1"]);
     expect(h.files["out.ts"]).toContain("checkout_done:");
     expect(h.files["out.ts"]).toContain("signup:");
     expect(h.files["out.ts"]).toContain('declare module "@bivrotha/sdk" {');
     expect(h.out).toEqual(["wrote out.ts (2 events)"]);
-    expect(h.err).toEqual(["bivrotha-events is now: bivrotha generate --live --format ts-augment"]);
+    expect(h.err).toEqual(["bivrotha-events is now: bivrotha generate --api --format ts-augment"]);
+    // EV-63: the trait plan is the type Traits and Register.traits, never an event
+    expect(h.files["out.ts"]).toContain('export type Traits = {\n  plan?: "free" | "pro" | "team";');
+    expect(h.files["out.ts"]).toContain("traits: Traits;");
+    expect(h.files["out.ts"]).not.toContain("  traits: {");
   });
 
   it("BIVROTHA_API_URL overrides the host", async () => {
@@ -67,7 +78,7 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
     };
     const h = harness({ env });
     expect(await eventsCli(["--api"], h.deps)).toBe(0);
-    expect(h.urls[0]).toBe("https://self.example.test/api/v1/schemas?orgId=o1&limit=1000");
+    expect(h.urls[0]).toBe("https://self.example.test/api/v1/schemas/bundle?orgId=o1");
     expect(Object.keys(h.files)).toEqual(["bivrotha-events.ts"]);
   });
 
@@ -85,7 +96,7 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
         cmd: "bivrotha",
         args: [
           "generate",
-          "--live",
+          "--api",
           "--format=ts-augment",
           "--out=src/events.d.ts",
           "--register=@bivrotha/sdk,@bivrotha/node",
@@ -107,7 +118,7 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
       "--no-install",
       "bivrotha",
       "generate",
-      "--live",
+      "--api",
       "--format=ts-augment",
       "--out=out.ts",
       "--no-register",
@@ -118,7 +129,7 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
     const h = harness({ cli: "path" });
     expect(await eventsCli(["--api", "events"], h.deps)).toBe(0);
     expect(h.spawned).toHaveLength(1);
-    expect(h.urls[0]).toBe("https://self.example.test/api/v1/schemas?orgId=o-cli&limit=1000");
+    expect(h.urls[0]).toBe("https://self.example.test/api/v1/schemas/bundle?orgId=o-cli");
     expect(h.files.events).toContain("export type Events = {");
   });
 
@@ -139,8 +150,17 @@ describe("bivrotha-events (DX-12, DX-60, DX-Q14)", () => {
       })) as unknown as typeof fetch;
     expect(await eventsCli(["--api", "out.ts"], h.deps)).toBe(1);
     expect(h.err.at(-1)).toBe(
-      "schemas: HTTP 401 from https://app.bivrotha.com/api/v1/schemas?orgId=o1&limit=1000: unauthorized (request req_9)",
+      "schemas bundle: HTTP 401 from https://app.bivrotha.com/api/v1/schemas/bundle?orgId=o1: unauthorized (request req_9)",
     );
+  });
+
+  it("a saved bundle file is read too, and types the traits", async () => {
+    const h = harness();
+    h.files["bundle.json"] = JSON.stringify(BUNDLE);
+    expect(await eventsCli(["bundle.json", "out.ts"], h.deps)).toBe(0);
+    expect(h.files["out.ts"]).toContain("checkout_done:");
+    expect(h.files["out.ts"]).toContain("export type Traits =");
+    expect(h.out).toEqual(["wrote out.ts (2 events)"]);
   });
 
   it("a saved schemas.json needs no network; --no-register writes only the type", async () => {

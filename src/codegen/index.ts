@@ -96,10 +96,15 @@ export function tsType(s: JsonSchema, indent = ""): string {
   }
 }
 
+/** EV-63: the title of the trait plan, the schema of the traits on identify() and traits(). It is no event. */
+export const TRAITS_TITLE = "traits";
+
 /**
  * Module source for the event map. Later schemas with the same title win (latest version last).
  * `register`: packages whose `Register` interface gets `events: Events` by declaration merging
- * (`@bivrotha/sdk`, `@bivrotha/node`, `@bivrotha/react-native`); each must be installed.
+ * (`@bivrotha/sdk`, `@bivrotha/node`, `@bivrotha/react-native`); each must be installed. A schema
+ * titled `traits` (the trait plan) is not an event: it becomes the exported type `Traits` and
+ * `Register.traits`.
  */
 export function eventMapSource(
   schemas: JsonSchema[],
@@ -108,6 +113,8 @@ export function eventMapSource(
 ): string {
   const byName = new Map<string, JsonSchema>();
   for (const s of schemas) if (s.title) byName.set(s.title, s);
+  const traits = byName.get(TRAITS_TITLE);
+  byName.delete(TRAITS_TITLE);
   const entries = [...byName.entries()].sort(([a], [b]) => a.localeCompare(b));
   const body = entries
     .map(([name, s]) => {
@@ -118,11 +125,15 @@ export function eventMapSource(
   // A type alias, not an interface: only aliases satisfy the SDK's `EventMap` index signature.
   const head =
     "// Generated from the Bivrotha tracking plan. Do not edit; re-run `bivrotha generate`.\n";
+  const members = `events: ${typeName};${traits ? "\n    traits: Traits;" : ""}`;
   const blocks = (o.register ?? []).map(
     (p) =>
-      `\ndeclare module ${JSON.stringify(p)} {\n  interface Register {\n    events: ${typeName};\n  }\n}\n`,
+      `\ndeclare module ${JSON.stringify(p)} {\n  interface Register {\n    ${members}\n  }\n}\n`,
   );
-  return `${head}\nexport type ${typeName} = {\n${body}\n};\n${blocks.join("")}`;
+  const traitsType = traits
+    ? `\n${docOf(traits, "")}export type Traits = ${tsType({ ...traits, type: "object" }, "")};\n`
+    : "";
+  return `${head}\nexport type ${typeName} = {\n${body}\n};\n${traitsType}${blocks.join("")}`;
 }
 
 /** A row of GET /api/v1/schemas. */
@@ -170,6 +181,20 @@ export function fromRegistry(rows: (RegistryRow | JsonSchema)[]): JsonSchema[] {
     .map((r) => r.s);
 }
 
+/**
+ * The schemas of a tracking-plan bundle (GET /schemas/bundle, `format=jsonschema`): each `$defs`
+ * entry titled by its event name, and `x-bv-traits` as the schema titled `traits` (EV-63, EV-64).
+ */
+export function fromBundle(doc: unknown): JsonSchema[] {
+  const b = doc as { $defs?: Record<string, JsonSchema>; "x-bv-traits"?: JsonSchema } | null;
+  if (!b?.$defs || typeof b.$defs !== "object")
+    throw new Error("not a tracking-plan bundle: it has no $defs (fetch format=jsonschema)");
+  return [
+    ...Object.entries(b.$defs).map(([title, d]) => ({ ...d, title })),
+    ...(b["x-bv-traits"] ? [{ ...b["x-bv-traits"], title: TRAITS_TITLE }] : []),
+  ];
+}
+
 /** The management API host every Bivrotha client defaults to. */
 export const DEFAULT_API = "https://app.bivrotha.com";
 
@@ -180,6 +205,28 @@ export interface RegistryOptions {
   /** Management API base URL. Default `DEFAULT_API`. */
   base?: string | undefined;
   fetch?: typeof fetch;
+}
+
+/**
+ * The tracking plan of the org in one request: GET /api/v1/schemas/bundle (the property's, else the
+ * org's, else the standard vocabulary), as the schemas `eventMapSource` takes. A failed request
+ * throws with the URL, the status and the body's `error` and `requestId`.
+ */
+export async function registryBundle(o: RegistryOptions): Promise<JsonSchema[]> {
+  const base = (o.base || DEFAULT_API).replace(/\/+$/, "");
+  const url = `${base}/api/v1/schemas/bundle?orgId=${encodeURIComponent(o.org)}`;
+  const res = await (o.fetch ?? fetch)(url, { headers: { authorization: `Bearer ${o.token}` } });
+  if (!res.ok) {
+    const b = (await res.json().catch(() => ({}))) as {
+      error?: string | { code?: string };
+      requestId?: string;
+    };
+    const code = typeof b.error === "object" ? b.error?.code : b.error;
+    const rid = b.requestId ? ` (request ${b.requestId})` : "";
+    const why = code ? `: ${code}` : "";
+    throw new Error(`schemas bundle: HTTP ${res.status} from ${url}${why}${rid}`);
+  }
+  return fromBundle(await res.json());
 }
 
 /**
