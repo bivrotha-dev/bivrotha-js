@@ -10,9 +10,9 @@ import {
   SDK_VERSION,
   type Snap,
 } from "./client-base";
+import * as ext from "./client-ext";
 // type-only: the network half stays out of this module's static graph (see createClient)
 import type { Delivery, DeliveryEnv, Shared } from "./delivery";
-import * as ext from "./client-ext";
 import { matchAny } from "./glob";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
 import { kvBackend, Queue, type QueueBackend } from "./queue";
@@ -44,7 +44,6 @@ import type {
   WireEvent,
 } from "./types";
 import { uuidv7 } from "./uuid";
-
 
 /** What the client's own code and the extras (`./client-ext`) read and write; one place, no copies. */
 export interface State {
@@ -339,7 +338,8 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
       .then((m) => {
         const d = m.createDelivery(k);
         if (s.destroyed) d.destroy();
-        return (dv = d);
+        dv = d;
+        return d;
       }));
   /** Runs `f` on the network half: at once when it is loaded, else when it has loaded. */
   const via = (f: (d: Delivery) => unknown) => {
@@ -383,7 +383,9 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
     if (opts.sessionId) return opts.sessionId(); // the host app owns the id
     const now = Date.now();
     // the property's timeout (event policy) wins over the option, so client and engine agree
-    const timeout = s.cfg.sessionTimeoutSeconds ? s.cfg.sessionTimeoutSeconds * 1000 : sessionTimeout;
+    const timeout = s.cfg.sessionTimeoutSeconds
+      ? s.cfg.sessionTimeoutSeconds * 1000
+      : sessionTimeout;
     if (now - v.session.at > timeout) {
       v.session = { id: uuidv7(), at: now };
       v.campaign = undefined;
@@ -455,7 +457,9 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
   /** The valid traceparent for this event: the option's, else (propagateTrace) the active span's (DX-107, OP-88). */
   function traceOf(): string | undefined {
     try {
-      return validTraceparent(opts.traceparent?.()) ?? (opts.propagateTrace ? h.otel?.() : undefined);
+      return (
+        validTraceparent(opts.traceparent?.()) ?? (opts.propagateTrace ? h.otel?.() : undefined)
+      );
     } catch {
       return undefined;
     }

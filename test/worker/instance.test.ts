@@ -33,12 +33,14 @@ function edge(flags: object[] = []) {
   /** Events as the edge read them, the batch's shared fields put back. */
   const events = () =>
     state.batches.flatMap((b) =>
-      b.events.map((e): Ev => ({
-        ...e,
-        subject: { ...b.defaults?.subject, ...e.subject },
-        context: { ...b.defaults?.context, ...e.context },
-        provenance: { ...b.defaults?.provenance, ...e.provenance },
-      })),
+      b.events.map(
+        (e): Ev => ({
+          ...e,
+          subject: { ...b.defaults?.subject, ...e.subject },
+          context: { ...b.defaults?.context, ...e.context },
+          provenance: { ...b.defaults?.provenance, ...e.provenance },
+        }),
+      ),
     );
   return { f, state, events };
 }

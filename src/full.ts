@@ -27,7 +27,6 @@ import type {
 import { pagesOf, type RecResponse, withResponse } from "./core/recs";
 import { type RefundInput, refundAttrs } from "./core/refund";
 import { globMatch as matchKey } from "./core/rules";
-import { type TouchInput, touchAttrs } from "./core/touch";
 import {
   type SuggestionConvertedProps,
   type SuggestionEditedProps,
@@ -35,6 +34,7 @@ import {
   type SuggestionRejectedProps,
   suggestionAttrs,
 } from "./core/suggestions";
+import { type TouchInput, touchAttrs } from "./core/touch";
 import type {
   Attrs,
   AutocaptureRules,
@@ -210,6 +210,7 @@ export {
   riskFlagAttrs,
 } from "./core/risk-flag";
 export { globMatch } from "./core/rules";
+export type { SuggestionRejectReason } from "./core/suggestions";
 export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./core/touch";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
@@ -303,7 +304,6 @@ export type {
   SuggestionRejectedProps,
   TruncatedWarning,
 };
-export type { SuggestionRejectReason } from "./core/suggestions";
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;
 

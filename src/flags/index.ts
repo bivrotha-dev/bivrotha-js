@@ -585,7 +585,7 @@ export function createFlags(ctx: FlagsCtx) {
     if (!countsUsage()) return;
     const k = `${key}\u0000${variant}`;
     usage.set(k, (usage.get(k) ?? 0) + 1);
-    usageTimer ??= setTimeout(() => void flushUsage(), FLAGS_USAGE_FLUSH_MS);
+    if (!usageTimer) usageTimer = setTimeout(() => void flushUsage(), FLAGS_USAGE_FLUSH_MS);
     if (!usageHooked) {
       usageHooked = true;
       (globalThis as { addEventListener?: (t: string, f: () => void) => void }).addEventListener?.(

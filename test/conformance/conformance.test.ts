@@ -305,7 +305,7 @@ for (const c of (suite as unknown as { appId: { cases: AppIdCase[] } }).appId.ca
     }
     expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
     for (const [, init] of fetchMock.mock.calls)
-      expect((init?.headers ?? {})["X-Bivrotha-App"] ?? null).toBe(c.expect.header);
+      expect(init?.headers?.["X-Bivrotha-App"] ?? null).toBe(c.expect.header);
     cl.destroy();
   });
 }

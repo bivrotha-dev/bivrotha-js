@@ -34,7 +34,10 @@ for (const [name, limit] of Object.entries(budget)) {
   const got = types[name]?.bytes ?? 0;
   console.log(`types ${name}: ${types[name]?.files} files, ${got} B (budget ${limit} B)`);
   // the biggest declaration files of the entry, so an over-budget build says where the bytes are
-  const sized = (types[name]?.list ?? []).map((f) => [f, Buffer.byteLength(read(`${TYPES_DIR}/${f}`) ?? "")]);
+  const sized = (types[name]?.list ?? []).map((f) => [
+    f,
+    Buffer.byteLength(read(`${TYPES_DIR}/${f}`) ?? ""),
+  ]);
   for (const [f, n] of sized.sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log(`  ${n} B ${f}`);
   if (got > limit) throw new Error(`types of "${name}" are ${got} B, over the ${limit} B budget`);
 }

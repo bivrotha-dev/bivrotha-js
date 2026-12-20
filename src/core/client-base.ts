@@ -463,7 +463,8 @@ export function createClientBase(
       },
       (e) => log.error("the client could not be loaded", e),
     );
-  const snap = (): Snap => (dom ? { t: Date.now(), u: location.href, r: document.referrer } : { t: Date.now() });
+  const snap = (): Snap =>
+    dom ? { t: Date.now(), u: location.href, r: document.referrer } : { t: Date.now() };
   /** Runs `f` on the client proper: at once when it is there, else when it has loaded (in order). */
   const run = (f: (c: Core) => void) => (x ? f(x) : void waiting.push(f));
   /** The same for an event call, with the time and page of the call. */
@@ -491,7 +492,10 @@ export function createClientBase(
     group: (id, traits, o) => at((c, s) => c.group(id, traits, o, s)),
     trait: (t) => at((c, s) => c.trait(t, s)),
     getAnonymousId: () => (x ? x.getAnonymousId() : v.anon),
-    setAnonymousId: (id) => (x ? x.setAnonymousId(id) : id && (v.anon = id)),
+    setAnonymousId: (id) => {
+      if (x) x.setAnonymousId(id);
+      else if (id) v.anon = id;
+    },
     getAccountId: () => x?.getAccountId(),
     flush: (o) => (x ? x.flush(o) : later((c) => c.flush(o)).then((p) => p)),
     droppedExpired: () => x?.droppedExpired() ?? 0,
@@ -504,13 +508,20 @@ export function createClientBase(
       cfgSubs.add(fn);
       return () => cfgSubs.delete(fn);
     },
-    consent: () => (x ? x.consent() : Object.fromEntries(PURPOSES.map((p) => [p, rawGate.status(p)])) as Record<Purpose, ConsentStatus>),
+    consent: () =>
+      x
+        ? x.consent()
+        : (Object.fromEntries(PURPOSES.map((p) => [p, rawGate.status(p)])) as Record<
+            Purpose,
+            ConsentStatus
+          >),
     onSent(fn) {
       sentSubs.add(fn);
       return () => sentSubs.delete(fn);
     },
     log,
-    reportError: (kind, error, events, extra) => run((c) => c.reportError(kind, error, events, extra)),
+    reportError: (kind, error, events, extra) =>
+      run((c) => c.reportError(kind, error, events, extra)),
     setRole: (r) => run((c) => c.setRole(r)),
     setGroupContext: (ctx) => run((c) => c.setGroupContext(ctx)),
     reset: () => run((c) => c.reset()),

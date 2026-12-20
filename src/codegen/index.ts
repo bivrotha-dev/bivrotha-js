@@ -68,7 +68,9 @@ export function tsType(s: JsonSchema, indent = ""): string {
   if (s.enum?.length) return s.enum.map((v) => JSON.stringify(v)).join(" | ");
   // EV-55: a quantity's `value` is `type: ["number", "string"]`
   if (Array.isArray(s.type))
-    return (s.type as string[]).map((t) => tsType({ type: t as NonNullable<JsonSchema["type"]> })).join(" | ");
+    return (s.type as string[])
+      .map((t) => tsType({ type: t as NonNullable<JsonSchema["type"]> }))
+      .join(" | ");
   switch (s.type) {
     case "string":
       return "string";
@@ -240,9 +242,9 @@ export async function registryRows(o: RegistryOptions): Promise<(RegistryRow | J
   const rows: (RegistryRow | JsonSchema)[] = [];
   let cursor: string | null = null;
   for (;;) {
-    const page = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
-    const url = `${base}/api/v1/schemas?orgId=${encodeURIComponent(o.org)}&limit=1000${page}`;
-    const res = await f(url, { headers: { authorization: `Bearer ${o.token}` } });
+    const page: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const url: string = `${base}/api/v1/schemas?orgId=${encodeURIComponent(o.org)}&limit=1000${page}`;
+    const res: Response = await f(url, { headers: { authorization: `Bearer ${o.token}` } });
     if (!res.ok) {
       const b = (await res.json().catch(() => ({}))) as {
         error?: string | { code?: string };
@@ -259,7 +261,7 @@ export async function registryRows(o: RegistryOptions): Promise<(RegistryRow | J
         (body as { items?: unknown[] }).items ??
         []);
     rows.push(...(list as (RegistryRow | JsonSchema)[]));
-    const next = res.headers.get("x-next-cursor");
+    const next: string | null = res.headers.get("x-next-cursor");
     if (!next || next === cursor) return rows; // a repeated cursor would loop forever
     cursor = next;
   }

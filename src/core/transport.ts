@@ -2,8 +2,9 @@
 // are in the core chunk because the consent.revoke notice must leave in the same tick as the
 // denial (the page may be closing); the batch send and the rest of the network half are in
 // ./delivery.
-import type { InitOptions, RequestInfo, ResponseInfo } from "./types";
+
 import { sentIds } from "./errors";
+import type { InitOptions, RequestInfo, ResponseInfo } from "./types";
 import { uuidv7 } from "./uuid";
 
 export interface TransportEnv {
@@ -110,8 +111,7 @@ export function createTransport(e: TransportEnv): Transport {
     lastId: "",
     heldIdentity: undefined,
     vtq: (tok) => (tok ? `&vt=${encodeURIComponent(tok)}` : ""),
-    heldIdentityHeaders: () =>
-      t.heldIdentity ? { "X-Bivrotha-Identity": t.heldIdentity } : {},
+    heldIdentityHeaders: () => (t.heldIdentity ? { "X-Bivrotha-Identity": t.heldIdentity } : {}),
     async http(op, u, init = {}, attempt = 0) {
       const m = mark(op, u, init, attempt);
       hook(opts.onRequest, m.info);
