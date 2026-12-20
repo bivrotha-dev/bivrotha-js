@@ -391,7 +391,9 @@ export type RecommendField =
   | "color"
   | "material"
   | "department"
-  | "gender";
+  | "gender"
+  | "productKey"
+  | "groupId";
 /** Answered with every item whatever `fields` selects. */
 export type RecommendAlwaysField =
   | "id"
@@ -667,6 +669,8 @@ export interface RecItem {
   };
   /** With `fields: ["productKey"]` (RC-60). */
   productKey?: string;
+  /** With `fields: ["groupId"]`: the product group, the same value as `productKey` (MK-39). */
+  groupId?: string;
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
   /** `true` on an item `topUp` added from a fallback strategy; its `reason.code` says which. */
