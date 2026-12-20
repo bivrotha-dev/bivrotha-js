@@ -148,6 +148,10 @@ export type RecommendAttributeMatch =
 export interface RecommendFilters {
   priceMin?: number;
   priceMax?: number;
+  /** Keep items priced at least this share of their `referencePrice` (0.8 = at most 20% under). An item with no reference price does not pass. */
+  priceVsReferenceMin?: number;
+  /** Keep items priced at most this share of their `referencePrice` (0.8 = at least 20% under). */
+  priceVsReferenceMax?: number;
   currency?: string;
   /** A category also covers the ones below it: `Shoes` matches `Shoes > Running` and `Shoes/Running`, not `Shoestring`. */
   categories?: string[];
@@ -425,7 +429,8 @@ export type RecommendReasonCode =
   | "candidate"
   | "stated_preference"
   | "interest"
-  | "followed_owner";
+  | "followed_owner"
+  | "good_price";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -557,6 +562,7 @@ interface RecWire {
   total?: number;
   wearer?: string;
   wearerConfidence?: number;
+  networkInterests?: boolean;
   items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
 }
 type RecWireFull = RecWire & RecMeta;
@@ -600,6 +606,7 @@ function recItems(
     mix: r.mix,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
+    networkInterests: r.networkInterests,
     serverTiming,
   }) as RecItems;
 }
