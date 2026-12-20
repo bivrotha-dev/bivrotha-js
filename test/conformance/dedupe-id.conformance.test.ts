@@ -25,7 +25,7 @@ describe("shared conformance suite: dedupeId", () => {
       });
       client.track("purchase", { order_id: "o1" }, { dedupeId: id });
       await client.flush();
-      const body = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+      const body = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit)?.body));
       const sent = (body.events ?? [body])[0] as { attributes: Record<string, unknown> };
       expect(sent.attributes.$dedupe_id).toBe(c.expect.carried ? id : undefined);
       client.destroy();
