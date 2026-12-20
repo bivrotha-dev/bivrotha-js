@@ -7,6 +7,7 @@ import type { AspectKey, CustomAspectKey } from "./core/aspects";
 /** The standard preference names. */
 export type StandardPreferenceKey =
   | "size"
+  | "sizes"
   | "brand"
   | "category"
   | "price_band"
@@ -30,6 +31,21 @@ export type StandardPreferenceKey =
   | "paused_until"
   | "wearers"
   | "aspects";
+
+/** One entry of the `sizes` preference (PF-72): a size in one garment domain. At most 100 entries, none twice. */
+export interface SizeEntry {
+  /** shoes (or footwear), tops, bottoms, dresses or outerwear. */
+  domain: "shoes" | "footwear" | "tops" | "bottoms" | "dresses" | "outerwear";
+  /** The size as written in its system: `10.5`, `44.5`, `M`. 1 to 32 characters. */
+  value: string;
+  /** us, uk, eu, fr, it, jp, au, intl, alpha, cm, in or mondopoint; without one the catalog's or org's system is assumed. */
+  system?: string;
+  /** Which table of the domain the value is read in; the men's table (dresses: the women's) when left out. */
+  scale?: "mens" | "womens" | "kids" | "unisex";
+  /** Kept with the entry, not compared. */
+  width?: string;
+  length?: string;
+}
 
 /**
  * A key of `preferences.set`, `preferences.get({ keys })` and an audience `preference` leaf: a
