@@ -244,9 +244,11 @@ export type {
   RecommendAlwaysField,
   RecommendAttributeMatch,
   RecommendationClickedProps,
+  RecommendationDismissedProps,
   RecommendationShownProps,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendFatigue,
   RecommendField,
   RecommendFilters,
   RecommendMixEntry,
@@ -259,10 +261,17 @@ export type {
   RecommendRuleRange,
   RecommendRules,
   RecommendSession,
+  RecommendSponsored,
+  RecommendSponsoredReport,
   RemovedItem,
   SlotOptions,
+  SuggestionConvertedProps,
+  SuggestionEditedProps,
+  SuggestionProps,
+  SuggestionRejectedProps,
   TruncatedWarning,
 };
+export type { SuggestionRejectReason } from "./core/suggestions";
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;
 

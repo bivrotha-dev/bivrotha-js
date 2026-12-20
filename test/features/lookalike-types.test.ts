@@ -10,11 +10,16 @@ import type {
 } from "../../src/full";
 
 describe("typed read results (generated from the edge OpenAPI)", () => {
-  it("lookalike().status is the five-value union", () => {
+  it("lookalike().status is the union the edge OpenAPI declares", () => {
     type R = Awaited<ReturnType<Instance["lookalike"]>>;
     expectTypeOf<R>().toEqualTypeOf<LookalikeResponse>();
     expectTypeOf<R["status"]>().toEqualTypeOf<
-      "ok" | "insufficient_support" | "no_consent" | "index_building" | "budget_exhausted"
+      | "ok"
+      | "insufficient_support"
+      | "no_consent"
+      | "index_building"
+      | "waiting_for_data"
+      | "budget_exhausted"
     >();
   });
 

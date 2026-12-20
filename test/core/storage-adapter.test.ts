@@ -45,13 +45,14 @@ function gate(initial: ConsentStatus = "granted") {
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: wire fields are read by name
-type Wire = { events: Record<string, any>[]; defaults?: Record<string, any> };
+type Ev = Record<string, any>;
+type Wire = { events: Ev[]; defaults?: Ev };
 let up = true;
 let accepted: Wire[] = [];
 /** The events of every batch the edge accepted, with the batch's shared fields put back. */
 const sent = () =>
   accepted.flatMap((b) =>
-    b.events.map((e) => ({
+    b.events.map((e): Ev => ({
       ...e,
       subject: { ...b.defaults?.subject, ...e.subject },
       context: { ...b.defaults?.context, ...e.context },

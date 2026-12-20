@@ -26,6 +26,17 @@ describe("docs/loader-and-csp.md", () => {
     expect(text).not.toContain("import(");
     expect(text).not.toContain('createElement("script")');
     const urls = new Set(text.match(/https?:\/\/[\w./-]+/g));
-    expect(urls).toEqual(new Set(["https://edge.bivrotha.com"]));
+    // network hosts: the default edge and the `region` option's regional edges (the page lists "a
+    // regional edge host" under connect-src); the two bivrotha.com/docs links are message text
+    expect(urls).toEqual(
+      new Set([
+        "https://edge.bivrotha.com",
+        "https://edge-eu.bivrotha.com",
+        "https://edge-uk.bivrotha.com",
+        "https://edge-apac.bivrotha.com",
+        "https://bivrotha.com/docs/deprecation-policy",
+        "https://bivrotha.com/docs/sdk-stability",
+      ]),
+    );
   });
 });

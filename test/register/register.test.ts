@@ -18,7 +18,7 @@ const TSC = resolve(here, "../../node_modules/.bin/tsc");
 // public mirror) checks @bivrotha/sdk alone.
 type Pkg = "sdk" | "react" | "node" | "mobile";
 const SOURCES: Record<Pkg, [name: string, entry: string]> = {
-  sdk: ["@bivrotha/sdk", sdk("js/src/index.ts")],
+  sdk: ["@bivrotha/sdk", resolve(here, "../../src/index.ts")], // this package, in the monorepo and in its mirror
   react: ["@bivrotha/react", sdk("react/src/index.ts")],
   node: ["@bivrotha/node", sdk("node/src/index.ts")],
   mobile: ["@bivrotha/react-native", sdk("react-native/src/index.ts")],
@@ -43,7 +43,7 @@ function errors(files: Record<string, string>): string[] {
         types: [],
         lib: ["ES2023", "DOM", "DOM.Iterable"],
         paths: {
-          "@bivrotha/sdk/svelte": [sdk("js/src/svelte/index.ts")],
+          "@bivrotha/sdk/svelte": [resolve(here, "../../src/svelte/index.ts")],
           ...Object.fromEntries(Object.values(SOURCES).map(([name, entry]) => [name, [entry]])),
         },
       },

@@ -68,7 +68,7 @@ export function tsType(s: JsonSchema, indent = ""): string {
   if (s.enum?.length) return s.enum.map((v) => JSON.stringify(v)).join(" | ");
   // EV-55: a quantity's `value` is `type: ["number", "string"]`
   if (Array.isArray(s.type))
-    return (s.type as string[]).map((t) => tsType({ type: t as JsonSchema["type"] })).join(" | ");
+    return (s.type as string[]).map((t) => tsType({ type: t as NonNullable<JsonSchema["type"]> })).join(" | ");
   switch (s.type) {
     case "string":
       return "string";

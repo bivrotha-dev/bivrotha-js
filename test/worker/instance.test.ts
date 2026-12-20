@@ -16,7 +16,8 @@ const mem = (m = new Map<string, string>()): AsyncStore & { m: Map<string, strin
 });
 
 // biome-ignore lint/suspicious/noExplicitAny: wire fields are read by name
-type Wire = { events: Record<string, any>[]; defaults?: Record<string, any> };
+type Ev = Record<string, any>;
+type Wire = { events: Ev[]; defaults?: Ev };
 /** A recording edge: batches answer 202 while `up`, the flag document is `flags`. */
 function edge(flags: object[] = []) {
   const state = { up: true, requests: [] as string[], batches: [] as Wire[] };
@@ -32,7 +33,7 @@ function edge(flags: object[] = []) {
   /** Events as the edge read them, the batch's shared fields put back. */
   const events = () =>
     state.batches.flatMap((b) =>
-      b.events.map((e) => ({
+      b.events.map((e): Ev => ({
         ...e,
         subject: { ...b.defaults?.subject, ...e.subject },
         context: { ...b.defaults?.context, ...e.context },

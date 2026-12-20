@@ -37,7 +37,7 @@ describe("manualGate", () => {
   });
 
   it("takes alias spellings and refuses an unknown purpose", () => {
-    const g = manualGate(["ads"]);
+    const g = manualGate(["ads" as never]);
     expect(g.status("advertising")).toBe("granted");
     expect(() => g.set(["nope" as never])).toThrow(RangeError);
   });

@@ -141,7 +141,7 @@ export interface ProfileDocumentOptions {
    * A number 0..1 (PF-121): leave out every trait, aspect, preference, interest and affinity held
    * below this confidence now, after decay. A stated value is 1 and never decays.
    */
-  minConfidence?: number;
+  minConfidence?: number | undefined;
   /** Which interests `interests` lists: `"buy"` (default, the visitor's taste), `"sell"`, `"source"` or `"all"`. */
   interestContext?: "buy" | "sell" | "source" | "all";
   interests?: InterestOptions;
