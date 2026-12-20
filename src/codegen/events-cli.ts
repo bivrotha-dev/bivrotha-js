@@ -3,10 +3,12 @@
 // loadable anywhere and the command is testable.
 import {
   eventMapSource,
+  fromBundle,
   fromRegistry,
   type JsonSchema,
   type RegistryRow,
-  registryRows,
+  registryBundle,
+  TRAITS_TITLE,
 } from "./index";
 
 export interface EventsCliDeps {
@@ -53,9 +55,10 @@ function cliLogin(d: EventsCliDeps, profileArgs: string[]): Login | undefined {
 
 /**
  * Runs `bivrotha-events` and returns the exit code (0 ok, 1 failed, 2 usage or no credentials).
- * `--api`: credentials are BIVROTHA_TOKEN and BIVROTHA_ORG, else the CLI's login. When the CLI
- * answered, it writes the file itself (one generator); otherwise this module does, from
- * BIVROTHA_API_URL (default https://app.bivrotha.com).
+ * `--api` reads the tracking-plan bundle (the vocabulary's events are typed too): credentials are
+ * BIVROTHA_TOKEN and BIVROTHA_ORG, else the CLI's login. When the CLI answered, it writes the file
+ * itself (one generator); otherwise this module does, from BIVROTHA_API_URL (default
+ * https://app.bivrotha.com). A saved file is a bundle or a saved GET /schemas response.
  */
 export async function eventsCli(argv: string[], d: EventsCliDeps): Promise<number> {
   let api = false;
@@ -77,9 +80,9 @@ export async function eventsCli(argv: string[], d: EventsCliDeps): Promise<numbe
   }
   const src = api ? undefined : pos[0];
   const out = (api ? pos[0] : pos[1]) ?? "bivrotha-events.ts";
-  let rows: unknown;
+  let schemas: JsonSchema[];
   if (api) {
-    d.err("bivrotha-events is now: bivrotha generate --live --format ts-augment");
+    d.err("bivrotha-events is now: bivrotha generate --api --format ts-augment");
     const { BIVROTHA_TOKEN: token, BIVROTHA_ORG: org, BIVROTHA_API_URL: base } = d.env;
     const profileArgs = profile ? ["--profile", profile] : [];
     const login = token && org && !profile ? undefined : cliLogin(d, profileArgs);
@@ -87,7 +90,7 @@ export async function eventsCli(argv: string[], d: EventsCliDeps): Promise<numbe
     // A path without an extension would be a directory to it, so that case stays here.
     if (login && /\.[A-Za-z0-9]+$/.test(out)) {
       const reg = register.length ? `--register=${register.join(",")}` : "--no-register";
-      const args = ["generate", "--live", "--format=ts-augment", `--out=${out}`, reg];
+      const args = ["generate", "--api", "--format=ts-augment", `--out=${out}`, reg];
       return d.spawn(login.cmd, [...login.pre, ...args, ...profileArgs], true).status ?? 1;
     }
     const creds = login
@@ -98,7 +101,7 @@ export async function eventsCli(argv: string[], d: EventsCliDeps): Promise<numbe
       return 2;
     }
     try {
-      rows = await registryRows({
+      schemas = await registryBundle({
         token: creds.token,
         org: creds.org,
         base: creds.base,
@@ -109,16 +112,19 @@ export async function eventsCli(argv: string[], d: EventsCliDeps): Promise<numbe
       return 1;
     }
   } else if (src) {
-    rows = JSON.parse(d.read(src));
+    const saved: unknown = JSON.parse(d.read(src));
+    const body = saved as { $defs?: unknown; schemas?: unknown; items?: unknown };
+    if (!Array.isArray(saved) && body.$defs) schemas = fromBundle(saved);
+    else {
+      const found = Array.isArray(saved) ? saved : (body.schemas ?? body.items ?? []);
+      schemas = fromRegistry(found as (RegistryRow | JsonSchema)[]);
+    }
   } else {
     d.err(EVENTS_USAGE);
     return 2;
   }
-  const body = rows as { schemas?: unknown; items?: unknown };
-  const found = Array.isArray(rows) ? rows : (body.schemas ?? body.items ?? []);
-  const list = found as (RegistryRow | JsonSchema)[];
-  d.write(out, eventMapSource(fromRegistry(list), "Events", { register }));
-  const names = new Set(list.map((r) => ("eventName" in r ? r.eventName : r.title)));
+  d.write(out, eventMapSource(schemas, "Events", { register }));
+  const names = new Set(schemas.map((s) => s.title).filter((t) => t !== TRAITS_TITLE));
   d.out(`wrote ${out} (${names.size} events)`);
   return 0;
 }
