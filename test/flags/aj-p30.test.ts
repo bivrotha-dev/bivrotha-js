@@ -17,7 +17,9 @@ const v4 = (vectors as unknown as { v4: { flags: Flag[]; cases: Case[] } }).v4;
 describe("flags level 3 vectors (AJ-70, AJ-73)", () => {
   it.each(v4.cases)("$name", (c) => {
     const f = v4.flags.find((x) => x.key === c.flag) as Flag;
-    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
+    // rule_id (AJ-P32) names the rule that decided; the shared vectors predate it
+    const { rule_id: _r, ...got } = evaluateWith(f, c.ctx);
+    expect(got).toEqual(c.expect);
   });
 });
 
@@ -115,6 +117,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     expect(track).toHaveBeenCalledWith("$exposure", {
       flag: "inventory_v2",
       variant: "b",
+      rule_id: "fallthrough",
       group_kind: "store",
       group_id: "s_9",
     });
@@ -129,6 +132,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     expect(track).toHaveBeenLastCalledWith("$exposure", {
       flag: "inventory_v2",
       variant: "control",
+      rule_id: "fallthrough",
       group_kind: "store",
       group_id: "store-9",
     });
