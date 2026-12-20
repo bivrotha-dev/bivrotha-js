@@ -3,6 +3,7 @@
 export type {
   AspectDomain,
   AspectKey,
+  AspectSize,
   AspectTraits,
   AspectValue,
   AspectValues,
