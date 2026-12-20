@@ -904,8 +904,10 @@ export interface SlotConfig {
   /** Recommendation strategy (for_you, trending, similar…). Markup: `data-bv-strategy`. */
   strategy?: string;
   catalog?: string;
-  /** Anchor item for similar / viewed_together / bought_together. Markup: `data-bv-item-id`. */
+  /** Anchor item for similar / viewed_together / bought_together / more_from_owner. Markup: `data-bv-item-id`. */
   itemId?: string;
+  /** Anchor items (at most 50), each an id or `{id, weight}`; not with `itemId`. */
+  itemIds?: Array<string | { id: string; weight?: number }>;
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
 }

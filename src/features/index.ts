@@ -159,6 +159,8 @@ export interface RecommendFilters {
   hasImage?: boolean;
   inStock?: boolean;
   excludeSeen?: boolean;
+  /** Default true. `false` lets an anchor that also ranks stay in `viewed_together` and `bought_together`. */
+  excludeAnchors?: boolean;
   excludePurchased?: boolean;
   excludeIds?: string[];
   /**
@@ -184,10 +186,12 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, more_from_owner (kebab case accepted). */
   strategy?: string;
-  /** Anchor item for similar / viewed_together / bought_together. */
+  /** Anchor item for similar / viewed_together / bought_together / more_from_owner. */
   itemId?: string;
+  /** Anchor items (at most 50), each an id or `{id, weight}`; replace `itemId` (sending both is a 400 naming `itemId`) and, as anchors, `seenIds`. `similar` averages over them; the pair strategies multiply each anchor's counts by its weight. */
+  itemIds?: Array<string | { id: string; weight?: number }>;
   segmentId?: string;
   /** Where the answer is shown (MK-86): the word of `context.surface`, for example `embed` or `world`. */
   surface?: string;
@@ -234,8 +238,9 @@ export interface RecommendOpts {
   /** priceMin, priceMax, currency, categories (a category also covers the ones below it), brands, owners, locale,
    * attributes, excludeAttributes, excludeOwners, excludeBrands, excludeCategories, createdSince, hasImage, conditions,
    * sizes (with sizeSystem), colors, materials, departments, genders, inStock,
-   * excludeSeen, excludePurchased, excludeIds, `interactedOnly` (`["viewed" | "saved" | "offered"]`: only what the person touched; needs consent, with `back_in_stock`, `price_dropped`, `newest`, `popular` or `trending`), `seenWithinDays` (1 to 365, default 30), `purchasedWithinDays` (1 to 400, default 365), and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
+   * excludeSeen, excludeAnchors, excludePurchased, excludeIds, `interactedOnly` (`["viewed" | "saved" | "offered"]`: only what the person touched; needs consent, with `back_in_stock`, `price_dropped`, `newest`, `popular` or `trending`), `seenWithinDays` (1 to 365, default 30), `purchasedWithinDays` (1 to 400, default 365), and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: RecommendFilters | Record<string, unknown>;
+  /** pin, boost, bury, diversity and `explore: {share}` (0 to 0.5: that share of the list is catalog items the strategy did not rank, flagged `exploration`). */
   rules?: Record<string, unknown>;
   /**
    * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
@@ -414,7 +419,9 @@ export type RecommendReasonCode =
   | "candidate"
   | "stated_preference"
   | "interest"
-  | "followed_owner";
+  | "followed_owner"
+  | "more_from_owner"
+  | "exploration";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -649,6 +656,8 @@ export interface RecItem {
   };
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
+  /** `true` on an item `rules.explore` added; its `reason.code` is `exploration`. */
+  exploration?: boolean;
   /** `true` on an item `topUp` added from a fallback strategy; its `reason.code` says which. */
   fallback?: boolean;
   /** Provenance of the reason: first_party, profile_interests or catalog. */
