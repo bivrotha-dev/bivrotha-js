@@ -73,6 +73,8 @@ export interface ProfileDocumentOptions {
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
    */
   scope?: "merged" | "property";
+  /** Which interests `interests` lists: `"buy"` (default, the visitor's taste), `"sell"`, `"source"` or `"all"`. */
+  interestContext?: "buy" | "sell" | "source" | "all";
   interests?: InterestOptions;
   /** `lastEvents` in the `activity` section. */
   lastEvents?: { limit?: number };
@@ -135,6 +137,11 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
   if (o.scope !== undefined) {
     if (o.scope !== "merged" && o.scope !== "property") fail('scope is "merged" or "property"');
     q.set("scope", o.scope);
+  }
+  if (o.interestContext !== undefined) {
+    if (!["buy", "sell", "source", "all"].includes(o.interestContext))
+      fail('interestContext is "buy", "sell", "source" or "all"');
+    q.set("interestContext", o.interestContext);
   }
   // Why: the visitor's own events behind each interest, segment and score (PRO-4).
   if (o.explain) q.set("explain", "1");
