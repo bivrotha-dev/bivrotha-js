@@ -623,3 +623,19 @@ export interface AutocaptureRules {
   /** Elements matching one of these selectors (or inside one) are never captured. */
   deny?: string[];
 }
+
+/**
+ * What a server-side profile read adds when the subject was the id of a profile that was merged
+ * away (EV-87, EV-Q9). The browser never receives these fields; they are typed here so a server
+ * that shares the core types can read them.
+ */
+export interface ProfileRetirement {
+  /** The profile the subject resolves to; after a merge, the kept profile's id. */
+  profileId?: string | null;
+  /** The profile the retired id went into (the same as `profileId`). */
+  mergedInto?: string;
+  /** The retired profile id the subject named. */
+  requestedProfileId?: string;
+  /** The retired profile ids that resolve to this profile. */
+  mergedFrom?: string[];
+}
