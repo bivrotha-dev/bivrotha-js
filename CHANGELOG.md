@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Exposure epoch (AJ-83): a flag's `epoch` (raised each time an experiment on it starts or resumes) is part of the exposure memory's key, so a new epoch sends each `$exposure` again.
 - Vector search (RC-62): `recommend` takes the strategy `visually_similar` (reason code `visually_similar`), `vector` (`{ space?, values?, text? }`: search by photo or by words), `weights.vectors` and `rules.vectorBlend`; the answer's `fallback` may be `no_vector`.
 - Touch events (MK-53): `touch(type, id, { campaign, meta })` records a touch of a declared touch type (a partner, a referral or affiliate code, a creator link) that attribution credits for the type's lookback; `touchAttrs` builds the attributes and `TOUCH_ID_MAX` (256) is the longest id.
 - Profile read option `networkRecency` (`7d`, `30d`, `90d`) drops network interests whose newest signal is older (PF-36).
