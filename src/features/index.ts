@@ -209,12 +209,26 @@ export interface RecommendFatigue {
   exclude?: boolean;
 }
 
+/**
+ * One diversity rule (RC-55): at most `max` items per value of `field` (a hard cap) and `minGap` items
+ * between two of one value (best effort, so a list is never shortened by it). Send `max`, `minGap` or both.
+ *
+ * @since unreleased
+ */
+export interface RecommendDiversity {
+  field: string;
+  max?: number;
+  /** 1 to 20. */
+  minGap?: number;
+}
+
 /** The rules of a recommend request (docs/recommendations.md, "Rules"). @since unreleased */
 export interface RecommendRules {
   pin?: string[];
   boost?: Array<Record<string, unknown>>;
   bury?: Array<Record<string, unknown>>;
-  diversity?: { field: string; max: number };
+  /** One rule or a list of up to 5, all enforced together (RC-55). */
+  diversity?: RecommendDiversity | RecommendDiversity[];
   countOwnerInteractions?: boolean;
   perSubjectDailyCap?: number;
   /** `groupId` (default): one item per variation group; `none`: every member (RC-29). */
@@ -566,6 +580,17 @@ export interface RemovedItem {
     | "filtered"
     | (string & {});
 }
+/**
+ * What the slot's exposure rule did to an answer (RC-55): `capped` are the owners (or brands) held back
+ * for their share of today's impressions, `explored` how many items the exploration positions added.
+ *
+ * @since unreleased
+ */
+export interface RecommendExposure {
+  field: "owner" | "brand";
+  capped: string[];
+  explored: number;
+}
 /** The answer's metadata, present when the edge sent it. */
 export interface RecMeta {
   /** The candidates left out (re-rank mode, session avoid and budget, preference filters). */
@@ -582,6 +607,8 @@ export interface RecMeta {
   mix?: RecMixServed[];
   /** `sponsored` sent (RC-69): how many candidates were eligible and placed, and why the others were dropped. */
   sponsored?: RecommendSponsoredReport;
+  /** The slot's exposure rule at work (RC-55); absent when the slot has none. */
+  exposure?: RecommendExposure;
   /** `fatigue_inactive`: `rules.fatigue` did nothing (no impression memory, no subject or no consent). */
   warnings?: Array<"fatigue_inactive" | (string & {})>;
   /** The request's scope, echoed. */
@@ -680,6 +707,7 @@ function recItems(
     nextCursor: r.nextCursor,
     mix: r.mix,
     sponsored: r.sponsored,
+    exposure: r.exposure,
     warnings: r.warnings,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
@@ -795,6 +823,8 @@ export interface RecommendationShownProps {
    * their own line: send `answer.items.filter((i) => i.sponsored)` here and the rest in `itemIds`.
    */
   sponsoredItemIds?: string[];
+  /** The items of `itemIds` with `exploration: true` (RC-55): the exposure report counts them as explored. */
+  exploredItemIds?: string[];
   /** The `searchId` of the search that produced the list. */
   searchId?: string;
 }
