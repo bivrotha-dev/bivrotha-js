@@ -47,9 +47,43 @@ export interface Flag {
    * operator or the flag buckets by group. An SDK below it serves the default; see `FLAGS_SDK_LEVEL`.
    */
   min_sdk?: number;
+  /**
+   * Flags that must serve the listed variant to the same subject before this flag's rules run
+   * (AJ-74); otherwise the default, no exposure. Needs the whole flag set: see `evaluateIn`.
+   */
+  prerequisites?: Prerequisite[];
+  /** The slice of an exclusion group this flag owns (AJ-74). */
+  exclusion?: Exclusion;
 }
-/** The flags SDK level of this evaluator: 3 = group bucketing, `semver_*`, `before` and `after`. */
-export const FLAGS_SDK_LEVEL = 3;
+/** A flag a prerequisite names (AJ-74): `prerequisites: [{ flag, variant }]`, at most 5. */
+export interface Prerequisite {
+  flag: string;
+  variant: string;
+}
+/**
+ * The slice of an exclusion group the flag owns (AJ-74): a subject whose
+ * `bucket("layer", group, bucket id) * 100` is outside [lo, hi) gets the default, no exposure.
+ */
+export interface Exclusion {
+  group: string;
+  lo: number;
+  hi: number;
+}
+/** How many flags deep a chain of prerequisites is followed; a longer chain counts as not met. */
+export const MAX_PREREQUISITE_DEPTH = 5;
+/** The flags a prerequisite can name: a document's map, a Map or the list of the document. */
+export type FlagSet = Record<string, Flag> | ReadonlyMap<string, Flag> | readonly Flag[];
+const findFlag = (flags: FlagSet | undefined, key: string): Flag | undefined => {
+  if (!flags) return undefined;
+  if (flags instanceof Map) return flags.get(key);
+  if (Array.isArray(flags)) return (flags as readonly Flag[]).find((f) => f.key === key);
+  return (flags as Record<string, Flag>)[key];
+};
+/**
+ * The flags SDK level of this evaluator: 3 = group bucketing, `semver_*`, `before` and `after`;
+ * 4 = `prerequisites` and `exclusion`.
+ */
+export const FLAGS_SDK_LEVEL = 4;
 export interface Decision {
   variant: string;
   value: unknown;
@@ -219,8 +253,27 @@ export function bucketIdOf(flag: Flag, ctx: EvalContext): string | undefined {
   return ctx.bucket_id || ctx.subject;
 }
 
-/** Pure local evaluation of ruleset v2; mirrors the engine so server and SDK agree. */
-export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
+/**
+ * Pure local evaluation of ruleset v2; mirrors the engine so server and SDK agree. A flag with
+ * `prerequisites` needs `flags` (the document's flags) to find them: without it, or when one is
+ * missing, the prerequisite is not met and the flag serves its default (AJ-74).
+ */
+export function evaluateWith(flag: Flag, ctx: EvalContext, flags?: FlagSet): Decision {
+  return evaluateAt(flag, ctx, flags, 0);
+}
+
+/** `evaluateWith` for the flag `key` of `flags`; undefined when it is not there (AJ-74). */
+export function evaluateIn(flags: FlagSet, key: string, ctx: EvalContext): Decision | undefined {
+  const flag = findFlag(flags, key);
+  return flag ? evaluateAt(flag, ctx, flags, 0) : undefined;
+}
+
+function evaluateAt(
+  flag: Flag,
+  ctx: EvalContext,
+  flags: FlagSet | undefined,
+  depth: number,
+): Decision {
   const decide = (variant: string, exposure: boolean, rule_id?: string): Decision => ({
     variant,
     value: variantValue(flag, variant),
@@ -240,6 +293,16 @@ export function evaluateWith(flag: Flag, ctx: EvalContext): Decision {
     const start = flag.start_at ? Date.parse(flag.start_at) : Number.NaN;
     const end = flag.end_at ? Date.parse(flag.end_at) : Number.NaN;
     if (ctx.now < start || ctx.now >= end) return def; // NaN compares false: no bound
+  }
+  const met = (p: Prerequisite): boolean => {
+    const other = depth < MAX_PREREQUISITE_DEPTH ? findFlag(flags, p.flag) : undefined;
+    // the prerequisite is evaluated for the same context; its own exposure is not recorded
+    return !!other && evaluateAt(other, ctx, flags, depth + 1).variant === p.variant;
+  };
+  if (!(flag.prerequisites ?? []).every(met)) return def;
+  if (flag.exclusion) {
+    const at = hashId ? bucket("layer", flag.exclusion.group, hashId) * 100 : Number.NaN;
+    if (!(at >= flag.exclusion.lo && at < flag.exclusion.hi)) return def;
   }
   const split = (pct: number, rule: string): Decision => {
     if (!hashId || bucket("rollout", flag.key, hashId) * 100 >= Math.min(100, Math.max(0, pct)))
@@ -606,7 +669,7 @@ export function createFlags(ctx: FlagsCtx) {
         `flag "${key}" needs flags SDK level ${flag.min_sdk} and this SDK is level ${FLAGS_SDK_LEVEL}: serving its default variant; update the SDK`,
       );
     }
-    return { flag, ectx, out: evaluateWith(flag, ectx) };
+    return { flag, ectx, out: evaluateWith(flag, ectx, d.flags) };
   }
 
   /**
@@ -728,7 +791,7 @@ export function createFlags(ctx: FlagsCtx) {
     const out: Record<string, string> = {};
     for (const [k, f] of Object.entries(d.flags)) {
       const ectx = contextFor(f, d, {}, segments);
-      if (ectx) out[k] = evaluateWith(f, ectx).variant;
+      if (ectx) out[k] = evaluateWith(f, ectx, d.flags).variant;
     }
     return out;
   }
