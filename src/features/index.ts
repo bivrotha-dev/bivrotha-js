@@ -448,6 +448,8 @@ export interface InAppMessage {
   priority?: number;
   /** When the message stops being listed (ISO time). */
   expiresAt?: string;
+  /** Journeys that enrol once per object (an `enrolKey`): the object this message is about, e.g. an item id. */
+  enrolKey?: string;
 }
 
 /** What a visitor did with in-app messages (`messages.track`). */

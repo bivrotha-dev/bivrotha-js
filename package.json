@@ -80,6 +80,10 @@
       "types": "./dist/types/plugins/index.d.ts",
       "default": "./dist/plugins.js"
     },
+    "./embed": {
+      "types": "./dist/types/embed.d.ts",
+      "default": "./dist/embed.js"
+    },
     "./template": {
       "types": "./dist/types/slots/template.d.ts",
       "default": "./dist/template.js"

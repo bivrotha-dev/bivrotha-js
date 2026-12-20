@@ -88,6 +88,7 @@ import type {
   TopicList,
 } from "./features/preferences-ext";
 import type { Wearer, WearerInput } from "./features/wearers-ext";
+import { type GroupClient, groupClient } from "./group";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import {
   features as loadFeatures,
@@ -236,6 +237,12 @@ export type PreferencesDocument = Preferences;
 export type { PreferenceDefinition } from "./features/preferences-ext";
 
 export interface FullOptions extends Omit<InitOptions, "endpoint"> {
+  /**
+   * A group-bound read token your server minted (POST /v1/group-tokens, MK-8) for the group named
+   * by `groupId`. It is the credential of `instance.groupReads` only: it reaches that group's
+   * relationship, audience, analytics and recommend routes and nothing else. Needs `groupId`.
+   */
+  groupToken?: string;
   /** Edge base URL (ignored when `proxy` is set). */
   endpoint?: string;
   /** false disables; object sets rules. Off unless set. Remote config `autocapture` is merged over it. */
@@ -489,6 +496,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   on<K extends keyof InstanceEvents>(event: K, fn: (v: InstanceEvents[K]) => void): () => void;
   /** Fills `[data-bv-slot]` elements now (e.g. after a client-side render). */
   fillSlots(root?: ParentNode): Promise<void>;
+  /** The reads a `groupToken` allows, for the group `groupId` names; absent without a token. */
+  readonly groupReads?: GroupClient;
   destroy(): void;
 }
 
@@ -522,7 +531,9 @@ export interface InstanceEvents {
 export function createInstance<E extends EventMap = RegisteredEvents>(
   opts: FullOptions,
 ): Instance<E> {
-  const { autocapture: ac, proxy, consent, plugins = [], ...rest } = opts;
+  const { autocapture: ac, proxy, consent, plugins = [], groupToken, ...rest } = opts;
+  if (groupToken && !opts.groupId)
+    throw new TypeError("groupToken needs groupId, the group it is bound to");
   // `disabled`: the client is inert and so is everything built on it (no plugins, autocapture, polling,
   // overlay or slots); every read answers its fallback
   const browser = typeof window !== "undefined" && !opts.disabled;
@@ -992,6 +1003,16 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       };
     },
     fillSlots,
+    ...(opts.groupToken
+      ? {
+          groupReads: groupClient({
+            token: opts.groupToken,
+            group: opts.groupId ?? "",
+            ...(endpoint ? { host: endpoint } : {}),
+            ...(opts.fetch ? { fetch: opts.fetch } : {}),
+          }),
+        }
+      : {}),
     destroy() {
       offCfg();
       offConsent();
