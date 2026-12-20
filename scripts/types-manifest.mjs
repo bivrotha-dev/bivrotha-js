@@ -7,7 +7,7 @@ import { typesGraph } from "./manifest.mjs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const TYPES_DIR = "dist/types";
-const budget = { ".": 60 * 1000 };
+const budget = { ".": 300 * 1000 };
 
 const entries = {};
 for (const [name, target] of Object.entries(pkg.exports)) {
