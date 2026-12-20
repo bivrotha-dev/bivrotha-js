@@ -266,6 +266,7 @@ export interface LookalikeOpts {
   subject?: { anonymousId?: string; accountId?: string } | null;
   /** The site's consent banner state; without it only non-personal context is used. */
   consent?: { purposes: string[] } | null;
+  /** `site` (default): this site only. `network` needs sharing and the visitor's stored consent. `auto`: site first, network when the site has too little support (counts toward the 10 network queries per property and client address per day). A spent daily budget answers `budget_exhausted` with `retryAfter`. */
   scope?: "site" | "network" | "auto";
   outcomes?: string[];
   explain?: boolean;
