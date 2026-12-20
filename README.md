@@ -278,6 +278,10 @@ exported symbol has no release.
 | `LookalikeOpts` | `outcomes` | 0.4.0 |
 | `LookalikeOpts` | `explain` | 0.4.0 |
 | `LookalikeOpts` | `timeoutMs` | unreleased |
+| `NextQuestionsOptions` | `domain` | ? |
+| `NextQuestionsOptions` | `set` | ? |
+| `NextQuestionsOptions` | `exclude` | ? |
+| `NextQuestionsOptions` | `limit` | ? |
 | `ProfileDocumentOptions` | `include` | 0.4.1 |
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
@@ -285,6 +289,7 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `explainLocale` | unreleased |
 | `ProfileDocumentOptions` | `scope` | unreleased |
 | `ProfileDocumentOptions` | `property` | unreleased |
+| `ProfileDocumentOptions` | `minConfidence` | ? |
 | `ProfileDocumentOptions` | `interestContext` | unreleased |
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
