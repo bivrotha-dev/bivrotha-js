@@ -61,11 +61,15 @@ describe("Instance as a BivrothaClient", () => {
     });
   }
 
-  it("nothing is sent before setConsent, the flag is the fallback and no flag request is made", async () => {
+  it("nothing is sent before setConsent, the flag is the fallback and the rule set is fetched without a subject (AJ-67)", async () => {
     const i = createInstance({ propertyKey: "pk", remoteConfig: false });
     expect(i.consentState().analytics).toBe("unknown");
     expect(await i.flag("checkout_v2", { fallback: "control" })).toBe("control");
-    expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes("/v1/flags"))).toHaveLength(0);
+    // AJ-67: a flag marked necessary needs no consent, so the rule set (configuration, no person in
+    // it) is read; nothing else goes out and no subject rides on the request
+    const calls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(calls.filter((u) => !u.includes("/v1/flags?"))).toHaveLength(0);
+    expect(calls.filter((u) => u.includes("subject="))).toHaveLength(0);
     i.destroy();
   });
 

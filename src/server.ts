@@ -40,6 +40,7 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
+export { type ManualGate, manualGate } from "./consent/manual";
 export { noopClient, SDK_VERSION } from "./core/client";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven, type Units, units } from "./core/money";
@@ -90,7 +91,6 @@ export type {
   RecommendRule,
   RecommendRuleRange,
   RecommendRules,
-  RecommendRules,
   RecommendSession,
   RecommendSponsored,
   RecommendSponsoredReport,
@@ -118,6 +118,7 @@ export {
   pageViewPlugin,
   replayLinkPlugin,
 } from "./plugins/index";
+export { PROFILE_LIMIT_RULE, profileLimitsOf } from "./profile-limits";
 export { proxyEndpoint } from "./proxy/index";
 
 const nop = () => {};
@@ -172,6 +173,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     profileDocument: none,
     nextQuestions: none,
     wearers: { list: async () => [], set: none, remove: none },
+    searches: { list: async () => [], save: none, remove: none },
     preferences: {
       get: none,
       set: none,
@@ -246,6 +248,7 @@ export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
 export const featuresLabelled = (_patterns: string[]) => main.featuresLabelled([]);
 export const wearers = main.wearers;
+export const searches = main.searches;
 export const recommend = (o: RecommendOpts): Promise<RecItems> => main.recommend(o);
 export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => main.recommendBatch(o);
 export const recommendPages = (

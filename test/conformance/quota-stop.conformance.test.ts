@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import fragment from "../../../conformance.d/op-p7.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, SdkError } from "../../src/core/types";
+import { queued } from "../support/queue-keys";
 
 type Answer = { status: number; headers?: Record<string, string>; body?: unknown };
 type Case = {
@@ -65,7 +66,7 @@ for (const c of cases) {
     }
     expect(fetchMock).toHaveBeenCalledTimes(c.expect.requests);
     if (c.expect.queued !== undefined)
-      expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(c.expect.queued);
+      expect(queued()).toHaveLength(c.expect.queued);
     if (c.expect.errors) expect(errors).toMatchObject(c.expect.errors);
     if (c.expect.warnings !== undefined) expect(warn).toHaveBeenCalledTimes(c.expect.warnings);
     if (c.resumeAfterMs !== undefined) {

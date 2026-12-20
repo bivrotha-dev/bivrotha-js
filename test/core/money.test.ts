@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { money, roundHalfEven, units } from "../../src/core/money";
 
@@ -30,7 +31,7 @@ describe("money", () => {
 
 // EV-53: the shared vectors every SDK's money() must reproduce.
 describe("conformance: moneyRounding", () => {
-  const file = new URL("../../../conformance.d/ev-p18.json", import.meta.url);
+  const file = join(process.cwd(), "..", "conformance.d", "ev-p18.json");
   interface Case {
     name: string;
     amount: number | string;
@@ -48,7 +49,7 @@ describe("conformance: moneyRounding", () => {
 
 // EV-54: the shared vectors every SDK's units() must reproduce.
 describe("conformance: unitsHelper", () => {
-  const file = new URL("../../../conformance.d/f-p21.json", import.meta.url);
+  const file = join(process.cwd(), "..", "conformance.d", "f-p21.json");
   interface Case {
     name: string;
     amount: number | string;

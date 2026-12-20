@@ -40,6 +40,8 @@ describe("deprecated events in the generated event map", () => {
       "@deprecated Use checkout_started instead. Stops being accepted after 2027-03-01.",
     );
     expect(src).toContain("@deprecated Use discount_code instead.");
-    expect(src).not.toMatch(/order_id\?: string;\n.*@deprecated/);
+    // the doc comment sits above the attribute it marks: order_id has none, the next line is coupon's
+    expect(src).not.toMatch(/@deprecated[^\n]*\n\s*order_id\?: string;/);
+    expect(src).toMatch(/@deprecated Use discount_code instead\. \*\/\n\s*coupon\?: string;/);
   });
 });

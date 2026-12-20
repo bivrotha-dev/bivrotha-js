@@ -42,7 +42,15 @@ for (const c of (suite as unknown as { recommendPages: { cases: Case[] } }).reco
       });
     }
     expect(pages).toEqual(c.result.pages);
-    expect(seen).toEqual(c.requestsClient);
+    // RC-74, RC-79: the first page also carries the visitor's language, every page the edge deadline
+    // (the default 300 ms wait less 50); the shared file lists what every SDK sends
+    const norm = (seen as Array<{ body: Record<string, unknown> }>).map(({ body, ...r }, i) => {
+      const { locale, timeoutMs, ...rest } = body;
+      expect(locale).toBe(i === 0 ? navigator.language : undefined);
+      expect(timeoutMs).toBe(250);
+      return { ...r, body: rest };
+    });
+    expect(norm).toEqual(c.requestsClient);
     vi.unstubAllGlobals();
   });
 }

@@ -513,6 +513,8 @@ describe("options and hooks", () => {
       security: "granted",
       clean_room: "granted",
       messaging: "granted",
+      ai_assist: "granted",
+      ai_improvement: "granted",
     });
     c.destroy();
   });

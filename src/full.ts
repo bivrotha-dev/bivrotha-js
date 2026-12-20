@@ -421,7 +421,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
-  /** The aspects worth asking the visitor next, by what the answer adds (PF-119); null without personalization consent. */
+  /** The questions worth asking the visitor next, by what the answer adds (PF-119); null without personalization consent. */
   nextQuestions(o?: NextQuestionsOptions): Promise<NextQuestions | null>;
   /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
   wearers: {
@@ -1242,7 +1242,7 @@ export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
 export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
-/** The aspects worth asking the current visitor next, ranked by what the answer adds (PF-119). */
+/** The questions worth asking the current visitor next, ranked by what the answer adds (PF-119). */
 export const nextQuestions = (o?: NextQuestionsOptions) => need().nextQuestions(o);
 /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
 export const wearers = {

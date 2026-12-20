@@ -542,7 +542,9 @@ for (const c of (suite as unknown as { recommendFailure: { cases: FailureCase[] 
     const [u, init] = fetchMock.mock.calls[0] ?? [];
     expect(new URL(String(u)).pathname).toBe(c.request.path);
     expect(init?.method).toBe(c.request.method);
-    const { timeoutMs, ...sent } = JSON.parse(String(init?.body));
+    const { timeoutMs, locale, ...sent } = JSON.parse(String(init?.body));
+    // RC-74: a POST without a locale of its own carries the visitor's language (the browser default)
+    expect(locale).toBe(navigator.language);
     // the browser SDK reads the subject from its own state, not from the call
     expect(sent).toEqual(c.request.body);
     if (c.sentTimeoutMs !== undefined) expect(timeoutMs).toBe(c.sentTimeoutMs);

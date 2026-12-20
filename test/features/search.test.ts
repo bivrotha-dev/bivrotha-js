@@ -33,6 +33,7 @@ it("recommend sends the query and searchId, and the answer and every item carry 
   const recs = await api.recommend({ query: "501 jeans", searchId: "s-1", offset: 20, limit: 2 });
   expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({
     timeoutMs: 250,
+    locale: navigator.language, // RC-74: the visitor's language, unless the call names one
     subject: "s1",
     query: "501 jeans",
     searchId: "s-1",

@@ -1,4 +1,4 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { build } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
 import { createEmbed, EmbedError } from "../../src/embed";
@@ -134,7 +134,7 @@ describe("createEmbed", () => {
 describe("the embed bundle", () => {
   it("links no storage or cookie code", async () => {
     const out = await build({
-      entryPoints: [fileURLToPath(new URL("../../src/embed.ts", import.meta.url))],
+      entryPoints: [join(process.cwd(), "src", "embed.ts")],
       bundle: true,
       write: false,
       format: "esm",
