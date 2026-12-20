@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Aspects of the footwear domain: 95 aspects. */
+/** Aspects of the footwear domain: 93 aspects. */
 export interface FootwearAspects {
   /** Preferred size system */
   "footwear.size_system"?: "us" | "uk" | "eu" | "jp_cm" | "mondopoint" | "au" | "cn";
@@ -17,7 +17,7 @@ export interface FootwearAspects {
   /** JP / cm size */
   "footwear.size_jp_cm"?: number;
   /** Kids' size */
-  "footwear.size_kids"?: Array<string>;
+  "footwear.size_kids"?: unknown[];
   /** Foot length */
   "footwear.foot_length_mm"?: number;
   /** Foot width */
@@ -90,8 +90,6 @@ export interface FootwearAspects {
   "footwear.color_preference"?: Array<"black" | "white" | "neutral" | "brown" | "bold" | "pastel" | "metallic" | "multicolor">;
   /** Footwear material preference */
   "footwear.material_preference"?: Array<"leather" | "suede" | "canvas" | "knit" | "mesh" | "synthetic" | "rubber" | "recycled">;
-  /** Vegan footwear only */
-  "footwear.vegan_only"?: boolean;
   /** Sustainable footwear preference */
   "footwear.sustainable_preference"?: "none" | "nice_to_have" | "strong";
   /** Resole / repair interest */
@@ -125,15 +123,13 @@ export interface FootwearAspects {
   /** Buys shoes for others */
   "footwear.household_shoe_buyer"?: Array<"self" | "partner" | "children" | "parent" | "none_other">;
   /** Everyday shoe size */
-  "footwear.shoe_size"?: string;
+  "footwear.shoe_size"?: Record<string, unknown>;
   /** Shoe styles bought */
   "footwear.shoe_styles"?: Array<"sneakers" | "boots" | "loafers" | "oxfords" | "sandals" | "heels" | "flats" | "mules" | "slippers" | "clogs">;
   /** Footwear category affinity */
   "footwear.category_affinity"?: Record<string, unknown>;
   /** Running shoe interest */
   "footwear.running_shoe_interest"?: "none" | "casual" | "regular" | "serious";
-  /** Running shoe replacement distance */
-  "footwear.shoe_replacement_cycle"?: number;
   /** Footwear support needs */
   "footwear.support_needs"?: Array<"ankle_support" | "knee_load_reduction" | "plantar_fascia_relief" | "heel_pain_relief" | "bunion_room" | "diabetic_safe" | "post_injury">;
   /** Annual footwear spend band */
@@ -174,8 +170,6 @@ export interface FootwearAspects {
   "footwear.orthotic_type"?: "none" | "prefab_arch_support" | "custom_rigid" | "custom_accommodative" | "heel_lift" | "diabetic_insole";
   /** Shoes in rotation per activity */
   "footwear.activity_shoe_rotation"?: Record<string, unknown>;
-  /** Current shoe distance */
-  "footwear.current_shoe_mileage_km"?: number;
   /** Sneaker pairs owned */
   "footwear.sneaker_pairs_owned"?: number;
   /** Sneaker resale activity */
@@ -194,6 +188,8 @@ export interface FootwearAspects {
   "footwear.break_in_tolerance"?: "none" | "short" | "willing";
   /** 3D foot scan on file */
   "footwear.foot_scan_on_file"?: boolean;
+  /** Running shoe replacement distance */
+  "footwear.running_shoe_replacement_km"?: number;
 }
 /** Every aspect key of the footwear domain. */
 export type FootwearAspectKey = keyof FootwearAspects;

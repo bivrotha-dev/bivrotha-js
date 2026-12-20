@@ -33,7 +33,7 @@ export interface LoyaltyAspects {
   /** Highest tier ever */
   "loyalty.highest_tier_ever"?: string;
   /** Tier history */
-  "loyalty.tier_history"?: Array<Record<string, unknown>>;
+  "loyalty.tier_history"?: unknown[];
   /** Next tier */
   "loyalty.next_tier"?: string;
   /** Points to next tier */
@@ -153,7 +153,7 @@ export interface LoyaltyAspects {
   /** Soft landing eligible */
   "loyalty.soft_landing_eligible"?: boolean;
   /** Points expiry schedule */
-  "loyalty.points_expiry_schedule"?: Record<string, unknown>;
+  "loyalty.points_expiry_schedule"?: unknown[];
   /** Points expiry policy */
   "loyalty.points_expiry_policy"?: "never" | "fixed_term" | "activity_based" | "tier_based" | "annual_reset";
   /** Expiry reminder response */

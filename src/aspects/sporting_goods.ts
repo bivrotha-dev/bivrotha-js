@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Sport participation and gear by sport: sports shopped for, level, gear owned and replacement, leagues and teams, plus per-sport sizing and spec aspects for team, racquet, running, cycling, yoga, climbing, snow, surf/paddle, swim, combat and skate sports.: 86 aspects. */
+/** Sport participation and gear by sport: sports shopped for, level, gear owned and replacement, leagues and teams, plus per-sport sizing and spec aspects for team, racquet, running, cycling, yoga, climbing, snow, surf/paddle, swim, combat and skate sports.: 85 aspects. */
 export interface SportingGoodsAspects {
   /** Sports gear shopped for */
   "sporting_goods.sports_gear_categories"?: Array<"soccer" | "basketball" | "baseball_softball" | "american_football" | "ice_hockey" | "field_hockey" | "lacrosse" | "volleyball" | "rugby" | "cricket" | "tennis" | "pickleball" | "padel" | "badminton" | "squash" | "table_tennis" | "golf" | "running" | "cycling" | "yoga" | "pilates" | "climbing" | "skiing" | "snowboarding" | "surfing" | "paddle_sports" | "swimming" | "triathlon" | "martial_arts" | "boxing" | "skateboarding" | "inline_roller_skating" | "ice_skating" | "strength_training">;
@@ -102,8 +102,6 @@ export interface SportingGoodsAspects {
   "sporting_goods.race_distances_targeted"?: Array<"5k" | "10k" | "half_marathon" | "marathon" | "ultra" | "obstacle">;
   /** Next race date */
   "sporting_goods.next_race_date"?: string;
-  /** Running shoe mileage */
-  "sporting_goods.running_shoe_mileage_km"?: number;
   /** Running accessories */
   "sporting_goods.running_accessories"?: Array<"gps_watch" | "hydration_vest" | "waist_belt" | "headlamp" | "compression_wear" | "heart_rate_strap">;
   /** Bikes owned */

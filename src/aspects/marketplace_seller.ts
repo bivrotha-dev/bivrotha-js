@@ -70,7 +70,7 @@ export interface MarketplaceSellerAspects {
   "marketplace_seller.brand_presence_off_platform"?: "none" | "social_only" | "website" | "established_brand";
   /** External traffic share */
   "marketplace_seller.traffic_source_external_share"?: number;
-  /** Live selling usage */
+  /** Hosts live selling */
   "marketplace_seller.live_selling_usage"?: boolean;
   /** Inventory source */
   "marketplace_seller.inventory_source"?: Array<"handmade" | "resale_secondhand" | "vintage" | "dropship" | "wholesale" | "own_brand_manufactured" | "print_on_demand" | "digital_goods" | "services" | "retail_arbitrage">;
