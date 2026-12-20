@@ -5,11 +5,28 @@
 // three lines, see docs/integrations/browser-extensions.md), and nothing is stored or sent before
 // consent is granted.
 import { ROUTES } from "./core/routes.gen";
+import { createClient } from "./core/client";
+import { failed } from "./core/errors";
 import { canonicalPurpose, wirePurpose } from "./core/purpose";
 import { matchAny, redact, rejectReason } from "./core/rules";
-import type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";
+import type { AsyncStore as BvAsyncStore, Store } from "./core/storage";
+import type {
+  Attrs,
+  ConsentGate,
+  ConsentStatus,
+  EventMap,
+  InitOptions,
+  RegisteredEvents,
+  RemoteConfig,
+  TrackFn,
+} from "./core/types";
 import { uuidv7 } from "./core/uuid";
+import { createFeatures } from "./features/index";
+import { createPreferencesExt } from "./features/preferences-ext";
+import { createFlags, type FlagsCtx } from "./flags/index";
+import type { Instance } from "./full";
 
+export { type StaticGate, staticGate } from "./consent/gate";
 export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
@@ -17,7 +34,7 @@ export type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";
 export { uuidv7 } from "./core/uuid";
 
 /** Same version as the package; a test keeps the two equal. */
-export const WORKER_VERSION = "0.4.0";
+export const WORKER_VERSION = "0.4.1";
 const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 /** The name of the alarm the app registers so the queue is flushed while the worker is idle. */
 export const ALARM_NAME = "bivrotha-flush";
@@ -396,4 +413,137 @@ export function createWorkerClient(opts: WorkerOptions): WorkerClient {
   if (opts.consent && opts.consent !== "unknown")
     init = setConsent(opts.consent).catch((e: unknown) => report("send", e));
   return client;
+}
+
+/**
+ * Options of `createWorkerInstance`: the browser SDK's options, with the two the runtime changes.
+ * `consent` must be a gate (there is no CMP in a worker: use `staticGate()` and mirror the page's
+ * choice with `set()`), and `storage` is required and must be a Store or AsyncStore (the
+ * `@bivrotha/sdk/storage` adapters), because a worker has no localStorage and is stopped often.
+ * `queueStorage` may also be `"indexedDB"` (IndexedDB exists in workers).
+ *
+ * @since unreleased
+ */
+export interface WorkerInstanceOptions
+  extends Omit<InitOptions, "consent" | "storage" | "queueStorage" | "transport" | "disabled"> {
+  /** @since unreleased */
+  consent: ConsentGate;
+  /** @since unreleased */
+  storage: Store | BvAsyncStore;
+  /** @since unreleased */
+  queueStorage?: "indexedDB" | Store | BvAsyncStore | false;
+  /**
+   * Segments passed to flag evaluation (audience targeting).
+   * @since unreleased
+   */
+  segments?: string[];
+  /**
+   * The edge adds this visitor's prediction scores and preferences to the flag document.
+   * @since unreleased
+   */
+  predictedTraits?: boolean;
+  /**
+   * How old the flag document may get before it is revalidated, in ms. Default 30000.
+   * @since unreleased
+   */
+  flagsMaxAgeMs?: number;
+}
+
+/**
+ * The browser SDK for a runtime with fetch and no page.
+ * A web worker, a service worker, an
+ * extension's background worker. Same events, consent rules, remote config, flags and reads as the
+ * page SDK; no auto-capture, slots, overlay or plugins, no listeners, no beacon, no page URL or
+ * referrer in `context` (supply what you want with the `context` option). `flush()` drains the
+ * queue in order and returns `{ sent, pending }` among the usual receipts; it leaves no timer, so
+ * call it from an alarm or a push handler. Every event is stored before `track` returns once
+ * consent is granted and the store has been read (`await ready()`), so a worker that is stopped
+ * loses nothing: the next one adopts the queue of the one that went.
+ *
+ * @since unreleased
+ */
+export type WorkerInstance<E extends EventMap = RegisteredEvents> = Pick<
+  Instance<E>,
+  | "identify"
+  | "alias"
+  | "group"
+  | "trait"
+  | "getAnonymousId"
+  | "setAnonymousId"
+  | "reset"
+  | "ready"
+  | "consent"
+  | "config"
+  | "flag"
+  | "flagValue"
+  | "flags"
+  | "features"
+  | "recommend"
+  | "lookalike"
+  | "lookalikeScore"
+  | "profileDocument"
+  | "preferences"
+  | "messages"
+  | "flush"
+  | "destroy"
+> & { track: TrackFn<E> };
+
+/** @since unreleased */
+export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
+  opts: WorkerInstanceOptions,
+): WorkerInstance<E> {
+  const st = opts.storage as unknown;
+  if (typeof st !== "object" || st === null || typeof (st as Store).get !== "function")
+    throw new TypeError(
+      "createWorkerInstance: `storage` is required: a Store or AsyncStore (see @bivrotha/sdk/storage)",
+    );
+  const gate = opts.consent as unknown;
+  if (typeof gate !== "object" || gate === null || typeof (gate as ConsentGate).status !== "function")
+    throw new TypeError(
+      "createWorkerInstance: `consent` must be a gate, for example staticGate({ analytics: 'granted' })",
+    );
+  const c = createClient({ ...opts, transport: "fetch" } as InitOptions, { dom: false });
+  const ctx = () => ({ ...c.featuresCtx(), failed });
+  // static: a worker bundle has no lazy chunks
+  const feats = createFeatures(ctx());
+  const prefs = createPreferencesExt(ctx());
+  const flagsApi = createFlags({
+    ...ctx(),
+    track: (n: string, a: Record<string, unknown>) => c.track(n, a as Attrs),
+    predictedTraits: opts.predictedTraits,
+    flagsMaxAgeMs: () => c.config().flagsMaxAgeMs ?? opts.flagsMaxAgeMs,
+    warn: (m: string) => c.log.warn(m),
+    cache: c.flagCache,
+  } as FlagsCtx);
+  return {
+    track: ((n: string, a?: Attrs, o?: Parameters<typeof c.track>[2]) =>
+      c.track(n, a, o)) as unknown as TrackFn<E>,
+    identify: c.identify,
+    alias: c.alias,
+    group: c.group,
+    trait: c.trait,
+    getAnonymousId: c.getAnonymousId,
+    setAnonymousId: c.setAnonymousId,
+    reset() {
+      c.reset();
+      flagsApi.reset(); // the subject changed: new document, new exposures
+    },
+    ready: c.ready,
+    consent: c.consent,
+    config: c.config,
+    flag: ((key: string, o?: Parameters<typeof flagsApi.variant>[1]) =>
+      flagsApi.variant(key, o)) as WorkerInstance<E>["flag"],
+    flagValue: ((key: string, fallback: unknown, o?: Parameters<typeof flagsApi.value>[2]) =>
+      flagsApi.value(key, fallback, o)) as WorkerInstance<E>["flagValue"],
+    flags: () => flagsApi.all(opts.segments),
+    features: (p, o) => feats.features(p, o),
+    recommend: (o) => feats.recommend(o),
+    lookalike: (x, o) => feats.lookalike(x, o),
+    lookalikeScore: (seed, o) => feats.lookalikeScore(seed, o),
+    profileDocument: (o) => feats.profile(o),
+    preferences: { ...feats.preferences, ...prefs } as unknown as WorkerInstance<E>["preferences"],
+    messages: feats.messages,
+    flush: c.flush,
+    destroy: c.destroy,
+  };
 }

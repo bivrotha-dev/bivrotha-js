@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, SdkError } from "../../src/core/types";
+import { queueKeys, queued } from "../support/queue-keys";
 
 type Case = {
   name: string;
@@ -76,7 +77,7 @@ for (const c of cases) {
       });
     } else expect(cl.wrongRegion()).toBeUndefined();
     if (c.expect.queued !== undefined) {
-      expect(JSON.parse(localStorage.getItem("bvr_q") ?? "[]")).toHaveLength(c.expect.queued);
+      expect(queued()).toHaveLength(c.expect.queued);
     }
     // one onError per client that met the 421, never one per refused batch
     if (c.expect.errors)

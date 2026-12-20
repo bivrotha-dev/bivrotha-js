@@ -29,6 +29,8 @@ const entries = {
   testing: "src/testing/index.ts",
   // aspect key types only (the root entry no longer re-exports them): an empty module at run time
   aspects: "src/aspects.ts",
+  // adapters for init({ storage }): IndexedDB, WebExtensions storage areas, AsyncStorage-shaped objects
+  storage: "src/storage/index.ts",
   // no-op build for SSR / non-browser runtimes (package.json node, react-server, worker, deno)
   server: "src/server.ts",
 };
@@ -169,7 +171,7 @@ console.log(
 
 // size-limit cannot list the static chunks of dist/core.js (their names are hashed), so the build
 // holds the core entry, as a page downloads it (entry + static chunks, each gzipped), to its budget.
-const coreLimit = 7 * 1024;
+const coreLimit = 9 * 1024;
 const core = files["core.js"];
 if (core.totalGzipBytes > coreLimit)
   throw new Error(

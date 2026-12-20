@@ -4,7 +4,7 @@ import type { HandoffOptions } from "../plugins/handoff";
 import { resolveGate } from "./consent";
 import { BivrothaError, failed, sentIds } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
-import { Queue } from "./queue";
+import { kvBackend, Queue, type QueueBackend } from "./queue";
 import { REGIONS } from "./routes.gen";
 import {
   matchAny,
@@ -13,7 +13,15 @@ import {
   rejectReason,
   sdkStatusOf,
 } from "./rules";
-import { cookieStore, makeStore, persistsQueue } from "./storage";
+import {
+  type AsyncStore,
+  cached,
+  cookieStore,
+  localStore,
+  makeStore,
+  persistsQueue,
+  type Store,
+} from "./storage";
 import { eventTraceparent } from "./trace";
 import type {
   Attrs,
@@ -35,6 +43,7 @@ import type {
   RequestInfo,
   ResponseInfo,
   SendOptions,
+  StorageKind,
   StoredConsent,
   TrackOptions,
   WireEvent,
@@ -386,12 +395,26 @@ function preflights(h: Record<string, string>): boolean {
   });
 }
 
-export function createClient(opts: InitOptions): Client {
+/** What the client runs in. */
+export interface ClientEnv {
+  /**
+   * A page with `window` and `document`. `false` is a worker (web worker, service worker, extension
+   * background): no listeners, no beacon or pixel, no page fields, no timers for the remote config.
+   */
+  dom: boolean;
+}
+
+/**
+ * The browser client. Without `env` it is for a page: where there is no `window` (server, worker)
+ * it answers with the inert client. `@bivrotha/sdk/worker` passes `{ dom: false }`.
+ */
+export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   if (opts.disabled) return noopClient(opts); // nothing is read, written, sent or listened to
   if (opts.fetch && opts.transport === "image")
     throw new Error("image transport cannot be combined with fetch");
   if (opts.propertyKey) checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
-  if (typeof window === "undefined" || typeof document === "undefined") return noopClient(opts);
+  const dom = env?.dom ?? (typeof window !== "undefined" && typeof document !== "undefined");
+  if (!env && !dom) return noopClient(opts);
   const release = claimName(opts.name);
   // An explicit respectGpc is the old rule (the signal denies everything) and wins over remote
   // config; without it the page starts on the safe default (honour GPC, the built-in three) until
@@ -421,8 +444,28 @@ export function createClient(opts: InitOptions): Client {
     unbind: () => rawGate.unbind?.(),
   };
   const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
-  const storageKind = opts.storage ?? "localStorage";
-  const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
+  const custom = typeof opts.storage === "object" && opts.storage !== null;
+  const storageKind: StorageKind = custom
+    ? "memory"
+    : ((opts.storage as StorageKind | undefined) ?? "localStorage");
+  // Errors of a custom store before the end of setup (reportError needs the state declared below).
+  let setUp = false;
+  const early: unknown[] = [];
+  const storageFail = (e: unknown) => {
+    if (setUp) reportError("storage", e);
+    else early.push(e);
+  };
+  // A custom store is read once into memory (writes go through); an async one hydrates after start.
+  const hydrate = custom
+    ? cached(
+        opts.storage as Store | AsyncStore,
+        ["aid", "sid", "acc", "fid", "cfg", "flg"].map((k) => `${ns}${k}`),
+        storageFail,
+      )
+    : undefined;
+  let hydrated = hydrate ? hydrate.sync : true;
+  let loading: Promise<void> = Promise.resolve(); // the queue's load: mirror and adoption
+  const store = hydrate?.store ?? makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
   // The consent choice for the server (DX-4): its own cookie, whatever `storage` is.
   const consentCookieName =
     opts.consentCookie === true
@@ -432,7 +475,41 @@ export function createClient(opts: InitOptions): Client {
     ? cookieStore(opts.cookieDomain, opts.cookieDays, true)
     : undefined;
   let consentCookieValue: string | undefined;
-  const q = new Queue(opts.maxQueue ?? 500, `${ns}q`);
+  // Where the offline queue lives: a store, IndexedDB, or nowhere.
+  const asQueue = (k: StorageKind): { store: Store } | { idb: true } | undefined =>
+    k === "indexedDB" ? { idb: true } : persistsQueue(k) ? { store: localStore() } : undefined;
+  const qs = opts.queueStorage;
+  const queueTarget =
+    qs === false
+      ? undefined
+      : typeof qs === "object"
+        ? { store: qs }
+        : typeof qs === "string"
+          ? asQueue(qs)
+          : custom
+            ? { store: opts.storage as Store | AsyncStore }
+            : asQueue(storageKind);
+  const idbQueue = queueTarget !== undefined && "idb" in queueTarget;
+  const maxQueue = Math.min(opts.maxQueue ?? (idbQueue ? 5000 : 500), 20_000);
+  const q = new Queue(maxQueue, `${ns}q`, { watch: dom, onError: storageFail });
+  q.onOverflow = (n) =>
+    reportError("queue_overflow", new Error(`the queue is full: ${n} oldest event(s) dropped`), n);
+  if (queueTarget && "store" in queueTarget) q.use(kvBackend(`${ns}q`, queueTarget.store, storageFail));
+  else if (queueTarget) {
+    const attach = (b: QueueBackend) => {
+      if (destroyed) return;
+      q.use(b);
+      if (q.persist) void loadQueue();
+    };
+    void import("./queue-idb")
+      .then((m) => m.idbBackend(`${ns}q`, storageFail))
+      .then(attach)
+      .catch((e) => {
+        // private mode or no IndexedDB: keep the queue in localStorage
+        log.info("indexedDB is not available, the offline queue stays in localStorage", e);
+        attach(kvBackend(`${ns}q`, localStore(), storageFail));
+      });
+  }
   const retry = {
     maxRetries: 10,
     baseDelayMs: 1000,
@@ -442,9 +519,11 @@ export function createClient(opts: InitOptions): Client {
   const sessionTimeout = opts.sessionTimeoutMs ?? 30 * 60_000;
   const configKey = `${ns}cfg`;
   // The config cache can be a few KB: never in a cookie (sent with every request to the site).
-  const cfgStore = persistsQueue(storageKind)
-    ? makeStore("localStorage")
-    : store;
+  const cfgStore = hydrate
+    ? store
+    : persistsQueue(storageKind)
+      ? makeStore("localStorage")
+      : store;
   let cfg: RemoteConfig = {};
   const cfgSubs = new Set<(c: RemoteConfig) => void>();
   const sentSubs = new Set<(e: WireEvent[], requestId: string) => void>();
@@ -474,6 +553,7 @@ export function createClient(opts: InitOptions): Client {
   let lastError: Diagnostics["lastError"];
   let cfgFetchedAt: string | undefined;
   let cfgLoaded = false;
+  let cfgAt = 0; // when the config was last confirmed (a worker revalidates on flush, not on a timer)
   let nextRetryAt: number | undefined;
 
   // The page's own endpoint (option, proxy or region), else the default. The remote config may move
@@ -634,7 +714,7 @@ export function createClient(opts: InitOptions): Client {
       }).catch(() => {});
       return true;
     }
-    if (opts.appId || !navigator.sendBeacon) return false;
+    if (opts.appId || !dom || !navigator.sendBeacon) return false;
     const m = mark(
       op,
       url("/v1/batch") + vtq(t),
@@ -787,6 +867,7 @@ export function createClient(opts: InitOptions): Client {
       });
       if (res.status === 304) {
         cfgFetchedAt = new Date().toISOString();
+        cfgAt = Date.now();
         return;
       }
       if (res.status === 421) {
@@ -795,6 +876,7 @@ export function createClient(opts: InitOptions): Client {
       }
       if (!res.ok) return await failed(res, "sdk-config");
       etag = res.headers.get("etag") ?? undefined;
+      cfgAt = Date.now();
       applyConfig((await res.json()) as RemoteConfig, true);
     } catch (e) {
       reportError("config", e);
@@ -852,7 +934,7 @@ export function createClient(opts: InitOptions): Client {
   if (opts.remoteConfig === false) readyResolve();
   // Re-check every minute so a kill switch reaches long-lived pages within a minute (edge caches 30 s).
   const cfgTimer =
-    opts.remoteConfig === false
+    opts.remoteConfig === false || !dom
       ? undefined
       : setInterval(
           () =>
@@ -939,7 +1021,7 @@ export function createClient(opts: InitOptions): Client {
    */
   async function send(batch: WireEvent[], viaFetch = false): Promise<Answer> {
     const body = wire(batch);
-    const transport = viaFetch ? "fetch" : (opts.transport ?? "fetch");
+    const transport = viaFetch || !dom ? "fetch" : (opts.transport ?? "fetch");
     // with an injected fetch the send below is already a keepalive fetch, and its answer is checked
     lastId = "";
     let tok = await writeProof();
@@ -1135,6 +1217,8 @@ export function createClient(opts: InitOptions): Client {
     return running;
   }
   async function run(viaFetch: boolean): Promise<Step> {
+    if (!hydrated) await hydration; // a custom async store is read before anything is sent
+    await loading; // and what an earlier tab left is in the queue
     if (destroyed || halted) return idle();
     if (!granted()) return { ...idle(), blocked: "no_consent" };
     if (q.items.length === 0) return idle();
@@ -1147,6 +1231,8 @@ export function createClient(opts: InitOptions): Client {
       return { ...idle(), blocked: "offline" };
     await recording; // the answer is on the edge before the first batch (recordConsent)
     await firstConfig(); // the kill switch and rules must be known before the first send
+    // no timer keeps a worker's copy fresh: it is checked when it is about to be used
+    if (!dom && cfgAt && Date.now() - cfgAt > 60_000) await loadConfig();
     if (destroyed || halted || q.items.length === 0) return idle();
     sending = true;
     expire();
@@ -1227,9 +1313,19 @@ export function createClient(opts: InitOptions): Client {
     };
     try {
       if (!delivered) {
-        const s = await step();
+        let s = await step();
         take(s);
         reason = s.blocked;
+        if (!dom) {
+          // a worker may be stopped any moment: drain the batches in order, then leave no timer
+          while (!s.blocked && !s.failed && !s.waitMs && s.receipts.length && q.items.length > 0) {
+            s = await step();
+            take(s);
+            reason = s.blocked;
+          }
+          if (timer !== undefined) clearTimeout(timer);
+          timer = undefined;
+        }
       } else {
         while (q.items.some((e) => mine.has(e.eventId))) {
           const s = await within(step(true), deadline - Date.now());
@@ -1395,7 +1491,7 @@ export function createClient(opts: InitOptions): Client {
 
   /** Called on consent change and at init. */
   function onConsent() {
-    const g = granted();
+    const g = granted() && hydrated; // a custom async store has to answer first
     // regionConsent: ask the edge which policy the visitor's region has before the banner is answered
     if (
       !g &&
@@ -1407,8 +1503,13 @@ export function createClient(opts: InitOptions): Client {
     if (g && !wasGranted) {
       wasGranted = true;
       const saved = store.get(`${ns}aid`);
-      if (saved) anon = saved;
-      else store.set(`${ns}aid`, anon);
+      if (saved) {
+        // events held before this answer carry the provisional id: they belong to the stored one
+        if (saved !== anon)
+          for (const e of q.items)
+            if (e.subject.propertyIdScoped === anon) e.subject.propertyIdScoped = saved;
+        anon = saved;
+      } else store.set(`${ns}aid`, anon);
       // Kept the first time an id exists and never overwritten after: identify() and a new
       // device id (shared-device cap) leave it alone; reset() and a revoke clear it.
       fid = store.get(`${ns}fid`) ?? undefined;
@@ -1423,9 +1524,9 @@ export function createClient(opts: InitOptions): Client {
         // no session yet
       }
       void firstConfig();
-      q.persist = persistsQueue(storageKind);
+      q.persist = queueTarget !== undefined;
       if (halted) q.purge();
-      else if (q.persist) q.load();
+      else if (q.persist) void loadQueue();
       schedule(0);
     } else if (!g && wasGranted) {
       wasGranted = false;
@@ -1466,6 +1567,16 @@ export function createClient(opts: InitOptions): Client {
     notifyConsent();
   }
 
+  /** Mirrors the memory queue to storage and adopts the leftovers of tabs that are gone. */
+  function loadQueue(): Promise<void> {
+    return (loading = q
+      .load()
+      .then(() => {
+        if (q.items.length > 0 && granted() && !destroyed) schedule(0);
+      })
+      .catch(storageFail));
+  }
+
   function notifyConsent() {
     try {
       opts.onConsentChange?.(consent());
@@ -1482,6 +1593,7 @@ export function createClient(opts: InitOptions): Client {
 
   /** utm_* of the current URL, remembered for the session; undefined when none was ever seen. */
   function campaignOf(): CampaignContext | undefined {
+    if (!dom) return campaign;
     const q = new URLSearchParams(location.search);
     const found: CampaignContext = {};
     for (const [k, v] of [
@@ -1496,6 +1608,26 @@ export function createClient(opts: InitOptions): Client {
     }
     if (Object.keys(found).length) campaign = found;
     return campaign;
+  }
+
+  /** Where the event happened: the page's URL, referrer and language; in a worker only language and time zone. */
+  function surroundings(): WireEvent["context"] {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (dom)
+      return { pageUrl: location.href, referrer: document.referrer, locale: navigator.language, timezone };
+    const locale = typeof navigator !== "undefined" ? navigator.language : undefined;
+    return { ...(locale ? { locale } : {}), timezone };
+  }
+
+  /** The `context` option's fields; a throwing hook is reported and the event goes without them. */
+  function extraContext(): Partial<WireEvent["context"]> {
+    if (!opts.context) return {};
+    try {
+      return opts.context() ?? {};
+    } catch (e) {
+      reportError("hook", e);
+      return {};
+    }
   }
 
   function make(
@@ -1530,11 +1662,9 @@ export function createClient(opts: InitOptions): Client {
           ? [wirePurpose(p)]
           : [wirePurpose("analytics"), wirePurpose(p)],
       context: {
-        pageUrl: location.href,
-        referrer: document.referrer,
-        locale: navigator.language,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        surface: opts.surface ?? "web",
+        ...surroundings(),
+        ...extraContext(),
+        surface: opts.surface ?? (dom ? "web" : "worker"),
         sessionId,
         ...(to?.surface ? { surface: to.surface } : {}),
         ...(opts.app ? { app: opts.app } : {}),
@@ -1617,9 +1747,32 @@ export function createClient(opts: InitOptions): Client {
       rejectEndpoint(`cspev:${hit}`, hostOf(hit), "csp");
     }
   };
-  document.addEventListener("securitypolicyviolation", onCsp);
-  document.addEventListener("visibilitychange", onHide);
-  window.addEventListener("online", onOnline);
+  if (dom) {
+    document.addEventListener("securitypolicyviolation", onCsp);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("online", onOnline);
+  }
+  setUp = true;
+  for (const e of early) reportError("storage", e);
+  // An async custom store answers after start: events tracked meanwhile are held in memory, the
+  // consent answer is read again once the stored ids are in, and the stored config copy is used.
+  const hydration: Promise<void> =
+    hydrate && !hydrate.sync
+      ? hydrate.ready.then(() => {
+          hydrated = true;
+          if (destroyed) return;
+          try {
+            const c = cfgStore.get(configKey);
+            if (c && !cfgLoaded) {
+              cfg = JSON.parse(c) as RemoteConfig;
+              cfgLoaded = true;
+            }
+          } catch {
+            // corrupt cache: wait for the network copy
+          }
+          onConsent();
+        })
+      : Promise.resolve();
   const unsub = gate.subscribe(onConsent);
   gate.bind?.({ read: readStoredConsent });
   onConsent();
@@ -1657,7 +1810,7 @@ export function createClient(opts: InitOptions): Client {
     droppedExpired: () => expired,
     status: () => (halted ? "wrong_region" : "ok"),
     wrongRegion: () => halted,
-    ready: () => readyP,
+    ready: () => Promise.all([hydration, readyP]).then(() => loading),
     config: () => cfg,
     sdkStatus: () => sdkStatusOf(cfg, SDK_NAME, SDK_VERSION),
     onConfig(fn) {
@@ -1685,10 +1838,10 @@ export function createClient(opts: InitOptions): Client {
       anonymousId: granted() ? anon : null,
       identified: accountId !== undefined,
       online: typeof navigator === "undefined" || navigator.onLine !== false,
-      storage: storageKind,
+      storage: custom ? "custom" : storageKind,
       queue: {
         length: q.items.length,
-        max: opts.maxQueue ?? 500,
+        max: maxQueue,
         persisted: q.persist,
         sending,
         consecutiveFailures: failures,
@@ -1781,9 +1934,12 @@ export function createClient(opts: InitOptions): Client {
       release();
       unsub();
       gate.unbind?.();
-      document.removeEventListener("securitypolicyviolation", onCsp);
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("online", onOnline);
+      if (dom) {
+        document.removeEventListener("securitypolicyviolation", onCsp);
+        document.removeEventListener("visibilitychange", onHide);
+        window.removeEventListener("online", onOnline);
+      }
+      q.release(); // what is still queued stays stored for the next tab or instance
       if (timer !== undefined) clearTimeout(timer);
       if (cfgTimer !== undefined) clearInterval(cfgTimer);
       clearTimeout(readyTimer);

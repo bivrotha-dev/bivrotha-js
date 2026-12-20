@@ -226,10 +226,12 @@ describe("the built worker file", () => {
     return r.outputFiles[0]?.text ?? "";
   }
 
-  it("has no auto-capture, DOM, storage or beacon code", async () => {
+  // The entry also holds the DOM-less page client (createWorkerInstance), which names `document`,
+  // `localStorage` or `sendBeacon` in code its `dom: false` mode never reaches: what stays true is
+  // that the page-only modules are not in it and that it runs with none of those globals (below).
+  it("has no auto-capture code", async () => {
     const code = await bundle();
-    const banned = ["autocapture", "querySelector", "localStorage", "sendBeacon"];
-    for (const word of [...banned, "document", "window", "location"])
+    for (const word of ["autocapture", "querySelector"])
       expect(code, word).not.toContain(word);
   });
 
@@ -238,6 +240,13 @@ describe("the built worker file", () => {
     const calls: string[] = [];
     const ctx = vm.createContext({
       crypto: globalThis.crypto,
+      // what any worker has: the page client reads them when it is created
+      TextEncoder,
+      TextDecoder,
+      URL,
+      URLSearchParams,
+      performance,
+      Headers,
       setTimeout,
       clearTimeout,
       AbortController,

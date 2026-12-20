@@ -16,6 +16,8 @@ export {
   type CmpApi,
   type CmpGateOptions,
   cmpGate,
+  type StaticGate,
+  staticGate,
   dntDenies,
   gpcActive,
   gpcDenies,

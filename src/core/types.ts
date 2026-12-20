@@ -1,5 +1,6 @@
 import type { Purpose } from "./purpose";
 import type { REGIONS } from "./routes.gen";
+import type { AsyncStore, Store } from "./storage";
 
 export type { Purpose } from "./purpose";
 /** A region of the generated REGIONS table (sdk/surface.json "regions"). */
@@ -219,10 +220,11 @@ export type Transport = "fetch" | "beacon" | "image";
 /**
  * Where the anonymous id, session and offline queue live once analytics consent is granted.
  * cookie: anonymous id in a first-party cookie (set `cookieDomain` to share it across subdomains),
- * queue in localStorage. localStorage: both in localStorage. memory / none: nothing persisted;
- * a new anonymous id per page load.
+ * queue in localStorage. localStorage: both in localStorage. indexedDB: identity in localStorage,
+ * the offline queue in IndexedDB (one record per event; room for 5000 events by default).
+ * memory / none: nothing persisted; a new anonymous id per page load.
  */
-export type StorageKind = "cookie" | "localStorage" | "memory" | "none";
+export type StorageKind = "cookie" | "localStorage" | "indexedDB" | "memory" | "none";
 export type LogLevel = "silent" | "error" | "warn" | "info" | "debug";
 
 export interface Logger {
@@ -244,7 +246,11 @@ export interface RetryPolicy {
 /** What `onError` receives. */
 export interface SdkError {
   /**
-   * send | config | flags | features | recommend | plugin | hook | wrong_region | endpoint | csp.
+   * send | config | flags | features | recommend | plugin | hook | wrong_region | endpoint | csp |
+   * storage | queue_overflow.
+   * `storage`: a custom `storage` or `queueStorage` threw or rejected (quota, a closed database).
+   * `queue_overflow`: the queue was full and dropped its oldest events; `events` is how many, reported
+   * once per flush window.
    * `endpoint`: the remote config named an endpoint outside `allowedEndpoints`; the configured one
    * stays. `csp`: the page's Content-Security-Policy blocked a request to the endpoint or the SDK
    * script (`error` is `{ directive, blockedURI }`).
@@ -354,7 +360,8 @@ export interface Diagnostics {
   anonymousId: string | null;
   identified: boolean;
   online: boolean;
-  storage: StorageKind;
+  /** `"custom"` when `storage` is a Store or AsyncStore object. */
+  storage: StorageKind | "custom";
   queue: {
     length: number;
     max: number;
@@ -489,15 +496,31 @@ export interface InitOptions {
   batchSize?: number;
   /** Delay before a partial batch is sent. Default 2000 ms. Remote config `batch.intervalMs` overrides. */
   flushIntervalMs?: number;
-  /** Max events held (memory and offline storage); oldest dropped first. Default 500. */
+  /**
+   * Max events held (memory and offline storage); oldest dropped first, and `onError` hears of it
+   * (kind `queue_overflow`). Default 500, 5000 with IndexedDB; at most 20000.
+   */
   maxQueue?: number;
   retry?: RetryPolicy;
   /** Abort a send after this many ms. Default 10000. */
   requestTimeoutMs?: number;
   /** fetch (default, keepalive), beacon (sendBeacon, falls back to fetch), image (GET pixel, one event per request; no response status). */
   transport?: Transport;
-  /** Default "localStorage". */
-  storage?: StorageKind;
+  /**
+   * Default "localStorage". An object with `get`/`set`/`remove` (a `Store`, or an `AsyncStore`
+   * returning promises) keeps the anonymous id, session, remote config copy and offline queue there
+   * instead: an extension's `webExtensionStore(chrome.storage.local)`, an app's own store. With an
+   * async store the SDK reads it once at start (await `ready()`); events tracked meanwhile are held
+   * in memory and take the stored anonymous id.
+   */
+  storage?: StorageKind | Store | AsyncStore;
+  /**
+   * Where the offline queue is kept, when not where the identity is: a kind, a store object, or
+   * `false` for memory only. Default: localStorage for `cookie` and `localStorage`, the same object
+   * as `storage` when that is a store, none for `memory` and `none`.
+   * @since unreleased
+   */
+  queueStorage?: StorageKind | Store | AsyncStore | false;
   /** Cookie domain for storage "cookie", e.g. ".example.com" to share the id across subdomains. */
   cookieDomain?: string;
   /** Cookie lifetime in days. Default 365. */
@@ -527,6 +550,13 @@ export interface InitOptions {
    * or "embed". `track` takes it per call too.
    */
   surface?: string;
+  /**
+   * Fields merged into every event's `context` (after the page fields in a page, instead of them in a
+   * worker, where there is no page URL or referrer). Called once per event; a throw is reported as
+   * kind `hook` and the event goes without it. Use it for `locale`, `timezone` or `app`.
+   * @since unreleased
+   */
+  context?: () => Partial<WireEvent["context"]>;
   /** The host app of an extension or desktop shell, sent as `context.app`. */
   app?: AppContext;
   /** The capacity this visitor acts in on every event (`context.role`); change it with `setRole`. */
