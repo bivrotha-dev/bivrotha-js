@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Children, their ages and stages, childcare and parenting needs. Child data is personal data about minors: site personalization and analytics only.: 110 aspects. */
+/** Children, their ages and stages, childcare and parenting needs. Child data is personal data about minors: site personalization and analytics only.: 109 aspects. */
 export interface ParentingAspects {
   /** Has children */
   "parenting.has_children"?: boolean;
@@ -68,8 +68,6 @@ export interface ParentingAspects {
   "parenting.feeding_method"?: "breastfeeding" | "formula" | "combination" | "solids_only" | "not_applicable";
   /** Formula purchase interval */
   "parenting.formula_purchase_cadence_days"?: number;
-  /** Current diaper size */
-  "parenting.diaper_size_current"?: "preemie" | "newborn" | "size_1" | "size_2" | "size_3" | "size_4" | "size_5" | "size_6" | "pull_ups" | "none";
   /** Diaper type */
   "parenting.diaper_type"?: "disposable" | "cloth" | "mixed" | "none";
   /** Potty training stage */

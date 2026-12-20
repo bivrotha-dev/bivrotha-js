@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Emails, phones, postal addresses, messaging handles and their validity and deliverability.: 70 aspects. */
+/** Emails, phones, postal addresses, messaging handles and their validity and deliverability.: 69 aspects. */
 export interface ContactAspects {
   /** Primary email */
   "contact.email_primary"?: string;
@@ -42,8 +42,6 @@ export interface ContactAspects {
   "contact.phone_line_type"?: "mobile" | "landline" | "voip" | "toll_free" | "prepaid" | "unknown";
   /** Phone carrier */
   "contact.phone_carrier"?: string;
-  /** Recently ported */
-  "contact.phone_ported_recently"?: boolean;
   /** Phone reachability */
   "contact.phone_reachability"?: "reachable" | "unreachable" | "disconnected" | "unknown";
   /** SMS capable */

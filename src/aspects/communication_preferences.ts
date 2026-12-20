@@ -49,7 +49,7 @@ export interface CommunicationPreferencesAspects {
   /** Preferred contact time */
   "communication_preferences.preferred_contact_time"?: "early_morning" | "morning" | "midday" | "afternoon" | "evening" | "late_evening" | "anytime";
   /** Blackout periods */
-  "communication_preferences.blackout_periods"?: Array<Record<string, unknown>>;
+  "communication_preferences.blackout_periods"?: unknown[];
   /** Timezone override */
   "communication_preferences.timezone_override"?: string;
   /** Preferred language */

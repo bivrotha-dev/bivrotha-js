@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Aspects of the lifecycle_rfm domain: 93 aspects. */
+/** Aspects of the lifecycle_rfm domain: 92 aspects. */
 export interface LifecycleRfmAspects {
   /** Lifecycle stage */
   "lifecycle_rfm.lifecycle_stage"?: "prospect" | "lead" | "new" | "active" | "repeat" | "loyal" | "at_risk" | "lapsed" | "churned" | "reactivated";
@@ -42,8 +42,6 @@ export interface LifecycleRfmAspects {
   "lifecycle_rfm.recency_score"?: number;
   /** Order count (lifetime) */
   "lifecycle_rfm.order_count"?: number;
-  /** Lifetime transactions */
-  "lifecycle_rfm.lifetime_orders"?: number;
   /** Orders (12 months) */
   "lifecycle_rfm.orders_12m"?: number;
   /** Frequency score (F) */

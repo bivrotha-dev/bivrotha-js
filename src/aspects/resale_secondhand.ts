@@ -37,13 +37,11 @@ export interface ResaleSecondhandAspects {
   /** Expects returns on used goods */
   "resale_secondhand.return_expectation"?: "as_is_ok" | "short_window" | "full_returns";
   /** Secondhand authentication need */
-  "resale_secondhand.authentication_need"?: "never" | "high_value_only" | "always";
+  "resale_secondhand.authentication_need"?: "never" | "sometimes" | "high_value_only" | "always";
   /** Received counterfeit secondhand item */
   "resale_secondhand.fake_received"?: boolean;
   /** Trust in peer sellers */
   "resale_secondhand.trust_peer_sellers"?: "low" | "medium" | "high";
-  /** Secondhand disputes */
-  "resale_secondhand.dispute_count"?: number;
   /** Largest secondhand purchase */
   "resale_secondhand.max_secondhand_ticket_band"?: "under_50" | "50_200" | "200_1000" | "1000_5000" | "over_5000";
   /** Local pickup willingness */
@@ -94,6 +92,8 @@ export interface ResaleSecondhandAspects {
   "resale_secondhand.secondhand_stigma"?: "none" | "mild" | "strong";
   /** Gives secondhand gifts */
   "resale_secondhand.secondhand_gift_acceptance"?: "never" | "vintage_only" | "sometimes" | "often";
+  /** Secondhand disputes */
+  "resale_secondhand.secondhand_disputes_12m"?: number;
 }
 /** Every aspect key of the resale_secondhand domain. */
 export type ResaleSecondhandAspectKey = keyof ResaleSecondhandAspects;

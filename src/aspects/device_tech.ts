@@ -67,7 +67,7 @@ export interface DeviceTechAspects {
   /** Device timezone */
   "device_tech.device_timezone"?: string;
   /** Active hours */
-  "device_tech.local_active_hours"?: Record<string, unknown>;
+  "device_tech.local_active_hours"?: unknown[];
   /** App installed */
   "device_tech.app_installed"?: boolean;
   /** App platforms */

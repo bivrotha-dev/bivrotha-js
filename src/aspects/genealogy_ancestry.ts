@@ -95,7 +95,7 @@ export interface GenealogyAncestryAspects {
   /** Unexpected parentage finding */
   "genealogy_ancestry.unexpected_parentage_finding"?: boolean;
   /** DNA ethnicity estimate regions */
-  "genealogy_ancestry.ethnicity_estimate_regions"?: unknown[];
+  "genealogy_ancestry.ethnicity_estimate_regions"?: Array<Record<string, unknown>>;
   /** DNA ethnicity estimate top region */
   "genealogy_ancestry.ethnicity_estimate_top_region"?: string;
   /** Genetic health report opt-in */
