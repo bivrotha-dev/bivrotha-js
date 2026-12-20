@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- `RecommendReason.interaction` and the `filters` documentation for `interactedOnly`, `seenWithinDays` and `purchasedWithinDays` (RC-59): only what the person viewed, saved or made an offer on, and how far back it counts.
 - `debugOverlay` now defaults to off (DX-27). `?bv_debug=1` alone no longer opens the overlay: enable it with `debugOverlay: true` in code, remote config `debugOverlay: true`, `localStorage.bv_debug = "1"` or a signed link (`?bv_debug=<token>` from `POST /api/v1/properties/{id}/debug-links`); `"signed"` accepts only the link. The overlay is built with `createElement`/`textContent` and a constructable stylesheet (CSSOM where a browser has none): no `innerHTML`, no inline `<style>`, so it needs neither a Trusted Types policy nor `style-src 'unsafe-inline'`.
 - A remote config `endpoint` is honoured only when its origin is in `allowedEndpoints` (default: the origin of the configured `endpoint`, `proxy` or `region`); otherwise the configured endpoint stays and `onError` gets kind `endpoint` once (DX-26). `onError` also gets kind `csp` when the page's Content-Security-Policy blocks the endpoint or the SDK script.
 

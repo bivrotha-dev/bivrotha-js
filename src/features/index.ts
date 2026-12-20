@@ -149,7 +149,10 @@ export interface RecommendOpts {
    */
   timeoutMs?: number;
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
-   * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
+   * excludePurchased, excludeIds, `interactedOnly` (`["viewed" | "saved" | "offered"]`: only what the person
+   * touched; needs consent, with `back_in_stock`, `price_dropped`, `newest`, `popular` or `trending`),
+   * `seenWithinDays` (1 to 365, default 30), `purchasedWithinDays` (1 to 400, default 365), and `knownOnly`
+   * or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
   /**
@@ -492,6 +495,8 @@ export interface RecItem {
     itemId?: string;
     signal?: "vector" | "catalog";
     matched?: string[];
+    /** `back_in_stock` and `price_dropped`: how the person touched the item (the strongest wins). */
+    interaction?: "offered" | "saved" | "viewed";
   };
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
