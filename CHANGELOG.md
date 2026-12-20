@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Cancel an order (MK-69): `commerce(instance).orderCancelled(orderId, { reason, cancelledBy })` sends `order_cancelled`; the order's conversions leave revenue, attribution and recommendation signals.
 - Paging and blending (RC-50, RC-58): `recommend` takes `paging`, `cursor` and `mix` (`RecommendMixEntry`); the answer carries `nextCursor` and `mix` (`RecMixServed`) and each item its own `strategy` (the component that supplied it in a blend). `recommendPages(opts)` yields every page of one ranked list by following `nextCursor`. A cursor call carries no `subject`.
 
 ### Changed
