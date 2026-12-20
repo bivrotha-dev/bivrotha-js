@@ -142,6 +142,12 @@ export interface RecommendOpts {
   }>;
   /** Rank for one of the visitor's wearers (PF-20): its sizes stand in for the visitor's own. */
   wearer?: string;
+  /**
+   * The language of `reason.text`: a BCP 47 tag (en, es, fr, de, it, pt, nl, ja ship; `pt-BR` reads as
+   * `pt`, anything else as `en`). The texts are the org's explanation templates (MK-98). Without it
+   * the default English texts are returned. Not the item `filters.locale`.
+   */
+  locale?: string;
   seenIds?: string[];
   /**
    * Edge deadline in ms (20..3000): when the engine is slower the answer is the non-personal list
