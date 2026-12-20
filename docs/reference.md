@@ -81,7 +81,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `batchSize`            | 20                                                         | events per request                                                                                                                                                                    |
 | `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
 | `maxQueue`             | 500                                                        | events held (memory and offline storage); oldest dropped first                                                                                                                        |
-| `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed |
+| `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed. A `429 quota_exceeded` is not retried: the queue is kept (within its size cap), nothing is sent until the body's `resetsAt`, and one console warning is logged |
 | `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
 | `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request" |
 | `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request |
@@ -189,6 +189,7 @@ exported symbol has no release.
 | `InitOptions` | `sessionId` | 0.4.1 |
 | `InitOptions` | `surface` | 0.4.1 |
 | `InitOptions` | `app` | 0.4.1 |
+| `InitOptions` | `role` | ? |
 | `InitOptions` | `sampleRate` | 0.2.0 |
 | `InitOptions` | `respectGpc` | 0.2.0 |
 | `InitOptions` | `debug` | 0.2.0 |
@@ -223,6 +224,8 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `interests` | 0.4.1 |
 | `ProfileDocumentOptions` | `lastEvents` | 0.4.1 |
 | `ProfileDocumentOptions` | `timeoutMs` | ? |
+| `ProfileDocumentOptions` | `afterEvent` | ? |
+| `ProfileDocumentOptions` | `waitMs` | ? |
 | `RecommendOpts` | `slot` | 0.3.0 |
 | `RecommendOpts` | `catalog` | 0.3.0 |
 | `RecommendOpts` | `strategy` | 0.3.0 |
@@ -230,6 +233,7 @@ exported symbol has no release.
 | `RecommendOpts` | `segmentId` | 0.3.0 |
 | `RecommendOpts` | `candidateIds` | 0.2.0 |
 | `RecommendOpts` | `candidates` | 0.4.0 |
+| `RecommendOpts` | `wearer` | ? |
 | `RecommendOpts` | `seenIds` | 0.2.0 |
 | `RecommendOpts` | `timeoutMs` | ? |
 | `RecommendOpts` | `filters` | 0.3.0 |
@@ -300,6 +304,10 @@ exported symbol has no release.
 | `SnippetOptions` | `endpoint` | 0.2.0 |
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
+| `TrackOptions` | `role` | ? |
+| `TrackOptions` | `forSelf` | ? |
+| `TrackOptions` | `recipient` | ? |
+| `TrackOptions` | `wearer` | ? |
 | `TrackOptions` | `groupId` | 0.4.1 |
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
