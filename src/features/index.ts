@@ -653,7 +653,9 @@ export type RecommendReasonCode =
   | "session"
   | "complements"
   | "query_match"
-  | "saved_search";
+  | "saved_search"
+  | "lookalike_attributes"
+  | "popular_elsewhere";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
