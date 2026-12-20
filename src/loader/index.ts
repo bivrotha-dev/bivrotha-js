@@ -47,7 +47,11 @@ export interface SnippetOptions {
    * choice with your server before any app code runs, set `consentCookie: true` here (DX-4).
    */
   init?: Record<string, unknown>;
-  /** Follow the property's release channel from the remote config instead of the pinned version. */
+  /**
+   * Follow the property's release channel from the remote config instead of the pinned version.
+   * Ignored (the pinned version loads) when `init.storage` is not a string: the anonymous id the
+   * bucketing reads is then in a store the snippet cannot see.
+   */
   channel?: boolean;
   cdn?: string;
   endpoint?: string;
@@ -113,7 +117,10 @@ export function loaderSnippet(o: SnippetOptions): string {
         `for(var i=0;i<r.allowed.length;i++)if(x.indexOf(r.allowed[i])===0)return x;throw new TypeError("bivrotha: script URL not allowed")}});` +
         `return r.policy.createScriptURL(u)}catch(e){return u}}`;
   const load = `var T=${trust};function L(v,i){var s=d.createElement("script");s.async=1;s.src=T(${js(cdn)}+"@"+v+"/dist/${file}",${js(cdn)}+"@");s.integrity=i;s.crossOrigin="anonymous";${g === "bv" ? "" : `s.setAttribute("data-bv-global",${G});`}${n ? `s.nonce=${n};` : ""}d.head.appendChild(s)}`;
-  if (!o.channel) {
+  // A custom storage object cannot be written into a snippet (init must be JSON), and the id the
+  // channel bucketing reads is not in localStorage or a cookie then: the pinned version loads.
+  const storageObject = o.init?.storage !== undefined && typeof o.init.storage !== "string";
+  if (!o.channel || storageObject) {
     return `${open}!function(w,d){${stub}${load}L(${js(o.version)},${js(o.integrity)})}(window,document);</script>`;
   }
   const ep = (o.endpoint ?? "https://edge.bivrotha.com").replace(/\/$/, "");
