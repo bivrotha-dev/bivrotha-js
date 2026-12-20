@@ -38,6 +38,9 @@ export interface FeaturesCtx {
 }
 
 export type FeatureMap = Record<string, unknown>;
+/** A feature with its number and, for `intent` and `lifecycle`, the org's `label` (PF-3). */
+export type LabelledFeature = { value: number; label?: string };
+export type LabelledFeatureMap = Record<string, LabelledFeature>;
 
 /**
  * A `not_interested` or `category` entry that looks like a node but is neither a network node
@@ -51,8 +54,32 @@ export type PreferenceWarning = {
   message?: string;
   suggestion?: string;
 };
+/** A list was longer than its cap: `dropped` entries went (the oldest of a PATCH, the tail of a PUT). */
+export type TruncatedWarning = { code: "truncated"; key: string; cap: number; dropped: number };
+/**
+ * One element of a list preference (PF-75): a plain value, or the value with its own strength
+ * (`weight` 0..1, default 1), an `expiresAt` in the future, a `note` (200 characters) and the
+ * `addedAt` it was added (not in the future; set by the server when absent).
+ */
+export type PreferenceEntry =
+  | string
+  | {
+      value: string;
+      weight?: number;
+      expiresAt?: string | Date;
+      addedAt?: string | Date;
+      note?: string;
+    };
 /** The answer to a preference write: the stored preferences and any warnings. */
-export type PreferenceWrite = Preferences & { warnings?: PreferenceWarning[] };
+export type PreferenceWrite = Preferences & {
+  warnings?: Array<PreferenceWarning | TruncatedWarning>;
+};
+/** One page of the visitor's hide list (`hidden_items`). */
+export interface HiddenItemsPage {
+  count: number;
+  items: Array<{ itemId: string; addedAt: string; expiresAt: string | null }>;
+  nextCursor: string | null;
+}
 
 /** A rule for one stated preference key (MK-42): off ignores it, lift multiplies a matching item's score by 1 + weight, filter drops an item that carries the field and does not match. */
 export interface RecommendPreferenceRule {
@@ -113,6 +140,8 @@ export interface RecommendOpts {
     vector?: number[];
     [attr: string]: unknown;
   }>;
+  /** Rank for one of the visitor's wearers (PF-20): its sizes stand in for the visitor's own. */
+  wearer?: string;
   seenIds?: string[];
   /**
    * Edge deadline in ms (20..3000): when the engine is slower the answer is the non-personal list
@@ -466,10 +495,10 @@ export function createFeatures(ctx: FeaturesCtx) {
     return res;
   };
 
-  async function features(
+  async function fetchFeatures(
     patterns: string[],
     opts: { purpose?: "personalization"; timeoutMs?: number } = {},
-  ): Promise<FeatureMap & ReadMeta> {
+  ): Promise<LabelledFeatureMap & ReadMeta> {
     const subject = allowed();
     if (!subject) return {};
     // Edge filters by `keys` (exact or glob); the local match below is a safety net.
@@ -487,12 +516,39 @@ export function createFeatures(ctx: FeaturesCtx) {
     );
     if (!res.ok) return failed(res, "features");
     const list =
-      ((await res.json()) as { features?: { key: string; value?: number }[] }).features ?? [];
-    const out: FeatureMap = {};
-    // protojson omits zero-valued doubles
-    for (const f of list) if (patterns.some((p) => globMatch(p, f.key))) out[f.key] = f.value ?? 0;
+      (
+        (await res.json()) as {
+          features?: { key: string; value?: number; label?: string }[];
+        }
+      ).features ?? [];
+    const out: LabelledFeatureMap = {};
+    for (const f of list) {
+      // protojson omits zero-valued doubles
+      if (patterns.some((p) => globMatch(p, f.key)))
+        out[f.key] = { value: f.value ?? 0, ...(f.label ? { label: f.label } : {}) };
+    }
     ctx.trace?.("features", { patterns, keys: Object.keys(out) });
     return hiddenMeta(out, readMeta(res));
+  }
+
+  async function features(
+    patterns: string[],
+    opts: { purpose?: "personalization"; timeoutMs?: number } = {},
+  ): Promise<FeatureMap & ReadMeta> {
+    const got = await fetchFeatures(patterns, opts);
+    const { fallback, serverTiming } = got;
+    return hiddenMeta(Object.fromEntries(Object.entries(got).map(([k, f]) => [k, f.value])), {
+      ...(fallback ? { fallback } : {}),
+      ...(serverTiming ? { serverTiming } : {}),
+    });
+  }
+
+  /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
+  async function featuresLabelled(
+    patterns: string[],
+    opts: { purpose?: "personalization"; timeoutMs?: number } = {},
+  ): Promise<LabelledFeatureMap & ReadMeta> {
+    return fetchFeatures(patterns, opts);
   }
 
   // Without personalization consent the request carries no subject: the edge answers with
@@ -532,6 +588,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       personalized?: boolean;
       searchId?: string;
       total?: number;
+      wearer?: string;
+      wearerConfidence?: number;
       items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
     } & RecMeta;
     const items = (r.items ?? []).map(({ itemId, ...i }) => ({
@@ -558,6 +616,8 @@ export function createFeatures(ctx: FeaturesCtx) {
       persisted: r.persisted,
       searchId: r.searchId ?? o.searchId,
       total: r.total,
+      wearer: r.wearer,
+      wearerConfidence: r.wearerConfidence,
       serverTiming: readMeta(res).serverTiming,
     }) as RecItems;
   }
@@ -625,16 +685,19 @@ export function createFeatures(ctx: FeaturesCtx) {
 
   // A person can always see, set and clear what they told us: no personalization grant needed,
   // only an anonymous id (the preference centre works for people who declined profiling).
-  const prefUrl = () => {
+  const prefUrl = (path = "") => {
     const s = ctx.subject();
-    return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences?k=${key}` : undefined;
+    return s
+      ? `${base}/v1/profiles/${encodeURIComponent(s)}/preferences${path}?k=${key}`
+      : undefined;
   };
   async function prefCall<T = Preferences>(
-    method: "GET" | "PUT" | "DELETE",
+    method: "GET" | "PUT" | "PATCH" | "DELETE",
     body?: unknown,
     query: Record<string, string> = {},
+    path = "",
   ): Promise<T | null> {
-    const base = prefUrl();
+    const base = prefUrl(path);
     if (!base) return null;
     const url = `${base}${Object.entries(query)
       .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
@@ -648,6 +711,14 @@ export function createFeatures(ctx: FeaturesCtx) {
     if (!res.ok) return failed(res, "preferences");
     return (await res.json()) as T;
   }
+  const entryOf = (e: PreferenceEntry) =>
+    typeof e === "string"
+      ? e
+      : {
+          ...e,
+          ...(e.expiresAt instanceof Date ? { expiresAt: e.expiresAt.toISOString() } : {}),
+          ...(e.addedAt instanceof Date ? { addedAt: e.addedAt.toISOString() } : {}),
+        };
   /** Adds values to a stated list preference (read, merge without duplicates, write). */
   async function addTo(k: "not_interested" | "hidden_brands", add: string | string[]) {
     const extra = (Array.isArray(add) ? add : [add]).filter((x) => typeof x === "string" && x);
@@ -677,6 +748,36 @@ export function createFeatures(ctx: FeaturesCtx) {
     /** Recommendations never show items of these brands (`hidden_brands`). */
     hideBrand: (brands: string | string[]): Promise<Preferences | null> =>
       addTo("hidden_brands", brands),
+    /**
+     * Adds entries to a list preference without sending the whole list (PF-73). An entry may carry
+     * its own `weight`, `expiresAt` and `note`; `ttlDays` is how long a `hidden_items` entry
+     * without `expiresAt` lasts (default 90). A list past its cap loses its oldest entries and the
+     * answer's `warnings` says so.
+     */
+    add: (
+      key: string,
+      entries: PreferenceEntry | PreferenceEntry[],
+      o: { ttlDays?: number } = {},
+    ): Promise<PreferenceWrite | null> =>
+      prefCall("PATCH", {
+        add: { [key]: (Array.isArray(entries) ? entries : [entries]).map(entryOf) },
+        ...(o.ttlDays ? { ttlDays: o.ttlDays } : {}),
+      }),
+    /** Removes values from a list preference. */
+    remove: (key: string, values: string | string[]): Promise<PreferenceWrite | null> =>
+      prefCall("PATCH", { remove: { [key]: Array.isArray(values) ? values : [values] } }),
+    /** Hides items: recommendations never show them to this visitor (`hidden_items`). */
+    hide: (ids: string | string[], o: { ttlDays?: number } = {}): Promise<PreferenceWrite | null> =>
+      preferences.add("hidden_items", ids, o),
+    /** A page of the hide list, newest first; `cursor` is the previous page's `nextCursor`. */
+    async hiddenItems(
+      o: { cursor?: string; limit?: number } = {},
+    ): Promise<HiddenItemsPage | null> {
+      const q: Record<string, string> = {};
+      if (o.cursor) q.cursor = o.cursor;
+      if (o.limit) q.limit = String(o.limit);
+      return (await prefCall("GET", undefined, q, "/hidden-items")) as HiddenItemsPage | null;
+    },
   };
 
   // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.
@@ -712,5 +813,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, recommend, lookalike, lookalikeScore, profile, preferences, messages };
+  return { features, featuresLabelled, recommend, lookalike, lookalikeScore, profile, preferences, messages };
 }

@@ -38,6 +38,15 @@ describe("profile options", () => {
     expect(q({})).toEqual({});
   });
 
+  it("carry the event a read waits for, and for how long", () => {
+    expect(q({ afterEvent: "e1" })).toEqual({ afterEvent: "e1" });
+    expect(q({ afterEvent: "e1", waitMs: 800 })).toEqual({ afterEvent: "e1", waitMs: "800" });
+    // waitMs without an event means nothing and is not sent
+    expect(q({ waitMs: 800 })).toEqual({});
+    expect(() => q({ afterEvent: "e1", waitMs: 2001 })).toThrow(RangeError);
+    expect(() => q({ afterEvent: "e1", waitMs: -1 })).toThrow(RangeError);
+  });
+
   it("refuse bad values with a RangeError", () => {
     const bad: Parameters<typeof applyProfileOptions>[1][] = [
       { include: ["interest" as never] },

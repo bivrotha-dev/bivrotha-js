@@ -6,5 +6,6 @@ export type {
   AspectTraits,
   AspectValue,
   AspectValues,
+  CustomAspectKey,
 } from "./core/aspects";
 export {};

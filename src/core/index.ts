@@ -54,5 +54,7 @@ export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = () => need().flush();
 export const reset = () => need().reset();
+/** Sets (no argument: clears) the role sent as `context.role` on later events. */
+export const setRole = (role?: string) => need().setRole(role);
 export const ready = () => need().ready();
 export const featuresCtx = () => need().featuresCtx();

@@ -46,15 +46,19 @@ import type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  HiddenItemsPage,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
+  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendAlwaysField,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
+  LabelledFeatureMap,
   RecommendOpts,
   RecommendPreferenceRule,
   RecommendSession,
@@ -68,6 +72,7 @@ import type {
   TopicChannel,
   TopicList,
 } from "./features/preferences-ext";
+import type { Wearer, WearerInput } from "./features/wearers-ext";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import {
   features as loadFeatures,
@@ -78,6 +83,28 @@ import {
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
 import type { SlotOptions } from "./slots/index";
+
+/**
+ * The `freshness` section of a profile document (`profileDocument({ include: ["freshness"] })`,
+ * where the credential allows it): when each part was last computed and when the next scheduled
+ * runs are due. ISO times; null when not known.
+ */
+export interface ProfileFreshness {
+  /** The person's last processed event. */
+  traits: string | null;
+  interests: string | null;
+  computed: string | null;
+  /** The moment of the read: interest scores and aspect confidence are decayed to it. */
+  interestsDecayedAt: string;
+  preferences: string | null;
+  segments: { computedAt: string | null; nextRunAt: string | null };
+  predictions: {
+    scoredAt: string | null;
+    nextRunAt: string | null;
+    models: Record<string, { scoredAt: string | null; trainedAt: string | null }>;
+  };
+  lookalikes: { scoredAt: string | null; nextRunAt: string | null };
+}
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
@@ -93,7 +120,12 @@ export {
 } from "./consent/index";
 export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export type {
+  AspectAffinity,
+  AspectSource,
+  AspectValue,
   InterestOptions,
+  ProfileAffinities,
+  ProfileAspects,
   ProfileDocumentOptions,
   ProfileSection,
 } from "./core/profile-options";
@@ -126,9 +158,12 @@ export type {
   InAppMessage,
   LookalikeContext,
   LookalikeOpts,
+  HiddenItemsPage,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
+  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendAlwaysField,
@@ -235,6 +270,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
   alias(previousId: string): void;
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
+  /** Sets (no argument: clears) the role sent as `context.role` on later events. */
+  setRole(role?: string): void;
   trait(traits: Attrs): void;
   getAnonymousId(): string;
   setAnonymousId(id: string): void;
@@ -248,6 +285,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   sdkStatus(): SdkStatus;
   /** Profile features matching glob patterns; {} without personalization consent. */
   features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
+  /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
+  featuresLabelled(patterns: string[], opts?: { timeoutMs?: number }): Promise<LabelledFeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -261,6 +300,13 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
+  /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
+  wearers: {
+    list(): Promise<Wearer[]>;
+    /** Creates or replaces one wearer; the others are not touched. */
+    set(id: string, wearer: WearerInput): Promise<unknown>;
+    remove(id: string): Promise<unknown>;
+  };
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
@@ -291,6 +337,18 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     notInterested(ids: string | string[]): Promise<PreferencesDocument | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
     hideBrand(brands: string | string[]): Promise<PreferencesDocument | null>;
+    /** Adds entries (a value, or `{value, weight, expiresAt, note}`) to a list preference. */
+    add(
+      key: string,
+      entries: PreferenceEntry | PreferenceEntry[],
+      o?: { ttlDays?: number },
+    ): Promise<PreferenceWrite | null>;
+    /** Removes values from a list preference. */
+    remove(key: string, values: string | string[]): Promise<PreferenceWrite | null>;
+    /** Hides items: they are never recommended to this visitor again (until `ttlDays`, default 90). */
+    hide(ids: string | string[], o?: { ttlDays?: number }): Promise<PreferenceWrite | null>;
+    /** A page of the visitor's hide list. */
+    hiddenItems(o?: { cursor?: string; limit?: number }): Promise<HiddenItemsPage | null>;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -391,6 +449,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
     );
+  const lazyWearers = () =>
+    import("./features/wearers-ext").then((m) =>
+      m.createWearersExt({ ...c.featuresCtx(), failed }),
+    );
   const boot = opts.bootstrap?.flags;
   const bootDoc =
     boot && (Array.isArray(boot) || Array.isArray((boot as FlagsDocument).flags))
@@ -445,6 +507,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   // a held document makes the first synchronous read answer: the module must not wait for a call
   if (browser && (bootDoc || c.flagCache.get()))
     void lazyFlags().catch((e) => c.reportError("flags", e));
+  const featuresLabelled = (p: string[], o?: { timeoutMs?: number }) =>
+    lazyFeatures().then((f) => f.featuresLabelled(p, o));
   const features = (p: string[], o?: { timeoutMs?: number }) => {
     const net = lazyFeatures().then((f) => f.features(p, o));
     if (!bootFeatures || !personalized()) return net;
@@ -630,6 +694,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     identify: c.identify,
     alias: c.alias,
     group: c.group,
+    setRole: c.setRole,
     trait: c.trait,
     getAnonymousId: c.getAnonymousId,
     setAnonymousId: c.setAnonymousId,
@@ -645,6 +710,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     config: c.config,
     sdkStatus: c.sdkStatus,
     features: (p, o) => (browser ? features(p, o) : Promise.resolve({})),
+    featuresLabelled: (p, o) => (browser ? featuresLabelled(p, o) : Promise.resolve({})),
     profile: () => (browser ? profile() : Promise.resolve({})),
     recommend: (o) =>
       browser ? lazyFeatures().then((f) => f.recommend(o)) : Promise.resolve(noRecs()),
@@ -668,6 +734,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser ? lazyFlags().then((f) => f.exposed(key, o)) : Promise.resolve(false),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
+    wearers: {
+      list: () => (browser ? lazyWearers().then((w) => w.list()) : Promise.resolve([])),
+      set: (id, wearer) => lazyWearers().then((w) => w.set(id, wearer)),
+      remove: (id) => lazyWearers().then((w) => w.remove(id)),
+    },
     preferences: {
       get: (o) => lazyPrefs().then((p) => p.get(o)),
       set: (values, o) => lazyPrefs().then((p) => p.set(values, o)),
@@ -680,6 +751,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         lazyPrefs().then((p) => p.setSubscription(channel, state, reason)),
       notInterested: (ids) => lazyFeatures().then((f) => f.preferences.notInterested(ids)),
       hideBrand: (brands) => lazyFeatures().then((f) => f.preferences.hideBrand(brands)),
+      add: (key, entries, o) => lazyFeatures().then((f) => f.preferences.add(key, entries, o)),
+      remove: (key, values) => lazyFeatures().then((f) => f.preferences.remove(key, values)),
+      hide: (ids, o) => lazyFeatures().then((f) => f.preferences.hide(ids, o)),
+      hiddenItems: (o) => lazyFeatures().then((f) => f.preferences.hiddenItems(o)),
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -763,6 +838,8 @@ export const identify = (
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
+/** Sets (no argument: clears) the role sent as `context.role` on later events. */
+export const setRole = (role?: string) => need().setRole(role);
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
@@ -773,6 +850,10 @@ export const features = (
   patterns: string[],
   opts?: { timeoutMs?: number },
 ): Promise<FeatureMap & ReadMeta> => need().features(patterns, opts);
+export const featuresLabelled = (
+  patterns: string[],
+  opts?: { timeoutMs?: number },
+): Promise<LabelledFeatureMap & ReadMeta> => need().featuresLabelled(patterns, opts);
 /** What a build without a browser answers: no items, still shaped like the response. */
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 
@@ -790,6 +871,12 @@ export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
 export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
+/** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
+export const wearers = {
+  list: () => need().wearers.list(),
+  set: (id: string, wearer: WearerInput) => need().wearers.set(id, wearer),
+  remove: (id: string) => need().wearers.remove(id),
+};
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
   get: (o?: PreferenceOptions) => need().preferences.get(o),
@@ -805,7 +892,15 @@ export const preferences = {
     need().preferences.setSubscription(channel, state, reason),
   notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
   hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
+  add: (key: string, entries: PreferenceEntry | PreferenceEntry[], o?: { ttlDays?: number }) =>
+    need().preferences.add(key, entries, o),
+  remove: (key: string, values: string | string[]) => need().preferences.remove(key, values),
+  hide: (ids: string | string[], o?: { ttlDays?: number }) => need().preferences.hide(ids, o),
+  hiddenItems: (o?: { cursor?: string; limit?: number }) => need().preferences.hiddenItems(o),
 };
+/** Hides items for this visitor: recommendations never show them (shorthand for `preferences.hide`). */
+export const hide = (ids: string | string[], o?: { ttlDays?: number }) =>
+  need().preferences.hide(ids, o);
 /** Adds interests to `not_interested` (shorthand for `preferences.notInterested`). */
 export const notInterested = (ids: string | string[]) => need().preferences.notInterested(ids);
 /** Adds brands to `hidden_brands` (shorthand for `preferences.hideBrand`). */

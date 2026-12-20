@@ -13,6 +13,9 @@ export interface RecResponse {
   searchId?: string | undefined;
   total?: number | undefined;
   serverTiming?: { edgeMs: number; engineMs: number } | undefined;
+  /** The wearer the ranking used (PF-20) and how fresh its sizes are, 0..1. */
+  wearer?: string | undefined;
+  wearerConfidence?: number | undefined;
 }
 
 /**

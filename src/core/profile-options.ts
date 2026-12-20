@@ -1,9 +1,54 @@
 // The options of a visitor's profile read (PF-5, PF-6): sections, key globs, and the per-section
 // limits, checked here so a bad value fails in the page and not as a 400 on the wire.
 
-/** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. */
+/** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. `aspects` and `affinities` are returned only when asked for. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "milestones" | "automation";
+  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "milestones" | "automation" | "aspects" | "affinities" | "state" | "freshness";
+
+/** How an aspect value is known: where it came from. */
+export type AspectSource =
+  | "declared"
+  | "observed"
+  | "derived"
+  | "implied"
+  | "inferred"
+  | "third_party"
+  | "system";
+
+/** One value of the `aspects` section (`include=aspects` or `keys=["aspect.apparel.*"]`). */
+export interface AspectValue {
+  value: unknown;
+  source: AspectSource;
+  method: "declared" | "observed" | "inferred";
+  /** stated | observed | derived | implied; null for a value written before the basis was kept. */
+  basis: "stated" | "observed" | "derived" | "implied" | null;
+  /** 0..1 now: an observed value halves every `halfLifeDays`; a stated one never decays. */
+  confidence: number;
+  observedAt: string | null;
+  halfLifeDays: number | null;
+  /** When an observed value falls under 0.05 and is removed; null when it does not expire. */
+  expiresAt: string | null;
+  /** The aspects a derived or implied value was computed from. */
+  from?: string[];
+  /** Only with `explain`: why the value is there. */
+  explain?: Record<string, unknown>;
+}
+
+/** The `aspects` section: aspect key to value. */
+export type ProfileAspects = Record<string, AspectValue>;
+
+/** One entry of the `affinities` section: an aspect the person probably has, and why. */
+export interface AspectAffinity {
+  /** 0..1. */
+  score: number;
+  /** The aspects the person holds that lead to it. */
+  via: string[];
+  /** The relation type that carries most of the score; null when `via` is empty. */
+  relation: string | null;
+}
+
+/** The `affinities` section: aspect key to entry, the strongest 50. */
+export type ProfileAffinities = Record<string, AspectAffinity>;
 
 /** Options of the `interests` section. */
 export interface InterestOptions {
@@ -33,6 +78,14 @@ export interface ProfileDocumentOptions {
   lastEvents?: { limit?: number };
   /** Edge deadline in ms (20..3000): past it the answer is `{known: false, fallback: "deadline"}`. */
   timeoutMs?: number;
+  /**
+   * An event id (the `id` of an event you sent): the read waits until that event is processed before
+   * the document is built, so a page can show what the visitor just did (PF-7). The answer carries
+   * `consistent` and `consistency`; a wait that runs out is `consistent: false`, never an error.
+   */
+  afterEvent?: string;
+  /** With `afterEvent`: the longest wait in ms. 0..2000, default 500. */
+  waitMs?: number;
 }
 
 const SECTIONS: readonly string[] = [
@@ -50,6 +103,10 @@ const SECTIONS: readonly string[] = [
   "behavior",
   "milestones",
   "automation",
+  "aspects",
+  "affinities",
+  "state",
+  "freshness",
 ];
 
 const fail = (m: string): never => {
@@ -96,4 +153,8 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
   }
   if (o.lastEvents?.limit !== undefined)
     q.set("lastEvents.limit", int("lastEvents.limit", o.lastEvents.limit, 0, 50));
+  if (o.afterEvent) {
+    q.set("afterEvent", o.afterEvent);
+    if (o.waitMs !== undefined) q.set("waitMs", int("waitMs", o.waitMs, 0, 2000));
+  }
 }
