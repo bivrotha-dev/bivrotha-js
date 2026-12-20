@@ -191,6 +191,68 @@ export interface RecommendFilters {
   strict?: boolean;
 }
 
+/**
+ * `rules.fatigue` (RC-68): demote, or with `exclude` leave out, an item the visitor was shown `after`
+ * times within `withinDays` days and never clicked. Needs the org's impression memory and the
+ * visitor's consent; otherwise the answer's `warnings` has `fatigue_inactive`. A pinned item is never fatigued.
+ *
+ * @since unreleased
+ */
+export interface RecommendFatigue {
+  /** 1 to 50. */
+  after: number;
+  /** 1 to 30. */
+  withinDays: number;
+  /** 0 to 1, default 0.8: the score is cut to score x (1 - weight). */
+  weight?: number;
+  /** Leave a fatigued item out instead of demoting it. */
+  exclude?: boolean;
+}
+
+/** The rules of a recommend request (docs/recommendations.md, "Rules"). @since unreleased */
+export interface RecommendRules {
+  pin?: string[];
+  boost?: Array<Record<string, unknown>>;
+  bury?: Array<Record<string, unknown>>;
+  diversity?: { field: string; max: number };
+  countOwnerInteractions?: boolean;
+  perSubjectDailyCap?: number;
+  /** `groupId` (default): one item per variation group; `none`: every member (RC-29). */
+  collapse?: "groupId" | "none";
+  /** That share (0 to 0.5) of the list is catalog items the strategy did not rank, flagged `exploration` (RC-Q4). */
+  explore?: { share: number };
+  /** Shown too often without a click: demote or leave out (needs the org's impression memory). */
+  fatigue?: RecommendFatigue;
+}
+
+/**
+ * `sponsored` (RC-69): paid candidates placed at fixed 1-based `positions` among the organic items.
+ * A candidate passes what an organic item passes and must reach `minRelevance` (default 0.3); the best
+ * `max` by relevance (ties: higher `bid`, then id) are placed. Placed items have `sponsored: true` and
+ * `reason.code` `sponsored`: always show the label. A slot may store `positions`, `minRelevance` and `max`.
+ *
+ * @since unreleased
+ */
+export interface RecommendSponsored {
+  /** At most 200. The bid only breaks ties and is never returned. */
+  candidates?: Array<{ id: string; bid?: number }>;
+  /** At most 10, each at most `limit`. */
+  positions?: number[];
+  minRelevance?: number;
+  max?: number;
+}
+
+/** What became of `sponsored` (RC-69). @since unreleased */
+export interface RecommendSponsoredReport {
+  requested: number;
+  eligible: number;
+  placed: number;
+  dropped: Array<{
+    id: string;
+    reason: "unknown_item" | "filtered" | "hidden" | "below_relevance" | "no_position";
+  }>;
+}
+
 /** The one recommend body (docs/recommendations.md); the SDK adds the subject. */
 export interface RecommendOpts {
   /** A slot defined in config: supplies catalog, strategy, filters, rules and an experiment. */
@@ -252,7 +314,9 @@ export interface RecommendOpts {
    * excludeSeen, excludeAnchors, excludePurchased, excludeIds, `interactedOnly` (`["viewed" | "saved" | "offered"]`: only what the person touched; needs consent, with `back_in_stock`, `price_dropped`, `newest`, `popular` or `trending`), `seenWithinDays` (1 to 365, default 30), `purchasedWithinDays` (1 to 400, default 365), and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: RecommendFilters | Record<string, unknown>;
   /** pin, boost, bury, diversity and `explore: {share}` (0 to 0.5: that share of the list is catalog items the strategy did not rank, flagged `exploration`). */
-  rules?: Record<string, unknown>;
+  rules?: RecommendRules | Record<string, unknown>;
+  /** Paid candidates placed at fixed positions among the organic items (RC-69). @since unreleased */
+  sponsored?: RecommendSponsored;
   /**
    * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
    * `(1 - w) * caller + w * personal`. 0 keeps your order (by `candidates[].score`, else by position),
@@ -439,7 +503,8 @@ export type RecommendReasonCode =
   | "followed_owner"
   | "ending_soon"
   | "more_from_owner"
-  | "exploration";
+  | "exploration"
+  | "sponsored";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -497,6 +562,7 @@ export interface RemovedItem {
     | "preference"
     | "not_live"
     | "collapsed"
+    | "fatigued"
     | "filtered"
     | (string & {});
 }
@@ -514,6 +580,10 @@ export interface RecMeta {
   nextCursor?: string;
   /** Blended answers (RC-58): how many items each component served. */
   mix?: RecMixServed[];
+  /** `sponsored` sent (RC-69): how many candidates were eligible and placed, and why the others were dropped. */
+  sponsored?: RecommendSponsoredReport;
+  /** `fatigue_inactive`: `rules.fatigue` did nothing (no impression memory, no subject or no consent). */
+  warnings?: Array<"fatigue_inactive" | (string & {})>;
   /** The request's scope, echoed. */
   scope?: { owner: string };
   /** True when the request's `session` shaped the answer. */
@@ -609,6 +679,8 @@ function recItems(
     available: r.available,
     nextCursor: r.nextCursor,
     mix: r.mix,
+    sponsored: r.sponsored,
+    warnings: r.warnings,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
     serverTiming,
@@ -690,6 +762,8 @@ export interface RecItem {
   exploration?: boolean;
   /** `true` on an item `topUp` added from a fallback strategy; its `reason.code` says which. */
   fallback?: boolean;
+  /** `true` on an item placed by `sponsored` (reason code `sponsored`): show the Sponsored label (RC-69). */
+  sponsored?: boolean;
   /** Provenance of the reason: first_party, profile_interests or catalog. */
   source?: "first_party" | "profile_interests" | "catalog";
   /** When the ranking was computed (ISO 8601). */
@@ -716,6 +790,11 @@ export interface RecommendationShownProps {
   variant?: string;
   itemIds?: string[];
   viewedItemIds?: string[];
+  /**
+   * The sponsored items of the list (RC-69), kept apart from `itemIds` so the report counts them as
+   * their own line: send `answer.items.filter((i) => i.sponsored)` here and the rest in `itemIds`.
+   */
+  sponsoredItemIds?: string[];
   /** The `searchId` of the search that produced the list. */
   searchId?: string;
 }
@@ -731,8 +810,27 @@ export interface RecommendationClickedProps {
   strategy?: string;
   variant?: string;
   position?: number;
+  /** `true` when the item was a sponsored placement (RC-69). */
+  sponsored?: boolean;
   /** The `searchId` of the search that produced the list. */
   searchId?: string;
+}
+
+/**
+ * Attributes of `recommendation_dismissed` (RC-68): the visitor said "not interested". With scope
+ * `item` (default) the item goes to the visitor's `not_interested` list, with `brand` its brand goes
+ * to `hidden_brands`; both stop it being recommended again. It needs no consent: it is the visitor's
+ * own choice.
+ *
+ * @since unreleased
+ */
+export interface RecommendationDismissedProps {
+  recId: string;
+  itemId: string;
+  slot?: string;
+  strategy?: string;
+  variant?: string;
+  scope?: "item" | "brand";
 }
 
 /** The filters GET /v1/recommend reads (RC-78); any other filter, and any non-scalar value, needs POST. */
