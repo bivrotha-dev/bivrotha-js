@@ -330,6 +330,7 @@ exported symbol has no release.
 | `RecommendOpts` | `offset` | unreleased |
 | `RecommendOpts` | `interestContext` | unreleased |
 | `RecommendOpts` | `weights` | 0.4.1 |
+| `RecommendOpts` | `vector` | unreleased |
 | `RecommendOpts` | `scope` | unreleased |
 | `RecommendOpts` | `preferences` | unreleased |
 | `RecommendOpts` | `session` | unreleased |
