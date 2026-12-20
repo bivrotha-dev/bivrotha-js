@@ -105,6 +105,13 @@ server code can read). `identify({ accountId })` links it to your user id; `rese
 starts a new anonymous id. Emails and phones are never accepted from the browser: send them from your
 server with `@bivrotha/node`.
 
+### Opting a person out of scoring
+
+A person's objection to automated decisions is a stated preference. Record it from your server with
+`@bivrotha/node` (`await bivrotha.preferences.set(subject, { automated_decision_opt_out: true })`),
+or from the browser with `identify` and the trait `predictions_scores.automated_decision_opt_out`.
+Scores and score history of the person are deleted and none are made until it is cleared.
+
 ## Entry points
 
 | Import                  | Use                                                                                  |
