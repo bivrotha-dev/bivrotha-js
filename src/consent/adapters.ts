@@ -27,6 +27,17 @@ function make(
 }
 
 /**
+ * A gate that can also hand the CMP's IAB string over (CS-84). The string is what the CMP last
+ * published: a GPP string (`gppGate`) or a TCF TC string (`tcfGate`); undefined until the CMP has
+ * decided. Pass it as `consentString` with the consent write so the receipt keeps the exact signal.
+ */
+export interface ConsentStringGate extends ConsentGate {
+  /** The CMP's current IAB string, or undefined when it has none yet. */
+  consentString(): string | undefined;
+}
+const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+/**
  * CMP category per purpose. Recommendations ride on the personalization category and measurement on
  * the analytics one (same legal basis); purposes a CMP has no category for stay unknown (fail closed).
  */
@@ -137,8 +148,8 @@ export function consentModeGate(): ConsentGate {
 }
 
 /** IAB GPP US national: any opt-out (sale/sharing/targeted ads) = denied; otherwise unknown (usnat grants nothing for analytics/personalization). */
-export function gppGate(): ConsentGate {
-  return make(
+export function gppGate(): ConsentStringGate {
+  const gate = make(
     () => {
       const sec = win().__gpp?.("getSection", null, "usnat") as W | undefined;
       if (!sec) return undefined;
@@ -151,6 +162,16 @@ export function gppGate(): ConsentGate {
       return () => {};
     },
   );
+  return {
+    ...gate,
+    consentString: () => {
+      try {
+        return str((win().__gpp?.("getGPPData") as W | undefined)?.gppString);
+      } catch {
+        return undefined;
+      }
+    },
+  };
 }
 
 /** Osano: ANALYTICS / PERSONALIZATION / MARKETING ("ACCEPT" / "DENY"); unknown before a choice. */
@@ -212,7 +233,7 @@ export function iubendaGate(): ConsentGate {
  * IAB TCF v2.2 via __tcfapi: measurement = purposes 1+8, personalization = 1+5+6 (content),
  * advertising = 1+3+4 (ads). Unknown until tcData is loaded with a user action or a shown UI.
  */
-export function tcfGate(): ConsentGate {
+export function tcfGate(): ConsentStringGate {
   let data: W | undefined;
   const need: Record<string, number[]> = { a: [1, 8], p: [1, 5, 6], ad: [1, 3, 4] };
   const pull = () =>
@@ -221,7 +242,7 @@ export function tcfGate(): ConsentGate {
         data = d;
       }
     });
-  return make(
+  const gate = make(
     via(cats("a", "p", "ad"), (k) => {
       if (!data) pull();
       if (!data) return undefined;
@@ -240,6 +261,13 @@ export function tcfGate(): ConsentGate {
       return () => win().__tcfapi?.("removeEventListener", 2, () => {}, id);
     },
   );
+  return {
+    ...gate,
+    consentString: () => {
+      if (!data) pull();
+      return str(data?.tcString);
+    },
+  };
 }
 
 /**
