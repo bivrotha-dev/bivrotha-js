@@ -16,24 +16,46 @@ export class GroupTokenError extends Error {
 /** A count under the organisation's floor is a band, never a value. */
 export type BandedCount = number | { value: null; band: string };
 
+/** An amount of money: `amount` is a decimal string. */
+export interface GroupMoney {
+  currency: string;
+  amount: string;
+}
+
+/** An item and how often the person did the thing with it at the group. */
+export interface GroupItemCount {
+  itemId: string;
+  count: number;
+  lastAt: string | null;
+}
+
+/** A category or brand the person looked at or bought at the group. */
+export interface GroupFacet {
+  value: string;
+  viewed: number;
+  bought: number;
+}
+
 /** One person's relationship with one group (GET /v1/groups/{group}/subjects/{subject}). */
 export interface GroupSubject {
-  groupId: string;
-  subjectId: string;
+  groupId?: string;
+  /** The subject, echoed exactly as the caller sent it. */
+  subject: string;
   known: boolean;
+  purpose?: string;
   access?: { allowed: boolean; reason?: string };
-  firstSeen?: string;
-  lastSeen?: string;
+  firstSeen?: string | null;
+  lastSeen?: string | null;
   events30d?: number;
-  items?: Record<string, unknown>[];
-  offers?: Record<string, unknown>;
-  orders?: Record<string, unknown>;
-  spend?: Record<string, unknown>;
-  returns?: Record<string, unknown>;
-  messages?: Record<string, unknown>;
-  categories?: string[];
-  brands?: string[];
-  audiences?: string[];
+  items?: { viewed: GroupItemCount[]; saved: GroupItemCount[] };
+  offers?: { count: number; lastAt: string | null };
+  orders?: { count: number; firstAt: string | null; lastAt: string | null };
+  spend?: GroupMoney[];
+  returns?: { count: number; refunded: GroupMoney[] };
+  messages?: { count: number; lastAt: string | null };
+  categories?: GroupFacet[];
+  brands?: GroupFacet[];
+  audiences?: { id: string; name: string }[];
   traits?: Record<string, unknown>;
 }
 
@@ -98,10 +120,10 @@ export function groupClient(o: GroupClientOptions): GroupClient {
     async subjects(list, opts) {
       if (list.length < 1 || list.length > MAX_GROUP_SUBJECTS)
         throw new RangeError(`subjects takes 1 to ${MAX_GROUP_SUBJECTS} people`);
-      const r = await call<{ subjects: GroupSubject[] }>("POST", `/subjects/lookup${qs(opts)}`, {
+      const r = await call<{ results: GroupSubject[] }>("POST", `/subjects/lookup${qs(opts)}`, {
         subjects: list,
       });
-      return r.subjects;
+      return r.results;
     },
     setSubjectTraits: (s, traits) =>
       call("PUT", `/subjects/${encodeURIComponent(s)}`, { traits }),

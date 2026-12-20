@@ -11,14 +11,14 @@ describe("groupClient", () => {
     return { calls, c: groupClient({ token: "g1.a.b", group: "s 1", host: "https://e/", fetch: f }) };
   };
   it("sends the token as a bearer on the group's own path", async () => {
-    const { c, calls } = mk(200, { subjectId: "u1", known: true });
+    const { c, calls } = mk(200, { subject: "u1", known: true });
     await c.subject("u1");
     expect(calls[0]?.url).toBe("https://e/v1/groups/s%201/subjects/u1");
     expect(calls[0]?.init.headers).toMatchObject({ authorization: "Bearer g1.a.b" });
   });
   it("returns the batch in order and refuses a bad size before any request", async () => {
-    const { c, calls } = mk(200, { subjects: [{ subjectId: "a" }, { subjectId: "b" }] });
-    expect((await c.subjects(["a", "b"])).map((s) => s.subjectId)).toEqual(["a", "b"]);
+    const { c, calls } = mk(200, { results: [{ subject: "a", known: true }, { subject: "b", known: false }] });
+    expect((await c.subjects(["a", "b"])).map((s) => s.subject)).toEqual(["a", "b"]);
     await expect(c.subjects([])).rejects.toThrow(RangeError);
     await expect(c.subjects(Array(101).fill("x"))).rejects.toThrow(RangeError);
     expect(calls).toHaveLength(1);
