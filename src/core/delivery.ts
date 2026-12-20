@@ -11,6 +11,7 @@ import { BivrothaError, failed, sentIds } from "./errors";
 import type { Queue } from "./queue";
 import { noteSdkVersion, redact, rejectReason, sdkStatusOf } from "./rules";
 import type { Store } from "./storage";
+import type { Transport } from "./transport";
 import type {
   ConsentGate,
   ConsentStatus,
@@ -22,14 +23,11 @@ import type {
   Purpose,
   Receipt,
   RemoteConfig,
-  RequestInfo,
-  ResponseInfo,
   StoredConsent,
   WireEvent,
   WrongRegion,
 } from "./types";
 import { scrubContext } from "./url-strip";
-import { uuidv7 } from "./uuid";
 
 /** What both halves of the client read and write. */
 export interface Shared {
@@ -61,6 +59,8 @@ export interface DeliveryEnv {
   configured: string;
   retry: { maxRetries: number; baseDelayMs: number; maxDelayMs: number };
   appHeaders: Record<string, string>;
+  /** The one http path and the beacon, shared with the client's own revoke notice. */
+  tr: Transport;
   cfgStore: Store;
   configKey: string;
   cfgSubs: Set<(c: RemoteConfig) => void>;
@@ -90,11 +90,8 @@ export interface Delivery {
   firstConfig(): Promise<void>;
   /** The consent answer goes to the edge (CS-27). */
   record(): void;
-  /** Sends the consent.revoke notice (CS-35) whose body the client built. */
-  revoke(body: string): void;
   /** The consent section of the visitor's profile document, for a stored-consent gate (CS-12). */
   readStored(): Promise<StoredConsent | undefined>;
-  http(op: string, u: string, init?: RequestInit): Promise<Response>;
   /** reset(): what was held for the old person goes. */
   forget(): void;
   destroy(): void;
@@ -108,21 +105,6 @@ const b64url = (s: string) =>
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
-
-/**
- * True when a cross-origin request with these headers already needs a preflight: any header
- * outside the CORS-safelisted set (a JSON content type is not one).
- */
-function preflights(h: Record<string, string>): boolean {
-  return Object.entries(h).some(([k, v]) => {
-    const n = k.toLowerCase();
-    if (n === "accept" || n === "accept-language" || n === "content-language") return false;
-    return !(
-      n === "content-type" &&
-      /^(text\/plain|multipart\/form-data|application\/x-www-form-urlencoded)/i.test(v)
-    );
-  });
-}
 
 /** The edge's receipt statuses; anything else it might add is reported as `unknown`. */
 const RECEIPT_STATUSES = [
@@ -201,121 +183,16 @@ const within = <T>(p: Promise<T>, ms: number): Promise<T | undefined> =>
   });
 
 export function createDelivery(env: DeliveryEnv): Delivery {
-  const { opts, dom, s, q, log, gate, ns, configured, retry, appHeaders } = env;
+  const { opts, dom, s, q, log, gate, ns, configured, retry, appHeaders, tr } = env;
   const { cfgStore, configKey, cfgSubs, sentSubs, noted } = env;
   const { endpoint, url, granted, reportError } = env;
-  let lastId = ""; // the request id of the batch send() or a beacon handled last
   let holdUntil = 0; // the edge said the bucket is empty: no send before this time
   let quotaWarned = false; // 429 quota_exceeded: the one console warning (OP-45)
   let quotaPaused = false; // the last send met quota_exceeded: the queue is kept, nothing is retried
   let cfgAt = 0; // when the config was last confirmed (a worker revalidates on flush, not on a timer)
 
-  // ---- one http path (DX-18) and the client request id (DX-92) ----
-  const hook = <T>(f: ((r: T) => void) | undefined, r: T) => {
-    try {
-      f?.(r);
-    } catch (e) {
-      reportError("hook", e);
-    }
-  };
-  const newId = () => {
-    try {
-      return (opts.requestId ?? uuidv7)();
-    } catch {
-      return uuidv7();
-    }
-  };
-  /**
-   * Stamps a request with an id and describes it for onRequest. The id travels as the X-Request-Id
-   * header when `requestIdHeader` is set or the request already preflights; as the `rid` query
-   * parameter on writes, beacons and pixels (`via: "query"`); a plain GET carries none, because a
-   * header would add a preflight and a query parameter would defeat the edge's cache.
-   */
-  function mark(op: string, u: string, init: RequestInit, attempt: number, via?: "query") {
-    const method = init.method ?? "GET";
-    const headers = { ...(init.headers as Record<string, string> | undefined) };
-    const id = newId();
-    let out = u;
-    let sent = id;
-    if (via !== "query" && (opts.requestIdHeader || (method === "GET" && preflights(headers))))
-      headers["X-Request-Id"] = id;
-    else if (via === "query" || method !== "GET")
-      out = `${u}${u.includes("?") ? "&" : "?"}rid=${encodeURIComponent(id)}`;
-    else sent = "";
-    let path = out;
-    try {
-      path = new URL(out).pathname;
-    } catch {
-      // a relative endpoint: the url is the path
-    }
-    const info: RequestInfo = {
-      op,
-      method,
-      url: out,
-      path,
-      attempt,
-      requestId: sent,
-      client: "edge",
-      ...(typeof init.body === "string"
-        ? { bytes: new TextEncoder().encode(init.body).length }
-        : {}),
-    };
-    return { url: out, init: { ...init, headers }, info };
-  }
-  async function http(op: string, u: string, init: RequestInit = {}, attempt = 0) {
-    const m = mark(op, u, init, attempt);
-    hook(opts.onRequest, m.info);
-    const t0 = performance.now();
-    const answer = (status: number, requestId: string, error?: unknown): ResponseInfo => ({
-      ...m.info,
-      requestId,
-      status,
-      durationMs: performance.now() - t0,
-      ok: status >= 200 && status < 300,
-      // only the batch is retried by the client itself
-      willRetry:
-        op === "batch" &&
-        (status === 0 || status === 408 || status === 429 || status >= 500) &&
-        (retry.maxRetries <= 0 || attempt + 1 < retry.maxRetries),
-      ...(error === undefined ? {} : { error }),
-    });
-    try {
-      const res = await (opts.fetch ?? fetch)(m.url, m.init);
-      if (m.info.requestId) sentIds.set(res, m.info.requestId);
-      const rid = res.headers?.get?.("x-request-id") || m.info.requestId;
-      hook(opts.onResponse, answer(res.status, rid));
-      return res;
-    } catch (e) {
-      if (e && typeof e === "object" && m.info.requestId)
-        Object.assign(e, { requestId: m.info.requestId });
-      hook(opts.onResponse, answer(0, m.info.requestId, e));
-      throw e;
-    }
-  }
-  // `vt` is the write-proof token where a header cannot be set (EV-23).
-  const vtq = (t?: string) => (t ? `&vt=${encodeURIComponent(t)}` : "");
-  // A beacon cannot carry the app id header: with an app id the caller's fetch path is used. With an
-  // injected fetch there is no sendBeacon at all: the same send is a keepalive fetch of it.
-  const beacon = (body: string, op = "batch", t?: string): boolean => {
-    if (opts.fetch || heldIdentity) {
-      void http(op, url("/v1/batch"), {
-        method: "POST",
-        body,
-        keepalive: true,
-        headers: {
-          ...appHeaders,
-          ...heldIdentityHeaders(),
-          ...(t ? { "X-Bivrotha-Visitor": t } : {}),
-        },
-      }).catch(() => {});
-      return true;
-    }
-    if (opts.appId || !dom || !navigator.sendBeacon) return false;
-    const m = mark(op, url("/v1/batch") + vtq(t), { method: "POST", body }, 0, "query");
-    hook(opts.onRequest, m.info); // a beacon has no answer to report
-    lastId = m.info.requestId;
-    return navigator.sendBeacon(m.url, body) === true;
-  };
+  // the one http path (DX-18) and the beacon are the core chunk's (transport.ts)
+  const { http, mark, hook, beacon, vtq } = tr;
   // ---- write proof (EV-23) ----
   let proofToken: string | undefined;
   // "v1.<expiry seconds>.<mac>": expired (or about to) tokens are asked for again
@@ -336,19 +213,16 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     return proofToken;
   }
   // ---- identity proof (IN-71) ----
-  let heldIdentity: string | undefined; // the last token obtained: the only one a page-hide send can use
   async function identityHeaders(): Promise<Record<string, string>> {
     if (!opts.identityToken) return {};
     try {
-      heldIdentity = (await opts.identityToken()) || undefined;
+      tr.heldIdentity = (await opts.identityToken()) || undefined;
     } catch (e) {
-      heldIdentity = undefined;
+      tr.heldIdentity = undefined;
       reportError("identityToken", e);
     }
-    return heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
+    return tr.heldIdentityHeaders();
   }
-  const heldIdentityHeaders = (): Record<string, string> =>
-    heldIdentity ? { "X-Bivrotha-Identity": heldIdentity } : {};
 
   // A 421 wrong_region is remembered for the tab's session for an hour, so a new page does not probe again.
   const haltKey = `${ns}wr`;
@@ -474,11 +348,11 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     const body = wire(batch);
     const transport = viaFetch || !dom ? "fetch" : (opts.transport ?? "fetch");
     // with an injected fetch the send below is already a keepalive fetch, and its answer is checked
-    lastId = "";
+    tr.lastId = "";
     let tok = await writeProof();
     // beacon and image transports are fire and forget: no answer to read, so every receipt is unknown
     const unanswered = (): Answer => {
-      const requestId = lastId || undefined;
+      const requestId = tr.lastId || undefined;
       s.lastSend = {
         at: new Date().toISOString(),
         events: batch.length,
@@ -553,8 +427,8 @@ export function createDelivery(env: DeliveryEnv): Delivery {
           if (perr) throw perr;
         }
       }
-      lastId = res.headers?.get?.("x-request-id") || sentIds.get(res) || "";
-      const requestId = lastId || undefined;
+      tr.lastId = res.headers?.get?.("x-request-id") || sentIds.get(res) || "";
+      const requestId = tr.lastId || undefined;
       // an answer with nothing left, or a 429, says how long until a request passes
       if (res.status === 429 || res.headers.get("ratelimit-remaining") === "0") {
         const wait = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
@@ -704,7 +578,7 @@ export function createDelivery(env: DeliveryEnv): Delivery {
       q.drop(head.length);
       s.failures = 0;
       s.nextRetryAt = undefined;
-      if (batch.length) for (const f of sentSubs) f(batch, lastId);
+      if (batch.length) for (const f of sentSubs) f(batch, tr.lastId);
       s.sending = false;
       if (q.items.length > 0) env.schedule(0);
       return {
@@ -862,18 +736,6 @@ export function createDelivery(env: DeliveryEnv): Delivery {
       });
   }
 
-  /** The consent.revoke notice (CS-35): sent without storage, carries no profile data. */
-  function revoke(body: string) {
-    if (!beacon(body, "revoke")) {
-      void http("revoke", url("/v1/batch"), {
-        method: "POST",
-        body,
-        keepalive: true,
-        headers: { ...appHeaders, ...heldIdentityHeaders() },
-      }).catch(() => {});
-    }
-  }
-
   // ---- page events ----
   const onHide = () => {
     if (document.visibilityState !== "hidden" || !granted() || q.items.length === 0 || s.halted)
@@ -887,7 +749,7 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     // eventId dedupes if the beacon and a fetch both land
     if (beacon(wire(batch), "batch", heldProof())) {
       q.drop(head.length);
-      for (const f of sentSubs) f(batch, lastId);
+      for (const f of sentSubs) f(batch, tr.lastId);
     }
   };
   const onOnline = () => {
@@ -924,12 +786,10 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     flush,
     firstConfig,
     record,
-    revoke,
     readStored,
-    http,
     forget() {
       proofToken = undefined;
-      heldIdentity = undefined; // the next person's token is asked for
+      tr.heldIdentity = undefined; // the next person's token is asked for
       recorded = "";
     },
     destroy() {

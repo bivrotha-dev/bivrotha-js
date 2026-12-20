@@ -18,6 +18,7 @@ import {
   type Store,
 } from "./storage";
 import { eventTraceparent } from "./trace";
+import { createTransport } from "./transport";
 import type {
   Attrs,
   CampaignContext,
@@ -593,6 +594,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId ? { "X-Bivrotha-App": opts.appId } : {};
+  const tr = createTransport({ opts, dom, url, appHeaders, retry, reportError });
   const batchSize = () => s.cfg.batch?.size ?? opts.batchSize ?? 20;
   const interval = () => s.cfg.batch?.intervalMs ?? opts.flushIntervalMs ?? 2000;
   // undefined = the config names an unknown purpose: fail closed, the event is never sent
@@ -783,7 +785,16 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     const body = JSON.stringify({
       events: [make("consent.revoke", purposes ? { purposes: [...purposes] } : {})],
     });
-    via((d) => d.revoke(body));
+    if (!tr.beacon(body, "revoke")) {
+      void tr
+        .http("revoke", url("/v1/batch"), {
+          method: "POST",
+          body,
+          keepalive: true,
+          headers: { ...appHeaders, ...tr.heldIdentityHeaders() },
+        })
+        .catch(() => {});
+    }
   }
 
   /** Called on consent change and at init. */
@@ -1044,6 +1055,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     configured,
     retry,
     appHeaders,
+    tr,
     cfgStore,
     configKey,
     cfgSubs,
@@ -1190,7 +1202,8 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       // the old answers is removed if nothing grants any more. onConsentChange fires either way.
       gate.clear?.();
       tokenDropped = true;
-      dv?.forget(); // the write proof, the identity token and the recorded answer of the old person
+      tr.heldIdentity = undefined; // the next person's token is asked for
+      dv?.forget(); // the write proof and the recorded answer of the old person
       quietRevoke = true;
       try {
         onConsent();
@@ -1226,7 +1239,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
         ...(opts.groupId ? { account: opts.groupId } : {}),
         ...groupsByKind,
       }),
-      http: (op, u, init) => load().then((d) => d.http(op, u, init)),
+      http: (op, u, init) => tr.http(op, u, init),
       injected: opts.fetch !== undefined,
       visitorToken,
     }),
