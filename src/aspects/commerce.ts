@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Catalog-agnostic shopping preferences: sizes, fit, colors, materials, brands, price sensitivity, discount affinity, channel and basket behavior.: 230 aspects. */
+/** Catalog-agnostic shopping preferences: sizes, fit, colors, materials, brands, price sensitivity, discount affinity, channel and basket behavior.: 231 aspects. */
 export interface CommerceAspects {
   /** Size profile complete */
   "commerce.size_profile_complete"?: number;
@@ -464,6 +464,8 @@ export interface CommerceAspects {
   "commerce.coupon_stacking_attempts_90d"?: number;
   /** Gift order value ratio */
   "commerce.gift_order_value_ratio"?: number;
+  /** Incentive mix */
+  "commerce.incentive_mix"?: Record<string, unknown>;
 }
 /** Every aspect key of the commerce domain. */
 export type CommerceAspectKey = keyof CommerceAspects;

@@ -227,11 +227,8 @@ export type AspectDomain =
   | "weddings"
   | "weight_management"
   | "wholesale_distribution"
-  | "yoga_mindfulness"
-  | "aj-p10"
-  | "mk-p32"
-  | "mk-p51";
-/** Every standard aspect key (14662). Custom org fields are plain strings. */
+  | "yoga_mindfulness";
+/** Every standard aspect key (14663). Custom org fields are plain strings. */
 export type AspectKey =
   | "accessibility.accommodations_requested"
   | "accessibility.needs_declared_at"
@@ -14870,6 +14867,7 @@ export type AspectKey =
   | "yoga_mindfulness.apparel_spend_band"
   | "apparel.vintage_size_offset"
   | "apparel.measurement_first_shopper"
+  | "commerce.incentive_mix"
   | "collectibles.collection_focuses"
   | "collectibles.franchise_names"
   | "collectibles.min_grade_accepted"
@@ -15405,6 +15403,7 @@ export interface AspectValues {
   "weddings.cultural_traditions": Array<string>;
   "wholesale_distribution.reseller_certificate_jurisdictions": Array<string>;
   "apparel.vintage_size_offset": Record<string, number>;
+  "commerce.incentive_mix": Record<string, number>;
   "collectibles.franchise_names": Array<string>;
   "collectibles.grading_service_names": Array<string>;
   "footwear.model_line_names": Array<string>;
