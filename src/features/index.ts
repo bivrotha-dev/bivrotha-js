@@ -272,6 +272,8 @@ export interface RecommendRules {
   explore?: { share: number };
   /** RC-62: for_you and new_for_you: how much the person's recent items lift items that look like them, per vector space (0 to 1, default 0.3). */
   vectorBlend?: number;
+  /** RC-63, `complements`: the weights (0 to 1; 0 turns a term off) of the score: price 0.2, style 0.2, owner 0.1, coBuy 0.15. */
+  complements?: { weights?: { price?: number; style?: number; owner?: number; coBuy?: number } };
   /** Shown too often without a click: demote or leave out (needs the org's impression memory). */
   fatigue?: RecommendFatigue;
 }
@@ -616,7 +618,8 @@ export type RecommendReasonCode =
   | "sponsored"
   | "bundle_with"
   | "good_price"
-  | "visually_similar";
+  | "visually_similar"
+  | "complements";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
