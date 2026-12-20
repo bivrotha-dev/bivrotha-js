@@ -54,11 +54,7 @@ export interface SizeEntry {
  * standard name, an aspect key a person can state (its sources include `declared`), or an org's
  * own key. Other strings are accepted: the org's custom keys are not known to the SDK.
  */
-export type PreferenceKey =
-  | StandardPreferenceKey
-  | AspectKey
-  | CustomAspectKey
-  | (string & {});
+export type PreferenceKey = StandardPreferenceKey | AspectKey | CustomAspectKey | (string & {});
 
 /** The pattern of a preference key: a name, or `domain.field`. */
 export const PREFERENCE_KEY = /^[a-z][a-z0-9_]{0,63}(\.[a-z][a-z0-9_]{0,63})?$/;
