@@ -90,6 +90,7 @@ export type {
   RecommendField,
   RecommendFilters,
   RecommendMixEntry,
+  RecommendOffer,
   RecommendOpts,
   RecommendPreferenceRule,
   RecommendRange,
