@@ -1,4 +1,5 @@
 export {
+  type ConsentStringGate,
   consentModeGate,
   cookiebotGate,
   cookieyesGate,
