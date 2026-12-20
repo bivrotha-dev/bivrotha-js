@@ -14,12 +14,28 @@ export interface JsonSchema {
   items?: JsonSchema;
   enum?: (string | number)[];
   additionalProperties?: boolean;
+  /** EV-60: the event or attribute is on its way out; the generated type carries `@deprecated`. */
+  deprecated?: boolean;
+  "x-bv-sunset"?: string;
+  "x-bv-replacement"?: string;
 }
 
 const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const key = (k: string) => (IDENT.test(k) ? k : JSON.stringify(k));
 const doc = (d: string | undefined, pad: string) =>
   d ? `${pad}/** ${d.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim()} */\n` : "";
+
+/** The doc comment of a node: its description and, when deprecated, `@deprecated` with the replacement and the sunset day (EV-60). */
+function docOf(s: JsonSchema, pad: string): string {
+  const d = s.description?.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
+  if (!s.deprecated) return doc(d, pad);
+  const use = s["x-bv-replacement"] ? ` Use ${s["x-bv-replacement"]} instead.` : "";
+  const sunset = s["x-bv-sunset"] ? ` Stops being accepted after ${s["x-bv-sunset"].slice(0, 10)}.` : "";
+  const lines = [...(d ? [d] : []), `@deprecated${use || sunset ? "" : " This is deprecated."}${use}${sunset}`];
+  // the same layout as the CLI's emitters, so one plan writes one file
+  if (lines.length === 1) return `${pad}/** ${lines[0]} */\n`;
+  return `${pad}/**\n${lines.map((l) => `${pad} * ${l}`).join("\n")}\n${pad} */\n`;
+}
 
 /** TypeScript type for one schema node. */
 export function tsType(s: JsonSchema, indent = ""): string {
@@ -41,7 +57,7 @@ export function tsType(s: JsonSchema, indent = ""): string {
       const inner = `${indent}  `;
       const lines = props.map(([k, v]) => {
         const opt = req.has(k) ? "" : "?";
-        return `${doc(v.description, inner)}${inner}${key(k)}${opt}: ${tsType(v, inner)};`;
+        return `${docOf(v, inner)}${inner}${key(k)}${opt}: ${tsType(v, inner)};`;
       });
       if (s.additionalProperties === true) lines.push(`${inner}[key: string]: unknown;`);
       return `{\n${lines.join("\n")}\n${indent}}`;
@@ -67,7 +83,7 @@ export function eventMapSource(
   const body = entries
     .map(([name, s]) => {
       const t = tsType({ ...s, type: "object" }, "  ");
-      return `${doc(s.description, "  ")}  ${key(name)}: ${t};`;
+      return `${docOf(s, "  ")}  ${key(name)}: ${t};`;
     })
     .join("\n");
   // A type alias, not an interface: only aliases satisfy the SDK's `EventMap` index signature.
@@ -86,6 +102,35 @@ export interface RegistryRow {
   version: number;
   status?: string;
   jsonSchema: JsonSchema;
+  /** EV-60: the event's deprecation and its deprecated attributes. */
+  deprecated?: Deprecation | null;
+  deprecatedFields?: Record<string, Deprecation>;
+}
+
+/** What GET /schemas says of a deprecated event or attribute. */
+export interface Deprecation {
+  since?: string;
+  sunset?: string;
+  replacement?: string;
+}
+
+const keywords = (d: Deprecation): JsonSchema => ({
+  deprecated: true,
+  ...(d.sunset ? { "x-bv-sunset": d.sunset } : {}),
+  ...(d.replacement ? { "x-bv-replacement": d.replacement } : {}),
+});
+
+/** A row's schema with the keywords of its event and attribute deprecations (EV-60). */
+function marked(r: RegistryRow): JsonSchema {
+  const s: JsonSchema = { ...r.jsonSchema, title: r.eventName };
+  if (s.properties && r.deprecatedFields)
+    s.properties = Object.fromEntries(
+      Object.entries(s.properties).map(([k, v]) => [
+        k,
+        r.deprecatedFields?.[k] ? { ...v, ...keywords(r.deprecatedFields[k]) } : v,
+      ]),
+    );
+  return r.deprecated ? { ...s, ...keywords(r.deprecated) } : s;
 }
 
 /** Registry rows (or bare schemas with `title`) to schemas, oldest version first so the latest wins. */
@@ -93,7 +138,7 @@ export function fromRegistry(rows: (RegistryRow | JsonSchema)[]): JsonSchema[] {
   return rows
     .map((r) =>
       "eventName" in r
-        ? { v: r.version, s: { ...r.jsonSchema, title: r.eventName } }
+        ? { v: r.version, s: marked(r) }
         : { v: 0, s: r as JsonSchema },
     )
     .sort((a, b) => a.v - b.v)
