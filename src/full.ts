@@ -74,9 +74,12 @@ export {
   type CmpApi,
   cmpGate,
   consentModeGate,
+  dntDenies,
   gpcActive,
+  gpcDenies,
   gppGate,
   registerConsentAlias,
+  setDntPolicy,
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";

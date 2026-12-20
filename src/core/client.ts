@@ -1,4 +1,4 @@
-import { setGpcPolicy } from "../consent/gate";
+import { ALL_PURPOSES, setDntPolicy, setGpcPolicy } from "../consent/gate";
 import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
 import { BivrothaError, failed, sentIds } from "./errors";
@@ -281,9 +281,27 @@ export function createClient(opts: InitOptions): Client {
   if (opts.propertyKey) checkPropertyKey(opts.propertyKey, (m) => makeLogger(opts).warn(m));
   if (typeof window === "undefined" || typeof document === "undefined") return noopClient();
   const release = claimName(opts.name);
-  if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
+  // An explicit respectGpc is the old rule (the signal denies everything) and wins over remote
+  // config; without it the page starts on the safe default (honour GPC, the built-in three) until
+  // the region policy of the sdk-config answer is applied.
+  if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc, ALL_PURPOSES);
+  else setGpcPolicy(true);
+  setDntPolicy(false);
   const log = makeLogger(opts);
-  const gate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
+  const rawGate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
+  // CS-1: where the region's policy (remote config `consent`) is opt_out, a purpose the gate has no
+  // answer for counts as granted when the region lists it in defaultPurposes. "denied" (a banner
+  // refusal, or a GPC/DNT purpose) always wins; with no remote block the gate stays fail closed.
+  const gate: ConsentGate = {
+    status: (p) => {
+      const s = rawGate.status(p);
+      const c = cfg.consent;
+      return s === "unknown" && c?.mode === "opt_out" && c.defaultPurposes.includes(p)
+        ? "granted"
+        : s;
+    },
+    subscribe: (fn) => rawGate.subscribe(fn),
+  };
   const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
   const storageKind = opts.storage ?? "localStorage";
   const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
@@ -531,8 +549,16 @@ export function createClient(opts: InitOptions): Client {
   }
   function applyConfig(next: RemoteConfig, fresh: boolean) {
     cfg = next && typeof next === "object" ? next : {};
+    // The region policy applies to this page load only: it is not cached, because the visitor's
+    // region can differ on the next visit. respectGpc, when given, wins over its GPC half.
+    const { consent: region, ...cacheable } = cfg;
+    if (region && typeof region === "object") {
+      if (opts.respectGpc === undefined) setGpcPolicy(region.honorGpc, region.gpcRemoves);
+      setDntPolicy(region.honorDnt === true, region.dntRemoves);
+      onConsent(); // what the signals deny may have changed
+    }
     // config is not personal data, but storage still waits for consent
-    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cfg));
+    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cacheable));
     for (const f of cfgSubs) f(cfg);
     log.debug("config", cfg);
     // DX-56: one warning or info line per process, shown at the default level ("silent" mutes it)
@@ -760,6 +786,14 @@ export function createClient(opts: InitOptions): Client {
   /** Called on consent change and at init. */
   function onConsent() {
     const g = granted();
+    // regionConsent: ask the edge which policy the visitor's region has before the banner is answered
+    if (
+      !g &&
+      opts.regionConsent &&
+      opts.remoteConfig !== false &&
+      rawGate.status("analytics") === "unknown"
+    )
+      void firstConfig();
     if (g && !wasGranted) {
       wasGranted = true;
       const saved = store.get(`${ns}aid`);

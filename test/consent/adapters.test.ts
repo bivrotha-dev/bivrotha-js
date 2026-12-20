@@ -47,7 +47,10 @@ describe("CMP gates", () => {
     g.OnetrustActiveGroups = ",C0001,C0004,";
     expect(onetrustGate().status("advertising")).toBe("granted");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    expect(onetrustGate().status("analytics")).toBe("denied");
+    // GPC removes advertising here, not analytics: analytics follows the CMP (CS-5)
+    expect(onetrustGate().status("advertising")).toBe("denied");
+    g.OnetrustActiveGroups = ",C0001,C0002,";
+    expect(onetrustGate().status("analytics")).toBe("granted");
   });
   it("Usercentrics grants only ALL_ACCEPTED", () => {
     let state = "SOME_ACCEPTED";

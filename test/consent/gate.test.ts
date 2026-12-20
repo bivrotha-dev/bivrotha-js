@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cmpGate, setGpcPolicy } from "../../src/consent/index";
+import { cmpGate, dntDenies, gpcDenies, setDntPolicy, setGpcPolicy } from "../../src/consent/index";
 import { resolveGate } from "../../src/core/consent";
 import { cookiemonGate } from "../../src/integrations/index";
 
@@ -8,6 +8,9 @@ afterEach(() => {
     value: undefined,
     configurable: true,
   });
+  Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+  setGpcPolicy(true);
+  setDntPolicy(false);
 });
 
 describe("cmpGate", () => {
@@ -75,9 +78,19 @@ describe("cmpGate", () => {
     expect(g.status("analytics")).toBe("granted");
     delete (globalThis as Record<string, unknown>).MyCmp;
   });
-  it("GPC overrides granted", () => {
+  it("GPC denies the purposes it removes; analytics follows the CMP", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    expect(cmpGate({ has: () => true }).status("analytics")).toBe("denied");
+    const g = cmpGate({ has: () => true });
+    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("personalization")).toBe("granted");
+    for (const p of ["advertising", "research", "clean_room"] as const)
+      expect(g.status(p)).toBe("denied");
+  });
+  it("an unset gate stays unknown for a purpose GPC does not remove", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    const g = cmpGate({});
+    expect(g.status("analytics")).toBe("unknown");
+    expect(g.status("advertising")).toBe("denied");
   });
 });
 
@@ -86,14 +99,42 @@ describe("respectGpc policy", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     const g = cmpGate({ has: () => true });
     setGpcPolicy(false);
-    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("advertising")).toBe("granted");
     let inRegion = true;
     setGpcPolicy(() => inRegion);
-    expect(g.status("analytics")).toBe("denied");
+    expect(g.status("advertising")).toBe("denied");
     inRegion = false;
-    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("advertising")).toBe("granted");
     setGpcPolicy(true);
+    expect(g.status("advertising")).toBe("denied");
+  });
+  it("takes the removed set from the region policy (CS-6)", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    const g = cmpGate({ has: () => true });
+    setGpcPolicy(true, ["advertising", "measurement"]);
+    expect(gpcDenies("measurement")).toBe(true);
+    expect(gpcDenies("research")).toBe(false);
+    expect(g.status("measurement")).toBe("denied");
+    expect(g.status("research")).toBe("granted");
+    expect(g.status("analytics")).toBe("granted");
+    setGpcPolicy(true, []);
+    expect(g.status("advertising")).toBe("granted");
+  });
+});
+
+describe("Do Not Track policy (CS-6)", () => {
+  const dnt = (v: string | null) =>
+    Object.defineProperty(navigator, "doNotTrack", { value: v, configurable: true });
+  it("is ignored until the region honours it", () => {
+    dnt("1");
+    const g = cmpGate({ has: () => true });
+    expect(g.status("advertising")).toBe("granted");
+    setDntPolicy(true, ["analytics"]);
+    expect(dntDenies("analytics")).toBe(true);
     expect(g.status("analytics")).toBe("denied");
+    expect(g.status("advertising")).toBe("granted"); // only what dntRemoves lists
+    dnt("0");
+    expect(g.status("analytics")).toBe("granted");
   });
 });
 
