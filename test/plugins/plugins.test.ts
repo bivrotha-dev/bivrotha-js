@@ -93,6 +93,14 @@ describe("built-in plugins", () => {
       "order_completed",
       expect.objectContaining({ orderId: "o1" }),
     );
+    commerce(h).orderCancelled("o1", { reason: "fraud", cancelledBy: "support" });
+    expect(h.track).toHaveBeenLastCalledWith("order_cancelled", {
+      order_id: "o1",
+      reason: "fraud",
+      cancelled_by: "support",
+    });
+    commerce(h).orderCancelled("o2");
+    expect(h.track).toHaveBeenLastCalledWith("order_cancelled", { order_id: "o2" });
     stop?.();
   });
 });

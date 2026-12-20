@@ -127,6 +127,17 @@ export function commerce(h: Pick<PluginHost, "track">) {
       currency: string;
       products: Product[];
     }) => h.track("order_completed", { ...o }),
+    /**
+     * The order was cancelled (MK-69): the conversions of that order id leave revenue, attribution
+     * and recommendation signals, whichever event arrives first. Sent as `order_cancelled` with the
+     * `order_id` attribute the platform matches on.
+     */
+    orderCancelled: (orderId: string, o: { reason?: string; cancelledBy?: string } = {}) =>
+      h.track("order_cancelled", {
+        order_id: orderId,
+        ...(o.reason ? { reason: o.reason } : {}),
+        ...(o.cancelledBy ? { cancelled_by: o.cancelledBy } : {}),
+      }),
   };
 }
 
