@@ -51,6 +51,7 @@ import type {
   LookalikeOpts,
   HiddenItemsPage,
   PreferenceEntry,
+  MessageOutcome,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
@@ -166,6 +167,7 @@ export type {
   LookalikeOpts,
   HiddenItemsPage,
   PreferenceEntry,
+  MessageOutcome,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
@@ -378,6 +380,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   messages: {
     list(o?: { limit?: number }): Promise<InAppMessage[]>;
     markRead(ids: string[]): Promise<number>;
+    /** Unread messages, for a badge. */
+    count(): Promise<number>;
+    /** Records shown (stays unread), clicked or dismissed (both read it); counted once per message. */
+    track(ids: string[], outcome: MessageOutcome): Promise<number>;
   };
   /**
    * Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure`
@@ -608,6 +614,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           messages: {
             list: (o?: { limit?: number }) => lazyFeatures().then((f) => f.messages.list(o)),
             markRead: (ids: string[]) => lazyFeatures().then((f) => f.messages.markRead(ids)),
+            count: () => lazyFeatures().then((f) => f.messages.count()),
+            track: (ids: string[], outcome: MessageOutcome) =>
+              lazyFeatures().then((f) => f.messages.track(ids, outcome)),
           },
         },
         so,
@@ -887,6 +896,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
       markRead: (ids) =>
         browser ? lazyFeatures().then((f) => f.messages.markRead(ids)) : Promise.resolve(0),
+      count: () => (browser ? lazyFeatures().then((f) => f.messages.count()) : Promise.resolve(0)),
+      track: (ids, outcome) =>
+        browser ? lazyFeatures().then((f) => f.messages.track(ids, outcome)) : Promise.resolve(0),
     },
     flagSync: flagSync as Instance<E>["flagSync"],
     flagValueSync: ((key: string, fallback: unknown, o?: FlagOptions) => {
@@ -1043,6 +1055,8 @@ export const hideBrand = (brands: string | string[]) => need().preferences.hideB
 export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),
   markRead: (ids: string[]) => need().messages.markRead(ids),
+  count: () => need().messages.count(),
+  track: (ids: string[], outcome: MessageOutcome) => need().messages.track(ids, outcome),
 };
 /** `flag` without waiting: the held rule set or the bootstrapped variant, else `fallback`. */
 export const flagSync: Instance["flagSync"] = (key, o) => need().flagSync(key, o);
