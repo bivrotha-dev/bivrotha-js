@@ -391,7 +391,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   ): AsyncGenerator<RecItems, void, undefined>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
-  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
+  /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. Seeds with an exclude group (RC-102) also answer `similarity` and `excludeSimilarity`; the score is their difference. */
   lookalikeScore(
     seed: string,
     o?: {
