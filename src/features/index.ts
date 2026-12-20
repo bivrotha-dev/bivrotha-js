@@ -393,6 +393,9 @@ export type RecItems = RecItem[] & {
   strategy?: string;
   slot?: string;
   variant?: string;
+  /** The experiment flag the slot is bound to (`variant` is the arm). */
+  flagKey?: string;
+  /** True when the visitor was really assigned the arm (consent, rollout and audience held): the widgets send `$exposure` for it. */
   /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out), `empty_catalog`, or `unavailable` (the call failed and the SDK resolved an empty list, see `error`); for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
   fallback?: string;
   /** With `fallback: "unavailable"`: what failed. `status` is the HTTP status, 0 for a timeout (`code` `timeout`) or a network error (`network_error`). */
@@ -415,6 +418,8 @@ interface RecWire {
   strategy?: string;
   slot?: string;
   variant?: string;
+  flagKey?: string;
+  exposed?: boolean;
   fallback?: string;
   personalized?: boolean;
   searchId?: string;
@@ -446,6 +451,8 @@ function recItems(
     strategy: r.strategy,
     slot: r.slot ?? o.slot,
     variant: r.variant,
+    flagKey: r.flagKey,
+    exposed: r.exposed,
     fallback: r.fallback,
     personalized: r.personalized,
     removed: r.removed,
