@@ -163,6 +163,10 @@ export type RecommendAttributeMatch =
 export interface RecommendFilters {
   priceMin?: number;
   priceMax?: number;
+  /** Keep items priced at least this share of their `referencePrice` (0.8 = at most 20% under). An item with no reference price does not pass. */
+  priceVsReferenceMin?: number;
+  /** Keep items priced at most this share of their `referencePrice` (0.8 = at least 20% under). */
+  priceVsReferenceMax?: number;
   currency?: string;
   /** A category also covers the ones below it: `Shoes` matches `Shoes > Running` and `Shoes/Running`, not `Shoestring`. */
   categories?: string[];
@@ -250,8 +254,14 @@ export interface RecommendDiversity {
 /** The rules of a recommend request (docs/recommendations.md, "Rules"). @since unreleased */
 export interface RecommendRules {
   pin?: string[];
-  boost?: Array<Record<string, unknown>>;
-  bury?: Array<Record<string, unknown>>;
+  boost?: Array<RecommendRule | Record<string, unknown>>;
+  bury?: Array<RecommendRule | Record<string, unknown>>;
+  /** How much the price and condition the person tends to pick lift an item (0 to 1; defaults 0.4 and 0.2; 0 turns a part off). */
+  affinity?: { price?: number; condition?: number };
+  /** The weight of the stated brand and size (0 to 5, default 0.5); `perField` lifts brand and size separately. */
+  statedPreference?: { weight?: number; perField?: boolean };
+  /** `false` keeps the network's interests out of the ranking. Sending `rules` replaces the slot's rules, so repeat it. */
+  networkInterests?: boolean;
   /** One rule or a list of up to 5, all enforced together (RC-55). */
   diversity?: RecommendDiversity | RecommendDiversity[];
   countOwnerInteractions?: boolean;
@@ -354,7 +364,7 @@ export interface RecommendOpts {
    * sizes (with sizeSystem), colors, materials, departments, genders, inStock,
    * excludeSeen, excludeAnchors, excludePurchased, excludeIds, `interactedOnly` (`["viewed" | "saved" | "offered"]`: only what the person touched; needs consent, with `back_in_stock`, `price_dropped`, `newest`, `popular` or `trending`), `seenWithinDays` (1 to 365, default 30), `purchasedWithinDays` (1 to 400, default 365), and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: RecommendFilters | Record<string, unknown>;
-  /** pin, boost, bury, diversity and `explore: {share}` (0 to 0.5: that share of the list is catalog items the strategy did not rank, flagged `exploration`). */
+  /** pin, boost, bury, diversity, `affinity`, `statedPreference`, `networkInterests` and `explore: {share}` (0 to 0.5: that share of the list is catalog items the strategy did not rank, flagged `exploration`). */
   rules?: RecommendRules | Record<string, unknown>;
   /** Paid candidates placed at fixed positions among the organic items (RC-69). @since unreleased */
   sponsored?: RecommendSponsored;
@@ -512,7 +522,32 @@ export type RecommendField =
   | "authenticity"
   | "riskScore"
   | "ownerStatus"
-  | "ownerRating";
+  | "ownerRating"
+  | "referencePrice"
+  | "priceVsReference";
+/** The bounds of a rule `range`: at least one; numbers, or times (RFC 3339 text or unix seconds) on createdAt, updatedAt and restockedAt. */
+export interface RecommendRuleRange {
+  gte?: number | string;
+  gt?: number | string;
+  lte?: number | string;
+  lt?: number | string;
+}
+
+/** A boost or bury entry: `value`, `values`, `range` or `decay` on `field` (or `preference`, naming a stated list), with a `weight`. */
+export interface RecommendRule {
+  field: string;
+  value?: string;
+  values?: string[];
+  range?: RecommendRuleRange;
+  /** createdAt, updatedAt or restockedAt: a half-life from `1h` to `365d` (units h, d, w). */
+  decay?: string;
+  /** With price, previousPrice or referencePrice: ISO 4217; other currencies never match. */
+  currency?: string;
+  preference?: string;
+  weight?: number;
+  op?: "eq" | "lt" | "lte" | "gt" | "gte";
+}
+
 /** Answered with every item whatever `fields` selects. */
 export type RecommendAlwaysField =
   | "id"
@@ -552,7 +587,8 @@ export type RecommendReasonCode =
   | "more_from_owner"
   | "exploration"
   | "sponsored"
-  | "bundle_with";
+  | "bundle_with"
+  | "good_price";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -709,6 +745,7 @@ interface RecWire {
   total?: number;
   wearer?: string;
   wearerConfidence?: number;
+  networkInterests?: boolean;
   items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
 }
 type RecWireFull = RecWire & RecMeta;
@@ -755,6 +792,7 @@ function recItems(
     warnings: r.warnings,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
+    networkInterests: r.networkInterests,
     serverTiming,
   }) as RecItems;
 }
@@ -849,6 +887,10 @@ export interface RecItem {
   };
   /** With `fields: ["productKey"]` (RC-60). */
   productKey?: string;
+  /** With `fields: ["referencePrice"]`: the item's usual price in its currency, as sent or computed. */
+  referencePrice?: number;
+  /** With `fields: ["priceVsReference"]`: price / referencePrice (below 1 is under the usual price). */
+  priceVsReference?: number;
   /** The stated preference keys that lifted this item (a preference rule matched). */
   preferences?: string[];
   /** `true` on an item `rules.explore` added; its `reason.code` is `exploration`. */
