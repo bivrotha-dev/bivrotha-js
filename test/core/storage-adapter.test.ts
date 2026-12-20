@@ -52,11 +52,13 @@ let accepted: Wire[] = [];
 /** The events of every batch the edge accepted, with the batch's shared fields put back. */
 const sent = () =>
   accepted.flatMap((b) =>
-    b.events.map((e): Ev => ({
-      ...e,
-      subject: { ...b.defaults?.subject, ...e.subject },
-      context: { ...b.defaults?.context, ...e.context },
-    })),
+    b.events.map(
+      (e): Ev => ({
+        ...e,
+        subject: { ...b.defaults?.subject, ...e.subject },
+        context: { ...b.defaults?.context, ...e.context },
+      }),
+    ),
   );
 
 const base = { propertyKey: "bvp_test", remoteConfig: false } as const;

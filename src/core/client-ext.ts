@@ -141,7 +141,9 @@ export function installExt(k: Kernel): Hooks {
       q.persist = false;
     } else {
       // still granted, some other purpose withdrawn: the edge revokes just those (CS-35)
-      const withdrawn = PURPOSES.filter((p) => seen[p] === "granted" && gate.status(p) === "denied");
+      const withdrawn = PURPOSES.filter(
+        (p) => seen[p] === "granted" && gate.status(p) === "denied",
+      );
       if (withdrawn.length && !opts.recordConsent && !v.quiet) sendRevokeNotice(withdrawn);
     }
     for (const p of PURPOSES) seen[p] = gate.status(p);

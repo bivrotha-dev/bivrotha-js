@@ -13,8 +13,8 @@ import type {
 } from "./types";
 
 export { type Client, noopClient, SDK_VERSION } from "./client-base";
-export { canonicalPurpose, PURPOSES } from "./purpose";
 export { globMatch } from "./glob";
+export { canonicalPurpose, PURPOSES } from "./purpose";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 

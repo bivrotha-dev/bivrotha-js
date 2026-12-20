@@ -58,7 +58,6 @@ export type PreferenceKey =
   | StandardPreferenceKey
   | AspectKey
   | CustomAspectKey
-  // biome-ignore lint/complexity/noBannedTypes: keeps the literal names in editor completion
   | (string & {});
 
 /** The pattern of a preference key: a name, or `domain.field`. */

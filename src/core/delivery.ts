@@ -5,8 +5,8 @@
 // never reaches consent never downloads it). Behaviour is client.ts's of old; only the module
 // boundary moved. The state both halves read and write lives in `Shared`.
 import { setDntPolicy, setGpcPolicy } from "../consent/gate";
-import { toWireBatch } from "./batch";
 import type { HandoffOptions } from "../plugins/handoff";
+import { toWireBatch } from "./batch";
 import { type Client, SCRIPT_URL, SDK_NAME, SDK_VERSION } from "./client-base";
 import { BivrothaError, failed, sentIds } from "./errors";
 import type { Queue } from "./queue";
@@ -684,7 +684,13 @@ export function createDelivery(env: DeliveryEnv): Delivery {
         reason = st.blocked;
         if (!dom) {
           // a worker may be stopped any moment: drain the batches in order, then leave no timer
-          while (!st.blocked && !st.failed && !st.waitMs && st.receipts.length && q.items.length > 0) {
+          while (
+            !st.blocked &&
+            !st.failed &&
+            !st.waitMs &&
+            st.receipts.length &&
+            q.items.length > 0
+          ) {
             st = await step();
             take(st);
             reason = st.blocked;
