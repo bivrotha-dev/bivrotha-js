@@ -378,6 +378,7 @@ export function createClient(opts: InitOptions): Client {
   let wasGranted = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let timerAt = 0;
   let sending = false;
   let holdUntil = 0; // the edge said the bucket is empty: no send before this time
   let destroyed = false;
@@ -717,7 +718,13 @@ export function createClient(opts: InitOptions): Client {
 
   // ---- delivery ----
   function schedule(ms: number) {
-    if (timer !== undefined || destroyed) return;
+    if (destroyed) return;
+    // the earliest wanted send wins: a retry backoff must not wait behind a long flush interval
+    if (timer !== undefined) {
+      if (timerAt <= Date.now() + ms) return;
+      clearTimeout(timer);
+    }
+    timerAt = Date.now() + ms;
     timer = setTimeout(() => {
       timer = undefined;
       void flush();
@@ -898,6 +905,7 @@ export function createClient(opts: InitOptions): Client {
       } else log.info("send failed, will retry", err);
       // exponential backoff with full jitter, and never sooner than the server asked
       const wait = ((err as BivrothaError).retryAfter ?? 0) * 1000;
+      if (wait > 0) holdUntil = Math.max(holdUntil, Date.now() + wait); // a send already queued must wait too
       const jitter =
         Math.random() *
         Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** failures);

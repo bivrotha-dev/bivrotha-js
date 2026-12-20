@@ -25,7 +25,7 @@ describe("test mode (DX-94, DX-Q7)", () => {
     c.track("a");
     await c.flush();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toMatch(/\/v1\/batch\?k=pk&test=1$/);
+    expect(url).toMatch(/\/v1\/batch\?k=pk&test=1(&rid=[\w-]+)?$/);
     expect(JSON.stringify(init.headers ?? {})).not.toMatch(/test/i);
     c.destroy();
   });
