@@ -1,8 +1,8 @@
-/** True when the page URL carries `bv_debug=1`. */
-export const overlayRequested = (href = globalThis.location?.href ?? ""): boolean => {
+/** The raw `bv_debug` value of the page URL (`"1"`, or a signed-link token), else null. The caller decides (DX-27). */
+export const overlayRequested = (href = globalThis.location?.href ?? ""): string | null => {
   try {
-    return new URL(href).searchParams.get("bv_debug") === "1";
+    return new URL(href).searchParams.get("bv_debug") || null;
   } catch {
-    return false;
+    return null;
   }
 };

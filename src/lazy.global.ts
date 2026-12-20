@@ -2,6 +2,7 @@
 // (`bivrotha.<name>.global.js`) next to the core file, injected on first use with the SRI hash the
 // build embedded (`__BV_SRI__`). Nothing is requested until a call needs the module.
 import { ADDONS, type Registry } from "./addons/register";
+import { trustedScriptUrl } from "./loader/trusted-types";
 
 declare const __BV_SRI__: Record<string, string>;
 
@@ -21,7 +22,8 @@ function load<T>(name: string): Promise<T> {
     p = new Promise<T>((resolve, reject) => {
       const s = document.createElement("script");
       s.async = true;
-      s.src = `${base}bivrotha.${name}.global.js`;
+      // under require-trusted-types-for the URL goes through the "bivrotha" policy, which accepts only this folder
+      s.src = trustedScriptUrl(`${base}bivrotha.${name}.global.js`, base);
       const sri = __BV_SRI__[name];
       if (sri) s.integrity = sri;
       s.crossOrigin = "anonymous";

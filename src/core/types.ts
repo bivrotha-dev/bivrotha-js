@@ -208,7 +208,12 @@ export interface RetryPolicy {
 
 /** What `onError` receives. */
 export interface SdkError {
-  /** send | config | flags | features | recommend | plugin | hook | wrong_region */
+  /**
+   * send | config | flags | features | recommend | plugin | hook | wrong_region | endpoint | csp.
+   * `endpoint`: the remote config named an endpoint outside `allowedEndpoints`; the configured one
+   * stays. `csp`: the page's Content-Security-Policy blocked a request to the endpoint or the SDK
+   * script (`error` is `{ directive, blockedURI }`).
+   */
   kind: string;
   error: unknown;
   /** Number of events affected, when known. */
@@ -421,6 +426,14 @@ export interface InitOptions {
   endpoint?: string;
   /** Regional edge host (`edge-<region>.bivrotha.com`); `endpoint` and a remote `endpoint` win. */
   region?: Region;
+  /**
+   * Origins the remote config `endpoint` may move collection to. Default: the origin of the
+   * `endpoint` / `proxy` / `region` the page configured, so a dashboard edit cannot redirect a page
+   * that did not allow the new host (a first-party `proxy` cannot be bypassed). A remote `endpoint`
+   * outside the list is ignored and reported once through `onError` with kind `endpoint`.
+   * @since unreleased
+   */
+  allowedEndpoints?: string[];
   /**
    * The group every event is about unless `track` names another (a storefront script that
    * serves one store sets it once). Sent as the event's `groupId`.
@@ -641,8 +654,16 @@ export interface RemoteConfig {
    */
   urlStripParams?: string[];
   batch?: { size?: number; intervalMs?: number };
-  /** Overrides the edge endpoint (e.g. a regional host). */
+  /**
+   * Overrides the edge endpoint (e.g. a regional host). Honoured only when its origin is in the
+   * page's `allowedEndpoints` (default: the configured endpoint's origin).
+   */
   endpoint?: string;
+  /**
+   * Allow the debug overlay to open with `?bv_debug=1` (the dashboard's "Allow the debug overlay" toggle).
+   * @since unreleased
+   */
+  debugOverlay?: boolean;
   /** Autocapture rules; merged over the code options. */
   autocapture?: AutocaptureRules;
   /** Plugin names to enable among those registered in code; others are torn down. */

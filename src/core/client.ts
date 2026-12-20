@@ -92,6 +92,25 @@ export const SDK_VERSION = "0.4.1";
 /** `provenance.sdk` of every event this SDK builds. */
 export const SDK_NAME = "bivrotha-js";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
+/** The script this bundle was loaded from (script-tag builds only); a CSP block of it is reported. */
+const SCRIPT_URL =
+  typeof document !== "undefined" && document.currentScript instanceof HTMLScriptElement
+    ? document.currentScript.src
+    : "";
+const originOf = (u: string): string | undefined => {
+  try {
+    return new URL(u, globalThis.location?.href).origin;
+  } catch {
+    return undefined;
+  }
+};
+const hostOf = (u: string): string => {
+  try {
+    return new URL(u, globalThis.location?.href).host;
+  } catch {
+    return u.slice(0, 80);
+  }
+};
 /** The oldest event the edge accepts: 395 days (GET /v1/limits `maxBackfillAgeSeconds`). */
 const DEFAULT_MAX_AGE_MS = 395 * 864e5;
 const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
@@ -432,14 +451,36 @@ export function createClient(opts: InitOptions): Client {
   let cfgLoaded = false;
   let nextRetryAt: number | undefined;
 
-  // explicit endpoint (remote config first) > region > default
-  const endpoint = () =>
-    (
-      cfg.endpoint ??
-      opts.endpoint ??
-      (opts.region ? REGIONS[opts.region] : undefined) ??
-      DEFAULT_ENDPOINT
-    ).replace(/\/$/, "");
+  // The page's own endpoint (option, proxy or region), else the default. The remote config may move
+  // collection only to an origin the page allowed (DX-26): `allowedEndpoints`, default this one.
+  const configured = (
+    opts.endpoint ??
+    (opts.region ? REGIONS[opts.region] : undefined) ??
+    DEFAULT_ENDPOINT
+  ).replace(/\/$/, "");
+  const allowedOrigins = new Set(
+    (opts.allowedEndpoints ?? [configured]).map(originOf).filter((o): o is string => !!o),
+  );
+  const noted = new Set<string>(); // remote endpoint values and CSP blocks already reported
+  let cspBlocked: string | undefined; // origin of a remote endpoint the page's CSP refused
+  /** Reports once per distinct value and sends the internal event with the next batch (analytics consent). */
+  const rejectEndpoint = (key: string, host: string, reason: "not_allowed" | "csp") => {
+    if (noted.has(key)) return false;
+    noted.add(key);
+    queueMicrotask(() => enqueue("$sdk_endpoint_rejected", { host, reason }));
+    return true;
+  };
+  const remoteEndpoint = (): string | undefined => {
+    const r = typeof cfg.endpoint === "string" ? cfg.endpoint : undefined;
+    if (!r) return undefined;
+    const o = originOf(r);
+    if (o && o === cspBlocked) return undefined;
+    if (o && (allowedOrigins.has(o) || o === originOf(configured))) return r;
+    if (rejectEndpoint(`ep:${r}`, hostOf(r), "not_allowed"))
+      reportError("endpoint", new Error(`remote endpoint ${hostOf(r)} is not in allowedEndpoints`));
+    return undefined;
+  };
+  const endpoint = () => (remoteEndpoint() ?? configured).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
@@ -1428,6 +1469,27 @@ export function createClient(opts: InitOptions): Client {
     failures = 0;
     schedule(0);
   };
+  // DX-26: a Content-Security-Policy block of the endpoint or of this script is reported as kind
+  // "csp"; when the blocked origin is the remote endpoint the page falls back to its own endpoint.
+  const onCsp = (e: SecurityPolicyViolationEvent) => {
+    const blocked = e.blockedURI;
+    if (!blocked || destroyed) return;
+    const remoteOrigin = typeof cfg.endpoint === "string" ? originOf(cfg.endpoint) : undefined;
+    const mine = [originOf(endpoint()), remoteOrigin].filter((o): o is string => !!o);
+    const hit =
+      mine.find((o) => blocked.startsWith(o)) ??
+      (SCRIPT_URL && blocked.startsWith(SCRIPT_URL) ? SCRIPT_URL : undefined);
+    if (!hit) return;
+    if (!noted.has(`csp:${hit}:${e.effectiveDirective}`)) {
+      noted.add(`csp:${hit}:${e.effectiveDirective}`);
+      reportError("csp", { directive: e.effectiveDirective, blockedURI: blocked });
+    }
+    if (hit === remoteOrigin && hit !== originOf(configured)) {
+      cspBlocked = hit;
+      rejectEndpoint(`cspev:${hit}`, hostOf(hit), "csp");
+    }
+  };
+  document.addEventListener("securitypolicyviolation", onCsp);
   document.addEventListener("visibilitychange", onHide);
   window.addEventListener("online", onOnline);
   const unsub = gate.subscribe(onConsent);
@@ -1577,6 +1639,7 @@ export function createClient(opts: InitOptions): Client {
       destroyed = true;
       release();
       unsub();
+      document.removeEventListener("securitypolicyviolation", onCsp);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("online", onOnline);
       if (timer !== undefined) clearTimeout(timer);

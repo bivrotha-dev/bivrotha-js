@@ -260,8 +260,13 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   onProfileChange?: (profile: FeatureMap) => void;
   /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
   slots?: boolean | SlotOptions;
-  /** Show the debug overlay when the URL has `?bv_debug=1`. Default true. */
-  debugOverlay?: boolean;
+  /**
+   * The debug overlay is off by default (DX-27). `true` lets `?bv_debug=1` open it; `"signed"` accepts
+   * only a link minted with POST /api/v1/properties/{id}/debug-links (`?bv_debug=<token>`);
+   * `false` never. Also opened by the remote config `debugOverlay: true` with `?bv_debug=1`, by a
+   * signed link, and by `localStorage.bv_debug = "1"` set in the developer's own console.
+   */
+  debugOverlay?: boolean | "signed";
 }
 
 /**
@@ -700,6 +705,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   };
 
   let closeOverlay: (() => void) | undefined;
+  let offOverlayCfg: (() => void) | undefined;
+  let destroyedFlag = false;
   // A tab coming back to the foreground revalidates an old flag document (AJ-Q9).
   const onVisible = () => {
     if (document.visibilityState === "visible") void flagsMod?.then((f) => f.touch());
@@ -715,8 +722,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     for (const p of plugins) runner.use(p);
     applyRemote(c.config());
     void c.ready().then(() => poll(true));
-    if (opts.debugOverlay !== false && overlayRequested()) {
-      void loadOverlay().then((m) => {
+    const mountPanel = () =>
+      loadOverlay().then((m) => {
         closeOverlay = m.mountOverlay({
           onSent: c.onSent,
           consent: c.consent,
@@ -728,7 +735,42 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           diagnostics,
         });
       });
-    }
+    // One decision per page: the URL value alone never opens it (DX-27).
+    let overlayDecided = opts.debugOverlay === false;
+    const decideOverlay = async () => {
+      if (overlayDecided) return;
+      const raw = overlayRequested();
+      const mode = opts.debugOverlay;
+      let open = false;
+      if (mode !== "signed") {
+        try {
+          open = localStorage.getItem("bv_debug") === "1";
+        } catch {
+          // storage blocked: the other enablers still work
+        }
+        if (raw === "1" && (mode === true || c.config().debugOverlay === true)) open = true;
+      }
+      if (!open && raw && raw !== "1") {
+        overlayDecided = true; // one check of the token, whatever the answer
+        open = await signedLinkOk(raw);
+      } else if (open) overlayDecided = true;
+      if (open && !destroyedFlag) await mountPanel();
+    };
+    const signedLinkOk = async (token: string) => {
+      const ctx = c.featuresCtx();
+      try {
+        const res = await ctx.http(
+          "debug-token",
+          `${ctx.endpoint}/v1/debug-token?k=${encodeURIComponent(ctx.propertyKey)}&t=${encodeURIComponent(token)}`,
+        );
+        return res.ok && ((await res.json()) as { ok?: unknown }).ok === true;
+      } catch {
+        return false;
+      }
+    };
+    void decideOverlay();
+    // the remote config (debugOverlay: true) arrives after consent: ask again when it does
+    offOverlayCfg = c.onConfig(() => void decideOverlay());
   }
 
   const diagnostics = (): InstanceDiagnostics => ({
@@ -862,6 +904,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       if (browser) document.removeEventListener("visibilitychange", onVisible);
       stopAc?.();
       slotStop?.();
+      destroyedFlag = true;
+      offOverlayCfg?.();
       closeOverlay?.();
       if (pollTimer !== undefined) clearInterval(pollTimer);
       streamGen++;

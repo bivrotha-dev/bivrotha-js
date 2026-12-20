@@ -1,12 +1,61 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WireEvent } from "../../src/core/types";
 import { mountOverlay, overlayRequested } from "../../src/debug/overlay";
 
 describe("debug overlay", () => {
-  it("is requested only by bv_debug=1", () => {
-    expect(overlayRequested("https://x.example/?bv_debug=1")).toBe(true);
-    expect(overlayRequested("https://x.example/?bv_debug=0")).toBe(false);
-    expect(overlayRequested("not a url")).toBe(false);
+  it("overlayRequested returns the raw bv_debug value and decides nothing", () => {
+    expect(overlayRequested("https://x.example/?bv_debug=1")).toBe("1");
+    expect(overlayRequested("https://x.example/?bv_debug=tok.1.2")).toBe("tok.1.2");
+    expect(overlayRequested("https://x.example/?bv_debug=")).toBeNull();
+    expect(overlayRequested("https://x.example/")).toBeNull();
+    expect(overlayRequested("not a url")).toBeNull();
+  });
+
+  it("mounts with a strict stub: no innerHTML or inline <style> is ever written", () => {
+    const sink = vi.fn(() => {
+      throw new Error("innerHTML is a Trusted Types sink");
+    });
+    const protos = [Element.prototype, ShadowRoot.prototype];
+    const saved = protos.map((p) => Object.getOwnPropertyDescriptor(p, "innerHTML"));
+    for (const p of protos)
+      Object.defineProperty(p, "innerHTML", { configurable: true, get: () => "", set: sink });
+    const close = mountOverlay({
+      onSent: () => () => {},
+      consent: () => ({}),
+      config: () => ({}),
+      getAnonymousId: () => "a",
+      flags: async () => ({}),
+      profile: async () => ({}),
+      test: true,
+    });
+    const root = document.querySelector("[data-bv-debug]")?.shadowRoot;
+    expect(root?.querySelector("style")).toBeNull();
+    expect(root?.textContent).toContain("TEST MODE");
+    expect(sink).not.toHaveBeenCalled();
+    expect(root?.querySelectorAll("div,pre,h4").length).toBeGreaterThan(5);
+    close();
+    protos.forEach((p, i) => {
+      const d = saved[i];
+      if (d) Object.defineProperty(p, "innerHTML", d);
+      else Reflect.deleteProperty(p, "innerHTML");
+    });
+  });
+
+  it("without constructable stylesheets it styles through CSSOM, still no <style>", () => {
+    vi.stubGlobal("CSSStyleSheet", undefined);
+    const close = mountOverlay({
+      onSent: () => () => {},
+      consent: () => ({}),
+      config: () => ({}),
+      getAnonymousId: () => "a",
+      flags: async () => ({}),
+      profile: async () => ({}),
+    });
+    const root = document.querySelector("[data-bv-debug]")?.shadowRoot;
+    expect(root?.querySelector("style")).toBeNull();
+    expect((root?.querySelector(".p") as HTMLElement).style.getPropertyValue("position")).toBe("fixed");
+    close();
+    vi.unstubAllGlobals();
   });
 
   it("shows events, consent and flags as text, and closes", async () => {

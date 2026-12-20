@@ -78,6 +78,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `propertyKey`          | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                  |
 | `consent`              | unknown (fail closed)                                      | a CMP window global name (has/onChange) or any `ConsentGate`                                                                                                                          |
 | `endpoint`             | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                      |
+| `allowedEndpoints`     | the origin of `endpoint` / `proxy` / `region`              | origins the remote config `endpoint` may move collection to; a remote `endpoint` outside the list is ignored and reported once as `onError` kind `endpoint` ([remote-config.md](remote-config.md)) |
 | `proxy`                | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
 | `batchSize`            | 20                                                         | events per request                                                                                                                                                                    |
 | `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
@@ -111,7 +112,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `predictedTraits`      | `false`                                                    | flags: fetch the document with `&subject=` so rules see the visitor's `predicted.<model>` scores (not CDN-cached)                                                                     |
 | `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                               |
 | `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                        |
-| `debugOverlay`         | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                     |
+| `debugOverlay`         | `false`                                                    | `true`: `?bv_debug=1` opens the overlay; `"signed"`: only a signed link (`?bv_debug=<token>`) does; `false`: never. Also opened by remote `debugOverlay: true` with `?bv_debug=1`, by a signed link and by `localStorage.bv_debug = "1"`. The URL alone never opens it ([loader-and-csp.md](loader-and-csp.md#debug-overlay)) |
 | `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                              |
 | `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                            |
 
@@ -175,6 +176,7 @@ exported symbol has no release.
 | `InitOptions` | `consentCategoryMap` | 0.4.1 |
 | `InitOptions` | `endpoint` | 0.2.0 |
 | `InitOptions` | `region` | 0.4.1 |
+| `InitOptions` | `allowedEndpoints` | unreleased |
 | `InitOptions` | `groupId` | 0.4.1 |
 | `InitOptions` | `actor` | 0.4.1 |
 | `InitOptions` | `visitorToken` | 0.3.0 |
@@ -266,6 +268,7 @@ exported symbol has no release.
 | `RemoteConfig` | `urlStripParams` | ? |
 | `RemoteConfig` | `batch` | 0.2.0 |
 | `RemoteConfig` | `endpoint` | 0.2.0 |
+| `RemoteConfig` | `debugOverlay` | unreleased |
 | `RemoteConfig` | `autocapture` | 0.2.0 |
 | `RemoteConfig` | `plugins` | 0.2.0 |
 | `RemoteConfig` | `purposes` | 0.2.0 |
@@ -303,6 +306,7 @@ exported symbol has no release.
 | `SnippetOptions` | `endpoint` | 0.2.0 |
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
+| `SnippetOptions` | `trustedTypesPolicy` | unreleased |
 | `TrackOptions` | `groupId` | 0.4.1 |
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |

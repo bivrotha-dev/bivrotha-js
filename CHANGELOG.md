@@ -4,8 +4,14 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+
+- `debugOverlay` now defaults to off (DX-27). `?bv_debug=1` alone no longer opens the overlay: enable it with `debugOverlay: true` in code, remote config `debugOverlay: true`, `localStorage.bv_debug = "1"` or a signed link (`?bv_debug=<token>` from `POST /api/v1/properties/{id}/debug-links`); `"signed"` accepts only the link. The overlay is built with `createElement`/`textContent` and a constructable stylesheet (CSSOM where a browser has none): no `innerHTML`, no inline `<style>`, so it needs neither a Trusted Types policy nor `style-src 'unsafe-inline'`.
+- A remote config `endpoint` is honoured only when its origin is in `allowedEndpoints` (default: the origin of the configured `endpoint`, `proxy` or `region`); otherwise the configured endpoint stays and `onError` gets kind `endpoint` once (DX-26). `onError` also gets kind `csp` when the page's Content-Security-Policy blocks the endpoint or the SDK script.
+
 ### Added
 
+- `allowedEndpoints` init option, `SdkError` kinds `endpoint` and `csp`, the internal event `$sdk_endpoint_rejected` `{ host, reason }`, `RemoteConfig.debugOverlay`, and the loader snippet option `trustedTypesPolicy` (default `"bivrotha"`): the snippet and the core build's add-on loader create one Trusted Types policy that accepts only the pinned CDN prefix. The npm bundle creates no policy.
 - Version guidance: after the remote config loads the SDK compares its version with `sdkVersions["bivrotha-js"]` and logs one `sdk_below_min_supported` warning or one `sdk_update_recommended` line per process, with the entry's message and the stability page; sending is never stopped. `client.sdkStatus()` (also on the instance) returns `{ name, version, status, minSupported, recommended }`. `RemoteConfig.sdkVersions`; types `SdkStatus` and `SdkVersionGuidance`.
 - Flags level 3: `bucket_by: "group:<kind>"` (everyone in a group gets one variant; the groups come from `group(id, { kind })` and the `groups` option of `flag()`; a person with no group of the kind gets the default and no exposure; the `$exposure` event carries `group_kind` and `group_id`), the rule operators `semver_gte`, `semver_lt`, `semver_eq`, `before` and `after`, and the `min_sdk` marker: a flag above `FLAGS_SDK_LEVEL` (3) serves its default and is logged once. `parseSemver` is exported.
 - `flagsMaxAgeMs` init option (and remote sdk-config field): a flag document older than this (default 30000, at least 5000, 0 = never) is revalidated in the background with its ETag on the next flag evaluation or when the tab becomes visible again; `onFlagsChange` fires when it changed. Idle pages make no request and the open stream is not interrupted.

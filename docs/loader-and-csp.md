@@ -150,7 +150,8 @@ The only code that adds a script to the page is the inline loader snippet (and, 
 | `connect-src` | your regional or proxy host, e.g. a regional edge host or `https://t.example.com` | when `endpoint` / `proxy` / remote `endpoint` is set                  |
 | `connect-src` | the same `endpoint` host                                                          | release channel (`channel: true`): the snippet fetches `/v1/sdk-config` before it loads the SDK |
 | `img-src`     | `https://edge.bivrotha.com`                                                       | only with `transport: "image"` (`/v1/pixel`)                          |
-| `style-src`, `require-trusted-types-for` | `'unsafe-inline'` for styles, or a Trusted Types policy       | only the debug overlay (`?bv_debug=1`, on by default): it writes an inline `<style>` through `innerHTML` in a shadow root. Under a stricter policy it is blocked: set `debugOverlay: false` |
+| `style-src`   | nothing                                                                           | the SDK adds no inline `<style>` and no `style` attribute; the debug overlay is styled with a constructable stylesheet (or CSSOM), which `style-src` does not govern |
+| `trusted-types` | `bivrotha`                                                                      | only the CDN loader snippet and the core build's add-on loader, with `require-trusted-types-for 'script'`: they create the one policy `bivrotha` (see below) |
 
 `sendBeacon` is governed by `connect-src`, like `fetch`. There is no font, frame, worker or
 WebSocket use. Slots clone your own `<template>` and need no extra directive; the images they render
@@ -163,8 +164,24 @@ from the channel's `integrity` map. A candidate never comes from another host. T
 under the channel, so allow the host (or the `nonce` option, which is also set on the injected
 script) in `script-src`, and do not pin the SDK file by hash in the policy.
 
-**Remote `endpoint`.** A remote config `endpoint` value replaces the host at run time, so if someone
-sets it in the dashboard that host must be in `connect-src` too.
+**Remote `endpoint`.** A remote config `endpoint` value moves collection to another host at run
+time, but only if its origin is in the page's `allowedEndpoints` (default: the origin of the
+`endpoint`, `proxy` or `region` the page configured). So a dashboard edit cannot send a page that did
+not allow the host, or a first-party proxy, to another host. To follow a remote `endpoint` the host
+must be in both places: `allowedEndpoints` in `init` and `connect-src` in the policy.
+
+```ts
+init({ propertyKey: "bvp_…", allowedEndpoints: ["https://edge.bivrotha.com", "https://edge-eu.bivrotha.com"] });
+```
+
+Two error kinds reach `onError`: `endpoint` (the remote `endpoint` is outside `allowedEndpoints`; the
+configured one stays, reported once per distinct value, also when the value comes from the cached
+config) and `csp` (the browser's `securitypolicyviolation` event named the endpoint or the SDK script:
+`error` is `{ directive, blockedURI }`; when the blocked host was the remote `endpoint` the page
+falls back to its configured one for the rest of the page). Either one also sends one internal event
+`$sdk_endpoint_rejected` `{ host, reason: "not_allowed" | "csp" }` with the next batch, under analytics
+consent, so the dashboard can show that some pages ignore the host; the property page then shows a
+banner.
 
 Example, npm bundle with a first-party proxy:
 
@@ -178,10 +195,21 @@ Example, CDN loader (the complete list for the script tag, with or without a rel
 Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net 'nonce-r4nd0m'; connect-src 'self' https://edge.bivrotha.com
 ```
 
-Trusted Types: the npm bundle collects without any DOM sink. The loader snippet sets `script.src`.
-The debug overlay is the one place that writes markup (the inline `<style>` above); slots clone a
-`<template>` and set text, not markup. Under `require-trusted-types-for 'script'` give the loader
-snippet a policy and set `debugOverlay: false`.
+### Trusted Types
+
+| Part | Policy it needs under `require-trusted-types-for 'script'` |
+| --- | --- |
+| npm bundle | none: it creates no policy and has no DOM sink |
+| CDN loader snippet | `trusted-types bivrotha`: the snippet creates the policy `bivrotha`, whose `createScriptURL` accepts only the pinned CDN prefix (`https://cdn.jsdelivr.net/npm/@bivrotha/sdk@`, or the `cdn` you gave `loaderSnippet`) and is used for `script.src`. Rename it with `trustedTypesPolicy: "name"`; `false` creates none and leaves it to your own policy. Every snippet on a page shares the one policy |
+| Core build add-ons (`bivrotha.core.global.js`) | the same `bivrotha` policy, for the add-on files next to the core file |
+| Debug overlay | none: it is built with `createElement` and `textContent` and writes no markup |
+| Slots | none: they clone your own `<template>` and set text; your own template markup is yours |
+
+Example for a page that enforces both:
+
+```
+Content-Security-Policy: require-trusted-types-for 'script'; trusted-types bivrotha; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'nonce-r4nd0m'; connect-src https://edge.bivrotha.com
+```
 
 The edge must also allow your origin: add it to the property's allowed origins (a website: verify the domain; an extension or desktop webview: declare it under `appOrigins`, see [where a public key can be used](https://bivrotha.com/docs/concepts/keys#where-a-public-key-can-be-used-origins)), or the edge answers `403 origin_not_allowed`.
 
@@ -206,8 +234,19 @@ export default { plugins: [bivrotha({ propertyKey: "bvp_…", mode: "snippet" })
 
 ## Debug overlay
 
-Open any page with `?bv_debug=1`. A panel (in a shadow root, bottom right) shows the events sent (newest
-first), consent state, anonymous id, flag variants, profile features and the remote config. It reads only
-what the SDK already fetched under consent and sends nothing itself. Disable with `debugOverlay: false`.
-Combine with `debug: true` for console logs. The panel's Status block is the same data as
+The overlay is **off by default**. It is a panel (in a shadow root, bottom right) showing the events
+sent (newest first), consent state, anonymous id, flag variants, profile features and the remote
+config. It reads only what the SDK already fetched under consent and sends nothing itself. The URL
+parameter alone never opens it. Four ways to enable it:
+
+| Enabler | How |
+| --- | --- |
+| In code | `init({ debugOverlay: true })`, then open the page with `?bv_debug=1` |
+| Remote config | `debugOverlay: true` in the property's SDK config (dashboard: "Allow the debug overlay with ?bv_debug=1"), then open the page with `?bv_debug=1` |
+| Your own console | `localStorage.bv_debug = "1"` on that origin; the panel opens on every page load until you remove it |
+| Signed link | `?bv_debug=<token>`, a link that expires (at most 1 hour) minted with `POST /api/v1/properties/{id}/debug-links` (CLI: `bivrotha properties debug-link <id>`, dashboard: "Open site with debug overlay"). The SDK asks the edge to check it (`GET /v1/debug-token`); an expired or forged token opens nothing |
+
+`debugOverlay: "signed"` honours only the signed link; `debugOverlay: false` turns every enabler off.
+The panel is built without HTML sinks and inline styles, so it works under the policy above with no
+extra directive. Combine with `debug: true` for console logs. The panel's Status block is the same data as
 `bv.diagnostics()` (queue, last send, last error with its request id); see [diagnostics](reference.md#diagnostics).

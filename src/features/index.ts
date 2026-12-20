@@ -27,7 +27,6 @@ export interface FeaturesCtx {
   subject(): string | undefined;
   /** Server-minted proof that this browser is the visitor (X-Bivrotha-Visitor, PRO-6). */
   visitorToken?: () => string | undefined;
-  trace?: Trace;
   /** The SDK version, sent as `X-Bivrotha-Client: <client>/<version>` on recommend calls. */
   version?: string;
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
@@ -526,7 +525,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       if (patterns.some((p) => globMatch(p, f.key)))
         out[f.key] = { value: f.value ?? 0, ...(f.label ? { label: f.label } : {}) };
     }
-    ctx.trace?.("features", { patterns, keys: Object.keys(out) });
     return hiddenMeta(out, readMeta(res));
   }
 
@@ -676,7 +674,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     const doc = (
       meta.fallback ? { known: false, ...meta } : { ...((await res.json()) as Profile), ...meta }
     ) as Profile;
-    ctx.trace?.("profile", { known: doc.known });
     return doc;
   }
 

@@ -196,6 +196,7 @@ exported symbol has no release.
 | `InitOptions` | `storage` | 0.2.0 |
 | `InitOptions` | `cookieDomain` | 0.2.0 |
 | `InitOptions` | `cookieDays` | 0.2.0 |
+| `InitOptions` | `allowedEndpoints` | unreleased |
 | `InitOptions` | `consentCookie` | unreleased |
 | `InitOptions` | `sessionTimeoutMs` | 0.2.0 |
 | `InitOptions` | `sessionId` | 0.4.1 |
@@ -275,6 +276,7 @@ exported symbol has no release.
 | `RemoteConfig` | `urlStripParams` | ? |
 | `RemoteConfig` | `batch` | 0.2.0 |
 | `RemoteConfig` | `endpoint` | 0.2.0 |
+| `RemoteConfig` | `debugOverlay` | unreleased |
 | `RemoteConfig` | `autocapture` | 0.2.0 |
 | `RemoteConfig` | `plugins` | 0.2.0 |
 | `RemoteConfig` | `purposes` | 0.2.0 |
@@ -310,6 +312,7 @@ exported symbol has no release.
 | `SnippetOptions` | `channel` | 0.2.0 |
 | `SnippetOptions` | `cdn` | 0.2.0 |
 | `SnippetOptions` | `endpoint` | 0.2.0 |
+| `SnippetOptions` | `trustedTypesPolicy` | unreleased |
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
 | `TrackOptions` | `groupId` | 0.4.1 |
