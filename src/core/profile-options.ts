@@ -66,8 +66,14 @@ export interface ProfileDocumentOptions {
   include?: (ProfileSection | "audience" | "audiences")[];
   /** Globs over `<section>.<key>`, e.g. `["interest.private/brand/*"]`. At most 50, 256 characters each. */
   keys?: string[];
-  /** Attach the visitor's own events behind each interest, segment and score. */
-  explain?: boolean;
+  /**
+   * `true` attaches the visitor's own events behind each interest, segment and score. `"display"`
+   * returns one sentence per value instead (`reasonText`, `reasonCode`) and no evidence: safe to show
+   * to the person (MK-98). Costs the same as `true`.
+   */
+  explain?: boolean | "display";
+  /** With `explain: "display"`: the language of `reasonText` (a BCP 47 tag; en, es, fr, de, it, pt, nl, ja ship; default en). */
+  locale?: string;
   /**
    * `"merged"` (default) reads the visitor as one profile; `"property"` reads only what this
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
@@ -137,7 +143,12 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
     q.set("scope", o.scope);
   }
   // Why: the visitor's own events behind each interest, segment and score (PRO-4).
-  if (o.explain) q.set("explain", "1");
+  if (o.explain === "display") q.set("explain", "display");
+  else if (o.explain) q.set("explain", "1");
+  if (o.locale !== undefined) {
+    if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.locale)) fail("locale is a BCP 47 tag such as en or pt-BR");
+    q.set("locale", o.locale);
+  }
   const i = o.interests;
   if (i?.limit !== undefined) q.set("interests.limit", int("interests.limit", i.limit, 1, 500));
   if (i?.minScore !== undefined) {

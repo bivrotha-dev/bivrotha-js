@@ -17,6 +17,11 @@ describe("profile options", () => {
     expect(() => q({ scope: "tenant" as never })).toThrow(/scope is/);
   });
 
+  it("ask for display explanations in a locale (MK-98)", () => {
+    expect(q({ explain: "display", locale: "pt-BR" })).toEqual({ explain: "display", locale: "pt-BR" });
+    expect(() => q({ locale: "en US" })).toThrow(/locale is/);
+  });
+
   it("become the API's query parameters", () => {
     expect(
       q({
