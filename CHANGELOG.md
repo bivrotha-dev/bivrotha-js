@@ -7,6 +7,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Added
 
 - Vector search (RC-62): `recommend` takes the strategy `visually_similar` (reason code `visually_similar`), `vector` (`{ space?, values?, text? }`: search by photo or by words), `weights.vectors` and `rules.vectorBlend`; the answer's `fallback` may be `no_vector`.
+- Touch events (MK-53): `touch(type, id, { campaign, meta })` records a touch of a declared touch type (a partner, a referral or affiliate code, a creator link) that attribution credits for the type's lookback; `touchAttrs` builds the attributes and `TOUCH_ID_MAX` (256) is the longest id.
 - Profile read option `networkRecency` (`7d`, `30d`, `90d`) drops network interests whose newest signal is older (PF-36).
 - Cancel an order (MK-69): `commerce(instance).orderCancelled(orderId, { reason, cancelledBy })` sends `order_cancelled`; the order's conversions leave revenue, attribution and recommendation signals.
 - In-app messages carry `recommendations` (MK-88): per `data` key the `{recId, strategy, slot?}` of the recommend answer the journey send resolved, so a click can be reported with its `recId`.

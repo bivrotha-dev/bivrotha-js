@@ -1,5 +1,6 @@
 import { type Client, createClient } from "./client";
 import { type RefundInput, refundAttrs } from "./refund";
+import { type TouchInput, touchAttrs } from "./touch";
 import type {
   Attrs,
   FlushOptions,
@@ -23,6 +24,7 @@ export {
   type RefundMoney,
   refundAttrs,
 } from "./refund";
+export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./touch";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 
@@ -61,6 +63,14 @@ export const track: TrackFn<RegisteredEvents> = (
  */
 export const refund = (r: RefundInput, options?: TrackOptions) =>
   need().track("refund", refundAttrs(r), options);
+/**
+ * Records a touch of a declared touch type (MK-53): a `touch` event naming the type and the id of a
+ * partner, a code or a creator link. Attribution credits it like a marketing touch for the type's
+ * lookback. Throws a TypeError on a bad type or an id over 256 characters.
+ * @since unreleased
+ */
+export const touch = (type: string, id: string, input?: TouchInput, options?: TrackOptions) =>
+  need().track("touch", touchAttrs(type, id, input), options);
 export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
   need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
