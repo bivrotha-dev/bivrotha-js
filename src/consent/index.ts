@@ -22,4 +22,10 @@ export {
   setDntPolicy,
   setGpcPolicy,
 } from "./gate";
-export { consentGlobals, LEGACY_CONSENT_GLOBALS, registerConsentAlias } from "./legacy";
+export {
+  consentGlobals,
+  LEGACY_CONSENT_GLOBALS,
+  registerConsentAlias,
+  registerConsentGate,
+} from "./legacy";
+export { STORED_CONSENT_REFRESH_MS, storedConsent } from "./stored";

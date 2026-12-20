@@ -81,6 +81,20 @@ on grant they are sent, on refusal they are discarded.
 
 Purposes: `analytics` gates collection, `personalization` gates flags, features and recommendations.
 
+### One answer on every device
+
+`storedConsent(local?)` reads the consent stored for the signed-in person (the profile document's
+`consent` section, with the visitor token) and combines it with your CMP gate; a denial anywhere
+wins. `init({ consent: storedConsent(cmpGate), visitorToken: () => token })`. With
+`recordConsent: true` the visitor's answer is also written with `PUT /v1/consent/self` and
+withdrawn with `DELETE /v1/consent/self`, so events are profiled with no call from your server.
+
+### Consent on a shared device
+
+`reset()` on sign-out clears the stored gate, drops a static `visitorToken` option and cached
+documents, and fires `onConsentChange`. Your CMP keeps its own answer: reopen its banner with the
+CMP's own call (for example `OneTrust.ToggleInfoDisplay()`) if the next person should be asked.
+
 ## Identity
 
 The anonymous id lives in `localStorage` (or a first-party cookie with `storage: "cookie"`, which

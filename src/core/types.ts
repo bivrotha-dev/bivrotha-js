@@ -10,6 +10,26 @@ export type ConsentStatus = "granted" | "denied" | "unknown";
 export interface ConsentGate {
   status(purpose: Purpose): ConsentStatus;
   subscribe(fn: () => void): () => void;
+  /**
+   * Only a gate fed by the consent stored for the signed-in person (`storedConsent()`, CS-12): the
+   * client hands it a way to read that consent, calls `refresh()` after `identify()` and `clear()`
+   * on `reset()`, and `unbind()` on `destroy()`. A CMP gate has none of these.
+   */
+  bind?(source: StoredConsentSource): void;
+  refresh?(): void;
+  clear?(): void;
+  unbind?(): void;
+}
+
+/** The consent section of the visitor's profile document (browser form): what is granted and denied. */
+export interface StoredConsent {
+  purposes?: string[];
+  denied?: string[];
+}
+
+/** How a stored-consent gate reads the visitor's stored consent; undefined = could not be read (stays unknown). */
+export interface StoredConsentSource {
+  read(): Promise<StoredConsent | undefined>;
 }
 
 export type Attrs = Record<string, unknown>;
@@ -383,6 +403,14 @@ export interface InitOptions {
    */
   beforeSend?: (event: WireEvent) => WireEvent | null;
   onError?: (err: SdkError) => void;
+  /**
+   * Record the visitor's consent on the edge when the gate changes (CS-27): `PUT /v1/consent/self`
+   * with the public key before the first batch, and `DELETE /v1/consent/self` on a withdrawal
+   * instead of the `consent.revoke` event. For sites without a server-side CMP webhook; the answer
+   * is stored as an unverified receipt (source `sdk`) and only first-party purposes can be granted.
+   * Needs `visitorToken` once the visitor is known. Default false.
+   */
+  recordConsent?: boolean;
   /** Called whenever the consent gate reports a change, with the status of every purpose (CON-1). */
   onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
   /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */
