@@ -28,7 +28,7 @@ import { createFlags, type FlagsCtx } from "./flags/index";
 import type { Instance } from "./full";
 
 export { type StaticGate, staticGate } from "./consent/gate";
-export { type Money, money } from "./core/money";
+export { type Money, money, type Units, units } from "./core/money";
 export { duration, type Quantity, quantity } from "./core/values";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
