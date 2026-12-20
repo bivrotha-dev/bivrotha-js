@@ -22,7 +22,8 @@ export type ProfileSection =
   | "state"
   | "freshness"
   | "follows"
-  | "completeness";
+  | "completeness"
+  | "value";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
@@ -165,6 +166,7 @@ const SECTIONS: readonly string[] = [
   "freshness",
   "completeness",
   "follows",
+  "value",
 ];
 
 const fail = (m: string): never => {
