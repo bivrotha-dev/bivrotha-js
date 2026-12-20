@@ -629,6 +629,8 @@ export interface InAppMessage {
    * one of its items with `recommendation_clicked {recId, slot, itemId}` so the journey's stats count it.
    */
   recommendations?: Record<string, { recId: string; strategy: string; slot?: string }>;
+  /** Journeys with a split step: the arm this person is in (the latest split on the path), so the app can render the variant. */
+  arm?: string;
   /** Only `true`, and only on a message made by a journey test send: badge it, it is not a real send. */
   test?: boolean;
 }
