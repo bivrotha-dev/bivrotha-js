@@ -1,5 +1,5 @@
 import type { ConsentGate, ConsentStatus, Purpose } from "../core/types";
-import { gpcActive } from "./gate";
+import { signalDenies } from "./gate";
 
 // Mapping tables (CMP category -> our purpose); keep in sync with network/internal/consent/adapters.go.
 // Anything the CMP has not explicitly granted is "denied"/"unknown", never granted (fail closed).
@@ -9,13 +9,13 @@ const win = (): W => globalThis as unknown as W;
 const tri = (v: boolean | undefined): ConsentStatus =>
   v === true ? "granted" : v === false ? "denied" : "unknown";
 
-/** Builds a gate from a reader; GPC always wins; `listen` attaches change listeners and returns the detacher. */
+/** Builds a gate from a reader; a GPC or DNT signal wins for the purposes it removes; `listen` attaches change listeners and returns the detacher. */
 function make(
   read: (p: Purpose) => boolean | undefined,
   listen: (fn: () => void) => () => void,
 ): ConsentGate {
   return {
-    status: (p) => (gpcActive() ? "denied" : tri(read(p))),
+    status: (p) => (signalDenies(p) ? "denied" : tri(read(p))),
     subscribe: (fn) => {
       try {
         return listen(fn);

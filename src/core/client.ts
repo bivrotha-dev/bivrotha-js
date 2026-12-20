@@ -1,4 +1,4 @@
-import { setGpcPolicy } from "../consent/gate";
+import { ALL_PURPOSES, setDntPolicy, setGpcPolicy } from "../consent/gate";
 import { toWireBatch } from "./batch";
 import type { HandoffOptions } from "../plugins/handoff";
 import { resolveGate } from "./consent";
@@ -31,6 +31,7 @@ import type {
   RequestInfo,
   ResponseInfo,
   SendOptions,
+  StoredConsent,
   TrackOptions,
   WireEvent,
   WrongRegion,
@@ -332,9 +333,27 @@ export function createClient(opts: InitOptions): Client {
   if (typeof window === "undefined" || typeof document === "undefined")
     return noopClient();
   const release = claimName(opts.name);
-  if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc);
+  // An explicit respectGpc is the old rule (the signal denies everything) and wins over remote
+  // config; without it the page starts on the safe default (honour GPC, the built-in three) until
+  // the region policy of the sdk-config answer is applied.
+  if (opts.respectGpc !== undefined) setGpcPolicy(opts.respectGpc, ALL_PURPOSES);
+  else setGpcPolicy(true);
+  setDntPolicy(false);
   const log = makeLogger(opts);
-  const gate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
+  const rawGate: ConsentGate = resolveGate(opts.consent, opts.consentCategoryMap);
+  // CS-1: where the region's policy (remote config `consent`) is opt_out, a purpose the gate has no
+  // answer for counts as granted when the region lists it in defaultPurposes. "denied" (a banner
+  // refusal, or a GPC/DNT purpose) always wins; with no remote block the gate stays fail closed.
+  const gate: ConsentGate = {
+    status: (p) => {
+      const s = rawGate.status(p);
+      const c = cfg.consent;
+      return s === "unknown" && c?.mode === "opt_out" && c.defaultPurposes.includes(p)
+        ? "granted"
+        : s;
+    },
+    subscribe: (fn) => rawGate.subscribe(fn),
+  };
   const ns = opts.name ? `bvr_${opts.name}_` : "bvr_";
   const storageKind = opts.storage ?? "localStorage";
   const store = makeStore(storageKind, opts.cookieDomain, opts.cookieDays);
@@ -376,6 +395,7 @@ export function createClient(opts: InitOptions): Client {
   // utm_* of the landing URL, kept for the session (EV-21); cleared when the session rolls.
   let campaign: CampaignContext | undefined;
   let wasGranted = false;
+  let quietRevoke = false; // reset() is re-reading the gate: nothing is announced for the old person
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending = false;
@@ -393,6 +413,15 @@ export function createClient(opts: InitOptions): Client {
       DEFAULT_ENDPOINT
     ).replace(/\/$/, "");
   const granted = (p: Purpose = "analytics") => gate.status(p) === "granted";
+  // A token handed in as a string belongs to the person it was minted for: reset() drops it (CS-14).
+  // A function is asked again, so the next person's token is picked up.
+  let tokenDropped = false;
+  const visitorToken = (): string | undefined =>
+    typeof opts.visitorToken === "function"
+      ? opts.visitorToken()
+      : tokenDropped
+        ? undefined
+        : opts.visitorToken;
   const url = (path: string) =>
     `${endpoint()}${path}?k=${encodeURIComponent(opts.propertyKey)}${opts.test ? "&test=1" : ""}`;
   const appHeaders: Record<string, string> = opts.appId
@@ -531,13 +560,7 @@ export function createClient(opts: InitOptions): Client {
   const stale = (t: string) =>
     Number(/^v1\.(\d+)\./.exec(t)?.[1] ?? Number.POSITIVE_INFINITY) * 1000 <
     Date.now() + 3e4;
-  const staticProof = () => {
-    const t =
-      typeof opts.visitorToken === "function"
-        ? opts.visitorToken()
-        : opts.visitorToken;
-    return t || undefined;
-  };
+  const staticProof = () => visitorToken() || undefined;
   /** The token to send right now without asking (the page-hide beacon cannot wait). */
   const heldProof = () =>
     proofToken && !stale(proofToken) ? proofToken : staticProof();
@@ -670,8 +693,16 @@ export function createClient(opts: InitOptions): Client {
   }
   function applyConfig(next: RemoteConfig, fresh: boolean) {
     cfg = next && typeof next === "object" ? next : {};
+    // The region policy applies to this page load only: it is not cached, because the visitor's
+    // region can differ on the next visit. respectGpc, when given, wins over its GPC half.
+    const { consent: region, ...cacheable } = cfg;
+    if (region && typeof region === "object") {
+      if (opts.respectGpc === undefined) setGpcPolicy(region.honorGpc, region.gpcRemoves);
+      setDntPolicy(region.honorDnt === true, region.dntRemoves);
+      onConsent(); // what the signals deny may have changed
+    }
     // config is not personal data, but storage still waits for consent
-    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cfg));
+    if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cacheable));
     for (const f of cfgSubs) f(cfg);
     log.debug("config", cfg);
     // DX-56: one warning or info line per process, shown at the default level ("silent" mutes it)
@@ -875,6 +906,7 @@ export function createClient(opts: InitOptions): Client {
     if (!granted() || sending || q.items.length === 0 || destroyed || halted)
       return;
     if (holdUntil > Date.now()) return schedule(holdUntil - Date.now());
+    await recording; // the answer is on the edge before the first batch (recordConsent)
     await firstConfig(); // the kill switch and rules must be known before the first send
     if (sending || q.items.length === 0 || destroyed || halted) return;
     // offline: the queue drains on the "online" event
@@ -958,9 +990,89 @@ export function createClient(opts: InitOptions): Client {
     if (wasGranted) store.set(`${ns}acc`, JSON.stringify(devAccounts));
   }
 
+  /** The consent section of the visitor's profile document, for a stored-consent gate (CS-12). */
+  async function readStoredConsent(): Promise<StoredConsent | undefined> {
+    if (halted || destroyed) return undefined;
+    const vt = visitorToken();
+    const res = await http(
+      "consent",
+      `${endpoint()}/v1/profiles/${encodeURIComponent(anon)}?k=${encodeURIComponent(opts.propertyKey)}&sections=consent${opts.test ? "&test=1" : ""}`,
+      { headers: { ...appHeaders, ...(vt ? { "x-bivrotha-visitor": vt } : {}) } },
+    );
+    if (!res.ok) return undefined; // stays unknown (fail closed); a later refresh tries again
+    return ((await res.json()) as { consent?: StoredConsent }).consent;
+  }
+
+  // ---- recordConsent (CS-27): the answer goes to the edge before the first batch ----
+  const RECORDED: Purpose[] = ["analytics", "measurement", "personalization", "advertising"];
+  let recorded = ""; // the answer last written: only a change is written again
+  let recording: Promise<void> | undefined;
+  function recordConsentNow() {
+    const answer: Record<string, boolean> = {};
+    for (const p of RECORDED) {
+      const st = gate.status(p);
+      if (st !== "unknown") answer[p] = st === "granted";
+    }
+    const key = JSON.stringify(answer);
+    if (key === "{}" || key === recorded) return;
+    recorded = key;
+    // everything denied is a withdrawal: DELETE, not an answer of "no" to each
+    const withdraw = Object.values(answer).every((v) => !v);
+    const vt = visitorToken();
+    const subject = anon;
+    recording = http("consent", url("/v1/consent/self"), {
+      method: withdraw ? "DELETE" : "PUT",
+      keepalive: true,
+      headers: {
+        "content-type": "application/json",
+        ...appHeaders,
+        ...(vt ? { "x-bivrotha-visitor": vt } : {}),
+      },
+      body: JSON.stringify(withdraw ? { subject } : { subject, purposes: answer }),
+    })
+      .then(async (res) => {
+        if (res.ok) return;
+        recorded = ""; // written again on the next change
+        reportError("consent", await failed(res, "consent").catch((e: BivrothaError) => e));
+      })
+      .catch((e) => {
+        recorded = "";
+        reportError("consent", e);
+      });
+  }
+
+  /** What each purpose read at the last consent change: a notice goes out only for a purpose that was granted. */
+  const seen: Partial<Record<Purpose, ConsentStatus>> = {};
+
+  /**
+   * The consent.revoke notice (CS-35): sent without storage, carries no profile data. The edge turns
+   * it into a revoke of this anonymous id for `purposes`, or for every purpose when none are named.
+   */
+  function sendRevokeNotice(purposes?: readonly Purpose[]) {
+    const body = JSON.stringify({
+      events: [make("consent.revoke", purposes ? { purposes: [...purposes] } : {})],
+    });
+    if (!beacon(body, "revoke")) {
+      void http("revoke", url("/v1/batch"), {
+        method: "POST",
+        body,
+        keepalive: true,
+        headers: appHeaders,
+      }).catch(() => {});
+    }
+  }
+
   /** Called on consent change and at init. */
   function onConsent() {
     const g = granted();
+    // regionConsent: ask the edge which policy the visitor's region has before the banner is answered
+    if (
+      !g &&
+      opts.regionConsent &&
+      opts.remoteConfig !== false &&
+      rawGate.status("analytics") === "unknown"
+    )
+      void firstConfig();
     if (g && !wasGranted) {
       wasGranted = true;
       const saved = store.get(`${ns}aid`);
@@ -992,21 +1104,26 @@ export function createClient(opts: InitOptions): Client {
       fid = undefined;
       cfgStore.remove(configKey);
       cfgStore.remove(`${ns}flg`);
-      // Revoke notice: sent without storage, carries no profile data.
-      const body = JSON.stringify({ events: [make("consent.revoke", {})] });
-      if (!beacon(body, "revoke")) {
-        void http("revoke", url("/v1/batch"), {
-          method: "POST",
-          body,
-          keepalive: true,
-          headers: appHeaders,
-        }).catch(() => {});
-      }
+      // Revoke notice: sent without storage, carries no profile data. With recordConsent it is the
+      // withdrawal route (DELETE /v1/consent/self); a reset() sends none: the new anonymous id has
+      // answered nothing.
+      if (!opts.recordConsent && !quietRevoke) sendRevokeNotice();
     } else if (!g) {
       // never granted: keep nothing but the small in-memory buffer
       q.persist = false;
+    } else {
+      // still granted, some other purpose withdrawn: the edge revokes just those (CS-35)
+      const withdrawn = PURPOSES.filter((p) => seen[p] === "granted" && gate.status(p) === "denied");
+      if (withdrawn.length && !opts.recordConsent && !quietRevoke) sendRevokeNotice(withdrawn);
     }
+    for (const p of PURPOSES) seen[p] = gate.status(p);
     if (gate.status("analytics") === "denied") q.purge(); // held events are discarded on denial
+    else {
+      // a partial withdrawal drops only the queued events nothing is left to send for (CS-35)
+      const denied = PURPOSES.filter((p) => gate.status(p) === "denied").map(wirePurpose);
+      if (denied.length) q.purge(new Set(denied));
+    }
+    if (opts.recordConsent && !quietRevoke) recordConsentNow();
     if (consentCookie && consentCookieName) {
       const v = PURPOSES.filter((p) => granted(p)).join(",");
       if (v !== consentCookieValue) {
@@ -1015,6 +1132,10 @@ export function createClient(opts: InitOptions): Client {
         else consentCookie.remove(consentCookieName);
       }
     }
+    notifyConsent();
+  }
+
+  function notifyConsent() {
     try {
       opts.onConsentChange?.(consent());
     } catch (e) {
@@ -1147,6 +1268,7 @@ export function createClient(opts: InitOptions): Client {
   document.addEventListener("visibilitychange", onHide);
   window.addEventListener("online", onOnline);
   const unsub = gate.subscribe(onConsent);
+  gate.bind?.({ read: readStoredConsent });
   onConsent();
 
   let stopHandoff: (() => void) | undefined;
@@ -1158,6 +1280,7 @@ export function createClient(opts: InitOptions): Client {
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
       accountId = ids.accountId;
       enqueue("identify", traits, o);
+      gate.refresh?.(); // a stored-consent gate reads the signed-in person's answers again
     },
     alias: (previousId) => enqueue("alias", { previousId }),
     group: (id, traits = {}, o) => {
@@ -1201,10 +1324,7 @@ export function createClient(opts: InitOptions): Client {
     reset() {
       // CS-79: the old anonymous id's visitor tokens stop working. Fire and forget: reset never waits
       // on the network, and the token expires on its own if this call is lost.
-      const vt =
-        typeof opts.visitorToken === "function"
-          ? opts.visitorToken()
-          : opts.visitorToken;
+      const vt = visitorToken();
       if (vt && granted()) {
         fetch(url("/v1/visitor-tokens/revoke"), {
           method: "POST",
@@ -1233,6 +1353,21 @@ export function createClient(opts: InitOptions): Client {
       if (fid) store.set(`${ns}fid`, fid);
       else store.remove(`${ns}fid`);
       cfgStore.remove(`${ns}flg`);
+      // CS-14: the next person starts with nothing: the stored-consent gate is emptied, a static
+      // visitor token goes with the old person, and the gate is read again so storage written under
+      // the old answers is removed if nothing grants any more. onConsentChange fires either way.
+      gate.clear?.();
+      tokenDropped = true;
+      proofToken = undefined;
+      recorded = "";
+      quietRevoke = true;
+      try {
+        onConsent();
+      } finally {
+        quietRevoke = false;
+      }
+      // only the revoke notice is skipped: a CMP that still answers is written for the new person
+      if (opts.recordConsent) recordConsentNow();
     },
     flagCache: {
       get: () => (wasGranted ? cfgStore.get(`${ns}flg`) : null),
@@ -1255,15 +1390,13 @@ export function createClient(opts: InitOptions): Client {
       }),
       http,
       injected: opts.fetch !== undefined,
-      visitorToken: () =>
-        typeof opts.visitorToken === "function"
-          ? opts.visitorToken()
-          : opts.visitorToken,
+      visitorToken,
     }),
     destroy() {
       destroyed = true;
       release();
       unsub();
+      gate.unbind?.();
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("online", onOnline);
       if (timer !== undefined) clearTimeout(timer);

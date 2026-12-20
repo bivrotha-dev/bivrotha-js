@@ -10,6 +10,26 @@ export type ConsentStatus = "granted" | "denied" | "unknown";
 export interface ConsentGate {
   status(purpose: Purpose): ConsentStatus;
   subscribe(fn: () => void): () => void;
+  /**
+   * Only a gate fed by the consent stored for the signed-in person (`storedConsent()`, CS-12): the
+   * client hands it a way to read that consent, calls `refresh()` after `identify()` and `clear()`
+   * on `reset()`, and `unbind()` on `destroy()`. A CMP gate has none of these.
+   */
+  bind?(source: StoredConsentSource): void;
+  refresh?(): void;
+  clear?(): void;
+  unbind?(): void;
+}
+
+/** The consent section of the visitor's profile document (browser form): what is granted and denied. */
+export interface StoredConsent {
+  purposes?: string[];
+  denied?: string[];
+}
+
+/** How a stored-consent gate reads the visitor's stored consent; undefined = could not be read (stays unknown). */
+export interface StoredConsentSource {
+  read(): Promise<StoredConsent | undefined>;
 }
 
 export type Attrs = Record<string, unknown>;
@@ -370,10 +390,22 @@ export interface InitOptions {
   /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
   sampleRate?: number;
   /**
-   * Honour Global Privacy Control. true (default) everywhere; false nowhere; or a predicate,
-   * e.g. `() => isCalifornia()`, to honour it per region. Ignoring GPC may be unlawful where it is binding.
+   * Honour Global Privacy Control. Left out (default), the SDK follows the region policy of remote
+   * config: GPC denies the purposes the visitor's region removes for it (advertising, research and
+   * clean_room unless the region row says otherwise), where the region honours it, and analytics
+   * follows your banner. When given, it wins over remote config and keeps the older rule: true
+   * denies every purpose while GPC is on, false ignores the signal, a predicate
+   * (e.g. `() => isCalifornia()`) decides per region. Ignoring GPC may be unlawful where it is binding.
    */
   respectGpc?: boolean | (() => boolean);
+  /**
+   * Read the region's consent policy (GET /v1/sdk-config, no cookie and no id) before the banner is
+   * answered, so that in an opt_out region (the US by default) a purpose the banner has not answered
+   * counts as granted when the region lists it in `defaultPurposes`. Default false: nothing leaves
+   * the page before consent, and an unanswered banner stays "unknown" everywhere. Needs
+   * `remoteConfig` on. "denied" always wins, and GPC / DNT still deny the purposes they remove.
+   */
+  regionConsent?: boolean;
   /** true = "debug". Default "warn" (errors and warnings only). */
   debug?: boolean | LogLevel;
   /** Custom logger; default console. */
@@ -384,6 +416,14 @@ export interface InitOptions {
    */
   beforeSend?: (event: WireEvent) => WireEvent | null;
   onError?: (err: SdkError) => void;
+  /**
+   * Record the visitor's consent on the edge when the gate changes (CS-27): `PUT /v1/consent/self`
+   * with the public key before the first batch, and `DELETE /v1/consent/self` on a withdrawal
+   * instead of the `consent.revoke` event. For sites without a server-side CMP webhook; the answer
+   * is stored as an unverified receipt (source `sdk`) and only first-party purposes can be granted.
+   * Needs `visitorToken` once the visitor is known. Default false.
+   */
+  recordConsent?: boolean;
   /** Called whenever the consent gate reports a change, with the status of every purpose (CON-1). */
   onConsentChange?: (state: Record<Purpose, ConsentStatus>) => void;
   /** Storage namespace; set a distinct name for a second instance on the same page. Default "" (keys `bvr_aid`, `bvr_q`). */
@@ -497,8 +537,31 @@ export interface WireEvent {
   actor?: Actor;
 }
 
+/**
+ * The consent policy of the visitor's region, added to the sdk-config answer by the edge (read-only,
+ * resolved per request, never cached by the SDK).
+ */
+export interface RemoteConsent {
+  country: string;
+  subdivision: string;
+  /** The region row that applies (`US`, `CA-QC`, a group, `*`). */
+  policyRegion: string;
+  mode: "opt_in" | "opt_out";
+  /** What a visitor with no stored answer gets (opt_out regions). */
+  defaultPurposes: string[];
+  honorGpc: boolean;
+  /** Purposes a GPC signal denies where honorGpc is true. */
+  gpcRemoves: string[];
+  honorDnt: boolean;
+  /** Purposes navigator.doNotTrack === "1" denies where honorDnt is true. */
+  dntRemoves: string[];
+}
+
+
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
 export interface RemoteConfig {
+  /** The region policy of the caller (read-only; see RemoteConsent). */
+  consent?: RemoteConsent;
   /** Kill switch: false stops all collection for the property. */
   enabled?: boolean;
   /** Events never sent (kill switch per event). Supports `*` globs. */
@@ -520,6 +583,8 @@ export interface RemoteConfig {
    * event is sent (event policy `urlStripParams`, case-insensitive). The edge removes the same ones.
    */
   urlStripParams?: string[];
+  /** The consent notice version in force for the property (CS-Q7): record consent under it. Absent when no notice is configured. */
+  consent?: { currentNotice?: string };
   batch?: { size?: number; intervalMs?: number };
   /** Overrides the edge endpoint (e.g. a regional host). */
   endpoint?: string;

@@ -153,12 +153,48 @@ describe("consent gate", () => {
     c.destroy();
   });
 
-  it("GPC forces denied", async () => {
+  it("a partial withdrawal keeps the queue and sends a notice for just that purpose (CS-35)", () => {
+    const states: Record<string, ConsentStatus> = { analytics: "granted", advertising: "granted" };
+    const subs = new Set<() => void>();
+    const g: ConsentGate = {
+      status: (p) => states[p ?? "analytics"] ?? "unknown",
+      subscribe: (f) => {
+        subs.add(f);
+        return () => subs.delete(f);
+      },
+    };
+    const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });
+    c.track("x");
+    states.advertising = "denied";
+    for (const f of subs) f();
+    expect(localStorage.getItem("bvr_q")).toBeTruthy(); // the analytics event is still wanted
+    expect(localStorage.getItem("bvr_aid")).toBeTruthy(); // the visitor is still known
+    const beacon = navigator.sendBeacon as ReturnType<typeof vi.fn>;
+    const ev = JSON.parse(beacon.mock.calls[0]?.[1]).events[0];
+    expect(ev.eventName).toBe("consent.revoke");
+    expect(ev.attributes.purposes).toEqual(["advertising"]);
+    c.destroy();
+  });
+
+  it("GPC denies advertising and leaves analytics to the banner (CS-5)", async () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    const c = createClient({ ...base, consent: gate("granted") });
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    c.track("x");
+    await c.flush();
+    expect(sentEvents()).toHaveLength(1);
+    expect(c.consent().analytics).toBe("granted");
+    expect(c.consent().advertising).toBe("denied");
+    Reflect.deleteProperty(navigator, "globalPrivacyControl");
+    c.destroy();
+  });
+
+  it("an explicit respectGpc: true keeps the older rule: GPC denies everything", async () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    const c = createClient({ ...base, respectGpc: true, consent: gate("granted") });
     c.track("x");
     await c.flush();
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(c.consent().analytics).toBe("denied");
     Reflect.deleteProperty(navigator, "globalPrivacyControl");
     c.destroy();
   });
@@ -454,6 +490,100 @@ describe("options and hooks", () => {
     await c.flush();
     expect(c.getAnonymousId()).toBe("");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("region policy in remote config (CS-5, CS-6)", () => {
+  const region = (over: Record<string, unknown> = {}) => ({
+    country: "US",
+    subdivision: "",
+    policyRegion: "US",
+    mode: "opt_out",
+    defaultPurposes: ["analytics"],
+    honorGpc: true,
+    gpcRemoves: ["advertising", "clean_room", "research"],
+    honorDnt: false,
+    dntRemoves: ["advertising", "clean_room", "research"],
+    ...over,
+  });
+  const serve = (consent: unknown) =>
+    fetchMock.mockImplementation(async (u: string) =>
+      String(u).includes("/v1/sdk-config")
+        ? new Response(JSON.stringify({ consent }), { headers: { etag: '"1"' } })
+        : new Response(null, { status: 202 }),
+    );
+  afterEach(() => Reflect.deleteProperty(navigator, "globalPrivacyControl"));
+
+  it("honorGpc false: advertising follows the banner again", async () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    serve(region({ honorGpc: false }));
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    expect(c.consent().advertising).toBe("denied"); // safe default until the answer
+    await c.ready();
+    expect(c.consent().advertising).toBe("granted");
+    c.destroy();
+  });
+
+  it("gpcRemoves of the region decide what GPC denies", async () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    serve(region({ gpcRemoves: ["advertising", "measurement"] }));
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    expect(c.consent().measurement).toBe("denied");
+    expect(c.consent().research).toBe("granted");
+    expect(c.consent().analytics).toBe("granted");
+    c.destroy();
+  });
+
+  it("an explicit respectGpc wins over the remote block", async () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    serve(region({ honorGpc: false }));
+    const c = createClient({
+      propertyKey: "bvp_test",
+      respectGpc: true,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    expect(c.consent().advertising).toBe("denied");
+    c.destroy();
+  });
+
+  it("honours Do Not Track with dntRemoves where the region says so", async () => {
+    Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+    serve(region({ honorDnt: true, dntRemoves: ["analytics"] }));
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    expect(c.consent().analytics).toBe("denied");
+    expect(c.consent().advertising).toBe("granted");
+    Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+    c.destroy();
+  });
+
+  it("is not written to the config cache", async () => {
+    serve(region());
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    expect(c.config().consent?.policyRegion).toBe("US");
+    const cached = Object.entries(localStorage).filter(([k]) => k.includes("cfg"));
+    for (const [, v] of cached) expect(v).not.toContain("policyRegion");
+    c.destroy();
   });
 });
 

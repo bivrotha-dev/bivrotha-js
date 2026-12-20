@@ -79,5 +79,16 @@ helpers read both names by default. A `consentCookie` set through the loader sni
 
 ## Global Privacy Control
 
-GPC (`navigator.globalPrivacyControl === true`) forces every purpose to denied. To honour it only where
-it is binding, pass `respectGpc: () => inRegionWhereGpcIsBinding()` (or call `setGpcPolicy`). The policy is page-wide.
+GPC (`navigator.globalPrivacyControl === true`) denies the purposes your region's policy row removes for
+it, by default `advertising`, `research` and `clean_room`; analytics and the rest keep following the CMP.
+The browser SDK learns the row from the `consent` block of `GET /v1/sdk-config` (country and subdivision
+come from the edge), and starts on that default until the block arrives. Do Not Track
+(`navigator.doNotTrack === "1"`) does the same with the row's `dntRemoves`, only where `honorDnt` is on.
+
+`respectGpc` is the older, blunt switch and wins over the remote block: `respectGpc: true` denies every
+purpose under GPC, `respectGpc: () => inRegionWhereGpcIsBinding()` decides per page, `false` ignores GPC.
+`setGpcPolicy(on, removes?)` and `setDntPolicy(on, removes?)` set the same page-wide policy by hand.
+
+In an `opt_out` region a purpose in the block's `defaultPurposes` counts as granted until the visitor
+answers, when you pass `regionConsent: true` (the SDK then fetches the config before the banner is
+answered). Without it nothing is sent before the CMP answers.
