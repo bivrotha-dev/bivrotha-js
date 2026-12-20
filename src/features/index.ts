@@ -333,7 +333,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with, visually_similar (items whose vector is closest to the anchor's or to `vector`; kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with, visually_similar (items whose vector is closest to the anchor's or to `vector`; kebab case accepted), for_query (text search over `query`, widened by taxonomy), saved_search_matches (new items that matched the subject's saved searches: `since` RFC 3339, `savedSearchIds`; the answer's `nextSince` is the next `since`; reasons `saved_search`, `query_match`). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together / more_from_owner. */
   itemId?: string;
@@ -414,6 +414,13 @@ export interface RecommendOpts {
   /** Your id of this search: echoed on the answer and on every item, and sent as `searchId` on the
    * `searched`, `recommendation_shown` and `recommendation_clicked` events of the search. */
   searchId?: string;
+  /**
+   * `saved_search_matches` (RC-73): only items that matched a saved search after this time (RFC 3339;
+   * default 14 days ago). Send the answer's `nextSince` to read what is new since. Not with another strategy.
+   */
+  since?: string;
+  /** `saved_search_matches`: read only these saved searches (at most 50 ids); default all of the person's. */
+  savedSearchIds?: string[];
   /** Skip this many ranked items before `limit` (0 to 900); with `query`, `candidateIds` or `candidates`. */
   offset?: number;
   /**
@@ -628,7 +635,9 @@ export type RecommendReasonCode =
   | "good_price"
   | "visually_similar"
   | "session"
-  | "complements";
+  | "complements"
+  | "query_match"
+  | "saved_search";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -782,6 +791,8 @@ export type RecItems = RecItem[] & {
     searchId?: string;
     /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
     total?: number;
+    /** `saved_search_matches`: send it as `since` for the next read; absent without consent. */
+    nextSince?: string;
   };
 
 /** What the edge answers for one rail (the recommend response). */
@@ -796,6 +807,7 @@ interface RecWire {
   personalized?: boolean;
   searchId?: string;
   total?: number;
+  nextSince?: string;
   wearer?: string;
   wearerConfidence?: number;
   networkInterests?: boolean;
@@ -835,6 +847,7 @@ function recItems(
     persisted: r.persisted,
     searchId: r.searchId ?? o.searchId,
     total: r.total,
+    nextSince: r.nextSince,
     toppedUp: r.toppedUp,
     available: r.available,
     nextCursor: r.nextCursor,
