@@ -500,6 +500,8 @@ export interface RecMeta {
   nextCursor?: string;
   /** The level of the signal behind the first item (RC-60); absent for strategies with no co-signals. */
   signalLevel?: "item" | "product" | "cluster";
+  /** The catalog the answer was read from (RC-28). */
+  catalog?: string;
   /** Blended answers (RC-58): how many items each component served. */
   mix?: RecMixServed[];
   /** The request's scope, echoed. */
@@ -597,6 +599,7 @@ function recItems(
     available: r.available,
     nextCursor: r.nextCursor,
     signalLevel: r.signalLevel,
+    catalog: r.catalog,
     mix: r.mix,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
@@ -699,6 +702,8 @@ export interface RecommendationShownProps {
   viewedItemIds?: string[];
   /** The `searchId` of the search that produced the list. */
   searchId?: string;
+  /** The catalog the props' item ids belong to (RC-28): from the answer's `catalog`; send it when two catalogs share ids. */
+  catalog?: string;
 }
 
 /**
@@ -714,6 +719,8 @@ export interface RecommendationClickedProps {
   position?: number;
   /** The `searchId` of the search that produced the list. */
   searchId?: string;
+  /** The catalog the props' item ids belong to (RC-28): from the answer's `catalog`; send it when two catalogs share ids. */
+  catalog?: string;
 }
 
 /** The filters GET /v1/recommend reads (RC-78); any other filter, and any non-scalar value, needs POST. */

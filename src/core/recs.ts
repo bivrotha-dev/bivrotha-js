@@ -25,6 +25,8 @@ export interface RecResponse {
   available?: number | undefined;
   /** The level of the signal behind the first item (RC-60): item, product or cluster; absent for strategies with no co-signals. */
   signalLevel?: "item" | "product" | "cluster" | undefined;
+  /** The catalog the answer was read from (RC-28). */
+  catalog?: string | undefined;
   /** Paged answers (RC-50): the cursor of the next page; absent on the last. */
   nextCursor?: string | undefined;
   /** Blended answers (RC-58): what each component served. */
