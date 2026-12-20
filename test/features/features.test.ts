@@ -151,7 +151,10 @@ describe("features", () => {
       removed: [{ id: "z", reason: "seen" }],
       items: [{ itemId: "a", score: 0.5 }, { itemId: "b" }],
     };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(answer))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(answer))),
+    );
     const api = createFeatures({
       failed,
       endpoint: "https://e/",
@@ -178,7 +181,10 @@ describe("features", () => {
     expect(Object.keys(recs)).toEqual(["0", "1"]);
   });
   it("recommend leaves out response fields the edge did not send", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ items: [] }))),
+    );
     const api = createFeatures({
       failed,
       endpoint: "https://e/",

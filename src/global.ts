@@ -3,9 +3,9 @@
 // A second property on the page loads its own copy under another global (WEB-7): a script tag
 // with `data-bv-global="bvShop"` (the loader `global` option sets it) installs `window.bvShop`.
 import * as core from "./full";
-import { dataTest, withDataTest } from "./loader/data-test";
 // The script tag keeps the deprecated adapters (and their `consent` string aliases) for old pages.
 import * as integrations from "./integrations/index";
+import { dataTest, withDataTest } from "./loader/data-test";
 
 const sdk = { ...core, ...integrations };
 

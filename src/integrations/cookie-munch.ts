@@ -39,7 +39,10 @@ export const NETWORK_SCOPE_CATEGORIES = {
  */
 export function cookieMunchGate(api?: CmpApi, opts?: CmpGateOptions): ConsentGate {
   // a page's own categoryMap (CS-P11) replaces the default table; otherwise ask by category after the native answer
-  return cmpGate(api ?? GLOBALS, opts?.categoryMap ? opts : { map: COOKIE_MUNCH_CATEGORY_MAP, nativeFirst: true, ...opts });
+  return cmpGate(
+    api ?? GLOBALS,
+    opts?.categoryMap ? opts : { map: COOKIE_MUNCH_CATEGORY_MAP, nativeFirst: true, ...opts },
+  );
 }
 
 /** @deprecated BV-DEP-0004: use cookieMunchGate (or cmpGate); CookieMon is Cookie Munch's old name. */

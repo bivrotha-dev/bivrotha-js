@@ -6,14 +6,14 @@ import type {
   Profile,
 } from "../core/edge-types.gen";
 import type { failed } from "../core/errors";
-import { withResponse } from "../core/recs";
 import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
+import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
-import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 import { globMatch } from "../core/rules";
+import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 
-export { globMatch };
 export type { ReadMeta, ServerTiming } from "./deadline";
+export { globMatch };
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 
@@ -406,11 +406,11 @@ export type RecItems = RecItem[] & {
   personalized?: boolean;
   removed?: RemovedItem[];
 } & RecMeta & {
-  /** The request's `searchId`. */
-  searchId?: string;
-  /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
-  total?: number;
-};
+    /** The request's `searchId`. */
+    searchId?: string;
+    /** Query and re-rank modes: candidates kept after the filters, before `offset` and `limit`. */
+    total?: number;
+  };
 
 /** What the edge answers for one rail (the recommend response). */
 interface RecWire {
@@ -698,10 +698,13 @@ export function createFeatures(ctx: FeaturesCtx) {
   ): Promise<FeatureMap & ReadMeta> {
     const got = await fetchFeatures(patterns, opts);
     const { fallback, serverTiming } = got;
-    return hiddenMeta(Object.fromEntries(Object.entries(got as LabelledFeatureMap).map(([k, f]) => [k, f.value])), {
-      ...(fallback ? { fallback } : {}),
-      ...(serverTiming ? { serverTiming } : {}),
-    });
+    return hiddenMeta(
+      Object.fromEntries(Object.entries(got as LabelledFeatureMap).map(([k, f]) => [k, f.value])),
+      {
+        ...(fallback ? { fallback } : {}),
+        ...(serverTiming ? { serverTiming } : {}),
+      },
+    );
   }
 
   /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
@@ -875,9 +878,13 @@ export function createFeatures(ctx: FeaturesCtx) {
     const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
     applyProfileOptions(q, o);
     const { qs, signal } = deadline(o.timeoutMs);
-    const res = await send("profile", `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}${qs}`, {
-      signal,
-    });
+    const res = await send(
+      "profile",
+      `${base}/v1/profiles/${encodeURIComponent(subject)}?${q}${qs}`,
+      {
+        signal,
+      },
+    );
     if (!res.ok) return failed(res, "profile");
     const meta = readMeta(res);
     // at the deadline the edge answers {profile: null, fallback: "deadline"}: an unknown visitor, marked
@@ -1019,7 +1026,10 @@ export function createFeatures(ctx: FeaturesCtx) {
     async count(): Promise<number> {
       const url = msgBase();
       if (!url) return 0;
-      const res = await send("messages", `${url}/count?${withTest(new URLSearchParams({ k: ctx.propertyKey }))}`);
+      const res = await send(
+        "messages",
+        `${url}/count?${withTest(new URLSearchParams({ k: ctx.propertyKey }))}`,
+      );
       if (!res.ok) return failed(res, "messages");
       return ((await res.json()) as { unread?: number }).unread ?? 0;
     },
@@ -1040,5 +1050,15 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, featuresLabelled, recommend, recommendBatch, lookalike, lookalikeScore, profile, preferences, messages };
+  return {
+    features,
+    featuresLabelled,
+    recommend,
+    recommendBatch,
+    lookalike,
+    lookalikeScore,
+    profile,
+    preferences,
+    messages,
+  };
 }

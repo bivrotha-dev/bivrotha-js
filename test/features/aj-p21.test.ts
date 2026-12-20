@@ -75,8 +75,9 @@ describe("in-app message data, count and outcomes (AJ-44, AJ-54)", () => {
 });
 
 // the shared cases of sdk/conformance.d/aj-p21.json
-const shared = JSON.parse(readFileSync(new URL("../../../conformance.d/aj-p21.json", import.meta.url), "utf8"))
-  .inAppOutcomes.cases as {
+const shared = JSON.parse(
+  readFileSync(new URL("../../../conformance.d/aj-p21.json", import.meta.url), "utf8"),
+).inAppOutcomes.cases as {
   name: string;
   call: { method: "count" | "track"; ids?: string[]; outcome?: "shown" | "clicked" | "dismissed" };
   request: { method: string; path: string; body?: unknown } | null;
@@ -87,7 +88,9 @@ const shared = JSON.parse(readFileSync(new URL("../../../conformance.d/aj-p21.js
 describe("in-app outcomes conformance", () => {
   for (const c of shared) {
     it(c.name, async () => {
-      const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(c.answer ?? {})));
+      const f = vi.fn(
+        async (_u: string, _i?: RequestInit) => new Response(JSON.stringify(c.answer ?? {})),
+      );
       vi.stubGlobal("fetch", f);
       const api = createFeatures({
         failed,

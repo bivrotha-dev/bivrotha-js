@@ -1145,7 +1145,10 @@ describe("flush receipts (DX-33)", () => {
 
   it("wait delivered gives up at timeoutMs with the events still pending", async () => {
     const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     c.track("a");
     const r = await c.flush({ wait: "delivered", timeoutMs: 30 });
     expect(r.reason).toBe("timeout");

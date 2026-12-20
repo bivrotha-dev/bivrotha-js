@@ -4,8 +4,9 @@
 // config cannot turn it on. Storage is any async key/value store (chrome.storage.local wraps in
 // three lines, see docs/integrations/browser-extensions.md), and nothing is stored or sent before
 // consent is granted.
-import { ROUTES } from "./core/routes.gen";
+
 import { canonicalPurpose, wirePurpose } from "./core/purpose";
+import { ROUTES } from "./core/routes.gen";
 import { matchAny, redact, rejectReason } from "./core/rules";
 import type { Attrs, ConsentStatus, RemoteConfig } from "./core/types";
 import { uuidv7 } from "./core/uuid";

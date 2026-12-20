@@ -1,6 +1,6 @@
-import { failed } from "../../src/core/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import conformance from "../../../conformance.json" with { type: "json" };
+import { failed } from "../../src/core/errors";
 import { createFlags, type Flag, type FlagsCtx } from "../../src/flags/index";
 
 const half: Flag = {

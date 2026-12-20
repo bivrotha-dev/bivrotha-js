@@ -16,7 +16,8 @@ interface Case {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("shared conformance suite: display explanations", () => {
-  for (const c of (whole as unknown as { explainDisplay: { cases: Case[] } }).explainDisplay.cases) {
+  for (const c of (whole as unknown as { explainDisplay: { cases: Case[] } }).explainDisplay
+    .cases) {
     it(c.name, async () => {
       const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));
       vi.stubGlobal("fetch", f);

@@ -24,7 +24,11 @@ const KEY = "__bvTrustedTypes";
  * the URL is not under `prefix`. A page whose CSP does not list the policy name (or forbids a
  * duplicate) gets the plain string back, which its own policy then accepts or blocks.
  */
-export function trustedScriptUrl(url: string, prefix: string, name: string | false = POLICY_NAME): string {
+export function trustedScriptUrl(
+  url: string,
+  prefix: string,
+  name: string | false = POLICY_NAME,
+): string {
   if (!url.startsWith(prefix)) throw new TypeError(`bivrotha: script URL not allowed: ${url}`);
   const tt = (globalThis as { trustedTypes?: TT }).trustedTypes;
   if (!name || !tt?.createPolicy) return url;

@@ -1,8 +1,5 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
-import { failed } from "./core/errors";
-import { type RecResponse, withResponse } from "./core/recs";
-import { globMatch as matchKey } from "./core/rules";
 import type {
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
@@ -19,7 +16,10 @@ import type {
   PreferencesCleared,
   Profile,
 } from "./core/edge-types.gen";
+import { failed } from "./core/errors";
 import type { ProfileDocumentOptions } from "./core/profile-options";
+import { type RecResponse, withResponse } from "./core/recs";
+import { globMatch as matchKey } from "./core/rules";
 import type {
   Attrs,
   AutocaptureRules,
@@ -30,10 +30,10 @@ import type {
   FlagKey,
   FlagValue,
   FlagVariant,
-  GroupContext,
-  IdentifyOptions,
   FlushOptions,
   FlushResult,
+  GroupContext,
+  IdentifyOptions,
   InitOptions,
   Purpose,
   RegisteredEvents,
@@ -47,32 +47,32 @@ import type {
 import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
+  HiddenItemsPage,
   InAppMessage,
+  LabelledFeatureMap,
   LookalikeContext,
   LookalikeOpts,
-  HiddenItemsPage,
-  PreferenceEntry,
   MessageOutcome,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
-  TruncatedWarning,
   RecBatch,
   RecBatchError,
   RecItem,
   RecItems,
   RecommendAlwaysField,
-  RecommendBatchOpts,
-  RecommendFallback,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendField,
-  LabelledFeatureMap,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
+  TruncatedWarning,
 } from "./features/index";
 import type {
   PreferenceOptions,
@@ -116,7 +116,6 @@ export interface ProfileFreshness {
 }
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -130,6 +129,9 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
+export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { BivrothaError, type Fix } from "./core/errors";
+export { type Money, money } from "./core/money";
 export type {
   AspectAffinity,
   AspectSource,
@@ -140,13 +142,11 @@ export type {
   ProfileDocumentOptions,
   ProfileSection,
 } from "./core/profile-options";
-export { createClient, noopClient, SDK_VERSION } from "./core/client";
-export { BivrothaError, type Fix } from "./core/errors";
-export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
   type AuthSession,
@@ -172,51 +172,49 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-export type {
-  FeatureMap,
-  InAppMessage,
-  LookalikeContext,
-  LookalikeOpts,
-  HiddenItemsPage,
-  PreferenceEntry,
-  MessageOutcome,
-  PreferenceWarning,
-  PreferenceWrite,
-  ReadMeta,
-  TruncatedWarning,
-  RecBatch,
-  RecBatchError,
-  RecItem,
-  RecItems,
-  RecommendAlwaysField,
-  RecommendBatchOpts,
-  RecommendFallback,
-  RecommendationClickedProps,
-  RecommendationShownProps,
-  RecommendField,
-  RecommendOpts,
-  RecommendPreferenceRule,
-  RecommendSession,
-  RecommendReasonCode,
-  RemovedItem,
-  SlotOptions,
-};
 // Read results, generated from the edge OpenAPI (tools/sdk-gen).
 export type {
+  FeatureMap,
+  HiddenItemsPage,
+  InAppMessage,
+  LookalikeContext,
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
   LookalikeNoConsent,
   LookalikeOk,
+  LookalikeOpts,
   LookalikeResponse,
   LookalikeScoreIndexBuilding,
   LookalikeScoreInsufficientSupport,
   LookalikeScoreNoConsent,
   LookalikeScoreOk,
   LookalikeScoreResponse,
+  MessageOutcome,
   Preference,
+  PreferenceEntry,
   Preferences,
   PreferencesCleared,
+  PreferenceWarning,
+  PreferenceWrite,
   Profile,
+  ReadMeta,
+  RecBatch,
+  RecBatchError,
+  RecItem,
+  RecItems,
+  RecommendAlwaysField,
+  RecommendationClickedProps,
+  RecommendationShownProps,
+  RecommendBatchOpts,
+  RecommendFallback,
+  RecommendField,
+  RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendReasonCode,
+  RecommendSession,
+  RemovedItem,
+  SlotOptions,
+  TruncatedWarning,
 };
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;
@@ -330,7 +328,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Profile features matching glob patterns; {} without personalization consent. */
   features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
   /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
-  featuresLabelled(patterns: string[], opts?: { timeoutMs?: number }): Promise<LabelledFeatureMap & ReadMeta>;
+  featuresLabelled(
+    patterns: string[],
+    opts?: { timeoutMs?: number },
+  ): Promise<LabelledFeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -358,7 +359,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
     get(o?: PreferenceOptions): Promise<PreferencesDocument | null>;
     /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
-    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferencesDocument | null>;
+    set(
+      values: Record<string, unknown>,
+      o?: PreferenceOptions,
+    ): Promise<PreferencesDocument | null>;
     /** What was removed, per source. */
     clear(o?: PreferenceOptions): Promise<PreferencesCleared | null>;
     /** The topics the org offers, with each channel's default and whether it is required. */
@@ -706,10 +710,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   let closeStream: (() => void) | undefined;
   let streamGen = 0;
   const syncStream = () => {
-    const on =
-      browser &&
-      (c.config().flagsStream ?? opts.stream ?? false) &&
-      wantFlags();
+    const on = browser && (c.config().flagsStream ?? opts.stream ?? false) && wantFlags();
     if (!on) {
       streamGen++;
       closeStream?.();
@@ -790,7 +791,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         } catch {
           // storage blocked: the other enablers still work
         }
-        if (raw === "1" && (mode === true || typeof mode === "object" || c.config().debugOverlay === true))
+        if (
+          raw === "1" &&
+          (mode === true || typeof mode === "object" || c.config().debugOverlay === true)
+        )
           open = true;
       }
       if (!open && raw && raw !== "1") {
@@ -886,39 +890,42 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       remove: (id) => lazyWearers().then((w) => w.remove(id)),
     },
     preferences: {
-      get: (o) =>
-        browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null),
+      get: (o) => (browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null)),
       set: (values, o) =>
         browser ? lazyPrefs().then((p) => p.set(values, o)) : Promise.resolve(null),
-      clear: (o) =>
-        browser ? lazyPrefs().then((p) => p.clear(o)) : Promise.resolve(null),
+      clear: (o) => (browser ? lazyPrefs().then((p) => p.clear(o)) : Promise.resolve(null)),
       topics: () =>
         browser
           ? lazyPrefs().then((p) => p.topics())
           : Promise.resolve<TopicList>({ topics: [], channels: [] }),
       setTopic: (topic, channel, on) =>
         browser ? lazyPrefs().then((p) => p.setTopic(topic, channel, on)) : Promise.resolve(null),
-      pause: (until) =>
-        browser ? lazyPrefs().then((p) => p.pause(until)) : Promise.resolve(null),
-      resume: () =>
-        browser ? lazyPrefs().then((p) => p.resume()) : Promise.resolve(null),
+      pause: (until) => (browser ? lazyPrefs().then((p) => p.pause(until)) : Promise.resolve(null)),
+      resume: () => (browser ? lazyPrefs().then((p) => p.resume()) : Promise.resolve(null)),
       setSubscription: (channel, state, reason) =>
         browser
           ? lazyPrefs().then((p) => p.setSubscription(channel, state, reason))
           : Promise.resolve(null),
       notInterested: (ids) =>
-        browser ? lazyFeatures().then((f) => f.preferences.notInterested(ids)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.notInterested(ids))
+          : Promise.resolve(null),
       hideBrand: (brands) =>
-        browser ? lazyFeatures().then((f) => f.preferences.hideBrand(brands)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.hideBrand(brands))
+          : Promise.resolve(null),
       add: (key, entries, o) =>
-        browser ? lazyFeatures().then((f) => f.preferences.add(key, entries, o)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.add(key, entries, o))
+          : Promise.resolve(null),
       remove: (key, values) =>
-        browser ? lazyFeatures().then((f) => f.preferences.remove(key, values)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.remove(key, values))
+          : Promise.resolve(null),
       hide: (ids, o) =>
         browser ? lazyFeatures().then((f) => f.preferences.hide(ids, o)) : Promise.resolve(null),
       hiddenItems: (o) =>
         browser ? lazyFeatures().then((f) => f.preferences.hiddenItems(o)) : Promise.resolve(null),
-
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -999,11 +1006,8 @@ export const track: TrackFn<RegisteredEvents> = (
   attrs?: Attrs,
   options?: TrackOptions,
 ) => need().track(name, attrs, options);
-export const identify = (
-  ids: { accountId: string },
-  traits?: Attrs,
-  options?: IdentifyOptions,
-) => need().identify(ids, traits, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
@@ -1034,7 +1038,8 @@ export const featuresLabelled = (
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 
 export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
-export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => need().recommendBatch(o);
+export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> =>
+  need().recommendBatch(o);
 export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>

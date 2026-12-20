@@ -25,7 +25,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Batch = { events: { eventName: string; occurredAt: string }[]; defaults?: { sentAt?: string } };
+type Batch = {
+  events: { eventName: string; occurredAt: string }[];
+  defaults?: { sentAt?: string };
+};
 const sent = () => fetchMock.mock.calls.map((c) => JSON.parse(String(c[1]?.body)) as Batch);
 
 describe("batch-level sentAt (MK-82)", () => {
@@ -57,7 +60,11 @@ describe("events past the edge's max age", () => {
     online = true;
     await c.flush();
     // the first attempt (offline) carried both; the one that got through carries only the fresh one
-    expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["fresh"]);
+    expect(
+      sent()
+        .at(-1)
+        ?.events.map((e) => e.eventName),
+    ).toEqual(["fresh"]);
     expect(c.droppedExpired()).toBe(1);
     c.destroy();
   });
@@ -70,7 +77,11 @@ describe("events past the edge's max age", () => {
     vi.setSystemTime(new Date("2027-01-15T00:00:00Z")); // old is 45 days old
     online = true;
     await c.flush();
-    expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["old"]);
+    expect(
+      sent()
+        .at(-1)
+        ?.events.map((e) => e.eventName),
+    ).toEqual(["old"]);
     expect(c.droppedExpired()).toBe(0);
     c.track("older");
     vi.setSystemTime(new Date("2028-02-01T00:00:00Z")); // 382 days: still inside the window
@@ -78,7 +89,11 @@ describe("events past the edge's max age", () => {
     await c.flush();
     online = true;
     await c.flush();
-    expect(sent().at(-1)?.events.map((e) => e.eventName)).toEqual(["older"]);
+    expect(
+      sent()
+        .at(-1)
+        ?.events.map((e) => e.eventName),
+    ).toEqual(["older"]);
     c.track("too_old");
     vi.setSystemTime(new Date("2029-04-01T00:00:00Z")); // over 395 days
     online = false;

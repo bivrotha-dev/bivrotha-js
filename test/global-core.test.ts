@@ -8,7 +8,14 @@ const granted: ConsentGate = { status: () => "granted", subscribe: () => () => {
 const SRI = { flags: "sha384-flags-hash", features: "sha384-features-hash" };
 
 type Fn = (...a: unknown[]) => unknown;
-type Bv = Fn & { track: Fn; flag: Fn; load: Fn; cookieMunchGate: Fn; instance: Fn; loaded: boolean };
+type Bv = Fn & {
+  track: Fn;
+  flag: Fn;
+  load: Fn;
+  cookieMunchGate: Fn;
+  instance: Fn;
+  loaded: boolean;
+};
 const bv = () => (window as unknown as { bv: Bv }).bv;
 
 let appended: HTMLScriptElement[];
