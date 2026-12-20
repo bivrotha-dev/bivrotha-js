@@ -80,6 +80,11 @@ export type {
   RecommendSponsored,
   RecommendSponsoredReport,
   RecommendationShownProps,
+  SuggestionConvertedProps,
+  SuggestionEditedProps,
+  SuggestionProps,
+  SuggestionRejectedProps,
+  SuggestionRejectReason,
   RecommendBatchOpts,
   RecommendFallback,
   RecommendField,
@@ -192,6 +197,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       track: async () => 0,
     },
     recommendations: { dismiss: nop },
+    suggestions: { shown: nop, accepted: nop, edited: nop, rejected: nop, converted: nop },
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
     flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
@@ -271,5 +277,6 @@ export const unfollow = (_kind: string, _ids: string | string[]) => none();
 export const hide = (_ids: string | string[], _o?: { ttlDays?: number }) => none();
 export const messages = main.messages;
 export const recommendations = main.recommendations;
+export const suggestions = main.suggestions;
 export const use = (_p: unknown) => {};
 export const fillSlots = (_root?: unknown) => Promise.resolve();

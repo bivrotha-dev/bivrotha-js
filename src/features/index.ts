@@ -1059,6 +1059,14 @@ export interface RecommendationDismissedProps {
   scope?: "item" | "brand";
 }
 
+export type {
+  SuggestionConvertedProps,
+  SuggestionEditedProps,
+  SuggestionProps,
+  SuggestionRejectedProps,
+  SuggestionRejectReason,
+} from "../core/suggestions";
+
 /** The locale the client option names: its tag, or the visitor's language for "browser" (RC-74). */
 function defaultLocale(option: string | undefined = "browser"): string | undefined {
   const tag = option === "browser" ? (typeof navigator !== "undefined" ? navigator.language : undefined) : option;
