@@ -101,6 +101,7 @@ import type {
   TopicChannel,
   TopicList,
 } from "./features/preferences-ext";
+import type { SavedSearch, SavedSearchInput } from "./features/searches-ext";
 import type { Wearer, WearerInput } from "./features/wearers-ext";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import { type GroupClient, groupClient } from "./group";
@@ -418,6 +419,14 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
     set(id: string, wearer: WearerInput): Promise<unknown>;
     remove(id: string): Promise<unknown>;
   };
+  /** The visitor's saved searches: standing queries that alert them to new and back-in-stock items (MK-43). */
+  searches: {
+    list(): Promise<SavedSearch[]>;
+    /** Saves a search (creates or replaces `id`); the others are not touched. */
+    save(id: string, search: SavedSearchInput): Promise<unknown>;
+    /** Removes a saved search and the alerts it had not yet sent. */
+    remove(id: string): Promise<unknown>;
+  };
   /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
   preferences: {
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
@@ -609,6 +618,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   const lazyPrefs = () =>
     import("./features/preferences-ext").then((m) =>
       m.createPreferencesExt({ ...c.featuresCtx(), failed }),
+    );
+  const lazySearches = () =>
+    import("./features/searches-ext").then((m) =>
+      m.createSearchesExt({ ...c.featuresCtx(), failed }),
     );
   const lazyWearers = () =>
     import("./features/wearers-ext").then((m) =>
@@ -992,6 +1005,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       set: (id, wearer) => lazyWearers().then((w) => w.set(id, wearer)),
       remove: (id) => lazyWearers().then((w) => w.remove(id)),
     },
+    searches: {
+      list: () => (browser ? lazySearches().then((x) => x.list()) : Promise.resolve([])),
+      save: (id, search) => lazySearches().then((x) => x.save(id, search)),
+      remove: (id) => lazySearches().then((x) => x.remove(id)),
+    },
     recommendations: {
       dismiss: (p) => {
         const { recId, itemId, ...rest } = p;
@@ -1194,6 +1212,12 @@ export const wearers = {
   list: () => need().wearers.list(),
   set: (id: string, wearer: WearerInput) => need().wearers.set(id, wearer),
   remove: (id: string) => need().wearers.remove(id),
+};
+/** The visitor's saved searches: standing queries that alert them to new and back-in-stock items (MK-43). */
+export const searches = {
+  list: () => need().searches.list(),
+  save: (id: string, search: SavedSearchInput) => need().searches.save(id, search),
+  remove: (id: string) => need().searches.remove(id),
 };
 /** The visitor's stated preferences (get, set with null to clear a key, clear all). */
 export const preferences = {
