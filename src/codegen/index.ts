@@ -13,6 +13,17 @@ export interface JsonSchema {
   required?: string[];
   items?: JsonSchema;
   enum?: (string | number)[];
+  /** EV-59: constraint keywords the registry checks; the generated types do not need them. */
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  minItems?: number;
+  maxItems?: number;
+  /** EV-55: the registry type of a quantity, duration, percent, country, url or item_ref field. */
+  "x-bv-type"?: string;
+  "x-bv-of"?: unknown;
   additionalProperties?: boolean;
   /** EV-60: the event or attribute is on its way out; the generated type carries `@deprecated`. */
   deprecated?: boolean;
@@ -55,6 +66,9 @@ function docOf(s: JsonSchema, pad: string): string {
 /** TypeScript type for one schema node. */
 export function tsType(s: JsonSchema, indent = ""): string {
   if (s.enum?.length) return s.enum.map((v) => JSON.stringify(v)).join(" | ");
+  // EV-55: a quantity's `value` is `type: ["number", "string"]`
+  if (Array.isArray(s.type))
+    return (s.type as string[]).map((t) => tsType({ type: t as JsonSchema["type"] })).join(" | ");
   switch (s.type) {
     case "string":
       return "string";

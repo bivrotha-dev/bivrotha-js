@@ -155,6 +155,7 @@ export { createClient, noopClient, SDK_VERSION } from "./core/client";
 export type { BivrothaClient } from "./core/client.gen";
 export { BivrothaError, type Fix } from "./core/errors";
 export { type Money, money, roundHalfEven } from "./core/money";
+export { duration, type Quantity, quantity } from "./core/values";
 export type {
   AspectAffinity,
   AspectSource,
