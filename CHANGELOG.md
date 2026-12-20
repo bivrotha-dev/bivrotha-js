@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Referral section (MK-58): `ProfileSection` and the list of section names take `referral`, so `include: ["referral"]` returns who referred the person and what the people they referred did (server credentials only).
 - The current visit (RC-67): `recommend()` sends the last 20 item events `track()` saw (viewed, added_to_cart, saved, offer_made, searched; kept in sessionStorage) as `context.events`, only for a visitor who allows personalization and never over a `context` of your own; `rules.sessionBlend`, reason code `session` and source `request_context`. The lookalike `context` takes `landingCategory`, `landingItemId` and `landingOwner` (RC-98) and the events `saved`, `offer_made`, `followed_owner` and `filtered` with `owner`, `category`, `brand`, `size`, `priceMin` and `priceMax` (RC-99).
 - Exposure epoch (AJ-83): a flag's `epoch` (raised each time an experiment on it starts or resumes) is part of the exposure memory's key, so a new epoch sends each `$exposure` again.
 - Vector search (RC-62): `recommend` takes the strategy `visually_similar` (reason code `visually_similar`), `vector` (`{ space?, values?, text? }`: search by photo or by words), `weights.vectors` and `rules.vectorBlend`; the answer's `fallback` may be `no_vector`.
