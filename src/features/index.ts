@@ -122,6 +122,11 @@ export interface RecommendOpts {
    */
   personalWeight?: number;
   /**
+   * Whose interests from the profile the ranking reads (MK-6): `"buy"` (default, the person's
+   * taste), `"sell"` or `"source"`. What a seller lists never raises a buyer's brand affinity.
+   */
+  interestContext?: "buy" | "sell" | "source";
+  /**
    * Item-vector blend (MK-40; needs a declared vector space on the catalog). `vector` (0..1) is the
    * weight of vector similarity: `similar` scores `w * similarity + (1 - w) * catalog score`
    * (default 0.7), `for_you` adds `w * similarity` to the taste score (default 0.3). 0 ignores the
