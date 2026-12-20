@@ -21,6 +21,8 @@ export interface RecResponse {
   /** The wearer the ranking used (PF-20) and how fresh its sizes are, 0..1. */
   wearer?: string | undefined;
   wearerConfidence?: number | undefined;
+  /** With `filters.displayCurrency`: when the exchange rates behind each item's `displayPrice` were last refreshed (RFC 3339). */
+  fxAsOf?: string | undefined;
   toppedUp?: number | undefined;
   available?: number | undefined;
   /** The level of the signal behind the first item (RC-60): item, product or cluster; absent for strategies with no co-signals. */

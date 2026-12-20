@@ -167,7 +167,14 @@ export interface RecommendFilters {
   priceVsReferenceMin?: number;
   /** Keep items priced at most this share of their `referencePrice` (0.8 = at least 20% under). */
   priceVsReferenceMax?: number;
+  /** Restrict: keep only items priced in this currency; nothing is converted. Not with `displayCurrency`. */
   currency?: string;
+  /** Convert: the buyer's ISO 4217 currency. `priceMin` and `priceMax` are amounts in it; items in any currency stay candidates and carry `displayPrice`. A currency without an exchange rate answers 400. Not with `currency`. */
+  displayCurrency?: string;
+  /** `price_dropped`: keep items whose price fell by at least this percent of the pre-drop price (0 to 100). */
+  minDropPercent?: number;
+  /** How recent the change must be, in days (1 to 365): `price_dropped` (default 30), `back_in_stock` and `new_for_you` (default 14). */
+  withinDays?: number;
   /** A category also covers the ones below it: `Shoes` matches `Shoes > Running` and `Shoes/Running`, not `Shoestring`. */
   categories?: string[];
   brands?: string[];
@@ -785,6 +792,7 @@ interface RecWire {
   wearer?: string;
   wearerConfidence?: number;
   networkInterests?: boolean;
+  fxAsOf?: string;
   items?: ({ id?: string; itemId?: string; score?: number } & Record<string, unknown>)[];
 }
 type RecWireFull = RecWire & RecMeta;
@@ -834,6 +842,7 @@ function recItems(
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
     networkInterests: r.networkInterests,
+    fxAsOf: r.fxAsOf,
     serverTiming,
   }) as RecItems;
 }
@@ -906,6 +915,14 @@ export interface RecItem {
   ownerRating?: number;
   price?: number;
   currency?: string;
+  /** The price in `filters.displayCurrency`, rounded to its minor unit. Indicative (the daily reference rate, see `fxAsOf`); never a charge amount. */
+  displayPrice?: number;
+  /** The currency of `displayPrice`. */
+  displayCurrency?: string;
+  /** When the price last fell (the start of a drop streak). With `price`. */
+  priceDroppedAt?: string;
+  /** Percent under `previousPrice`, one decimal (30 = 30% off). With `price`, whenever `previousPrice` is above `price`. */
+  dropPercent?: number;
   reason?: {
     code: RecommendReasonCode;
     text: string;
