@@ -2,13 +2,13 @@
 // The public mirror copies it to testdata/conformance.json and repoints this import (overlay.py).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
-import { cmpGate } from "../../src/consent/gate";
 import { checkStepCase, type Recorded, type StepCase } from "../../../conformance-kit/src/compare";
+import { cmpGate } from "../../src/consent/gate";
 import { createClient } from "../../src/core/client";
 import { type BivrothaError, failed } from "../../src/core/errors";
-import { expandBatch } from "../core/wire";
 import { globMatch, redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
+import { expandBatch } from "../core/wire";
 
 // What a case expects of the requests is compared by the conformance kit (one implementation for this
 // test and for `bivrotha-conformance run`); the public mirror imports @bivrotha/conformance.

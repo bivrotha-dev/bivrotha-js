@@ -1,6 +1,6 @@
 import { setGpcPolicy } from "../consent/gate";
-import { toWireBatch } from "./batch";
 import type { HandoffOptions } from "../plugins/handoff";
+import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
 import { BivrothaError, failed, sentIds } from "./errors";
 import { canonicalPurpose, PURPOSES, wirePurpose } from "./purpose";
@@ -21,9 +21,9 @@ import type {
   LogLevel,
   Purpose,
   RemoteConfig,
-  SdkStatus,
   RequestInfo,
   ResponseInfo,
+  SdkStatus,
   SendOptions,
   TrackOptions,
   WireEvent,

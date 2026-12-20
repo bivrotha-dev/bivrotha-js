@@ -1,8 +1,5 @@
 import { autocapture, type Stop } from "./autocapture/index";
 import { type Client, createClient } from "./core/client";
-import { failed } from "./core/errors";
-import { type RecResponse, withResponse } from "./core/recs";
-import { globMatch as matchKey } from "./core/rules";
 import type {
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
@@ -19,7 +16,10 @@ import type {
   PreferencesCleared,
   Profile,
 } from "./core/edge-types.gen";
+import { failed } from "./core/errors";
 import type { ProfileDocumentOptions } from "./core/profile-options";
+import { type RecResponse, withResponse } from "./core/recs";
+import { globMatch as matchKey } from "./core/rules";
 import type {
   Attrs,
   AutocaptureRules,
@@ -43,27 +43,27 @@ import type {
 import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
+  HiddenItemsPage,
   InAppMessage,
+  LabelledFeatureMap,
   LookalikeContext,
   LookalikeOpts,
-  HiddenItemsPage,
   PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
   ReadMeta,
-  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendAlwaysField,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
-  LabelledFeatureMap,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
+  TruncatedWarning,
 } from "./features/index";
 import type {
   PreferenceOptions,
@@ -107,7 +107,6 @@ export interface ProfileFreshness {
 }
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -118,6 +117,9 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
+export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export { BivrothaError, type Fix } from "./core/errors";
+export { type Money, money } from "./core/money";
 export type {
   AspectAffinity,
   AspectSource,
@@ -128,13 +130,11 @@ export type {
   ProfileDocumentOptions,
   ProfileSection,
 } from "./core/profile-options";
-export { createClient, noopClient, SDK_VERSION } from "./core/client";
-export { BivrothaError, type Fix } from "./core/errors";
-export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
   type AuthSession,
@@ -152,17 +152,31 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
+// Read results, generated from the edge OpenAPI (tools/sdk-gen).
 export type {
   FeatureMap,
+  HiddenItemsPage,
   InAppMessage,
   LookalikeContext,
+  LookalikeIndexBuilding,
+  LookalikeInsufficientSupport,
+  LookalikeNoConsent,
+  LookalikeOk,
   LookalikeOpts,
-  HiddenItemsPage,
+  LookalikeResponse,
+  LookalikeScoreIndexBuilding,
+  LookalikeScoreInsufficientSupport,
+  LookalikeScoreNoConsent,
+  LookalikeScoreOk,
+  LookalikeScoreResponse,
+  Preference,
   PreferenceEntry,
+  Preferences,
+  PreferencesCleared,
   PreferenceWarning,
   PreferenceWrite,
+  Profile,
   ReadMeta,
-  TruncatedWarning,
   RecItem,
   RecItems,
   RecommendAlwaysField,
@@ -171,27 +185,11 @@ export type {
   RecommendField,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
-};
-// Read results, generated from the edge OpenAPI (tools/sdk-gen).
-export type {
-  LookalikeIndexBuilding,
-  LookalikeInsufficientSupport,
-  LookalikeNoConsent,
-  LookalikeOk,
-  LookalikeResponse,
-  LookalikeScoreIndexBuilding,
-  LookalikeScoreInsufficientSupport,
-  LookalikeScoreNoConsent,
-  LookalikeScoreOk,
-  LookalikeScoreResponse,
-  Preference,
-  Preferences,
-  PreferencesCleared,
-  Profile,
+  TruncatedWarning,
 };
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;

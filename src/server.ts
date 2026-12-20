@@ -10,7 +10,6 @@ import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from ".
 import type { FeatureMap, FullOptions, Instance, RecItem, RecItems, RecommendOpts } from "./full";
 
 export { capturable } from "./autocapture/index";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -28,6 +27,7 @@ export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export type {
   FeatureMap,
   FullOptions,
@@ -51,8 +51,8 @@ export type {
   RecommendField,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 } from "./full";

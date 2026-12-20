@@ -6,15 +6,15 @@ import type {
   Profile,
 } from "../core/edge-types.gen";
 import type { failed } from "../core/errors";
-import { withResponse } from "../core/recs";
 import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
+import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
-import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 import { globMatch } from "../core/rules";
 import type { Trace } from "../debug/index";
+import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 
-export { globMatch };
 export type { ReadMeta, ServerTiming } from "./deadline";
+export { globMatch };
 
 type Gate = { status(p: "analytics" | "personalization"): string };
 

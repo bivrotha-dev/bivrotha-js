@@ -5,8 +5,8 @@ import {
   compareVersions,
   noteSdkVersion,
   resetSdkVersionNotices,
-  sdkStatusOf,
   STABILITY_URL,
+  sdkStatusOf,
 } from "../../src/core/rules";
 
 const granted = { status: () => "granted", subscribe: () => () => {} } as never;
