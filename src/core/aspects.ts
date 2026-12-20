@@ -227,7 +227,8 @@ export type AspectDomain =
   | "weddings"
   | "weight_management"
   | "wholesale_distribution"
-  | "yoga_mindfulness";
+  | "yoga_mindfulness"
+  | "mk-p51";
 /** Every standard aspect key (14637). Custom org fields are plain strings. */
 export type AspectKey =
   | "accessibility.accommodations_requested"
