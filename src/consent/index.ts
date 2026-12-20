@@ -30,4 +30,5 @@ export {
   registerConsentAlias,
   registerConsentGate,
 } from "./legacy";
+export { type ManualGate, manualGate } from "./manual";
 export { STORED_CONSENT_REFRESH_MS, storedConsent } from "./stored";

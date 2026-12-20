@@ -124,6 +124,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     reset: nop,
     ready: c.ready,
     consent: c.consent,
+    consentState: c.consent,
+    setConsent: nop,
     config: () => ({}),
     sdkStatus: c.sdkStatus,
     features: async () => ({}),
