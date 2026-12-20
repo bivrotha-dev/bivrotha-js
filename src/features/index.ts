@@ -249,6 +249,41 @@ export interface RecommendOpts {
   minItems?: number;
   /** `true` fills a list shorter than `limit` from `fallbacks`; each added item has `fallback: true` and its own `reason.code`. */
   topUp?: boolean;
+  /**
+   * `true` stores the whole ranked list (up to 1000 items) for 30 minutes after its last read and
+   * answers `nextCursor` (RC-50); send it as `cursor` for the next page, or use `recommendPages`.
+   * Not with `candidateIds`, `candidates` or `query`. A slot can store a default.
+   */
+  paging?: boolean;
+  /** The `nextCursor` of an earlier paged answer: the next `limit` items of the same list. Only `limit` and `fields` may accompany it; an expired list answers 410 `cursor_expired`. */
+  cursor?: string;
+  /**
+   * Blend 2 to 5 strategies into one list (RC-58), interleaved by `share`; the answer's strategy is
+   * `mix`, `recs.mix` says how many items each component served and each item's `strategy` names
+   * its component. Not with `strategy`, `candidateIds`, `candidates`, `query`, `offset` or
+   * `personalWeight`. A slot can store a default.
+   */
+  mix?: RecommendMixEntry[];
+}
+/** One component of a `mix`: the shares are relative and normalised to sum to 1. */
+export interface RecommendMixEntry {
+  strategy: string;
+  /** Greater than 0. */
+  share: number;
+  /** Anchor item of this component alone. */
+  itemId?: string;
+  /** Anchor items of this component alone (at most 50). */
+  itemIds?: string[];
+  /** Segment of this component alone (popular_in_segment). */
+  segmentId?: string;
+}
+/** What one component of a blended answer served. */
+export interface RecMixServed {
+  strategy: string;
+  share: number;
+  served: number;
+  /** Why it served nothing: `no_subject`, `no_consent`, `cold_start`, `unknown_item` ... */
+  fallback?: string;
 }
 /** A strategy `fallbacks` may name: none reads the visitor's own data. */
 export type RecommendFallback =
@@ -383,6 +418,10 @@ export interface RecMeta {
   toppedUp?: number;
   /** `below_min`: how many items were found (the list is empty). */
   available?: number;
+  /** Paged answers (RC-50): the cursor of the next page (send it as `cursor`); absent on the last page. */
+  nextCursor?: string;
+  /** Blended answers (RC-58): how many items each component served. */
+  mix?: RecMixServed[];
   /** The request's scope, echoed. */
   scope?: { owner: string };
   /** True when the request's `session` shaped the answer. */
@@ -451,7 +490,8 @@ function recItems(
     id: i.id ?? String(itemId),
     score: i.score ?? 0,
     recId: r.recId,
-    strategy: r.strategy,
+    // a blended answer names the component of each item: that is what feedback reports by
+    strategy: typeof i.strategy === "string" ? i.strategy : r.strategy,
     slot: r.slot ?? o.slot,
     variant: r.variant,
     searchId: r.searchId ?? o.searchId,
@@ -473,6 +513,8 @@ function recItems(
     total: r.total,
     toppedUp: r.toppedUp,
     available: r.available,
+    nextCursor: r.nextCursor,
+    mix: r.mix,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,
     serverTiming,
@@ -768,7 +810,8 @@ export function createFeatures(ctx: FeaturesCtx) {
               method: "POST",
               headers: { "content-type": "application/json", ...mark },
               body: JSON.stringify({
-                ...(subject ? { subject } : {}),
+                // a cursor continues its list: the person is the one it was issued for
+                ...(subject && !opts.cursor ? { subject } : {}),
                 ...opts,
                 ...(edgeMs === undefined ? {} : { timeoutMs: edgeMs }),
                 limit: opts.limit ?? 6,

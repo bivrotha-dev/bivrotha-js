@@ -64,6 +64,8 @@ export type {
   RecommendAlwaysField,
   RecommendBatchOpts,
   RecommendFallback,
+  RecommendMixEntry,
+  RecMixServed,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -134,6 +136,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       personalized: false,
       results: o.requests.map(() => withResponse<RecItem[], RecResponse>([]) as RecItems),
     }),
+    recommendPages: async function* () {
+      yield withResponse<RecItem[], RecResponse>([]) as RecItems;
+    },
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ status: "insufficient_support" }),
     profileDocument: none,
@@ -195,6 +200,9 @@ export const featuresLabelled = (_patterns: string[]) => main.featuresLabelled([
 export const wearers = main.wearers;
 export const recommend = (o: RecommendOpts): Promise<RecItems> => main.recommend(o);
 export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => main.recommendBatch(o);
+export const recommendPages = (
+  o: Omit<RecommendOpts, "paging" | "cursor">,
+): AsyncGenerator<RecItems, void, undefined> => main.recommendPages(o);
 export const lookalike = (context?: unknown, o?: unknown) =>
   main.lookalike(context as never, o as never);
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);

@@ -23,6 +23,30 @@ export interface RecResponse {
   wearerConfidence?: number | undefined;
   toppedUp?: number | undefined;
   available?: number | undefined;
+  /** Paged answers (RC-50): the cursor of the next page; absent on the last. */
+  nextCursor?: string | undefined;
+  /** Blended answers (RC-58): what each component served. */
+  mix?: Array<{ strategy: string; share: number; served: number; fallback?: string }> | undefined;
+}
+
+/**
+ * Pages through one ranked list (RC-50): `call` is sent the options with `paging: true`, then
+ * `{ cursor, limit, fields }` for each next page, and every page is yielded until one has no
+ * `nextCursor`. `limit` (1 to 100) is the page size.
+ */
+export async function* pagesOf<R extends { nextCursor?: string | undefined }>(
+  call: (o: Record<string, unknown>) => Promise<R>,
+  o: object,
+): AsyncGenerator<R, void, undefined> {
+  const sent = o as Record<string, unknown>;
+  let page = await call({ ...sent, paging: true });
+  yield page;
+  const next: Record<string, unknown> = {};
+  for (const k of ["limit", "fields"]) if (sent[k] !== undefined) next[k] = sent[k];
+  while (page.nextCursor) {
+    page = await call({ ...next, cursor: page.nextCursor });
+    yield page;
+  }
 }
 
 /**
