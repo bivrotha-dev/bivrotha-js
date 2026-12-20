@@ -55,6 +55,7 @@ import type {
   MessageOutcome,
   PreferenceWarning,
   PreferenceWrite,
+  FollowKind,
   ReadMeta,
   TruncatedWarning,
   RecBatch,
@@ -63,9 +64,12 @@ import type {
   RecItems,
   RecommendAlwaysField,
   RecommendBatchOpts,
+  RecommendAttributeMatch,
   RecommendFallback,
   RecommendMixEntry,
   RecMixServed,
+  RecommendFilters,
+  RecommendRange,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -184,6 +188,7 @@ export type {
   MessageOutcome,
   PreferenceWarning,
   PreferenceWrite,
+  FollowKind,
   ReadMeta,
   TruncatedWarning,
   RecBatch,
@@ -192,9 +197,12 @@ export type {
   RecItems,
   RecommendAlwaysField,
   RecommendBatchOpts,
+  RecommendAttributeMatch,
   RecommendFallback,
   RecommendMixEntry,
   RecMixServed,
+  RecommendFilters,
+  RecommendRange,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -352,7 +360,12 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
   lookalikeScore(
     seed: string,
-    o?: { subject?: LookalikeOpts["subject"]; context?: LookalikeContext | null },
+    o?: {
+      subject?: LookalikeOpts["subject"];
+      context?: LookalikeContext | null;
+      /** Also answer `explain` (the closest dimensions) and `explainValues`. */
+      explain?: boolean;
+    },
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
@@ -393,6 +406,12 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
     notInterested(ids: string | string[]): Promise<PreferencesDocument | null>;
     /** Adds brands to `hidden_brands`; recommendations never show items of these brands. */
     hideBrand(brands: string | string[]): Promise<PreferencesDocument | null>;
+    /** Adds owners (sellers, authors) to `hidden_owners`; recommendations never show their items. */
+    hideOwner(owners: string | string[]): Promise<PreferenceWrite | null>;
+    /** Follows owners, brands or categories (`followed_owners`, `followed_brands`, `followed_categories`). */
+    follow(kind: FollowKind, ids: string | string[]): Promise<PreferenceWrite | null>;
+    /** Stops following. */
+    unfollow(kind: FollowKind, ids: string | string[]): Promise<PreferenceWrite | null>;
     /** Adds entries (a value, or `{value, weight, expiresAt, note}`) to a list preference. */
     add(
       key: string,
@@ -928,6 +947,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         browser ? lazyFeatures().then((f) => f.preferences.notInterested(ids)) : Promise.resolve(null),
       hideBrand: (brands) =>
         browser ? lazyFeatures().then((f) => f.preferences.hideBrand(brands)) : Promise.resolve(null),
+      hideOwner: (owners) =>
+        browser ? lazyFeatures().then((f) => f.preferences.hideOwner(owners)) : Promise.resolve(null),
+      follow: (kind, ids) =>
+        browser ? lazyFeatures().then((f) => f.preferences.follow(kind, ids)) : Promise.resolve(null),
+      unfollow: (kind, ids) =>
+        browser ? lazyFeatures().then((f) => f.preferences.unfollow(kind, ids)) : Promise.resolve(null),
       add: (key, entries, o) =>
         browser ? lazyFeatures().then((f) => f.preferences.add(key, entries, o)) : Promise.resolve(null),
       remove: (key, values) =>
@@ -1090,6 +1115,9 @@ export const preferences = {
     need().preferences.setSubscription(channel, state, reason),
   notInterested: (ids: string | string[]) => need().preferences.notInterested(ids),
   hideBrand: (brands: string | string[]) => need().preferences.hideBrand(brands),
+  hideOwner: (owners: string | string[]) => need().preferences.hideOwner(owners),
+  follow: (kind: FollowKind, ids: string | string[]) => need().preferences.follow(kind, ids),
+  unfollow: (kind: FollowKind, ids: string | string[]) => need().preferences.unfollow(kind, ids),
   add: (key: string, entries: PreferenceEntry | PreferenceEntry[], o?: { ttlDays?: number }) =>
     need().preferences.add(key, entries, o),
   remove: (key: string, values: string | string[]) => need().preferences.remove(key, values),
@@ -1103,6 +1131,12 @@ export const hide = (ids: string | string[], o?: { ttlDays?: number }) =>
 export const notInterested = (ids: string | string[]) => need().preferences.notInterested(ids);
 /** Adds brands to `hidden_brands` (shorthand for `preferences.hideBrand`). */
 export const hideBrand = (brands: string | string[]) => need().preferences.hideBrand(brands);
+/** Adds owners to `hidden_owners` (shorthand for `preferences.hideOwner`). */
+export const hideOwner = (owners: string | string[]) => need().preferences.hideOwner(owners);
+/** Follows owners, brands or categories (shorthand for `preferences.follow`). */
+export const follow = (kind: FollowKind, ids: string | string[]) => need().preferences.follow(kind, ids);
+/** Stops following (shorthand for `preferences.unfollow`). */
+export const unfollow = (kind: FollowKind, ids: string | string[]) => need().preferences.unfollow(kind, ids);
 /** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
 export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),

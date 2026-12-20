@@ -63,9 +63,12 @@ export type {
   RecItems,
   RecommendAlwaysField,
   RecommendBatchOpts,
+  RecommendAttributeMatch,
   RecommendFallback,
   RecommendMixEntry,
   RecMixServed,
+  RecommendFilters,
+  RecommendRange,
   RecommendationClickedProps,
   RecommendationShownProps,
   RecommendField,
@@ -149,6 +152,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       clear: none,
       notInterested: none,
       hideBrand: none,
+      hideOwner: none,
+      follow: none,
+      unfollow: none,
       add: none,
       remove: none,
       hide: none,
@@ -217,6 +223,9 @@ export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: bo
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();
 export const hideBrand = (_brands: string | string[]) => none();
+export const hideOwner = (_owners: string | string[]) => none();
+export const follow = (_kind: string, _ids: string | string[]) => none();
+export const unfollow = (_kind: string, _ids: string | string[]) => none();
 export const hide = (_ids: string | string[], _o?: { ttlDays?: number }) => none();
 export const messages = main.messages;
 export const use = (_p: unknown) => {};
