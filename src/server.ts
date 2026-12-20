@@ -38,6 +38,7 @@ export type {
   LookalikeOpts,
   LookalikeResponse,
   LookalikeScoreResponse,
+  MessageOutcome,
   Preference,
   Preferences,
   PreferencesCleared,
@@ -123,7 +124,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       pause: none,
       resume: none,
     },
-    messages: { list: async () => [], markRead: async () => 0 },
+    messages: { list: async () => [], markRead: async () => 0, count: async () => 0, track: async () => 0 },
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
     flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],

@@ -285,7 +285,16 @@ export interface InAppMessage {
   step: string;
   template: string;
   createdAt: string;
+  /** What the send step carried: its data, `{recommend}` values resolved at delivery. `{}` when none. */
+  data?: Record<string, unknown>;
+  /** 0 to 100, higher first (default 50); the list is already in this order. */
+  priority?: number;
+  /** When the message stops being listed (ISO time). */
+  expiresAt?: string;
 }
+
+/** What a visitor did with in-app messages (`messages.track`). */
+export type MessageOutcome = "shown" | "clicked" | "dismissed";
 
 /** A candidate the edge left out of a recommendation, and why. */
 export interface RemovedItem {
@@ -807,6 +816,29 @@ export function createFeatures(ctx: FeaturesCtx) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ids: ids.slice(0, 100) }),
+      });
+      if (!res.ok) return failed(res, "messages");
+      return ((await res.json()) as { read?: number }).read ?? 0;
+    },
+    /** How many messages are unread (the badge), without fetching them; 0 before an anonymous id exists. */
+    async count(): Promise<number> {
+      const url = msgBase();
+      if (!url) return 0;
+      const res = await send("messages", `${url}/count?${withTest(new URLSearchParams({ k: ctx.propertyKey }))}`);
+      if (!res.ok) return failed(res, "messages");
+      return ((await res.json()) as { unread?: number }).unread ?? 0;
+    },
+    /**
+     * Records what the visitor did: `shown` (stays unread), `clicked` or `dismissed` (both read it).
+     * Each is counted once per message and reaches the journey's stats; returns how many changed.
+     */
+    async track(ids: string[], outcome: MessageOutcome): Promise<number> {
+      const url = msgBase();
+      if (!url || ids.length === 0) return 0;
+      const res = await send("messages", `${url}/read?k=${key}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: ids.slice(0, 100), outcome }),
       });
       if (!res.ok) return failed(res, "messages");
       return ((await res.json()) as { read?: number }).read ?? 0;
