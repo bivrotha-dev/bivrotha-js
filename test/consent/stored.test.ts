@@ -78,11 +78,13 @@ describe("storedConsent gate", () => {
 
   it("GPC denies through the resolved gate", async () => {
     const g = resolveGate(storedConsent());
-    g.bind?.(source(granted("analytics")));
+    g.bind?.(source(granted("advertising", "analytics")));
     await tick();
-    expect(g.status("analytics")).toBe("granted");
+    expect(g.status("advertising")).toBe("granted");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
-    expect(g.status("analytics")).toBe("denied");
+    // GPC removes sale and sharing purposes (CS-P4), not analytics
+    expect(g.status("advertising")).toBe("denied");
+    expect(g.status("analytics")).toBe("granted");
     g.unbind?.();
   });
 

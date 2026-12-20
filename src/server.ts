@@ -4,6 +4,7 @@
 // (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client";
+import type { FirstPartyHandoff } from "./identity/handoff";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from "./core/types";
 // type-only: erased from the bundle, so the browser code never loads
@@ -188,6 +189,15 @@ export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
 export const setRole = (_role?: string) => {};
+export const setGroupContext = (_ctx?: unknown) => {};
+export { FIRST_PARTY_PARAM } from "./identity/handoff";
+/** Inert on the server: no token is issued and none is redeemed. */
+export const createFirstPartyHandoff = (_o?: unknown): FirstPartyHandoff => ({
+  issue: async () => undefined,
+  urlFor: async (url: string) => url,
+  redeem: none,
+  redeemFromUrl: none,
+});
 export const trait = (_t: Attrs) => {};
 export const getAnonymousId = () => "";
 export const setAnonymousId = (_id: string) => {};

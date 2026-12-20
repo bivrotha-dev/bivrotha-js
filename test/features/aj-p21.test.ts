@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
@@ -76,7 +77,7 @@ describe("in-app message data, count and outcomes (AJ-44, AJ-54)", () => {
 
 // the shared cases of sdk/conformance.d/aj-p21.json
 const shared = JSON.parse(
-  readFileSync(new URL("../../../conformance.d/aj-p21.json", import.meta.url), "utf8"),
+  readFileSync(join(process.cwd(), "..", "conformance.d", "aj-p21.json"), "utf8"),
 ).inAppOutcomes.cases as {
   name: string;
   call: { method: "count" | "track"; ids?: string[]; outcome?: "shown" | "clicked" | "dismissed" };

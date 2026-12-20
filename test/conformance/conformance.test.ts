@@ -87,13 +87,24 @@ for (const c of browser.cases.filter((x) => !x.requires?.length)) {
         for (let i = 0; i < (s.times ?? 1); i++) cl.track(s.name ?? "e", undefined, s.options);
       else if (s.do === "consent") g.set(s.state as ConsentStatus);
       else if (s.do === "flush") await cl.flush();
+      else if (s.do === "net")
+        fetchMock.mockImplementation(async () =>
+          s.state === "ok"
+            ? new Response(null, { status: 202 })
+            : new Response(null, { status: Number(s.state) || 503 }),
+        );
       else throw new Error(`unknown step ${s.do}`);
     }
     await cl.flush();
-    expect(
-      checkStepCase(c, { requests: recorded(), storageEmpty: localStorage.length === 0 }),
-    ).toEqual([]);
-    cl.destroy();
+    const failures = checkStepCase(c, {
+      requests: recorded(),
+      storageEmpty: localStorage.length === 0,
+      queueEmpty: Object.keys(localStorage).every(
+        (k) => !/^bvr_(.+_)?q$/.test(k) || JSON.parse(localStorage.getItem(k) || "[]").length === 0,
+      ),
+    });
+    cl.destroy(); // before the assertion, so one failing case does not leave its instance running
+    expect(failures).toEqual([]);
   });
 }
 

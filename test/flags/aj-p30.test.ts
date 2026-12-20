@@ -174,7 +174,12 @@ describe("a document older than the max age is revalidated on the next evaluatio
         json: async () => ({ flags: [killed ? { ...live, enabled: false } : live] }),
       };
     });
-    vi.stubGlobal("fetch", fetchMock);
+    // the usage counters (AJ-75) go to their own route: fetchMock counts the document fetches only
+    vi.stubGlobal("fetch", (url: string, init?: unknown) =>
+      String(url).includes("/v1/flags/usage")
+        ? Promise.resolve({ status: 204, ok: true })
+        : fetchMock(url, init),
+    );
   });
   afterEach(() => vi.useRealTimers());
   const mk = (extra: Partial<Parameters<typeof createFlags>[0]> = {}) =>

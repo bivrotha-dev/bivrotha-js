@@ -7,7 +7,7 @@ export interface Fix {
 
 /**
  * A non-2xx edge answer. `code` is the body's `error` (server_only, visitor_token_invalid,
- * network_not_enabled, ...). `retryable` is the body's own answer, else true for 408, 429 and 5xx;
+ * network_not_enabled, ...). `retryable` is the body's own answer, else true for 408, 429 and 5xx (never for quota_exceeded: the plan's quota is used up until it resets);
  * `retryAfter` is the seconds to wait (body, else the Retry-After header). `requestId` is the id of
  * the failed call: the body's `requestId`, else the X-Request-Id answer header, else the id the SDK sent.
  * `fix` is the body's next step, when it has one (origin_not_allowed names the call that allows the origin).
@@ -34,7 +34,7 @@ export class BivrothaError extends Error {
     const t =
       typeof b?.retryable === "boolean"
         ? b.retryable
-        : status === 408 || status === 429 || status >= 500;
+        : code !== "quota_exceeded" && (status === 408 || status === 429 || status >= 500);
     const w = [b?.retryAfter, wait].find((n) => typeof n === "number" && n > 0);
     Object.assign(this, {
       name: "BivrothaError",
