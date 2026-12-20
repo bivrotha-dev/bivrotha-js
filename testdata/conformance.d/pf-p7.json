@@ -1,0 +1,84 @@
+{
+  "profileExplain": {
+    "note": "Explain what is absent, the arithmetic of a score and sentences beside the evidence (PF-100, PF-101, PF-103), server SDKs. whyNot(subject, key, options?) GETs /v1/profiles/{subject}/why-not with the query {key, purpose} (purpose defaults to personalization) and returns the edge's JSON unchanged; a key that is not <section>.<name>, or has a `*`, is an error before any request. profile(subject, options) with explain and explainLocale / explainAfter / explainLimit sends them as query parameters of GET /v1/profiles/{subject}; an explainLimit outside 1..100 is an error before any request. Each case: `call` -> exactly one `request` (method, path, query) answered with `response`, and `result` == response; or `error: true` and no request.",
+    "cases": [
+      {
+        "name": "whyNot sends the key and the default purpose",
+        "call": { "op": "whyNot", "subject": "account:42", "key": "interest.private/brand/nike" },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/account%3A42/why-not",
+          "query": { "key": "interest.private/brand/nike", "purpose": "personalization" }
+        },
+        "response": {
+          "subject": "account:42",
+          "key": "interest.private/brand/nike",
+          "present": false,
+          "reasons": [{ "code": "never_observed", "since": "2026-01-19T00:00:00Z" }],
+          "checkedAt": "2026-12-19T10:00:00Z"
+        },
+        "result": {
+          "subject": "account:42",
+          "key": "interest.private/brand/nike",
+          "present": false,
+          "reasons": [{ "code": "never_observed", "since": "2026-01-19T00:00:00Z" }],
+          "checkedAt": "2026-12-19T10:00:00Z"
+        }
+      },
+      {
+        "name": "whyNot sends the purpose it is given",
+        "call": { "op": "whyNot", "subject": "u1", "key": "trait.plan", "options": { "purpose": "analytics" } },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/u1/why-not",
+          "query": { "key": "trait.plan", "purpose": "analytics" }
+        },
+        "response": { "subject": "u1", "key": "trait.plan", "present": true, "reasons": [], "checkedAt": "2026-12-19T10:00:00Z" },
+        "result": { "subject": "u1", "key": "trait.plan", "present": true, "reasons": [], "checkedAt": "2026-12-19T10:00:00Z" }
+      },
+      {
+        "name": "whyNot refuses a key with no section or a glob before any request",
+        "call": { "op": "whyNot", "subject": "u1", "key": "plan" },
+        "error": true
+      },
+      {
+        "name": "whyNot refuses a glob before any request",
+        "call": { "op": "whyNot", "subject": "u1", "key": "interest.*" },
+        "error": true
+      },
+      {
+        "name": "profile sends the explain page and locale options",
+        "call": {
+          "op": "profile",
+          "subject": "u1",
+          "options": {
+            "explain": true,
+            "keys": ["interest.private/brand/nike"],
+            "explainAfter": "ab12",
+            "explainLimit": 5,
+            "explainLocale": "fr"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/u1",
+          "query": {
+            "purpose": "personalization",
+            "keys": "interest.private/brand/nike",
+            "explain": "1",
+            "explainLocale": "fr",
+            "explainAfter": "ab12",
+            "explainLimit": "5"
+          }
+        },
+        "response": { "known": true },
+        "result": { "known": true }
+      },
+      {
+        "name": "profile refuses an explainLimit over 100 before any request",
+        "call": { "op": "profile", "subject": "u1", "options": { "explain": true, "explainLimit": 101 } },
+        "error": true
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 // CS-12 / CS-14: the storedConsent section of the one conformance file (sdk/conformance.d/cs-p6.json).
 import { describe, expect, it } from "vitest";
-import whole from "../../../conformance.json";
+import whole from "../../testdata/conformance.json";
 import { storedConsent } from "../../src/consent/index";
 import type { ConsentGate, Purpose, StoredConsent } from "../../src/core/types";
 

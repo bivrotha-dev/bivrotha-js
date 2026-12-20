@@ -1,0 +1,44 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "limits of an org list the announced changes that are not in force yet (upcoming)",
+        "call": { "op": "limits.get", "orgId": "o1" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/limits", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": {
+              "plan": "free",
+              "upcoming": [
+                {
+                  "kind": "limits",
+                  "subject": "activation_calls",
+                  "from": "profile document and batch reads are counted as activation_calls_preview, never billed or refused",
+                  "to": "one activation_calls unit per known profile read; a hard cap refuses them past the quota",
+                  "effective": "2027-01-18",
+                  "changelogId": "2026-12-19:limits:OP-7:OP-Q4",
+                  "plans": ["free", "growth", "network", "business", "enterprise"]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "plan": "free",
+          "upcoming": [
+            {
+              "kind": "limits",
+              "subject": "activation_calls",
+              "from": "profile document and batch reads are counted as activation_calls_preview, never billed or refused",
+              "to": "one activation_calls unit per known profile read; a hard cap refuses them past the quota",
+              "effective": "2027-01-18",
+              "changelogId": "2026-12-19:limits:OP-7:OP-Q4",
+              "plans": ["free", "growth", "network", "business", "enterprise"]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

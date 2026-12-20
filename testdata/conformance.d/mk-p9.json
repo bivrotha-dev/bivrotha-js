@@ -1,0 +1,312 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "scope.owner passes through and the answer echoes it",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "popular",
+            "scope": {
+              "owner": "seller-A"
+            },
+            "limit": 10
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "popular",
+            "scope": {
+              "owner": "seller-A"
+            },
+            "limit": 10
+          }
+        },
+        "response": {
+          "recId": "rec_s1",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": false,
+          "scope": {
+            "owner": "seller-A"
+          },
+          "items": [
+            {
+              "id": "a1",
+              "itemId": "a1",
+              "score": 1,
+              "relevance": 1,
+              "reason": {
+                "code": "popular",
+                "text": "Popular from this seller"
+              },
+              "owner": "seller-A"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_s1",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": false,
+          "scope": {
+            "owner": "seller-A"
+          },
+          "items": [
+            {
+              "id": "a1",
+              "itemId": "a1",
+              "score": 1,
+              "relevance": 1,
+              "reason": {
+                "code": "popular",
+                "text": "Popular from this seller"
+              },
+              "owner": "seller-A"
+            }
+          ]
+        }
+      },
+      {
+        "name": "an owner with no items answers empty_scope",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "scope": {
+              "owner": "seller-Z"
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "scope": {
+              "owner": "seller-Z"
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_s2",
+          "catalog": "shop",
+          "strategy": "for_you",
+          "personalized": false,
+          "fallback": "empty_scope",
+          "scope": {
+            "owner": "seller-Z"
+          },
+          "items": []
+        },
+        "result": {
+          "recId": "rec_s2",
+          "catalog": "shop",
+          "strategy": "for_you",
+          "personalized": false,
+          "fallback": "empty_scope",
+          "scope": {
+            "owner": "seller-Z"
+          },
+          "items": []
+        }
+      },
+      {
+        "name": "preference rules pass through and items name the keys that lifted them",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "acct-1",
+            "slot": "feed",
+            "preferences": {
+              "condition": {
+                "mode": "filter"
+              },
+              "price_band": {
+                "mode": "lift",
+                "weight": 1
+              }
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "acct-1",
+            "slot": "feed",
+            "preferences": {
+              "condition": {
+                "mode": "filter"
+              },
+              "price_band": {
+                "mode": "lift",
+                "weight": 1
+              }
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_p1",
+          "slot": "feed",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": true,
+          "items": [
+            {
+              "id": "cheap",
+              "itemId": "cheap",
+              "score": 2,
+              "relevance": 1,
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              },
+              "preferences": [
+                "price_band"
+              ]
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_p1",
+          "slot": "feed",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": true,
+          "items": [
+            {
+              "id": "cheap",
+              "itemId": "cheap",
+              "score": 2,
+              "relevance": 1,
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              },
+              "preferences": [
+                "price_band"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "session intent passes through, matched items say why, over_budget is listed",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "b1",
+            "candidates": [
+              {
+                "id": "a",
+                "brand": "Carhartt",
+                "price": 55
+              },
+              {
+                "id": "c",
+                "brand": "Carhartt",
+                "price": 80
+              }
+            ],
+            "session": {
+              "brands": [
+                "Carhartt"
+              ],
+              "priceMax": 60,
+              "currency": "USD"
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "b1",
+            "candidates": [
+              {
+                "id": "a",
+                "brand": "Carhartt",
+                "price": 55
+              },
+              {
+                "id": "c",
+                "brand": "Carhartt",
+                "price": 80
+              }
+            ],
+            "session": {
+              "brands": [
+                "Carhartt"
+              ],
+              "priceMax": 60,
+              "currency": "USD"
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_x1",
+          "catalog": "default",
+          "strategy": "for_you",
+          "personalized": true,
+          "sessionApplied": true,
+          "items": [
+            {
+              "id": "a",
+              "itemId": "a",
+              "score": 1.5,
+              "relevance": 0.4,
+              "reason": {
+                "code": "session_intent",
+                "text": "Matches Carhartt, under 60 USD",
+                "matched": [
+                  "brand",
+                  "priceMax"
+                ]
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "c",
+              "reason": "over_budget"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_x1",
+          "catalog": "default",
+          "strategy": "for_you",
+          "personalized": true,
+          "sessionApplied": true,
+          "items": [
+            {
+              "id": "a",
+              "itemId": "a",
+              "score": 1.5,
+              "relevance": 0.4,
+              "reason": {
+                "code": "session_intent",
+                "text": "Matches Carhartt, under 60 USD",
+                "matched": [
+                  "brand",
+                  "priceMax"
+                ]
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "c",
+              "reason": "over_budget"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

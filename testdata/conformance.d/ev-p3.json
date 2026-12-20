@@ -1,0 +1,23 @@
+{
+  "server": {
+    "cases": [
+      {
+        "name": "an event name is sent as given, the edge normalises it (EV-14)",
+        "consent": ["analytics"],
+        "responses": [200],
+        "calls": [
+          { "op": "track", "event": "Order Completed", "props": {}, "subject": { "accountId": "u" }, "purpose": "analytics" }
+        ],
+        "requests": 1,
+        "path": "/v1/events",
+        "uuidv7": true,
+        "body": {
+          "eventName": "Order Completed",
+          "subject": { "accountId": "u" },
+          "attributes": {},
+          "purposes": ["PURPOSE_ANALYTICS"]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "property group create posts the selector and the isolation",
+        "call": {
+          "op": "propertyGroups.create",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "name": "acme",
+          "selector": "brand=acme",
+          "isolateProfiles": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/property-groups",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              },
+              "body": {
+                "name": "acme",
+                "selector": "brand=acme",
+                "isolateProfiles": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+              "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "name": "acme",
+              "selector": "brand=acme",
+              "isolateProfiles": true,
+              "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+              "propertyCount": 2,
+              "createdAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "name": "acme",
+          "selector": "brand=acme",
+          "isolateProfiles": true,
+          "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+          "propertyCount": 2,
+          "createdAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "property group update moves the selector",
+        "call": {
+          "op": "propertyGroups.update",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+          "selector": "brand=acme,tier!=gold"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/property-groups/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              },
+              "body": {
+                "selector": "brand=acme,tier!=gold"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+              "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "name": "acme",
+              "selector": "brand=acme,tier!=gold",
+              "isolateProfiles": true,
+              "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+              "propertyCount": 1,
+              "createdAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "name": "acme",
+          "selector": "brand=acme,tier!=gold",
+          "isolateProfiles": true,
+          "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30",
+          "propertyCount": 1,
+          "createdAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "property group properties lists the members",
+        "call": {
+          "op": "propertyGroups.properties",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/property-groups/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30/properties",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              }
+            },
+            "status": 200,
+            "response": [
+              {
+                "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e31",
+                "name": "acme web",
+                "environment": "prod",
+                "labels": {
+                  "brand": "acme"
+                },
+                "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30"
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e31",
+            "name": "acme web",
+            "environment": "prod",
+            "labels": {
+              "brand": "acme"
+            },
+            "identitySpace": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e30"
+          }
+        ]
+      }
+    ]
+  }
+}

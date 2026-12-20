@@ -1,0 +1,61 @@
+{
+  "eventCounts": {
+    "note": "Event counts (OP-66), server SDKs that implement events.counts (node today; the other server runners do not read this section until they add the call). Each case: `opts` is passed to events.counts; the one `exchange` is the request the SDK must send (method, path, query as a flat object compared without order) answered with `status` and `response`; then `result` equals the returned value.",
+    "cases": [
+      {
+        "name": "events.counts sends the window and the bucket and returns the counts",
+        "opts": {"from": "2026-12-19T10:00:00Z", "to": "2026-12-19T12:00:00Z", "bucket": "hour"},
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/v1/events/counts",
+            "query": {"from": "2026-12-19T10:00:00Z", "to": "2026-12-19T12:00:00Z", "bucket": "hour"}
+          },
+          "status": 200,
+          "response": {
+            "from": "2026-12-19T10:00:00Z",
+            "to": "2026-12-19T12:00:00Z",
+            "bucket": "hour",
+            "total": 7,
+            "byStatus": {"queued": 1, "processed": 0, "stored": 5, "quarantined": 1, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0},
+            "buckets": [
+              {"start": "2026-12-19T10:00:00Z", "total": 7, "byStatus": {"queued": 1, "processed": 0, "stored": 5, "quarantined": 1, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0}},
+              {"start": "2026-12-19T11:00:00Z", "total": 0, "byStatus": {"queued": 0, "processed": 0, "stored": 0, "quarantined": 0, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0}}
+            ],
+            "firstEventId": "0193f0c2-0000-7000-8000-000000000001",
+            "lastEventId": "0193f0c2-0000-7000-8000-000000000007",
+            "requestId": "r1"
+          }
+        },
+        "result": {
+          "from": "2026-12-19T10:00:00Z",
+          "to": "2026-12-19T12:00:00Z",
+          "bucket": "hour",
+          "total": 7,
+          "byStatus": {"queued": 1, "processed": 0, "stored": 5, "quarantined": 1, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0},
+          "buckets": [
+            {"start": "2026-12-19T10:00:00Z", "total": 7, "byStatus": {"queued": 1, "processed": 0, "stored": 5, "quarantined": 1, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0}},
+            {"start": "2026-12-19T11:00:00Z", "total": 0, "byStatus": {"queued": 0, "processed": 0, "stored": 0, "quarantined": 0, "failed": 0, "test": 0, "anonymous": 0, "dropped": 0}}
+          ],
+          "firstEventId": "0193f0c2-0000-7000-8000-000000000001",
+          "lastEventId": "0193f0c2-0000-7000-8000-000000000007",
+          "requestId": "r1"
+        }
+      },
+      {
+        "name": "events.counts takes the ids of two events in place of times",
+        "opts": {"fromId": "0193f0c2-0000-7000-8000-000000000001", "toId": "0193f0c2-0000-7000-8000-000000000009", "bucket": "day"},
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/v1/events/counts",
+            "query": {"fromId": "0193f0c2-0000-7000-8000-000000000001", "toId": "0193f0c2-0000-7000-8000-000000000009", "bucket": "day"}
+          },
+          "status": 200,
+          "response": {"from": "a", "to": "b", "bucket": "day", "total": 0, "byStatus": {}, "buckets": [], "firstEventId": null, "lastEventId": null, "requestId": "r2"}
+        },
+        "result": {"from": "a", "to": "b", "bucket": "day", "total": 0, "byStatus": {}, "buckets": [], "firstEventId": null, "lastEventId": null, "requestId": "r2"}
+      }
+    ]
+  }
+}

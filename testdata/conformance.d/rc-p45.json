@@ -1,0 +1,34 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "triggers reads the five triggers with their settings and counters",
+        "call": {"op": "catalog.triggers"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/catalogs/triggers"},
+            "status": 200,
+            "response": {"orgId": "o", "triggers": {}, "subjectCap": {"max": 5, "perSecs": 86400}, "defaults": {"cap": {"max": 3, "perSecs": 86400}, "subjectCap": {"max": 5, "perSecs": 86400}}}
+          }
+        ],
+        "result": {"orgId": "o", "triggers": {}, "subjectCap": {"max": 5, "perSecs": 86400}, "defaults": {"cap": {"max": 3, "perSecs": 86400}, "subjectCap": {"max": 5, "perSecs": 86400}}}
+      },
+      {
+        "name": "setTriggers sends the triggers and the subject cap as given",
+        "call": {"op": "catalog.setTriggers", "triggers": {"item_price_dropped": {"enabled": true, "minDropPct": 10}}, "subjectCap": {"max": 4, "perSecs": 86400}},
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/triggers",
+              "body": {"triggers": {"item_price_dropped": {"enabled": true, "minDropPct": 10}}, "subjectCap": {"max": 4, "perSecs": 86400}}
+            },
+            "status": 200,
+            "response": {"orgId": "o", "triggers": {}, "subjectCap": {"max": 4, "perSecs": 86400}, "defaults": {"cap": {"max": 3, "perSecs": 86400}, "subjectCap": {"max": 5, "perSecs": 86400}}}
+          }
+        ],
+        "result": {"orgId": "o", "triggers": {}, "subjectCap": {"max": 4, "perSecs": 86400}, "defaults": {"cap": {"max": 3, "perSecs": 86400}, "subjectCap": {"max": 5, "perSecs": 86400}}}
+      }
+    ]
+  }
+}

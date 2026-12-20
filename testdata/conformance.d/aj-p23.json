@@ -1,0 +1,43 @@
+{
+  "adminAddresses": {
+    "note": "AJ-48: the address calls of a Node-style Admin on a fake management API (orgId o1, profile p1). `call.op` is setAddress (network, id), listAddresses or removeAddress (network). `exchanges` are the answers in order; `request` is the method and path of each, with the JSON body for a PUT and the query otherwise; `result` is what the call returns. The id is never returned, only its hint.",
+    "cases": [
+      {
+        "name": "setAddress puts the handle with its kind and network",
+        "call": { "op": "setAddress", "network": "telegram", "id": "123456789" },
+        "exchanges": [
+          {
+            "request": { "method": "PUT", "path": "/api/v1/profiles/p1/addresses", "body": { "kind": "chat_handle", "network": "telegram", "id": "123456789" } },
+            "status": 200,
+            "response": { "kind": "chat_handle", "network": "telegram", "hint": "6789", "createdAt": "t", "updatedAt": "t" }
+          }
+        ],
+        "result": { "kind": "chat_handle", "network": "telegram", "hint": "6789", "createdAt": "t", "updatedAt": "t" }
+      },
+      {
+        "name": "listAddresses reads the items and never an id",
+        "call": { "op": "listAddresses" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/profiles/p1/addresses", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": { "items": [{ "kind": "chat_handle", "network": "telegram", "hint": "6789", "createdAt": "t", "updatedAt": "t" }] }
+          }
+        ],
+        "result": [{ "kind": "chat_handle", "network": "telegram", "hint": "6789", "createdAt": "t", "updatedAt": "t" }]
+      },
+      {
+        "name": "removeAddress deletes by kind and network",
+        "call": { "op": "removeAddress", "network": "telegram" },
+        "exchanges": [
+          {
+            "request": { "method": "DELETE", "path": "/api/v1/profiles/p1/addresses/chat_handle/telegram", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": { "deleted": 1 }
+          }
+        ],
+        "result": { "deleted": 1 }
+      }
+    ]
+  }
+}

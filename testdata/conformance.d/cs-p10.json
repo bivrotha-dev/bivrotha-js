@@ -1,0 +1,60 @@
+{
+  "consentErrors": {
+    "note": "CS-33. A server SDK revoke with erase maps 403 insufficient_scope (naming the erase scope) and 429 erase_rate_limited (never retried, retryAfter from Retry-After) to its error type. `headers` are the response headers; `error` is matched against the thrown error.",
+    "cases": [
+      {
+        "name": "403 insufficient_scope on revoke with erase names the erase scope",
+        "call": { "op": "revoke", "subject": "u", "erase": true },
+        "request": {
+          "method": "POST",
+          "path": "/v1/consent/revoke",
+          "body": { "subject": "u", "erase": true }
+        },
+        "responses": [
+          {
+            "status": 403,
+            "body": {
+              "error": "insufficient_scope",
+              "message": "this key needs the erase scope",
+              "fields": [
+                {
+                  "path": "scopes",
+                  "rule": "required:erase",
+                  "message": "this key needs the erase scope"
+                }
+              ]
+            }
+          }
+        ],
+        "requests": 1,
+        "error": {
+          "status": 403,
+          "code": "insufficient_scope",
+          "message": "this key needs the erase scope"
+        }
+      },
+      {
+        "name": "429 erase_rate_limited is thrown at once with retryAfter and not retried",
+        "call": { "op": "revoke", "subject": "u", "erase": true },
+        "request": {
+          "method": "POST",
+          "path": "/v1/consent/revoke",
+          "body": { "subject": "u", "erase": true }
+        },
+        "responses": [
+          {
+            "status": 429,
+            "headers": { "retry-after": "1800" },
+            "body": {
+              "error": "erase_rate_limited",
+              "message": "this key has reached its limit of 2 erasures per hour"
+            }
+          },
+          { "status": 200, "body": {} }
+        ],
+        "requests": 1,
+        "error": { "status": 429, "code": "erase_rate_limited", "retryAfter": 1800 }
+      }
+    ]
+  }
+}

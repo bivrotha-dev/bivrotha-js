@@ -1,0 +1,56 @@
+{
+  "analyticsReports": {
+    "note": "Analytics reads with the AJ-87, AJ-88, AJ-94 and AJ-100 parameters on the management client, node. `call.route` and `call.query` are analyticsRead's arguments; `exchanges` are the requests the client sends (path relative to /api/v1, `orgId` added by the client), each answered with `status` and `response`; `result` is what the call returns.",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "active sends the range and the window and returns the rows",
+        "call": { "route": "active", "query": { "from": "2026-12-01", "to": "2026-12-02", "windowDays": 28 } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/analytics/active", "query": { "orgId": "o1", "from": "2026-12-01", "to": "2026-12-02", "windowDays": "28" } },
+            "status": 200,
+            "response": { "rows": [{ "day": "2026-12-01", "dau": 2, "wau": 3, "mau": 4, "dauWau": 0.6666666666666666, "dauMau": 0.5, "wauMau": 0.75 }], "frequency": [{ "daysActive": 1, "subjects": 4 }], "rolledUpTo": null }
+          }
+        ],
+        "result": { "rows": [{ "day": "2026-12-01", "dau": 2, "wau": 3, "mau": 4, "dauWau": 0.6666666666666666, "dauMau": 0.5, "wauMau": 0.75 }], "frequency": [{ "daysActive": 1, "subjects": 4 }], "rolledUpTo": null }
+      },
+      {
+        "name": "funnel sends order, matchOn and interval and returns the steps with their series",
+        "call": { "route": "funnel", "query": { "steps": "a,b", "order": "strict", "matchOn": "attr.listing_id", "interval": "week" } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/analytics/funnel", "query": { "orgId": "o1", "steps": "a,b", "order": "strict", "matchOn": "attr.listing_id", "interval": "week" } },
+            "status": 200,
+            "response": { "steps": [{ "name": "a", "count": 3, "conversion": 1, "medianSeconds": null, "p90Seconds": null }, { "name": "b", "count": 1, "conversion": 0.3333333333333333, "medianSeconds": 60, "p90Seconds": 60 }], "series": [{ "bucket": "2026-12-14", "steps": [{ "name": "a", "count": 3, "conversion": 1 }, { "name": "b", "count": 1, "conversion": 0.3333333333333333 }] }] }
+          }
+        ],
+        "result": { "steps": [{ "name": "a", "count": 3, "conversion": 1, "medianSeconds": null, "p90Seconds": null }, { "name": "b", "count": 1, "conversion": 0.3333333333333333, "medianSeconds": 60, "p90Seconds": 60 }], "series": [{ "bucket": "2026-12-14", "steps": [{ "name": "a", "count": 3, "conversion": 1 }, { "name": "b", "count": 1, "conversion": 0.3333333333333333 }] }] }
+      },
+      {
+        "name": "retention sends the start and return event, the grain and the mode",
+        "call": { "route": "retention", "query": { "from": "2026-06-01", "grain": "week", "periods": 2, "startEvent": "signup_completed", "returnEvent": "listing_created", "mode": "on_or_after" } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/analytics/retention", "query": { "orgId": "o1", "from": "2026-06-01", "grain": "week", "periods": "2", "startEvent": "signup_completed", "returnEvent": "listing_created", "mode": "on_or_after" } },
+            "status": 200,
+            "response": { "grain": "week", "mode": "on_or_after", "cohorts": [{ "start": "2026-06-01", "day": "2026-06-01", "size": 5, "retained": [4, 2, 1] }] }
+          }
+        ],
+        "result": { "grain": "week", "mode": "on_or_after", "cohorts": [{ "start": "2026-06-01", "day": "2026-06-01", "size": 5, "retained": [4, 2, 1] }] }
+      },
+      {
+        "name": "paths with format graph returns nodes and edges",
+        "call": { "route": "paths", "query": { "event": "subscription_canceled", "direction": "prev", "steps": 2, "exclude": "page_view", "format": "graph" } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/analytics/paths", "query": { "orgId": "o1", "event": "subscription_canceled", "direction": "prev", "steps": "2", "exclude": "page_view", "format": "graph" } },
+            "status": 200,
+            "response": { "nodes": [{ "id": "-1:settings_opened", "step": -1, "name": "settings_opened", "count": 2 }, { "id": "0:subscription_canceled", "step": 0, "name": "subscription_canceled", "count": 2 }], "edges": [{ "from": "-1:settings_opened", "to": "0:subscription_canceled", "count": 2 }] }
+          }
+        ],
+        "result": { "nodes": [{ "id": "-1:settings_opened", "step": -1, "name": "settings_opened", "count": 2 }, { "id": "0:subscription_canceled", "step": 0, "name": "subscription_canceled", "count": 2 }], "edges": [{ "from": "-1:settings_opened", "to": "0:subscription_canceled", "count": 2 }] }
+      }
+    ]
+  }
+}

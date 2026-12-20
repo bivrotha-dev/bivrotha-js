@@ -1,0 +1,37 @@
+{
+  "testLane": {
+    "note": "The test lane (DX-93), server SDKs that implement testData.clear (node today; other server runners read only `server`, `lookalike`, `recommend` and `management`). `testData.clear` sends DELETE /v1/test-data with no body and returns the edge's answer, how many profiles, events and audience memberships of the lane were removed.",
+    "cases": [
+      {
+        "name": "testData.clear deletes the lane and returns the counts",
+        "call": {
+          "op": "testData.clear"
+        },
+        "exchange": {
+          "request": {
+            "method": "DELETE",
+            "path": "/v1/test-data",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "deleted": {
+              "profiles": 3,
+              "events": 41,
+              "memberships": 2
+            },
+            "requestId": "r1"
+          }
+        },
+        "result": {
+          "deleted": {
+            "profiles": 3,
+            "events": 41,
+            "memberships": 2
+          },
+          "requestId": "r1"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "importPacing": {
+    "note": "Import pacing and backlog (EV-99, EV-Q3), server SDKs that implement importEvents and importStatus (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the calls). Each case: `call` -> the `exchanges` in order: each `request` (method, path) is answered with `status`, `headers` and `response`. `call.op` is import {events: n rows named e0..e<n-1> at 2026-01-01T00:00:00Z, subject {accountId: u_1}, purpose analytics} or importStatus. `minSleepsMs` lists the waits the SDK made, in order, each at least that many milliseconds (waits on the way to the next request only). `sameChunk` is true when a request repeated the events and the Idempotency-Key of the one before. `result` is the returned value; for import, the counters that are not 0.",
+    "cases": [
+      {
+        "name": "import waits out Retry-After and sends the same chunk again",
+        "call": {
+          "op": "import",
+          "events": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 429,
+            "headers": {
+              "Retry-After": "2",
+              "RateLimit-Limit": "500",
+              "RateLimit-Remaining": "0",
+              "RateLimit-Reset": "10",
+              "RateLimit-Policy": "500;w=1;burst=5000;scope=import_events"
+            },
+            "response": {
+              "error": "rate_limited",
+              "message": "import rate limit reached",
+              "retryable": true,
+              "retryAfter": 2,
+              "scope": "import_events",
+              "limit": 500,
+              "burst": 5000,
+              "retryAfterMs": 2000,
+              "requestId": "r1"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 202,
+            "headers": {},
+            "response": {
+              "accepted": 2,
+              "requestId": "r2"
+            }
+          }
+        ],
+        "minSleepsMs": [
+          2000
+        ],
+        "sameChunk": true,
+        "result": {
+          "accepted": 2
+        }
+      },
+      {
+        "name": "import waits for the events bucket to hold the next chunk",
+        "call": {
+          "op": "import",
+          "events": 2000
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 202,
+            "headers": {
+              "RateLimit-Limit": "500",
+              "RateLimit-Remaining": "200",
+              "RateLimit-Reset": "10",
+              "RateLimit-Policy": "500;w=1;burst=5000;scope=import_events"
+            },
+            "response": {
+              "accepted": 1000,
+              "requestId": "r1"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 202,
+            "headers": {
+              "RateLimit-Limit": "500",
+              "RateLimit-Remaining": "4000",
+              "RateLimit-Reset": "2",
+              "RateLimit-Policy": "500;w=1;burst=5000;scope=import_events"
+            },
+            "response": {
+              "accepted": 1000,
+              "requestId": "r2"
+            }
+          }
+        ],
+        "minSleepsMs": [
+          2000
+        ],
+        "sameChunk": false,
+        "result": {
+          "accepted": 2000
+        }
+      },
+      {
+        "name": "import does not wait on a request bucket's numbers",
+        "call": {
+          "op": "import",
+          "events": 2000
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 202,
+            "headers": {
+              "RateLimit-Limit": "200",
+              "RateLimit-Remaining": "150",
+              "RateLimit-Reset": "1",
+              "RateLimit-Policy": "200;w=5;name=\"import_property\""
+            },
+            "response": {
+              "accepted": 1000,
+              "requestId": "r1"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/import"
+            },
+            "status": 202,
+            "headers": {},
+            "response": {
+              "accepted": 1000,
+              "requestId": "r2"
+            }
+          }
+        ],
+        "minSleepsMs": [],
+        "sameChunk": false,
+        "result": {
+          "accepted": 2000
+        }
+      },
+      {
+        "name": "importStatus reads the backlog",
+        "call": {
+          "op": "importStatus"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/import/status"
+            },
+            "status": 200,
+            "headers": {},
+            "response": {
+              "queued": 1200,
+              "oldestQueuedAt": "2026-12-19T09:58:30Z",
+              "processedLastMinute": 600,
+              "estimatedSecondsToDrain": 120,
+              "requestId": "r1"
+            }
+          }
+        ],
+        "minSleepsMs": [],
+        "sameChunk": false,
+        "result": {
+          "queued": 1200,
+          "oldestQueuedAt": "2026-12-19T09:58:30Z",
+          "processedLastMinute": 600,
+          "estimatedSecondsToDrain": 120,
+          "requestId": "r1"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "alias": {
+    "note": "Alias (EV-89), server SDKs. Alias needs personalization consent: the SDK checks its local consent state for personalization first (default purpose personalization) and sends nothing, answering null, without it. Each case: `consent` (granted purposes) and `call` -> the `exchanges` in order (each `request` is method, path, query and body; answered with `status` and `response`), then `result` equals the returned value, or `error` {status, code, details} describes the typed error raised (details is the 409 body's `details`). Ops: alias {anonymousId, accountId}, aliasBatch {pairs, dryRun?}. aliasBatch sends 1000 pairs per request and numbers the rows over the whole list. Node runs this section today; the other server SDKs run it when they add the calls (INT-W21).",
+    "cases": [
+      {
+        "name": "alias sends the pair and returns the merge result",
+        "consent": ["personalization"],
+        "call": {"op": "alias", "anonymousId": "s-1", "accountId": "u-1"},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/v1/alias", "query": {}, "body": {"anonymousId": "s-1", "accountId": "u-1"}},
+            "status": 200,
+            "response": {"profileId": "p1", "merged": true, "accountWasKnown": false, "eventsMoved": 3}
+          }
+        ],
+        "result": {"profileId": "p1", "merged": true, "accountWasKnown": false, "eventsMoved": 3}
+      },
+      {
+        "name": "alias sends nothing when only analytics is consented",
+        "consent": ["analytics"],
+        "call": {"op": "alias", "anonymousId": "s-1", "accountId": "u-1"},
+        "exchanges": [],
+        "result": null
+      },
+      {
+        "name": "alias 409 identity_conflict carries the accounts and the reason",
+        "consent": ["personalization"],
+        "call": {"op": "alias", "anonymousId": "s-1", "accountId": "u-3"},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/v1/alias", "query": {}, "body": {"anonymousId": "s-1", "accountId": "u-3"}},
+            "status": 409,
+            "response": {
+              "error": "identity_conflict",
+              "message": "shared device: anonymous id belongs to another account",
+              "details": {"conflictId": "c_4", "reason": "shared_device", "accounts": ["u-1", "u-3"], "profiles": ["p1"]}
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "identity_conflict",
+          "details": {"conflictId": "c_4", "reason": "shared_device", "accounts": ["u-1", "u-3"], "profiles": ["p1"]}
+        }
+      },
+      {
+        "name": "aliasBatch sends the pairs and the dry run flag and returns one row per pair",
+        "consent": ["personalization"],
+        "call": {
+          "op": "aliasBatch",
+          "pairs": [
+            {"anonymousId": "s-1", "accountId": "u-1", "observedAt": "2025-03-01T10:00:00Z"},
+            {"anonymousId": "s-1", "accountId": "u-3"}
+          ],
+          "dryRun": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/alias/batch",
+              "query": {},
+              "body": {
+                "pairs": [
+                  {"anonymousId": "s-1", "accountId": "u-1", "observedAt": "2025-03-01T10:00:00Z"},
+                  {"anonymousId": "s-1", "accountId": "u-3"}
+                ],
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "results": [
+                {"index": 0, "status": "linked", "profileId": "p1", "merged": false, "accountWasKnown": false, "eventsMoved": 0},
+                {"index": 1, "status": "conflict", "error": {"code": "identity_conflict", "message": "shared device", "details": {"conflictId": "c_4", "reason": "shared_device", "accounts": ["u-1", "u-3"], "profiles": ["p1"]}}}
+              ],
+              "counts": {"merged": 0, "linked": 1, "noop": 0, "denied": 0, "conflict": 1, "frozen": 0, "invalid": 0},
+              "dryRun": true
+            }
+          }
+        ],
+        "result": {
+          "results": [
+            {"index": 0, "status": "linked", "profileId": "p1", "merged": false, "accountWasKnown": false, "eventsMoved": 0},
+            {"index": 1, "status": "conflict", "error": {"code": "identity_conflict", "message": "shared device", "details": {"conflictId": "c_4", "reason": "shared_device", "accounts": ["u-1", "u-3"], "profiles": ["p1"]}}}
+          ],
+          "counts": {"merged": 0, "linked": 1, "noop": 0, "denied": 0, "conflict": 1, "frozen": 0, "invalid": 0},
+          "dryRun": true
+        }
+      },
+      {
+        "name": "aliasBatch sends nothing when only analytics is consented",
+        "consent": ["analytics"],
+        "call": {"op": "aliasBatch", "pairs": [{"anonymousId": "s-1", "accountId": "u-1"}]},
+        "exchanges": [],
+        "result": null
+      }
+    ]
+  }
+}

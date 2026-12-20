@@ -1,0 +1,84 @@
+{
+  "errorModel": {
+    "cases": [
+      {
+        "name": "a body's fix is on the error (DX-91)",
+        "status": 403,
+        "headers": {},
+        "body": {
+          "error": "origin_not_allowed",
+          "message": "the Origin is not in the property's allowed domains or app origins",
+          "fields": [],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/edge-api#errors-origin_not_allowed",
+          "retryable": false,
+          "fix": {
+            "cli": "bivrotha properties verify 0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22 --data '{\"domain\":\"not-listed.example\",\"method\":\"dns\"}'",
+            "api": {
+              "method": "POST",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/verify",
+              "body": { "domain": "not-listed.example", "method": "dns" }
+            },
+            "docs": "https://bivrotha.com/docs/edge-api#errors-origin_not_allowed"
+          }
+        },
+        "expect": {
+          "code": "origin_not_allowed",
+          "retryable": false,
+          "fix": {
+            "api": {
+              "method": "POST",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/verify"
+            },
+            "docs": "https://bivrotha.com/docs/edge-api#errors-origin_not_allowed"
+          }
+        }
+      },
+      {
+        "name": "a fix with headers only (the prod confirmation)",
+        "status": 409,
+        "headers": {},
+        "body": {
+          "error": "confirm_environment_prod",
+          "message": "This change targets the production environment; send `x-confirm-environment: prod` to confirm it.",
+          "fields": [],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/api/errors#confirm_environment_prod",
+          "retryable": false,
+          "fix": {
+            "api": {
+              "method": "PUT",
+              "path": "/api/v1/flags/new_nav",
+              "headers": { "x-confirm-environment": "prod" }
+            },
+            "docs": "https://bivrotha.com/docs/api/errors#confirm_environment_prod"
+          }
+        },
+        "expect": {
+          "code": "confirm_environment_prod",
+          "fix": {
+            "api": {
+              "method": "PUT",
+              "path": "/api/v1/flags/new_nav",
+              "headers": { "x-confirm-environment": "prod" }
+            }
+          }
+        }
+      },
+      {
+        "name": "no fix in the body: the error has none",
+        "status": 400,
+        "headers": {},
+        "body": { "error": "invalid_request", "message": "x", "fields": [], "retryable": false },
+        "expect": { "code": "invalid_request", "fix": null }
+      },
+      {
+        "name": "a fix without a docs page is not a fix",
+        "status": 409,
+        "headers": {},
+        "body": { "error": "conflict", "message": "x", "fix": { "cli": "bivrotha whoami" } },
+        "expect": { "code": "conflict", "fix": null }
+      }
+    ]
+  }
+}

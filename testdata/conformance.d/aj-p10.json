@@ -1,0 +1,44 @@
+{
+  "suppressionAdded": {
+    "note": "The suppression_added webhook body (AJ-27), typed as SuppressionAddedEvent in the Node SDK and read by every client the same way. `body` is what the endpoint receives; `expect` is what a receiver reads from it: the list (`channel`), whether the key is a hash of a contact or a subject key (`keyKind`, from the prefix of `key`; a raw address never appears), the reason and who put the contact there (`feed`: `connector` when the source starts with connector:, else the source). Run by the SDK's own tests (node).",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "a connector hard bounce is a hashed email on the email list",
+        "body": {
+          "type": "suppression_added",
+          "channel": "email",
+          "key": "hashed_email:b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72",
+          "reason": "hard_bounce",
+          "source": "connector:email.example",
+          "createdAt": "2026-12-19T12:04:31Z"
+        },
+        "expect": { "channel": "email", "keyKind": "hashed_email", "reason": "hard_bounce", "feed": "connector" }
+      },
+      {
+        "name": "a legal hold added by hand is a hashed phone on the all list",
+        "body": {
+          "type": "suppression_added",
+          "channel": "all",
+          "key": "hashed_phone:3b1c0f2f4b7e3d8d6a3a1d1b2c4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60",
+          "reason": "legal",
+          "source": "api",
+          "createdAt": "2026-12-19T12:05:00Z"
+        },
+        "expect": { "channel": "all", "keyKind": "hashed_phone", "reason": "legal", "feed": "api" }
+      },
+      {
+        "name": "an imported subject on the ads list keeps its subject key",
+        "body": {
+          "type": "suppression_added",
+          "channel": "ads",
+          "key": "subject:u_123",
+          "reason": "manual",
+          "source": "import",
+          "createdAt": "2026-12-19T12:06:00Z"
+        },
+        "expect": { "channel": "ads", "keyKind": "subject", "reason": "manual", "feed": "import" }
+      }
+    ]
+  }
+}

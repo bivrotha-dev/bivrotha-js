@@ -1,6 +1,6 @@
 // The browser cases of the `wrongRegion` section of sdk/conformance.json (CS-56).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, SdkError } from "../../src/core/types";
 import { queued, queueKeys } from "../support/queue-keys";

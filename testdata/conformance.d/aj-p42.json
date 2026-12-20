@@ -1,0 +1,57 @@
+{
+  "analyticsJobs": {
+    "note": "Large analytics queries and public links (AJ-102, AJ-105), run by the SDK's own tests against a fake management API. `responses` are the answers in order as [status, body]; `requests` are the calls the SDK must make (method, path below /api/v1, the query parameters it sends and the body when given); `expect` is what the call returns. `pages` follows nextCursor with the same body until it is null; `wait` polls the job until it is done; `share` creates a link with the new options.",
+    "cases": [
+      {
+        "name": "pages sends the cursor of the previous page with the same body and stops at null",
+        "sdks": ["node"],
+        "call": "pages",
+        "args": { "body": { "kind": "events", "groupBy": ["country"], "limit": 2 } },
+        "responses": [
+          [200, { "rows": [{ "a": 1 }, { "a": 2 }], "nextCursor": "c1" }],
+          [200, { "rows": [{ "a": 3 }], "nextCursor": null }]
+        ],
+        "requests": [
+          { "method": "POST", "path": "/analytics/query", "body": { "kind": "events", "groupBy": ["country"], "limit": 2 } },
+          { "method": "POST", "path": "/analytics/query", "body": { "kind": "events", "groupBy": ["country"], "limit": 2, "cursor": "c1" } }
+        ],
+        "expect": [[{ "a": 1 }, { "a": 2 }], [{ "a": 3 }]]
+      },
+      {
+        "name": "wait polls a job until it is done and returns its result link",
+        "sdks": ["node"],
+        "call": "wait",
+        "args": { "id": "j1" },
+        "responses": [
+          [200, { "id": "j1", "status": "queued", "resultUrl": null }],
+          [200, { "id": "j1", "status": "running", "resultUrl": null }],
+          [200, { "id": "j1", "status": "done", "resultUrl": "https://app.test/api/v1/analytics/jobs/j1/result?exp=1&sig=s" }]
+        ],
+        "requests": [
+          { "method": "GET", "path": "/analytics/jobs/j1" },
+          { "method": "GET", "path": "/analytics/jobs/j1" },
+          { "method": "GET", "path": "/analytics/jobs/j1" }
+        ],
+        "expect": { "status": "done", "resultUrl": "https://app.test/api/v1/analytics/jobs/j1/result?exp=1&sig=s" }
+      },
+      {
+        "name": "a share link sends its expiry, frame ancestors and cache time",
+        "sdks": ["node"],
+        "call": "share",
+        "args": {
+          "id": "r1",
+          "options": { "expiresAt": "2027-01-01T00:00:00Z", "frameAncestors": ["https://app.example.com"], "cacheTtlSeconds": 600 }
+        },
+        "responses": [[201, { "token": "bvr_x" }]],
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/analytics/reports/r1/share",
+            "body": { "expiresAt": "2027-01-01T00:00:00Z", "frameAncestors": ["https://app.example.com"], "cacheTtlSeconds": 600 }
+          }
+        ],
+        "expect": null
+      }
+    ]
+  }
+}

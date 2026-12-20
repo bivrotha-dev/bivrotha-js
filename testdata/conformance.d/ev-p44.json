@@ -1,0 +1,143 @@
+{
+  "ingest": {
+    "cases": [
+      {
+        "name": "import dryRun and importId are query parameters, in this order after atomic and effects (EV-95, EV-98)",
+        "sdks": ["node"],
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "import",
+          "dryRun": true,
+          "importId": "orders-1",
+          "events": [
+            {
+              "event": "order_completed",
+              "subject": {
+                "accountId": "u_1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "path": "/v1/import",
+          "query": "dryRun=1&importId=orders-1",
+          "subject": {
+            "accountId": "u_1"
+          }
+        },
+        "response": {
+          "accepted": 0,
+          "quarantined": 0,
+          "duplicate": 0,
+          "test": 0,
+          "rejected": 0,
+          "valid": 1,
+          "anonymous": 0,
+          "sampled": 0,
+          "overBudget": 0,
+          "dryRun": true,
+          "importId": "orders-1",
+          "effects": "profile_only",
+          "warnings": [],
+          "events": [
+            {
+              "index": 0,
+              "line": 1,
+              "status": "valid",
+              "lane": "backfill",
+              "effects": "profile_only"
+            }
+          ],
+          "requestId": "req_1"
+        },
+        "result": {
+          "valid": 1,
+          "errors": [],
+          "dryRun": true
+        }
+      },
+      {
+        "name": "import lists the rows that were not accepted with their index in the array passed (EV-98)",
+        "sdks": ["node"],
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "import",
+          "events": [
+            {
+              "event": "order_completed",
+              "subject": {
+                "accountId": "u_1"
+              }
+            },
+            {
+              "event": "order_completed"
+            }
+          ]
+        },
+        "request": {
+          "path": "/v1/import",
+          "query": "",
+          "subject": {
+            "accountId": "u_1"
+          }
+        },
+        "response": {
+          "accepted": 1,
+          "quarantined": 0,
+          "duplicate": 0,
+          "test": 0,
+          "rejected": 1,
+          "valid": 0,
+          "anonymous": 0,
+          "sampled": 0,
+          "overBudget": 0,
+          "dryRun": false,
+          "warnings": [],
+          "events": [
+            {
+              "index": 0,
+              "status": "accepted",
+              "lane": "backfill",
+              "effects": "profile_only"
+            },
+            {
+              "index": 1,
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "status": "rejected",
+              "reason": "invalid_envelope",
+              "fields": [
+                {
+                  "path": "events[1].subject",
+                  "rule": "required"
+                }
+              ]
+            }
+          ],
+          "requestId": "req_2"
+        },
+        "result": {
+          "accepted": 1,
+          "rejected": 1,
+          "errors": [
+            {
+              "index": 1,
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "status": "rejected",
+              "reason": "invalid_envelope",
+              "fields": [
+                {
+                  "path": "events[1].subject",
+                  "rule": "required"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

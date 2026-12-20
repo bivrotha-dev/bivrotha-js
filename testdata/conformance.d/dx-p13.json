@@ -1,0 +1,65 @@
+{
+  "flagSync": {
+    "note": "Reading a flag without waiting (DX-Q3, DX-25). `flagSync(key)` answers from the rule set the SDK already holds and never makes a request itself; before one is held, without the personalization purpose, and for an unknown flag it returns `fallback` (default \"control\"). `ready` says whether the rule set is held (bootstrapped, or loaded and awaited) when the call is made. `consent` lists the granted purposes; `flags` are the served flags; `expect.variant` is what the call returns, `expect.exposures` the number of `$exposure` events queued by it. Run by js (rule set given as `bootstrap.flags`), node (`await flagsReady()`) and react-native.",
+    "sdks": ["js", "node", "react-native"],
+    "cases": [
+      {
+        "name": "a held rule set answers like the asynchronous read and queues one exposure",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics", "personalization"],
+        "subject": "u_1",
+        "flag": "hero",
+        "ready": true,
+        "expect": { "variant": "b", "exposures": 1 }
+      },
+      {
+        "name": "before the rule set is held the fallback is returned",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics", "personalization"],
+        "subject": "u_1",
+        "flag": "hero",
+        "ready": false,
+        "expect": { "variant": "control", "exposures": 0 }
+      },
+      {
+        "name": "the fallback option replaces control before the rule set is held",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics", "personalization"],
+        "subject": "u_1",
+        "flag": "hero",
+        "fallback": "off",
+        "ready": false,
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "without personalization consent a held rule set is not served",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics"],
+        "subject": "u_1",
+        "flag": "hero",
+        "ready": true,
+        "expect": { "variant": "control", "exposures": 0 }
+      },
+      {
+        "name": "an unknown flag returns the fallback",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics", "personalization"],
+        "subject": "u_1",
+        "flag": "missing",
+        "fallback": "off",
+        "ready": true,
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "a second read of the same variant queues no second exposure",
+        "flags": [{ "key": "hero", "enabled": true, "default_variant": "control", "variants": [{ "key": "b", "weight": 1 }] }],
+        "consent": ["analytics", "personalization"],
+        "subject": "u_1",
+        "flag": "hero",
+        "reads": 2,
+        "ready": true,
+        "expect": { "variant": "b", "exposures": 1 }
+      }
+    ]
+  }
+}

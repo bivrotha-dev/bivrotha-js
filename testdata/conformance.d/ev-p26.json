@@ -1,0 +1,97 @@
+{
+  "urlStrip": {
+    "note": "EV-66. Removing the property's urlStripParams from a page URL or a referrer: stripUrlParams(url, names) must return `expected`. The browser SDK (sdk/js) runs these before it sends an event; the edge's PII guard (network/internal/eventpolicy stripParams) runs the same vectors. Names match case-insensitively and exactly, after percent-decoding; a fragment is read as parameters only when it holds `=`; a `?` or `#` with nothing after it is dropped; every other byte of the URL is kept. The mobile SDKs never send a link's query or fragment (only utm_* and the scheme, host and path), so they meet the same rule without a strip list.",
+    "cases": [
+      {
+        "name": "query parameters are removed, the others stay as written",
+        "url": "https://shop.example/reset?token=abc123&utm_source=mail&email=a%40b.co#x",
+        "names": [
+          "token",
+          "email"
+        ],
+        "expected": "https://shop.example/reset?utm_source=mail#x"
+      },
+      {
+        "name": "names match case-insensitively and exactly",
+        "url": "https://a.example/p?Token=1&tokens=2&XCODE=3",
+        "names": [
+          "token",
+          "code"
+        ],
+        "expected": "https://a.example/p?tokens=2&XCODE=3"
+      },
+      {
+        "name": "an encoded name is decoded before it is compared",
+        "url": "https://a.example/p?e%2Dmail=a&q=1",
+        "names": [
+          "e-mail"
+        ],
+        "expected": "https://a.example/p?q=1"
+      },
+      {
+        "name": "a parameter repeated is removed everywhere",
+        "url": "https://a.example/?code=1&q=1&code=2",
+        "names": [
+          "code"
+        ],
+        "expected": "https://a.example/?q=1"
+      },
+      {
+        "name": "a fragment in key=value form is filtered",
+        "url": "https://a.example/cb#access_token=zzz&id_token=y&state=s",
+        "names": [
+          "access_token",
+          "id_token"
+        ],
+        "expected": "https://a.example/cb#state=s"
+      },
+      {
+        "name": "a fragment that is not key=value stays",
+        "url": "https://a.example/doc#section-2",
+        "names": [
+          "token"
+        ],
+        "expected": "https://a.example/doc#section-2"
+      },
+      {
+        "name": "nothing left means no ? and no #",
+        "url": "https://a.example/p?token=1#access_token=2",
+        "names": [
+          "token",
+          "access_token"
+        ],
+        "expected": "https://a.example/p"
+      },
+      {
+        "name": "click ids and utm values are not in the list",
+        "url": "https://a.example/?gclid=abc&utm_campaign=x&token=1",
+        "names": [
+          "token"
+        ],
+        "expected": "https://a.example/?gclid=abc&utm_campaign=x"
+      },
+      {
+        "name": "an empty list strips nothing",
+        "url": "https://a.example/?token=1",
+        "names": [],
+        "expected": "https://a.example/?token=1"
+      },
+      {
+        "name": "a referrer is cleaned like a page URL",
+        "url": "https://r.example/?q=1&code=9",
+        "names": [
+          "code"
+        ],
+        "expected": "https://r.example/?q=1"
+      },
+      {
+        "name": "an unrelated query is not re-encoded",
+        "url": "https://a.example/?q=a+b%20c&token=1",
+        "names": [
+          "token"
+        ],
+        "expected": "https://a.example/?q=a+b%20c"
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "audienceMembership": {
+    "note": "Audience membership checks and exports on the management client (AJ-19, AJ-28), node. `call.op` is memberCheck(id, subjects), startExport(id, options) or export(id, options); `exchanges` are the requests the client sends, in order, each answered with `status` and `response`; `result` is what the call returns. The request path is relative to /api/v1 (`orgId` is added to the query by the client); `export` sends audienceId and comma-joined columns.",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "memberCheck posts the subjects to members:check",
+        "call": { "op": "memberCheck", "id": "a1", "subjects": ["u1", "u2"] },
+        "exchanges": [
+          {
+            "request": { "method": "POST", "path": "/api/v1/audiences/a1/members:check", "query": { "orgId": "o1" }, "body": { "subjects": ["u1", "u2"] } },
+            "status": 200,
+            "response": { "audienceId": "a1", "checked": 2, "members": [{ "subject": "u1", "enteredAt": "2026-12-01T00:00:00.000Z" }], "denied": 0 }
+          }
+        ],
+        "result": { "audienceId": "a1", "checked": 2, "members": [{ "subject": "u1", "enteredAt": "2026-12-01T00:00:00.000Z" }], "denied": 0 }
+      },
+      {
+        "name": "startExport posts the chosen columns and answers 202 pending",
+        "call": { "op": "startExport", "id": "a1", "options": { "columns": ["subject", "trait.plan"], "format": "ndjson" } },
+        "exchanges": [
+          {
+            "request": { "method": "POST", "path": "/api/v1/audiences/a1/exports", "query": { "orgId": "o1" }, "body": { "columns": ["subject", "trait.plan"], "format": "ndjson" } },
+            "status": 202,
+            "response": { "id": "e1", "status": "pending" }
+          }
+        ],
+        "result": { "id": "e1", "status": "pending" }
+      },
+      {
+        "name": "export names the audience and joins the columns",
+        "call": { "op": "export", "id": "a1", "options": { "columns": ["subject", "enteredAt"], "dedupe": "subject" } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/audiences/export", "query": { "orgId": "o1", "audienceId": "a1", "columns": "subject,enteredAt", "dedupe": "subject" } },
+            "status": 200,
+            "response": "subject,enteredAt\n"
+          }
+        ],
+        "result": "subject,enteredAt\n"
+      }
+    ]
+  }
+}

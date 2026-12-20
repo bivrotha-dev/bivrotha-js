@@ -1,0 +1,149 @@
+{
+  "recommendGet": {
+    "note": "recommend() with no subject and options a query can carry is GET /v1/recommend (RC-78): the options are the query, nothing is in a body. A subject, candidates, seenIds, rules, weights, purpose or personalWeight keep it a POST. `request.query` is what the stubbed fetch saw after `?k=`. Server SDKs may keep the answer for max-age and revalidate with If-None-Match; these cases call once. `request.query` omits the credential `k`.",
+    "cases": [
+      {
+        "name": "no subject: the options are the query of a GET",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "slot": "home",
+            "limit": 8,
+            "fields": [
+              "price",
+              "brand"
+            ],
+            "filters": {
+              "categories": [
+                "shoes",
+                "boots"
+              ],
+              "inStock": true
+            }
+          }
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/recommend",
+          "query": {
+            "slot": "home",
+            "limit": "8",
+            "fields": "price,brand",
+            "categories": "shoes,boots",
+            "inStock": "true"
+          }
+        },
+        "response": {
+          "recId": "rec_g1",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "popular",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.71,
+              "relevance": 0.83,
+              "reason": {
+                "code": "popular",
+                "text": "Popular right now"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_g1",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "popular",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.71,
+              "relevance": 0.83,
+              "reason": {
+                "code": "popular",
+                "text": "Popular right now"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "no subject but a re-rank list is a POST",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "candidateIds": [
+              "sku-1",
+              "sku-2"
+            ],
+            "limit": 2
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "candidateIds": [
+              "sku-1",
+              "sku-2"
+            ],
+            "limit": 2
+          }
+        },
+        "response": {
+          "recId": "rec_g1",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "popular",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.71,
+              "relevance": 0.83,
+              "reason": {
+                "code": "popular",
+                "text": "Popular right now"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_g1",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "popular",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.71,
+              "relevance": 0.83,
+              "reason": {
+                "code": "popular",
+                "text": "Popular right now"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

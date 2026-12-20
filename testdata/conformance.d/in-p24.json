@@ -1,0 +1,30 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "profile change settings read the org thresholds",
+        "call": {"op": "profileChangeSettings.get"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/profiles/change-settings"},
+            "status": 200,
+            "response": {"interestThreshold": 0.5, "scoreDelta": 0.1, "updatedAt": null}
+          }
+        ],
+        "result": {"interestThreshold": 0.5, "scoreDelta": 0.1, "updatedAt": null}
+      },
+      {
+        "name": "profile change settings set sends only the fields given",
+        "call": {"op": "profileChangeSettings.set", "scoreDelta": 0.05},
+        "exchanges": [
+          {
+            "request": {"method": "PUT", "path": "/api/v1/profiles/change-settings", "body": {"scoreDelta": 0.05}},
+            "status": 200,
+            "response": {"interestThreshold": 0.5, "scoreDelta": 0.05, "updatedAt": "2026-12-19T10:00:00.000Z"}
+          }
+        ],
+        "result": {"interestThreshold": 0.5, "scoreDelta": 0.05, "updatedAt": "2026-12-19T10:00:00.000Z"}
+      }
+    ]
+  }
+}

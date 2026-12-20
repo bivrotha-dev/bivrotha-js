@@ -1,0 +1,37 @@
+{
+  "appId": {
+    "note": "App identifier header (EV-70), browser and mobile SDKs. A client that is not a page on an allowed origin names itself in `X-Bivrotha-App`, and a public source that lists app ids accepts it. Mobile and desktop SDKs (react-native, swift, kotlin, flutter, unity) send the app's bundle id or package name on every request to the edge without being asked; the case's `appId` is what the platform reports (or the SDK's option of the same name, which overrides it). The browser SDK sends the header only when the `appId` option is set. Steps are the `mobile` step language. `header` is the value every recorded request to the edge must carry; null means the header must be absent.",
+    "cases": [
+      {
+        "name": "the app id is sent on event requests",
+        "appId": "com.example.app",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]], "header": "com.example.app" }
+      },
+      {
+        "name": "the app id is sent on the consent revoke notice",
+        "appId": "com.example.app",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "consent", "state": "denied" }
+        ],
+        "expect": { "header": "com.example.app" }
+      },
+      {
+        "name": "a browser client without the option sends no app id",
+        "sdks": ["js"],
+        "appId": null,
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]], "header": null }
+      }
+    ]
+  }
+}

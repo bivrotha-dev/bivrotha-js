@@ -1,0 +1,185 @@
+{
+  "mobile": {
+    "requiresNote": "A case may carry `requires`: a list of runner abilities. A runner skips every case that names an ability it does not have, so a new kind of step never breaks an older runner. `timer` = the runner has a fake clock: the step {\"do\": \"advance\", \"ms\": n} moves it forward n ms and runs every timer that falls due, letting each finish before the next. Delays in these cases are upper bounds (full backoff, no jitter), so they hold for any jitter. `errors` = the `kind` of every error handed to the SDK's error callback, in order.",
+    "rulesNote": "`rules` pins the remote-config rules (GET /v1/sdk-config) of every client SDK to one behaviour. Each vector: with `config` in force, SDK version `sdkVersion`, anonymous id `visitor` and local `sampleRate` (default 1), the listed events are tracked in order; `expect` is exactly what may be sent: names in order, attributes after redaction. Order of the rules: enabled, disabledSdkVersions (exact or dotted prefix), disabledEvents, allowEvents, denyEvents (globs, `*` = any run of characters), sampling (never for `consent.*`; a per-event rate buckets FNV-1a 32 of visitor + NUL + event name, the default rate buckets the visitor alone; kept when bucket / 2^32 < rate), then redact (dotted paths, `*` = any one key or index).",
+    "cases": [
+      {
+        "name": "partial batch sent after the flush interval",
+        "requires": ["timer"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "track", "name": "b" },
+          { "do": "advance", "ms": 5000 }
+        ],
+        "expect": { "sent": [["a", "b"]], "queueEmpty": true, "errors": [] }
+      },
+      {
+        "name": "503 then success after backoff",
+        "requires": ["timer"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "net", "state": "503" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" },
+          { "do": "net", "state": "ok" },
+          { "do": "advance", "ms": 1000 }
+        ],
+        "expect": { "sent": [["a"]], "queueEmpty": true, "errors": [] }
+      },
+      {
+        "name": "offline does not consume retries",
+        "requires": ["timer"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "net", "state": "offline" },
+          { "do": "track", "name": "a" },
+          { "do": "advance", "ms": 900000 },
+          { "do": "net", "state": "ok" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]], "queueEmpty": true, "errors": [] }
+      },
+      {
+        "name": "dropped after maxRetries",
+        "requires": ["timer"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "net", "state": "503" },
+          { "do": "track", "name": "a" },
+          { "do": "advance", "ms": 900000 },
+          { "do": "net", "state": "ok" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [], "queueEmpty": true, "errors": ["send"] }
+      }
+    ],
+    "rules": [
+      {
+        "name": "deny list, per-event sampling 0 and redaction",
+        "config": {
+          "redact": ["email"],
+          "denyEvents": ["debug_*"],
+          "sampling": { "events": { "scroll": 0 } }
+        },
+        "sdkVersion": "0.5.0",
+        "visitor": "v1",
+        "events": [
+          { "name": "listing_viewed", "attributes": { "email": "a@b.c", "listingId": "l_1" } },
+          { "name": "debug_x" },
+          { "name": "scroll" }
+        ],
+        "expect": [{ "name": "listing_viewed", "attributes": { "listingId": "l_1" } }]
+      },
+      {
+        "name": "allow list first, then deny list and disabled events",
+        "config": {
+          "allowEvents": ["item_*", "purchase"],
+          "denyEvents": ["item_hidden"],
+          "disabledEvents": ["purchase"]
+        },
+        "sdkVersion": "0.5.0",
+        "visitor": "v1",
+        "events": [
+          { "name": "item_viewed" },
+          { "name": "item_hidden" },
+          { "name": "purchase" },
+          { "name": "searched" }
+        ],
+        "expect": [{ "name": "item_viewed", "attributes": {} }]
+      },
+      {
+        "name": "kill switch drops everything, consent events included",
+        "config": { "enabled": false },
+        "sdkVersion": "0.5.0",
+        "visitor": "v1",
+        "events": [{ "name": "a" }, { "name": "consent.update" }],
+        "expect": []
+      },
+      {
+        "name": "a disabled SDK version prefix stops that release line",
+        "config": { "disabledSdkVersions": ["0.4"] },
+        "sdkVersion": "0.4.2",
+        "visitor": "v1",
+        "events": [{ "name": "a" }],
+        "expect": []
+      },
+      {
+        "name": "a version prefix matches whole dotted parts only",
+        "config": { "disabledSdkVersions": ["0.4", "0.5.1"] },
+        "sdkVersion": "0.40.1",
+        "visitor": "v1",
+        "events": [{ "name": "a" }],
+        "expect": [{ "name": "a", "attributes": {} }]
+      },
+      {
+        "name": "default sampling drops the visitor; per-event rate and consent events stay",
+        "config": { "sampling": { "default": 0.5, "events": { "scroll": 0.1 } } },
+        "sdkVersion": "0.5.0",
+        "visitor": "v1",
+        "events": [{ "name": "a" }, { "name": "scroll" }, { "name": "consent.update" }],
+        "expect": [
+          { "name": "scroll", "attributes": {} },
+          { "name": "consent.update", "attributes": {} }
+        ]
+      },
+      {
+        "name": "default sampling keeps the visitor; per-event rate drops one event",
+        "config": { "sampling": { "default": 0.5, "events": { "tap": 0.5 } } },
+        "sdkVersion": "0.5.0",
+        "visitor": "anon-a",
+        "events": [{ "name": "a" }, { "name": "tap" }],
+        "expect": [{ "name": "a", "attributes": {} }]
+      },
+      {
+        "name": "local sampleRate applies when the config has no default rate",
+        "config": {},
+        "sdkVersion": "0.5.0",
+        "visitor": "anon-a",
+        "sampleRate": 0.3,
+        "events": [{ "name": "a" }],
+        "expect": [{ "name": "a", "attributes": {} }]
+      },
+      {
+        "name": "the remote default rate overrides the local sampleRate",
+        "config": { "sampling": { "default": 0.2 } },
+        "sdkVersion": "0.5.0",
+        "visitor": "anon-a",
+        "sampleRate": 1,
+        "events": [{ "name": "a" }],
+        "expect": []
+      },
+      {
+        "name": "redaction: dotted paths, one-segment wildcard, list items",
+        "config": { "redact": ["user.email", "items.*.note", "*.secret", "missing.path"] },
+        "sdkVersion": "0.5.0",
+        "visitor": "v1",
+        "events": [
+          {
+            "name": "order",
+            "attributes": {
+              "user": { "email": "a@b.c", "name": "A" },
+              "items": [
+                { "id": "i1", "note": "gift" },
+                { "id": "i2" }
+              ],
+              "meta": { "secret": "s", "ok": true },
+              "secret": "top level stays: the path needs a parent"
+            }
+          }
+        ],
+        "expect": [
+          {
+            "name": "order",
+            "attributes": {
+              "user": { "name": "A" },
+              "items": [{ "id": "i1" }, { "id": "i2" }],
+              "meta": { "ok": true },
+              "secret": "top level stays: the path needs a parent"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

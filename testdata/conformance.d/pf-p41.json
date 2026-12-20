@@ -1,0 +1,16 @@
+{
+  "profileSections": {
+    "cases": [
+      {
+        "name": "computed.meta is asked for beside the sections",
+        "call": { "include": ["computed.meta"] },
+        "query": { "include": "computed.meta" }
+      },
+      {
+        "name": "a computed name that is not computed.meta is refused",
+        "call": { "include": ["computed.nope"] },
+        "error": "unknown section"
+      }
+    ]
+  }
+}

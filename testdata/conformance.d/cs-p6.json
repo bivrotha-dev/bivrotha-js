@@ -1,0 +1,218 @@
+{
+  "consentSelf": {
+    "note": "A mobile client records the person's own answer (CS-27) and starts over on reset (CS-14). `steps` drive one client over a recording fake edge: `setConsent` takes the per-purpose answer, `track` an event name, `flush` sends, `reset` is reset(). `expect.self` lists the requests to /v1/consent/self in order as {method, body} where body is the subset that must match (the subject is the client's anonymous id); `expect.beforeFirstBatch` says the first self request came before the first batch; `expect.purposes` is the purposes of the event named by `event`; `expect.consentAfter` is the analytics status; `expect.sentAfterReset` is the batches the edge accepted after the last reset. A client with `recordConsent: false` sends the old consent.revoke event instead.",
+    "sdks": [
+      "react-native",
+      "swift",
+      "kotlin",
+      "flutter",
+      "unity"
+    ],
+    "cases": [
+      {
+        "name": "setConsent writes the per-purpose answer before the first batch",
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "setConsent",
+            "answer": {
+              "analytics": true,
+              "advertising": false
+            },
+            "options": {
+              "noticeVersion": "app-3"
+            }
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "self": [
+            {
+              "method": "PUT",
+              "body": {
+                "purposes": {
+                  "analytics": true,
+                  "advertising": false
+                },
+                "noticeVersion": "app-3"
+              }
+            }
+          ],
+          "beforeFirstBatch": true
+        }
+      },
+      {
+        "name": "each event carries the purposes granted so far",
+        "steps": [
+          {
+            "do": "setConsent",
+            "answer": {
+              "analytics": true
+            }
+          },
+          {
+            "do": "setConsent",
+            "answer": {
+              "personalization": true,
+              "advertising": true
+            }
+          },
+          {
+            "do": "track",
+            "name": "e"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "event": "e",
+        "expect": {
+          "purposes": [
+            "PURPOSE_ANALYTICS",
+            "PURPOSE_PERSONALIZATION",
+            "PURPOSE_ADVERTISING"
+          ]
+        }
+      },
+      {
+        "name": "every purpose false is a DELETE, not a consent.revoke event",
+        "steps": [
+          {
+            "do": "setConsent",
+            "answer": {
+              "analytics": true
+            }
+          },
+          {
+            "do": "setConsent",
+            "answer": {
+              "analytics": false,
+              "personalization": false,
+              "advertising": false,
+              "measurement": false
+            }
+          }
+        ],
+        "expect": {
+          "self": [
+            {
+              "method": "PUT"
+            },
+            {
+              "method": "DELETE"
+            }
+          ],
+          "noEvent": "consent.revoke"
+        }
+      },
+      {
+        "name": "reset_clears_consent",
+        "steps": [
+          {
+            "do": "setConsent",
+            "answer": {
+              "analytics": true,
+              "personalization": true
+            }
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "reset"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "consentAfter": "unknown",
+          "sentAfterReset": 0,
+          "storageEmpty": true
+        }
+      }
+    ]
+  },
+  "storedConsent": {
+    "note": "The browser stored-consent gate (CS-12) and reset (CS-14). `stored` is the consent section of the visitor's profile document ({purposes, denied}); `local` the local gate's answer (omitted: no local gate). `expect` is the gate's answer per purpose; a denial anywhere wins. `reset: true` runs reset() first and `expectAfterReset` is the answer after it: nothing granted until the document is read again.",
+    "sdks": [
+      "js"
+    ],
+    "cases": [
+      {
+        "name": "the stored answer grants what the document grants",
+        "stored": {
+          "purposes": [
+            "analytics",
+            "personalization_site"
+          ],
+          "denied": []
+        },
+        "expect": {
+          "analytics": true,
+          "personalization": true,
+          "advertising": false
+        }
+      },
+      {
+        "name": "a stored denial wins over a local grant",
+        "stored": {
+          "purposes": [],
+          "denied": [
+            "analytics"
+          ]
+        },
+        "local": {
+          "analytics": true
+        },
+        "expect": {
+          "analytics": false
+        }
+      },
+      {
+        "name": "a local denial wins over a stored grant",
+        "stored": {
+          "purposes": [
+            "analytics"
+          ],
+          "denied": []
+        },
+        "local": {
+          "analytics": false
+        },
+        "expect": {
+          "analytics": false
+        }
+      },
+      {
+        "name": "reset_clears_consent",
+        "stored": {
+          "purposes": [
+            "analytics"
+          ],
+          "denied": []
+        },
+        "reset": true,
+        "expect": {
+          "analytics": true
+        },
+        "expectAfterReset": {
+          "analytics": false
+        }
+      }
+    ]
+  }
+}

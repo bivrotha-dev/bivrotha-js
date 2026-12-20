@@ -1,0 +1,51 @@
+{
+  "consentGet": {
+    "note": "F-P53. A server SDK reads the stored consent of the person a subject belongs to: GET /v1/consent/{subject} with the subject URL-encoded (path segment, ':' becomes %3A), no body, and returns the answer as received. `exchange.request.path` is the raw (still encoded) path.",
+    "cases": [
+      {
+        "name": "consent get reads the person-level state, subject URL-encoded",
+        "call": { "op": "get", "subject": "account:a" },
+        "request": { "method": "GET", "path": "/v1/consent/account%3Aa" },
+        "status": 200,
+        "response": {
+          "subject": "account:a",
+          "ids": ["account:a", "anon:b"],
+          "found": true,
+          "purposes": ["analytics"],
+          "denied": ["advertising"],
+          "answers": [
+            {
+              "scope": "analytics",
+              "purposes": ["analytics"],
+              "value": "granted",
+              "subjectRef": "anon:b",
+              "changeId": "c1",
+              "source": "banner",
+              "appliesTo": "org"
+            }
+          ],
+          "receipts": []
+        },
+        "result": {
+          "subject": "account:a",
+          "ids": ["account:a", "anon:b"],
+          "found": true,
+          "purposes": ["analytics"],
+          "denied": ["advertising"],
+          "answers": [
+            {
+              "scope": "analytics",
+              "purposes": ["analytics"],
+              "value": "granted",
+              "subjectRef": "anon:b",
+              "changeId": "c1",
+              "source": "banner",
+              "appliesTo": "org"
+            }
+          ],
+          "receipts": []
+        }
+      }
+    ]
+  }
+}

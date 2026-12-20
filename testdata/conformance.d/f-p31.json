@@ -1,0 +1,94 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "queued offline, flushed later: occurredAt unchanged, batch carries sentAt",
+        "requires": [
+          "timer"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 3600000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "batchSentAt": true,
+          "sentAfterOccurredMs": 3600000,
+          "queueEmpty": true
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "cases": [
+      {
+        "name": "queued offline, flushed later: occurredAt unchanged, batch carries sentAt",
+        "requires": [
+          "timer"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 3600000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "batchSentAt": true,
+          "sentAfterOccurredMs": 3600000,
+          "queueEmpty": true
+        }
+      }
+    ]
+  }
+}

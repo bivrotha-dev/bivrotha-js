@@ -1,0 +1,166 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "lookalike context and consent pass through untouched",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "lookalike",
+            "context": {
+              "referrer": "https://www.google.com/",
+              "utm": {
+                "source": "google"
+              },
+              "localHour": 21
+            },
+            "consent": {
+              "purposes": [
+                "personalization_site"
+              ]
+            },
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "lookalike",
+            "context": {
+              "referrer": "https://www.google.com/",
+              "utm": {
+                "source": "google"
+              },
+              "localHour": 21
+            },
+            "consent": {
+              "purposes": [
+                "personalization_site"
+              ]
+            },
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "lookalike",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-9",
+              "itemId": "sku-9",
+              "score": 0.4,
+              "relevance": 0.5,
+              "reason": {
+                "code": "lookalike",
+                "text": "Bought by visitors like you"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Sandals"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "lookalike",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-9",
+              "itemId": "sku-9",
+              "score": 0.4,
+              "relevance": 0.5,
+              "reason": {
+                "code": "lookalike",
+                "text": "Bought by visitors like you"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Sandals"
+            }
+          ]
+        }
+      },
+      {
+        "name": "fields are sent as named",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "fields": [
+              "id",
+              "title",
+              "price",
+              "currency"
+            ],
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "fields": [
+              "id",
+              "title",
+              "price",
+              "currency"
+            ],
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "lookalike",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-9",
+              "itemId": "sku-9",
+              "score": 0.4,
+              "relevance": 0.5,
+              "reason": {
+                "code": "lookalike",
+                "text": "Bought by visitors like you"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Sandals"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "lookalike",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-9",
+              "itemId": "sku-9",
+              "score": 0.4,
+              "relevance": 0.5,
+              "reason": {
+                "code": "lookalike",
+                "text": "Bought by visitors like you"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Sandals"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

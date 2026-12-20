@@ -1,0 +1,142 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "audit list of the data log names the log and the actor type",
+        "call": {
+          "op": "audit.list",
+          "log": "data",
+          "actorType": "key"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/audit",
+              "query": {
+                "log": "data",
+                "actorType": "key"
+              }
+            },
+            "status": 200,
+            "response": {
+              "entries": [
+                {
+                  "seq": 7,
+                  "at": "2026-12-19T10:02:11.000Z",
+                  "actor": "key:k1",
+                  "actorType": "key",
+                  "tokenId": "k1",
+                  "ip": "203.0.113.9",
+                  "requestId": "req_7",
+                  "action": "profile.read",
+                  "target": "9f2c4d1a7e3b",
+                  "detail": {
+                    "event": "profile.read"
+                  },
+                  "hash": "ab12"
+                }
+              ],
+              "nextAfterSeq": null
+            }
+          }
+        ],
+        "result": {
+          "entries": [
+            {
+              "seq": 7,
+              "at": "2026-12-19T10:02:11.000Z",
+              "actor": "key:k1",
+              "actorType": "key",
+              "tokenId": "k1",
+              "ip": "203.0.113.9",
+              "requestId": "req_7",
+              "action": "profile.read",
+              "target": "9f2c4d1a7e3b",
+              "detail": {
+                "event": "profile.read"
+              },
+              "hash": "ab12"
+            }
+          ],
+          "nextAfterSeq": null
+        }
+      },
+      {
+        "name": "audit actions of the data log",
+        "call": {
+          "op": "audit.actions",
+          "log": "data"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/audit/actions",
+              "query": {
+                "log": "data"
+              }
+            },
+            "status": 200,
+            "response": {
+              "actions": [
+                {
+                  "action": "profile.read",
+                  "log": "data",
+                  "writtenBy": "engine",
+                  "target": "the hashed subject",
+                  "description": "A profile was read by id or lookup"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "actions": [
+            {
+              "action": "profile.read",
+              "log": "data",
+              "writtenBy": "engine",
+              "target": "the hashed subject",
+              "description": "A profile was read by id or lookup"
+            }
+          ]
+        }
+      },
+      {
+        "name": "webhook replay by afterSeq sends the position and the limit and returns lastSeq",
+        "call": {
+          "op": "webhooks.replay",
+          "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+          "afterSeq": 10,
+          "limit": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/webhooks/0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21/replay",
+              "body": {
+                "afterSeq": 10,
+                "limit": 2
+              }
+            },
+            "status": 200,
+            "response": {
+              "queued": 2,
+              "skipped": 0,
+              "nextSince": null,
+              "lastSeq": 12
+            }
+          }
+        ],
+        "result": {
+          "queued": 2,
+          "skipped": 0,
+          "nextSince": null,
+          "lastSeq": 12
+        }
+      }
+    ]
+  }
+}

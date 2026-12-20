@@ -1,0 +1,84 @@
+{
+  "destinationDataFlow": {
+    "note": "Per-destination data-flow record and hosted connect sessions (IN-94, IN-95). Run by the node SDK's own tests (src/conformance.test.ts). Each case: `call` -> the one `request` it makes (method, path, query compared without order, body when given), answered with `status` and `response` (a string for the csv and md formats); then `result` equals the returned value. Ops: destinations.dataFlow {id, from?, to?}, destinations.dataFlowReport {groupId?, from?, to?}, destinations.dataFlowText {id|null, format, from?, to?}, destinations.connectSession {groupId, returnUrl, catalogIds?}.",
+    "cases": [
+      {
+        "name": "data-flow record of one destination",
+        "call": { "op": "destinations.dataFlow", "id": "d1", "from": "2026-12-19", "to": "2026-12-20" },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/destinations/d1/data-flow",
+          "query": { "from": "2026-12-19", "to": "2026-12-20" }
+        },
+        "status": 200,
+        "response": {
+          "destination": { "id": "d1", "vendor": "Example", "role": "processor", "vendorCountry": "US" },
+          "period": { "from": "2026-12-19", "to": "2026-12-20" },
+          "recordingSince": "2026-12-19",
+          "events": { "sent": 3 },
+          "purposes": [{ "purpose": "marketing", "events": 3, "receipts": 1 }],
+          "regions": [{ "country": "DE", "events": 3 }],
+          "fields": [
+            { "field": "attributes.plan", "events": 3, "firstSent": "2026-12-19", "lastSent": "2026-12-19" },
+            { "field": "attributes.cart.total", "events": 3, "firstSent": "2026-12-19", "lastSent": "2026-12-19" }
+          ],
+          "consentSkipped": 0
+        },
+        "result": {
+          "destination": { "id": "d1", "vendor": "Example", "role": "processor", "vendorCountry": "US" },
+          "period": { "from": "2026-12-19", "to": "2026-12-20" },
+          "recordingSince": "2026-12-19",
+          "events": { "sent": 3 },
+          "purposes": [{ "purpose": "marketing", "events": 3, "receipts": 1 }],
+          "regions": [{ "country": "DE", "events": 3 }],
+          "fields": [
+            { "field": "attributes.plan", "events": 3, "firstSent": "2026-12-19", "lastSent": "2026-12-19" },
+            { "field": "attributes.cart.total", "events": 3, "firstSent": "2026-12-19", "lastSent": "2026-12-19" }
+          ],
+          "consentSkipped": 0
+        }
+      },
+      {
+        "name": "data-flow report of one group",
+        "call": { "op": "destinations.dataFlowReport", "groupId": "store_1" },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/destinations/data-flow",
+          "query": { "filter[groupId]": "store_1" }
+        },
+        "status": 200,
+        "response": { "period": { "from": "2026-11-19", "to": "2026-12-20" }, "recordingSince": null, "destinations": [] },
+        "result": { "period": { "from": "2026-11-19", "to": "2026-12-20" }, "recordingSince": null, "destinations": [] }
+      },
+      {
+        "name": "data-flow as a csv text",
+        "call": { "op": "destinations.dataFlowText", "id": "d1", "format": "csv" },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/destinations/d1/data-flow",
+          "query": { "format": "csv" }
+        },
+        "status": 200,
+        "response": "field,events\nattributes.plan,3\n",
+        "result": "field,events\nattributes.plan,3\n"
+      },
+      {
+        "name": "connect session for a group",
+        "call": {
+          "op": "destinations.connectSession",
+          "groupId": "store_1",
+          "returnUrl": "https://shop.example/done"
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/destinations/connect-sessions",
+          "query": {},
+          "body": { "groupId": "store_1", "returnUrl": "https://shop.example/done" }
+        },
+        "status": 201,
+        "response": { "url": "https://app.example/connect/dcs_x", "expiresAt": "2026-12-19T10:15:00.000Z" },
+        "result": { "url": "https://app.example/connect/dcs_x", "expiresAt": "2026-12-19T10:15:00.000Z" }
+      }
+    ]
+  }
+}

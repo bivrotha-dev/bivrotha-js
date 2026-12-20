@@ -1,0 +1,52 @@
+{
+  "touch": {
+    "note": "The attributes of a `touch` event (MK-53), built by touchAttrs in the browser, Node and React Native SDKs: the type and id, then the campaign and string details when given; `throws` is a TypeError (an id over 256 characters is refused too). The same cases are in each SDK's touch tests.",
+    "sdks": [
+      "js",
+      "node",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "a type and an id",
+        "call": {
+          "type": "partner",
+          "id": "srv_42"
+        },
+        "attrs": {
+          "type": "partner",
+          "id": "srv_42"
+        }
+      },
+      {
+        "name": "a campaign and details are kept",
+        "call": {
+          "type": "creator",
+          "id": "kim",
+          "input": {
+            "campaign": "unboxing",
+            "meta": {
+              "slot": "a"
+            }
+          }
+        },
+        "attrs": {
+          "type": "creator",
+          "id": "kim",
+          "campaign": "unboxing",
+          "meta": {
+            "slot": "a"
+          }
+        }
+      },
+      {
+        "name": "an upper-case type is refused",
+        "call": {
+          "type": "Partner",
+          "id": "p"
+        },
+        "throws": true
+      }
+    ]
+  }
+}

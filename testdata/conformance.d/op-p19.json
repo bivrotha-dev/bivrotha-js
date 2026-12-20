@@ -1,0 +1,78 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "an index waiting for data is an answer, not an error: waiting_for_data with eligibleProfiles, neededProfiles and blockedBy passes through",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "localHour": 9
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "localHour": 9
+            }
+          }
+        },
+        "response": {
+          "status": "waiting_for_data",
+          "scope": "site",
+          "eligibleProfiles": 0,
+          "neededProfiles": 50,
+          "blockedBy": "too_few_profiles"
+        },
+        "result": {
+          "status": "waiting_for_data",
+          "scope": "site",
+          "eligibleProfiles": 0,
+          "neededProfiles": 50,
+          "blockedBy": "too_few_profiles"
+        }
+      },
+      {
+        "name": "a site answer carries the capacity of the index and a status the SDK does not know is passed on unchanged",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "localHour": 10
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "localHour": 10
+            }
+          }
+        },
+        "response": {
+          "status": "index_paused_elsewhere",
+          "scope": "site",
+          "capacity": {
+            "rows": 800,
+            "rowCap": 1000,
+            "ratio": 0.8,
+            "limitedBy": "operator_storage",
+            "notIndexed": 150
+          }
+        },
+        "result": {
+          "status": "index_paused_elsewhere",
+          "scope": "site",
+          "capacity": {
+            "rows": 800,
+            "rowCap": 1000,
+            "ratio": 0.8,
+            "limitedBy": "operator_storage",
+            "notIndexed": 150
+          }
+        }
+      }
+    ]
+  }
+}

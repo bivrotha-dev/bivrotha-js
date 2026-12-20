@@ -1,0 +1,237 @@
+{
+  "catalog": {
+    "note": "Catalog writes (RC-24, RC-25, RC-27), server SDKs (node `catalog`, the other server SDKs when they add the symbols). Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value. Ops: catalog.upsert {items, catalog?, mode?} (PUT /api/v1/catalogs/items in chunks of 1000; `skipped` from every chunk is joined and the key is absent when nothing was skipped), catalog.patch {items, catalog?} (PATCH /api/v1/catalogs/items in chunks of 1000; `updated` is summed, `notFound` and `skipped` are joined; a null value is sent as null), catalog.import {url, catalog?, format?, compression?, mode?, replaceId?, maxRejects?} (POST /api/v1/catalogs/items/import, the body is exactly the options), catalog.importStatus {id} (GET /api/v1/catalogs/items/import?id=). The management host is the client's managementUrl. Catalog changes and effects (MK-44). Ops: catalog.changes {catalog?, kind?, after?, limit?} (GET /api/v1/catalogs/changes, only the options given are sent as query parameters; the answer is returned as it came), catalog.upsert {items, catalog?, effects?} sends `effects` only when it is `profile_only` or `none`, never when it is `all` or absent, catalog.import {url, effects?, ...} posts the options as given.",
+    "cases": [
+      {
+        "name": "patch sends null to clear and joins notFound",
+        "call": {
+          "op": "catalog.patch",
+          "catalog": "shop",
+          "items": [
+            {
+              "id": "a",
+              "price": 80,
+              "brand": null,
+              "attributes": {
+                "color": null,
+                "fit": "slim"
+              }
+            },
+            {
+              "id": "nope",
+              "price": 1
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "items": [
+                  {
+                    "id": "a",
+                    "price": 80,
+                    "brand": null,
+                    "attributes": {
+                      "color": null,
+                      "fit": "slim"
+                    }
+                  },
+                  {
+                    "id": "nope",
+                    "price": 1
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "updated": 1,
+              "notFound": [
+                "nope"
+              ]
+            }
+          }
+        ],
+        "result": {
+          "updated": 1,
+          "notFound": [
+            "nope"
+          ]
+        }
+      },
+      {
+        "name": "patch of an empty list sends nothing",
+        "call": {
+          "op": "catalog.patch",
+          "items": []
+        },
+        "exchanges": [],
+        "result": {
+          "updated": 0,
+          "notFound": []
+        }
+      },
+      {
+        "name": "upsert returns the writes the ordering guard skipped",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "t",
+          "items": [
+            {
+              "id": "a",
+              "title": "sold",
+              "available": false,
+              "updatedAt": "2026-12-19T10:00:00Z"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "t",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "a",
+                    "title": "sold",
+                    "available": false,
+                    "updatedAt": "2026-12-19T10:00:00Z"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "t",
+              "upserted": 0,
+              "autoMapped": 0,
+              "skipped": [
+                {
+                  "id": "a",
+                  "reason": "stale",
+                  "storedUpdatedAt": "2026-12-19T10:00:05.000Z",
+                  "storedVersion": null
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "upserted": 0,
+          "skipped": [
+            {
+              "id": "a",
+              "reason": "stale",
+              "storedUpdatedAt": "2026-12-19T10:00:05.000Z",
+              "storedVersion": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "import posts the options and answers the job",
+        "call": {
+          "op": "catalog.import",
+          "url": "https://f.example/items.ndjson.gz",
+          "catalog": "shop",
+          "mode": "replace",
+          "maxRejects": 5
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/catalogs/items/import",
+              "body": {
+                "url": "https://f.example/items.ndjson.gz",
+                "catalog": "shop",
+                "mode": "replace",
+                "maxRejects": 5
+              }
+            },
+            "status": 202,
+            "response": {
+              "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+              "status": "queued",
+              "statusUrl": "/api/v1/catalogs/items/import?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+            }
+          }
+        ],
+        "result": {
+          "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+          "status": "queued",
+          "statusUrl": "/api/v1/catalogs/items/import?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+        }
+      },
+      {
+        "name": "importStatus reads the progress",
+        "call": {
+          "op": "catalog.importStatus",
+          "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/catalogs/items/import",
+              "query": {
+                "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+              "catalog": "shop",
+              "status": "running",
+              "url": "https://f.example/items.ndjson.gz",
+              "format": "ndjson",
+              "mode": "upsert",
+              "progress": {
+                "bytesRead": 1048576,
+                "linesRead": 1000,
+                "upserted": 998,
+                "skipped": 0,
+                "rejected": 2,
+                "deleted": 0
+              },
+              "error": null,
+              "rejectsUrl": "/api/v1/catalogs/items/import/rejects?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+          "catalog": "shop",
+          "status": "running",
+          "url": "https://f.example/items.ndjson.gz",
+          "format": "ndjson",
+          "mode": "upsert",
+          "progress": {
+            "bytesRead": 1048576,
+            "linesRead": 1000,
+            "upserted": 998,
+            "skipped": 0,
+            "rejected": 2,
+            "deleted": 0
+          },
+          "error": null,
+          "rejectsUrl": "/api/v1/catalogs/items/import/rejects?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": "2026-12-19T10:00:05.000Z",
+          "finishedAt": null
+        }
+      }
+    ]
+  }
+}

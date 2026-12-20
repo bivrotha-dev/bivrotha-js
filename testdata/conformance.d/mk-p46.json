@@ -1,0 +1,174 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert sends offers as given",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "items": [
+            {
+              "id": "i1",
+              "title": "Jacket",
+              "offers": [
+                {
+                  "channel": "own-shop",
+                  "url": "https://a.example/i1",
+                  "price": 40,
+                  "currency": "USD"
+                },
+                {
+                  "channel": "market-b",
+                  "url": "https://b.example/9",
+                  "price": 45,
+                  "currency": "USD",
+                  "available": false,
+                  "externalId": "9"
+                }
+              ]
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "i1",
+                    "title": "Jacket",
+                    "offers": [
+                      {
+                        "channel": "own-shop",
+                        "url": "https://a.example/i1",
+                        "price": 40,
+                        "currency": "USD"
+                      },
+                      {
+                        "channel": "market-b",
+                        "url": "https://b.example/9",
+                        "price": 45,
+                        "currency": "USD",
+                        "available": false,
+                        "externalId": "9"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "upserted": 1,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1
+        }
+      }
+    ]
+  },
+  "recommend": {
+    "cases": [
+      {
+        "name": "filters.channels passes through and the answer carries the matching offer",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "newest",
+            "filters": {
+              "channels": [
+                "own-shop"
+              ]
+            },
+            "fields": [
+              "title",
+              "offer"
+            ],
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "newest",
+            "filters": {
+              "channels": [
+                "own-shop"
+              ]
+            },
+            "fields": [
+              "title",
+              "offer"
+            ],
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "items": [
+            {
+              "id": "i1",
+              "itemId": "i1",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Jacket",
+              "offer": {
+                "channel": "own-shop",
+                "url": "https://a.example/i1",
+                "price": 40,
+                "currency": "USD",
+                "available": true
+              },
+              "reason": {
+                "code": "newest",
+                "text": "New in"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "items": [
+            {
+              "id": "i1",
+              "itemId": "i1",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Jacket",
+              "offer": {
+                "channel": "own-shop",
+                "url": "https://a.example/i1",
+                "price": 40,
+                "currency": "USD",
+                "available": true
+              },
+              "reason": {
+                "code": "newest",
+                "text": "New in"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "receipts": {
+    "cases": [
+      {
+        "name": "whoami reads the key's own view from the edge",
+        "call": { "op": "whoami" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/v1/whoami", "query": {} },
+            "status": 200,
+            "response": {
+              "keyType": "secret",
+              "keyId": "k1",
+              "scopes": ["ingest"],
+              "orgId": "o1",
+              "propertyId": "p1",
+              "environment": "prod",
+              "testMode": false,
+              "region": "us",
+              "dataRegion": "",
+              "plan": "growth",
+              "quota": {
+                "accepted_events": { "blocked": true, "since": "2026-12-18T08:00:00Z" },
+                "activation_calls": { "blocked": false, "since": null },
+                "dev_activation_calls": { "blocked": false, "since": null }
+              },
+              "rateLimits": { "eventsPerSecond": 200, "lookalikePerSecond": 50 },
+              "serverTime": "2026-12-19T10:00:00Z",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "result": {
+          "keyType": "secret",
+          "keyId": "k1",
+          "scopes": ["ingest"],
+          "orgId": "o1",
+          "propertyId": "p1",
+          "environment": "prod",
+          "testMode": false,
+          "region": "us",
+          "dataRegion": "",
+          "plan": "growth",
+          "quota": {
+            "accepted_events": { "blocked": true, "since": "2026-12-18T08:00:00Z" },
+            "activation_calls": { "blocked": false, "since": null },
+            "dev_activation_calls": { "blocked": false, "since": null }
+          },
+          "rateLimits": { "eventsPerSecond": 200, "lookalikePerSecond": 50 },
+          "serverTime": "2026-12-19T10:00:00Z",
+          "requestId": "r1"
+        }
+      }
+    ]
+  }
+}

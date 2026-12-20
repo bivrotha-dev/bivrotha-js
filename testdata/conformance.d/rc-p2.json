@@ -1,0 +1,100 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "the response is readable whole: items, recId, strategy, variant, fallback, personalized and removed",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "candidates": [
+              {
+                "id": "sku-1",
+                "brand": "acme",
+                "size": "M"
+              },
+              {
+                "id": "sku-2",
+                "category": "shoes",
+                "price": 40
+              }
+            ],
+            "limit": 1
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "candidates": [
+              {
+                "id": "sku-1",
+                "brand": "acme",
+                "size": "M"
+              },
+              {
+                "id": "sku-2",
+                "category": "shoes",
+                "price": 40
+              }
+            ],
+            "limit": 1
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "trending",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 0.9,
+              "reason": {
+                "code": "taste",
+                "text": "Matches your interests"
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "sku-2",
+              "reason": "purchased"
+            }
+          ],
+          "variant": "b",
+          "fallback": "cold_start"
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "trending",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 0.9,
+              "reason": {
+                "code": "taste",
+                "text": "Matches your interests"
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "sku-2",
+              "reason": "purchased"
+            }
+          ],
+          "variant": "b",
+          "fallback": "cold_start"
+        }
+      }
+    ]
+  }
+}

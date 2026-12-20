@@ -1,0 +1,127 @@
+{
+  "audiencePropertyScope": {
+    "note": "propertyIds on the audience create and update calls (AJ-12), node. `call.op` is create or update; `exchanges` are the requests the client sends, each answered with `status` and `response`; `result` is what the call returns. The request path is relative to /api/v1 (`orgId` is added to the query as `org`).",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "create sends propertyIds",
+        "call": {
+          "op": "create",
+          "body": {
+            "name": "a",
+            "definition": {
+              "version": 2,
+              "root": {
+                "op": "leaf",
+                "predicate": {
+                  "type": "frequency",
+                  "min_events": 1
+                }
+              }
+            },
+            "propertyIds": [
+              "00000000-0000-7000-8000-000000000001"
+            ]
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/audiences",
+              "query": {
+                "orgId": "o1", "org": "o1"
+              },
+              "body": {
+                "name": "a",
+                "definition": {
+                  "version": 2,
+                  "root": {
+                    "op": "leaf",
+                    "predicate": {
+                      "type": "frequency",
+                      "min_events": 1
+                    }
+                  }
+                },
+                "propertyIds": [
+                  "00000000-0000-7000-8000-000000000001"
+                ]
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "a1",
+              "propertyIds": [
+                "00000000-0000-7000-8000-000000000001"
+              ]
+            }
+          }
+        ],
+        "result": {
+          "id": "a1",
+          "propertyIds": [
+            "00000000-0000-7000-8000-000000000001"
+          ]
+        }
+      },
+      {
+        "name": "update with an empty list sends it (every property)",
+        "call": {
+          "op": "update",
+          "id": "a1",
+          "body": {
+            "name": "a",
+            "definition": {
+              "version": 2,
+              "root": {
+                "op": "leaf",
+                "predicate": {
+                  "type": "frequency",
+                  "min_events": 1
+                }
+              }
+            },
+            "propertyIds": []
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/audiences/a1",
+              "query": {
+                "orgId": "o1", "org": "o1"
+              },
+              "body": {
+                "name": "a",
+                "definition": {
+                  "version": 2,
+                  "root": {
+                    "op": "leaf",
+                    "predicate": {
+                      "type": "frequency",
+                      "min_events": 1
+                    }
+                  }
+                },
+                "propertyIds": []
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "a1",
+              "propertyIds": []
+            }
+          }
+        ],
+        "result": {
+          "id": "a1",
+          "propertyIds": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "webhooks": {
+    "cases": [
+      {
+        "name": "a signature with two v1 values (rotation overlap) is accepted when either matches the secret",
+        "secret": "whsec_test",
+        "now": 1797681600,
+        "signature": "v1_overlap",
+        "headers": {
+          "x-bivrotha-event": "key.rotate",
+          "x-bivrotha-delivery": "5b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+          "x-bivrotha-attempt": "1"
+        },
+        "body": "{\"id\":\"5b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10\",\"type\":\"key.rotate\",\"orgId\":\"0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21\",\"actor\":\"u1\",\"target\":\"k1\",\"detail\":{\"propertyId\":null},\"createdAt\":\"2026-12-19T12:00:00.000Z\"}",
+        "expect": {
+          "type": "key.rotate",
+          "family": "management",
+          "deliveryId": "5b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10"
+        }
+      }
+    ]
+  }
+}

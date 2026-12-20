@@ -1,0 +1,34 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "a spent daily budget is an answer, not an error: budget_exhausted with retryAfter passes through",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "localHour": 9
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "localHour": 9
+            }
+          }
+        },
+        "response": {
+          "status": "budget_exhausted",
+          "scope": "site",
+          "retryAfter": 3600
+        },
+        "result": {
+          "status": "budget_exhausted",
+          "scope": "site",
+          "retryAfter": 3600
+        }
+      }
+    ]
+  }
+}

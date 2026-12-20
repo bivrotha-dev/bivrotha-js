@@ -1,0 +1,169 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "set an override with half-life, extra values, aliases and inferable",
+        "call": {
+          "op": "aspects.setOverride",
+          "key": "demographics.age_band",
+          "override": {
+            "halfLifeDays": 1,
+            "extraValues": [
+              "new_with_tags"
+            ],
+            "valueAliases": {
+              "nwt": "new_with_tags"
+            },
+            "inferable": false
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/demographics.age_band/override",
+              "query": {},
+              "body": {
+                "halfLifeDays": 1,
+                "extraValues": [
+                  "new_with_tags"
+                ],
+                "valueAliases": {
+                  "nwt": "new_with_tags"
+                },
+                "inferable": false
+              }
+            },
+            "status": 200,
+            "response": {
+              "key": "demographics.age_band",
+              "domain": "demographics",
+              "label": "Age band",
+              "description": "Age range",
+              "type": "enum",
+              "values": [
+                "18-24",
+                "25-34",
+                "new_with_tags"
+              ],
+              "unit": null,
+              "cardinality": "one",
+              "pii": "none",
+              "sensitivity": "personal",
+              "category": null,
+              "explicitConsent": false,
+              "sources": [
+                "declared"
+              ],
+              "halfLifeDays": 1,
+              "purposes": [
+                "analytics"
+              ],
+              "aliases": [],
+              "valueAliases": {
+                "nwt": "new_with_tags"
+              },
+              "enabled": true,
+              "standard": {
+                "label": "Age band",
+                "purposes": [
+                  "analytics"
+                ],
+                "halfLifeDays": null,
+                "values": [
+                  "18-24",
+                  "25-34"
+                ],
+                "valueAliases": null
+              },
+              "override": {
+                "disabled": false,
+                "label": null,
+                "purposes": null,
+                "explicitConsent": null,
+                "halfLifeDays": 1,
+                "extraValues": [
+                  "new_with_tags"
+                ],
+                "valueAliases": {
+                  "nwt": "new_with_tags"
+                },
+                "inferable": false,
+                "updatedAt": "2026-12-19T00:00:00Z"
+              },
+              "valueOrigin": {
+                "18-24": "standard",
+                "25-34": "standard",
+                "new_with_tags": "org"
+              },
+              "inferable": false
+            }
+          }
+        ],
+        "result": {
+          "key": "demographics.age_band",
+          "domain": "demographics",
+          "label": "Age band",
+          "description": "Age range",
+          "type": "enum",
+          "values": [
+            "18-24",
+            "25-34",
+            "new_with_tags"
+          ],
+          "unit": null,
+          "cardinality": "one",
+          "pii": "none",
+          "sensitivity": "personal",
+          "category": null,
+          "explicitConsent": false,
+          "sources": [
+            "declared"
+          ],
+          "halfLifeDays": 1,
+          "purposes": [
+            "analytics"
+          ],
+          "aliases": [],
+          "valueAliases": {
+            "nwt": "new_with_tags"
+          },
+          "enabled": true,
+          "standard": {
+            "label": "Age band",
+            "purposes": [
+              "analytics"
+            ],
+            "halfLifeDays": null,
+            "values": [
+              "18-24",
+              "25-34"
+            ],
+            "valueAliases": null
+          },
+          "override": {
+            "disabled": false,
+            "label": null,
+            "purposes": null,
+            "explicitConsent": null,
+            "halfLifeDays": 1,
+            "extraValues": [
+              "new_with_tags"
+            ],
+            "valueAliases": {
+              "nwt": "new_with_tags"
+            },
+            "inferable": false,
+            "updatedAt": "2026-12-19T00:00:00Z"
+          },
+          "valueOrigin": {
+            "18-24": "standard",
+            "25-34": "standard",
+            "new_with_tags": "org"
+          },
+          "inferable": false
+        }
+      }
+    ]
+  }
+}

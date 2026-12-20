@@ -1,0 +1,66 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects sizeConversions reads one domain and scale",
+        "call": { "op": "aspects.sizeConversions", "domain": "footwear", "scale": "mens" },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/size-conversions",
+              "query": { "domain": "footwear", "scale": "mens" }
+            },
+            "status": 200,
+            "response": {
+              "version": 1,
+              "note": "Brand-neutral conversions.",
+              "domains": ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"],
+              "domain": "footwear",
+              "scale": "mens",
+              "rows": [{ "scale": "mens", "us": "9", "uk": "8", "eu": "42.5", "cm": "27", "mondopoint": "270" }]
+            }
+          }
+        ],
+        "result": {
+          "version": 1,
+          "note": "Brand-neutral conversions.",
+          "domains": ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"],
+          "domain": "footwear",
+          "scale": "mens",
+          "rows": [{ "scale": "mens", "us": "9", "uk": "8", "eu": "42.5", "cm": "27", "mondopoint": "270" }]
+        }
+      },
+      {
+        "name": "aspects sizeConversions without a scale sends no scale",
+        "call": { "op": "aspects.sizeConversions", "domain": "vintage_offsets" },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/size-conversions",
+              "query": { "domain": "vintage_offsets" }
+            },
+            "status": 200,
+            "response": {
+              "version": 1,
+              "note": "Default tag-size offset per decade.",
+              "domains": ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"],
+              "domain": "vintage_offsets",
+              "scale": null,
+              "rows": [{ "decade": "1970s", "us": 4, "uk": 4 }]
+            }
+          }
+        ],
+        "result": {
+          "version": 1,
+          "note": "Default tag-size offset per decade.",
+          "domains": ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"],
+          "domain": "vintage_offsets",
+          "scale": null,
+          "rows": [{ "decade": "1970s", "us": 4, "uk": 4 }]
+        }
+      }
+    ]
+  }
+}

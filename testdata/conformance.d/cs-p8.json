@@ -1,0 +1,23 @@
+{
+  "consentNoticeVersions": {
+    "note": "CS-18, CS-19. consent.get passes the notice and consent-age fields of the state through unchanged. Each case runs one call against a fake edge that answers 200 with the given body; `expect` is matched against the one request the fake edge saw.",
+    "cases": [
+      {
+        "name": "consent.get without options sends no query (the notice and consent-age fields of the answer are passed through)",
+        "call": {
+          "op": "consent.get",
+          "subject": "a1",
+          "opts": {}
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/consent/a1",
+          "queryAbsent": [
+            "propertyId",
+            "region"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "ownerLists": {
+    "note": "Owner and follow lists (RC-53, RC-54), browser and mobile SDKs. Each case: `call` -> exactly one PATCH /v1/profiles/anon_1/preferences (query k=pk) whose body is `body`. `op` is preferences.hideOwner {owners}, preferences.follow {kind, ids} or preferences.unfollow {kind, ids}; kind is owner, brand or category and maps to followed_owners, followed_brands or followed_categories; hideOwner writes hidden_owners. A kind outside the three throws a TypeError before any request.",
+    "cases": [
+      {
+        "name": "hide two owners",
+        "call": { "op": "preferences.hideOwner", "owners": ["seller-12", "seller-13"] },
+        "request": { "method": "PATCH", "path": "/v1/profiles/anon_1/preferences", "query": { "k": "pk" }, "body": { "add": { "hidden_owners": ["seller-12", "seller-13"] } } }
+      },
+      {
+        "name": "follow a brand",
+        "call": { "op": "preferences.follow", "kind": "brand", "ids": "Acme" },
+        "request": { "method": "PATCH", "path": "/v1/profiles/anon_1/preferences", "query": { "k": "pk" }, "body": { "add": { "followed_brands": ["Acme"] } } }
+      },
+      {
+        "name": "unfollow an owner",
+        "call": { "op": "preferences.unfollow", "kind": "owner", "ids": ["seller-3"] },
+        "request": { "method": "PATCH", "path": "/v1/profiles/anon_1/preferences", "query": { "k": "pk" }, "body": { "remove": { "followed_owners": ["seller-3"] } } }
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "profile state rules get reads a property's rules",
+        "call": {
+          "op": "profile.stateRules.get",
+          "property": "0198f2a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles/state-rules",
+              "query": {
+                "property": "0198f2a0-0000-7000-8000-000000000001"
+              }
+            },
+            "status": 200,
+            "response": {
+              "source": "property",
+              "property": "0198f2a0-0000-7000-8000-000000000001",
+              "rules": {},
+              "stored": {
+                "lifecycle": {},
+                "intent": {
+                  "windowDays": 14
+                }
+              },
+              "updatedAt": "2026-12-19T10:00:00.000Z",
+              "updatedBy": "member:1"
+            }
+          }
+        ],
+        "result": {
+          "source": "property",
+          "property": "0198f2a0-0000-7000-8000-000000000001",
+          "rules": {},
+          "stored": {
+            "lifecycle": {},
+            "intent": {
+              "windowDays": 14
+            }
+          },
+          "updatedAt": "2026-12-19T10:00:00.000Z",
+          "updatedBy": "member:1"
+        }
+      },
+      {
+        "name": "profile state rules set stores the rules of the org",
+        "call": {
+          "op": "profile.stateRules.set",
+          "intent": {
+            "windowDays": 14
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/profiles/state-rules",
+              "body": {
+                "intent": {
+                  "windowDays": 14
+                }
+              }
+            },
+            "status": 200,
+            "response": {
+              "source": "org",
+              "property": null,
+              "rules": {},
+              "stored": {
+                "lifecycle": {},
+                "intent": {
+                  "windowDays": 14
+                }
+              },
+              "updatedAt": "2026-12-19T10:00:00.000Z",
+              "updatedBy": "member:1"
+            }
+          }
+        ],
+        "result": {
+          "source": "org",
+          "property": null,
+          "rules": {},
+          "stored": {
+            "lifecycle": {},
+            "intent": {
+              "windowDays": 14
+            }
+          },
+          "updatedAt": "2026-12-19T10:00:00.000Z",
+          "updatedBy": "member:1"
+        }
+      },
+      {
+        "name": "profile state rules clear drops a property's rules",
+        "call": {
+          "op": "profile.stateRules.clear",
+          "property": "0198f2a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/profiles/state-rules",
+              "query": {
+                "property": "0198f2a0-0000-7000-8000-000000000001"
+              }
+            },
+            "status": 200,
+            "response": {
+              "source": "org",
+              "property": null,
+              "rules": {},
+              "stored": {
+                "lifecycle": {},
+                "intent": {
+                  "windowDays": 14
+                }
+              },
+              "updatedAt": "2026-12-19T10:00:00.000Z",
+              "updatedBy": "member:1",
+              "deleted": true
+            }
+          }
+        ],
+        "result": {
+          "source": "org",
+          "property": null,
+          "rules": {},
+          "stored": {
+            "lifecycle": {},
+            "intent": {
+              "windowDays": 14
+            }
+          },
+          "updatedAt": "2026-12-19T10:00:00.000Z",
+          "updatedBy": "member:1",
+          "deleted": true
+        }
+      }
+    ]
+  }
+}

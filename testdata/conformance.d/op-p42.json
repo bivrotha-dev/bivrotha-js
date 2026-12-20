@@ -1,0 +1,80 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "environment data space: an org read answers its spaces and the isolation switch",
+        "call": { "op": "orgs.get", "orgId": "o1" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/orgs/o1" },
+            "status": 200,
+            "response": {
+              "id": "o1",
+              "environmentIsolation": true,
+              "spaces": [
+                { "environment": "dev", "id": "6f0b6a52-9d69-4c0e-8d3a-1f6a1b7a0001" },
+                { "environment": "staging", "id": "6f0b6a52-9d69-4c0e-8d3a-1f6a1b7a0002" }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "id": "o1",
+          "environmentIsolation": true,
+          "spaces": [
+            { "environment": "dev", "id": "6f0b6a52-9d69-4c0e-8d3a-1f6a1b7a0001" },
+            { "environment": "staging", "id": "6f0b6a52-9d69-4c0e-8d3a-1f6a1b7a0002" }
+          ]
+        }
+      },
+      {
+        "name": "environment data space: switching environment isolation on is a PATCH of the org",
+        "call": { "op": "orgs.update", "orgId": "o1", "body": { "environmentIsolation": true } },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/orgs/o1",
+              "body": { "environmentIsolation": true }
+            },
+            "status": 200,
+            "response": { "id": "o1", "environmentIsolation": true, "spaces": [] }
+          }
+        ],
+        "result": { "id": "o1", "environmentIsolation": true, "spaces": [] }
+      },
+      {
+        "name": "environment data space: the environment option is sent as ?environment= next to orgId",
+        "call": { "op": "orgs.get", "orgId": "o1", "adminEnvironment": "dev" },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/orgs/o1",
+              "query": { "orgId": "o1", "environment": "dev" }
+            },
+            "status": 200,
+            "response": { "id": "o1" }
+          }
+        ],
+        "result": { "id": "o1" }
+      },
+      {
+        "name": "environment data space: a switch-off is refused as irreversible",
+        "call": { "op": "orgs.update", "orgId": "o1", "body": { "environmentIsolation": false } },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/orgs/o1",
+              "body": { "environmentIsolation": false }
+            },
+            "status": 409,
+            "response": { "error": "environment_isolation_irreversible" }
+          }
+        ],
+        "error": { "status": 409, "code": "environment_isolation_irreversible" }
+      }
+    ]
+  }
+}

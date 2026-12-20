@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import whole from "../../../conformance.d/mk-p21.json" with { type: "json" };
+import whole from "../../testdata/conformance.d/mk-p21.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";

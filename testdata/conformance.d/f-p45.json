@@ -1,0 +1,52 @@
+{
+  "predictionScores": {
+    "note": "Bulk prediction scores (PF-95), server SDKs. scores(name, subjects) POSTs /v1/predictions/scores/lookup {name, subjects} and returns the edge's JSON unchanged: one entry per subject in request order, each `scored` or `not_scored` with a `reason`, plus `band` and `percentile`. An empty name, no subjects or more than 100 subjects is an error before any request. An unknown model answers 404 model_not_found, which the SDK's typed error carries. Each case: `call` -> exactly one `request` answered with `status` and `response`, `result` == response; or `error: true` and no request; or `error` {status, code} with the request made.",
+    "cases": [
+      {
+        "name": "scores sends the model and the subjects and returns the entries in order",
+        "call": { "name": "churn_30d", "subjects": ["account:u_1", "anon:a_42"] },
+        "request": {
+          "method": "POST",
+          "path": "/v1/predictions/scores/lookup",
+          "body": { "name": "churn_30d", "subjects": ["account:u_1", "anon:a_42"] }
+        },
+        "response": {
+          "name": "churn_30d",
+          "scores": [
+            { "subject": "account:u_1", "status": "scored", "score": 0.81, "band": "very_high", "percentile": 91, "scoredAt": "2026-12-19T08:00:00Z" },
+            { "subject": "anon:a_42", "status": "not_scored", "reason": "unknown_subject", "score": null, "band": null, "percentile": null, "scoredAt": null }
+          ]
+        },
+        "result": {
+          "name": "churn_30d",
+          "scores": [
+            { "subject": "account:u_1", "status": "scored", "score": 0.81, "band": "very_high", "percentile": 91, "scoredAt": "2026-12-19T08:00:00Z" },
+            { "subject": "anon:a_42", "status": "not_scored", "reason": "unknown_subject", "score": null, "band": null, "percentile": null, "scoredAt": null }
+          ]
+        }
+      },
+      {
+        "name": "scores with no subjects is an error before any request",
+        "call": { "name": "churn_30d", "subjects": [] },
+        "error": true
+      },
+      {
+        "name": "scores with an empty model name is an error before any request",
+        "call": { "name": "", "subjects": ["a"] },
+        "error": true
+      },
+      {
+        "name": "an unknown model is a typed 404 model_not_found",
+        "call": { "name": "nope", "subjects": ["a"] },
+        "request": {
+          "method": "POST",
+          "path": "/v1/predictions/scores/lookup",
+          "body": { "name": "nope", "subjects": ["a"] }
+        },
+        "status": 404,
+        "response": { "error": "model_not_found", "message": "No active prediction model has that name." },
+        "error": { "status": 404, "code": "model_not_found" }
+      }
+    ]
+  }
+}

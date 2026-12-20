@@ -1,0 +1,33 @@
+{
+  "savedSearches": {
+    "note": "A person's saved searches, the standing queries of MK-43. `call` is the SDK call; `request` is what the edge must see (method, path with the subject 'a1', the JSON body when there is one); `answer` is what the edge replies; `returns` is the list a `list` call returns. Run by the SDK's own tests (js).",
+    "sdks": ["js"],
+    "cases": [
+      {
+        "name": "list reads the person's queries",
+        "call": { "method": "list" },
+        "request": { "method": "GET", "path": "/v1/profiles/a1/standing-queries" },
+        "answer": { "subject": "a1", "queries": [{ "id": "s1", "alerts": "daily" }] },
+        "returns": [{ "id": "s1", "alerts": "daily" }]
+      },
+      {
+        "name": "save sends the search as given under its id",
+        "call": { "method": "save", "id": "s1", "search": { "query": "red coat", "filters": { "brand": ["Acme"] }, "alerts": "daily" } },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/a1/standing-queries/s1",
+          "body": { "query": "red coat", "filters": { "brand": ["Acme"] }, "alerts": "daily" }
+        },
+        "answer": { "subject": "a1", "created": true },
+        "returns": null
+      },
+      {
+        "name": "remove deletes the query by id",
+        "call": { "method": "remove", "id": "s1" },
+        "request": { "method": "DELETE", "path": "/v1/profiles/a1/standing-queries/s1" },
+        "answer": { "subject": "a1", "id": "s1", "removed": true },
+        "returns": null
+      }
+    ]
+  }
+}

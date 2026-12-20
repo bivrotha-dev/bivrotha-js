@@ -1,0 +1,111 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "a batch sends the fields its events share once, in defaults",
+        "note": "EV-20. `expect.wire.defaults` lists keys the first batch body must carry in `defaults`; `expect.wire.eventsOmit` lists keys none of its events may carry (they were hoisted). The long form (every field on every event) stays valid for disk-queued batches written by an older SDK, but a flush of two events that share them must hoist.",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "track", "name": "b" },
+          { "do": "flush" }
+        ],
+        "expect": {
+          "sent": [["a", "b"]],
+          "wire": {
+            "defaults": ["sentAt", "purposes", "subject"],
+            "eventsOmit": ["purposes", "subject"]
+          }
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "cases": [
+      {
+        "name": "a batch sends the fields its events share once, in defaults",
+        "note": "EV-20. `expect.wire.defaults` lists keys the first batch body must carry in `defaults` (sentAt is always there); `expect.wire.eventsOmit` lists keys none of its events may carry. The shared invariants are checked on each event with the defaults applied (subject and context merge one level deep, every other key is a whole value the event's own wins over).",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "track", "name": "b" },
+          { "do": "flush" }
+        ],
+        "expect": {
+          "sent": [["a", "b"]],
+          "wire": {
+            "defaults": ["sentAt", "purposes", "subject", "provenance"],
+            "eventsOmit": ["purposes", "subject", "provenance"]
+          }
+        }
+      }
+    ]
+  },
+  "ingest": {
+    "cases": [
+      {
+        "name": "wait=processed sends now and resolves the settled fate",
+        "note": "EV-19. `call.options` (track) are send options: wait and timeoutMs. `request.query` is the raw query string. The edge answers 200 with wait.reached true and events[0].fate; the call resolves { reached, waitedMs, fate }.",
+        "consent": ["analytics"],
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": { "accountId": "u_1" },
+          "purpose": "analytics",
+          "options": { "wait": "processed", "timeoutMs": 3000 }
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "wait=processed&timeoutMs=3000",
+          "subject": { "accountId": "u_1" }
+        },
+        "response": {
+          "accepted": 1,
+          "events": [{ "index": 0, "status": "accepted", "id": "e1", "fate": { "status": "processed" } }],
+          "wait": { "reached": true, "waitedMs": 120 }
+        },
+        "result": { "reached": true, "waitedMs": 120, "fate": { "status": "processed" } }
+      },
+      {
+        "name": "a wait that runs out resolves reached false with the queued fate",
+        "consent": ["analytics"],
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": { "accountId": "u_1" },
+          "purpose": "analytics",
+          "options": { "wait": "processed" }
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "wait=processed",
+          "subject": { "accountId": "u_1" }
+        },
+        "response": {
+          "accepted": 1,
+          "events": [{ "index": 0, "status": "accepted", "id": "e1", "fate": { "status": "queued" } }],
+          "wait": { "reached": false, "waitedMs": 2000 }
+        },
+        "result": { "reached": false, "waitedMs": 2000, "fate": { "status": "queued" } }
+      },
+      {
+        "name": "batch defaults are sent once at the top of the body",
+        "note": "EV-20. `call.defaults` is the batch call's defaults argument; `request.defaults` is the `defaults` object of the body, compared exactly.",
+        "consent": ["analytics"],
+        "call": {
+          "op": "batch",
+          "events": [{ "event": "a", "subject": { "accountId": "u_1" } }],
+          "defaults": { "context": { "locale": "en-GB" }, "consentRef": "c1" }
+        },
+        "request": {
+          "path": "/v1/batch",
+          "query": "",
+          "subject": { "accountId": "u_1" },
+          "defaults": { "context": { "locale": "en-GB" }, "consentRef": "c1" }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "rateLimit": {
+    "note": "Edge rate-limit answers (OP-56, OP-57), server SDKs that expose rateLimit (node today; the browser SDK backs off, see the `browser` section). `headers` -> `rateLimit`: the SDK reads RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset and RateLimit-Policy of any edge answer into {limit, remaining, resetSeconds, scope}; scope is the name in the policy; any header missing or not a number gives null. `error`: a 429 with the given `status`, `headers` and `body` raises a rate-limit error whose fields equal `expect` (scope, limit = refill per second, burst, retryAfterMs); an SDK retries it only after waiting retryAfterMs (or Retry-After when longer).",
+    "cases": [
+      {
+        "name": "the four headers parse into the rate-limit state",
+        "headers": {
+          "RateLimit-Limit": "400",
+          "RateLimit-Remaining": "399",
+          "RateLimit-Reset": "1",
+          "RateLimit-Policy": "400;w=2;name=\"property\""
+        },
+        "expect": { "limit": 400, "remaining": 399, "resetSeconds": 1, "scope": "property" }
+      },
+      {
+        "name": "an empty bucket reports remaining 0",
+        "headers": {
+          "RateLimit-Limit": "800",
+          "RateLimit-Remaining": "0",
+          "RateLimit-Reset": "2",
+          "RateLimit-Policy": "800;w=2;name=\"org_dev\""
+        },
+        "expect": { "limit": 800, "remaining": 0, "resetSeconds": 2, "scope": "org_dev" }
+      },
+      {
+        "name": "a missing header gives no state",
+        "headers": { "RateLimit-Limit": "400", "RateLimit-Remaining": "399" },
+        "expect": null
+      },
+      {
+        "name": "a 429 names the bucket that refused",
+        "error": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "1",
+            "RateLimit-Limit": "400",
+            "RateLimit-Remaining": "0",
+            "RateLimit-Reset": "2",
+            "RateLimit-Policy": "400;w=2;name=\"ip\""
+          },
+          "body": {
+            "error": "rate_limited",
+            "message": "rate limit for scope ip (200/s, burst 400) reached; retry after 40 ms",
+            "scope": "ip",
+            "limit": 200,
+            "burst": 400,
+            "retryAfterMs": 40
+          }
+        },
+        "expect": { "code": "rate_limited", "scope": "ip", "limit": 200, "burst": 400, "retryAfterMs": 40, "retryAfter": 1 }
+      }
+    ]
+  }
+}

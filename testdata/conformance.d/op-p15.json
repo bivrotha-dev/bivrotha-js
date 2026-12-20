@@ -1,0 +1,64 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "requests deprecated asks for the report of deprecated calls and answers the groups",
+        "call": {
+          "op": "requests.deprecated",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "since": "2026-12-01T00:00:00.000Z"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/requests",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                "deprecated": "1",
+                "since": "2026-12-01T00:00:00.000Z"
+              }
+            },
+            "status": 200,
+            "response": {
+              "deprecated": [
+                {
+                  "method": "GET",
+                  "route": "/api/v1/segments",
+                  "successor": "/api/v1/audiences/{id}/members/{subject}",
+                  "sunset": "2027-12-31",
+                  "tokenId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e33",
+                  "tokenName": "ci-deploy",
+                  "count": 2,
+                  "firstAt": "2026-12-19T09:58:00.000Z",
+                  "lastAt": "2026-12-19T10:02:11.000Z",
+                  "source": "api"
+                }
+              ],
+              "since": "2026-12-01T00:00:00.000Z",
+              "retentionDays": 30
+            }
+          }
+        ],
+        "result": {
+          "deprecated": [
+            {
+              "method": "GET",
+              "route": "/api/v1/segments",
+              "successor": "/api/v1/audiences/{id}/members/{subject}",
+              "sunset": "2027-12-31",
+              "tokenId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e33",
+              "tokenName": "ci-deploy",
+              "count": 2,
+              "firstAt": "2026-12-19T09:58:00.000Z",
+              "lastAt": "2026-12-19T10:02:11.000Z",
+              "source": "api"
+            }
+          ],
+          "since": "2026-12-01T00:00:00.000Z",
+          "retentionDays": 30
+        }
+      }
+    ]
+  }
+}

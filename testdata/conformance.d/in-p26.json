@@ -1,0 +1,485 @@
+{
+  "warehouseChecks": {
+    "note": "Warehouse connection tests and model previews (IN-51; POST /api/v1/warehouse/connections/{id}/test, POST /api/v1/warehouse/connections/test, POST /api/v1/warehouse/models/preview, GET /api/v1/warehouse/checks/{id}): server SDKs (node Admin; the other server SDKs through INT-W4), the CLI and MCP. Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` {status, code} the typed error raised. Ops: warehouse.testConnection {id, uses?, intervalMs?}, warehouse.testNewConnection {body, intervalMs?}, warehouse.previewModel {body, intervalMs?}. A 202 answer carries {checkId, status}; the SDK then reads GET /api/v1/warehouse/checks/{checkId} every intervalMs (default 2000, up to 30 times) until status is ok (the result is that check's result) or failed (error code check_failed, status 502).",
+    "cases": [
+      {
+        "name": "warehouse testConnection answers the steps",
+        "call": {
+          "op": "warehouse.testConnection",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/connections/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/test",
+              "body": {}
+            },
+            "status": 200,
+            "response": {
+              "ok": true,
+              "checks": [
+                {
+                  "name": "resolve",
+                  "ok": true,
+                  "message": "the host resolves to a public address"
+                },
+                {
+                  "name": "auth",
+                  "ok": true,
+                  "message": "the credentials were accepted"
+                },
+                {
+                  "name": "tls",
+                  "ok": true,
+                  "message": "the connection is encrypted"
+                },
+                {
+                  "name": "pull_select",
+                  "ok": true,
+                  "message": "SELECT 1 ran"
+                }
+              ],
+              "latencyMs": 182
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "resolve",
+              "ok": true,
+              "message": "the host resolves to a public address"
+            },
+            {
+              "name": "auth",
+              "ok": true,
+              "message": "the credentials were accepted"
+            },
+            {
+              "name": "tls",
+              "ok": true,
+              "message": "the connection is encrypted"
+            },
+            {
+              "name": "pull_select",
+              "ok": true,
+              "message": "SELECT 1 ran"
+            }
+          ],
+          "latencyMs": 182
+        }
+      },
+      {
+        "name": "warehouse testConnection reports the failing step",
+        "call": {
+          "op": "warehouse.testConnection",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "uses": [
+            "pull"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/connections/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/test",
+              "body": {
+                "uses": [
+                  "pull"
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": false,
+              "checks": [
+                {
+                  "name": "resolve",
+                  "ok": true,
+                  "message": "the host resolves to a public address"
+                },
+                {
+                  "name": "auth",
+                  "ok": false,
+                  "message": "password authentication failed"
+                }
+              ],
+              "latencyMs": 95
+            }
+          }
+        ],
+        "result": {
+          "ok": false,
+          "checks": [
+            {
+              "name": "resolve",
+              "ok": true,
+              "message": "the host resolves to a public address"
+            },
+            {
+              "name": "auth",
+              "ok": false,
+              "message": "password authentication failed"
+            }
+          ],
+          "latencyMs": 95
+        }
+      },
+      {
+        "name": "warehouse testNewConnection sends the unsaved connection",
+        "call": {
+          "op": "warehouse.testNewConnection",
+          "body": {
+            "driver": "s3",
+            "config": {
+              "bucket": "b"
+            },
+            "secrets": {
+              "access_key": "k",
+              "secret_key": "s"
+            },
+            "uses": [
+              "export"
+            ]
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/connections/test",
+              "body": {
+                "driver": "s3",
+                "config": {
+                  "bucket": "b"
+                },
+                "secrets": {
+                  "access_key": "k",
+                  "secret_key": "s"
+                },
+                "uses": [
+                  "export"
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": false,
+              "checks": [
+                {
+                  "name": "export_write",
+                  "ok": false,
+                  "message": "permission denied: the credentials need s3:PutObject",
+                  "missingGrant": "s3:PutObject"
+                }
+              ],
+              "latencyMs": 240
+            }
+          }
+        ],
+        "result": {
+          "ok": false,
+          "checks": [
+            {
+              "name": "export_write",
+              "ok": false,
+              "message": "permission denied: the credentials need s3:PutObject",
+              "missingGrant": "s3:PutObject"
+            }
+          ],
+          "latencyMs": 240
+        }
+      },
+      {
+        "name": "warehouse testConnection polls a check that answered 202",
+        "call": {
+          "op": "warehouse.testConnection",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "intervalMs": 1
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/connections/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/test",
+              "body": {}
+            },
+            "status": 202,
+            "response": {
+              "checkId": "018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "running"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/warehouse/checks/018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "checkId": "018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "connection_test",
+              "status": "running"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/warehouse/checks/018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "checkId": "018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "connection_test",
+              "status": "ok",
+              "result": {
+                "ok": true,
+                "checks": [
+                  {
+                    "name": "resolve",
+                    "ok": true,
+                    "message": "the host resolves to a public address"
+                  },
+                  {
+                    "name": "auth",
+                    "ok": true,
+                    "message": "the credentials were accepted"
+                  },
+                  {
+                    "name": "tls",
+                    "ok": true,
+                    "message": "the connection is encrypted"
+                  },
+                  {
+                    "name": "pull_select",
+                    "ok": true,
+                    "message": "SELECT 1 ran"
+                  }
+                ],
+                "latencyMs": 182
+              }
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "resolve",
+              "ok": true,
+              "message": "the host resolves to a public address"
+            },
+            {
+              "name": "auth",
+              "ok": true,
+              "message": "the credentials were accepted"
+            },
+            {
+              "name": "tls",
+              "ok": true,
+              "message": "the connection is encrypted"
+            },
+            {
+              "name": "pull_select",
+              "ok": true,
+              "message": "SELECT 1 ran"
+            }
+          ],
+          "latencyMs": 182
+        }
+      },
+      {
+        "name": "warehouse previewModel of a saved model",
+        "call": {
+          "op": "warehouse.previewModel",
+          "body": {
+            "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+            "limit": 5
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/models/preview",
+              "body": {
+                "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                "limit": 5
+              }
+            },
+            "status": 200,
+            "response": {
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "number"
+                },
+                {
+                  "name": "email",
+                  "type": "string"
+                }
+              ],
+              "rows": [
+                {
+                  "pk": "1",
+                  "mapped": {
+                    "eventName": "crm.account.added",
+                    "schemaVersion": 1,
+                    "occurredAt": "2026-12-19T10:00:00Z",
+                    "subject": {
+                      "id": "a@example.com"
+                    },
+                    "purposes": [
+                      "analytics"
+                    ],
+                    "attributes": {
+                      "id": 1,
+                      "email": "a@example.com",
+                      "_change": "added"
+                    },
+                    "provenance": {
+                      "sdk": "warehouse",
+                      "upstreamSource": "warehouse:018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+                    }
+                  }
+                }
+              ],
+              "rejected": [
+                {
+                  "pk": "row 2",
+                  "reason": "a primary key column is null or empty; the sync skips this row"
+                }
+              ],
+              "estimatedRows": 1234
+            }
+          }
+        ],
+        "result": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "number"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            }
+          ],
+          "rows": [
+            {
+              "pk": "1",
+              "mapped": {
+                "eventName": "crm.account.added",
+                "schemaVersion": 1,
+                "occurredAt": "2026-12-19T10:00:00Z",
+                "subject": {
+                  "id": "a@example.com"
+                },
+                "purposes": [
+                  "analytics"
+                ],
+                "attributes": {
+                  "id": 1,
+                  "email": "a@example.com",
+                  "_change": "added"
+                },
+                "provenance": {
+                  "sdk": "warehouse",
+                  "upstreamSource": "warehouse:018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+                }
+              }
+            }
+          ],
+          "rejected": [
+            {
+              "pk": "row 2",
+              "reason": "a primary key column is null or empty; the sync skips this row"
+            }
+          ],
+          "estimatedRows": 1234
+        }
+      },
+      {
+        "name": "warehouse previewModel names a column the query does not return",
+        "call": {
+          "op": "warehouse.previewModel",
+          "body": {
+            "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/models/preview",
+              "body": {
+                "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "unknown_column",
+              "message": "mail is not a column of the query result (columns: id, email)",
+              "fields": [
+                {
+                  "path": "body.mapping.subjectColumn",
+                  "rule": "column_not_found",
+                  "message": "mail is not a column of the query result (columns: id, email)"
+                }
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "unknown_column"
+        }
+      },
+      {
+        "name": "warehouse previewModel raises when the worker could not answer",
+        "call": {
+          "op": "warehouse.previewModel",
+          "body": {
+            "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+          },
+          "intervalMs": 1
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/models/preview",
+              "body": {
+                "modelId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              }
+            },
+            "status": 202,
+            "response": {
+              "checkId": "018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "pending"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/warehouse/checks/018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "checkId": "018f3c1e-aaaa-7c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "model_preview",
+              "status": "failed",
+              "error": "no warehouse worker picked the check up"
+            }
+          }
+        ],
+        "error": {
+          "status": 502,
+          "code": "check_failed"
+        }
+      }
+    ]
+  }
+}

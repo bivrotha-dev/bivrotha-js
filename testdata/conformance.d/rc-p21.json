@@ -1,0 +1,232 @@
+{
+  "recommendPages": {
+    "note": "recommendPages(body) (RC-50) sends body with paging: true, then {limit, fields, cursor} (the node SDK also the subject; the browser and mobile SDKs add the subject to the first call only, so `requestsClient` is what they send) with each page's nextCursor, and yields every page until one has none. `result` is the language-neutral view: per page the item ids in order, `nextCursor` when present and each item's own `strategy` (RC-58). Node and browser are `recommendPages`, React Native `recommendationPages`. Swift, Kotlin and Flutter are `recommendationPages` too (Swift an AsyncThrowingStream, Kotlin a Sequence, Flutter a Stream).",
+    "cases": [
+      {
+        "name": "every page is asked for with the previous cursor until nextCursor is absent",
+        "call": {
+          "op": "recommendPages",
+          "body": {
+            "subject": "anon-1",
+            "slot": "grid",
+            "limit": 2
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "subject": "anon-1",
+              "slot": "grid",
+              "limit": 2,
+              "paging": true
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "subject": "anon-1",
+              "limit": 2,
+              "cursor": "c1"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "subject": "anon-1",
+              "limit": 2,
+              "cursor": "c2"
+            }
+          }
+        ],
+        "requestsClient": [
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "subject": "anon-1",
+              "slot": "grid",
+              "limit": 2,
+              "paging": true
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "limit": 2,
+              "cursor": "c1"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/recommend",
+            "body": {
+              "limit": 2,
+              "cursor": "c2"
+            }
+          }
+        ],
+        "responses": [
+          {
+            "recId": "rec_1",
+            "slot": "grid",
+            "catalog": "shop",
+            "strategy": "mix",
+            "personalized": true,
+            "mix": [
+              {
+                "strategy": "for_you",
+                "share": 0.5,
+                "served": 1
+              },
+              {
+                "strategy": "newest",
+                "share": 0.5,
+                "served": 1
+              }
+            ],
+            "items": [
+              {
+                "id": "a",
+                "itemId": "a",
+                "score": 0.5,
+                "relevance": 0.5,
+                "strategy": "for_you",
+                "reason": {
+                  "code": "for_you",
+                  "text": "for_you"
+                }
+              },
+              {
+                "id": "b",
+                "itemId": "b",
+                "score": 0.5,
+                "relevance": 0.5,
+                "strategy": "newest",
+                "reason": {
+                  "code": "newest",
+                  "text": "newest"
+                }
+              }
+            ],
+            "nextCursor": "c1"
+          },
+          {
+            "recId": "rec_1",
+            "slot": "grid",
+            "catalog": "shop",
+            "strategy": "mix",
+            "personalized": true,
+            "mix": [
+              {
+                "strategy": "for_you",
+                "share": 0.5,
+                "served": 1
+              },
+              {
+                "strategy": "newest",
+                "share": 0.5,
+                "served": 1
+              }
+            ],
+            "items": [
+              {
+                "id": "c",
+                "itemId": "c",
+                "score": 0.5,
+                "relevance": 0.5,
+                "strategy": "for_you",
+                "reason": {
+                  "code": "for_you",
+                  "text": "for_you"
+                }
+              },
+              {
+                "id": "d",
+                "itemId": "d",
+                "score": 0.5,
+                "relevance": 0.5,
+                "strategy": "newest",
+                "reason": {
+                  "code": "newest",
+                  "text": "newest"
+                }
+              }
+            ],
+            "nextCursor": "c2"
+          },
+          {
+            "recId": "rec_1",
+            "slot": "grid",
+            "catalog": "shop",
+            "strategy": "mix",
+            "personalized": true,
+            "mix": [
+              {
+                "strategy": "for_you",
+                "share": 0.5,
+                "served": 1
+              },
+              {
+                "strategy": "newest",
+                "share": 0.5,
+                "served": 0
+              }
+            ],
+            "items": [
+              {
+                "id": "e",
+                "itemId": "e",
+                "score": 0.5,
+                "relevance": 0.5,
+                "strategy": "for_you",
+                "reason": {
+                  "code": "for_you",
+                  "text": "for_you"
+                }
+              }
+            ]
+          }
+        ],
+        "result": {
+          "pages": [
+            {
+              "ids": [
+                "a",
+                "b"
+              ],
+              "nextCursor": "c1",
+              "strategies": [
+                "for_you",
+                "newest"
+              ]
+            },
+            {
+              "ids": [
+                "c",
+                "d"
+              ],
+              "nextCursor": "c2",
+              "strategies": [
+                "for_you",
+                "newest"
+              ]
+            },
+            {
+              "ids": [
+                "e"
+              ],
+              "strategies": [
+                "for_you"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

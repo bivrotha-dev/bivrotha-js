@@ -1,0 +1,174 @@
+{
+  "webhookDeliveries": {
+    "note": "Management webhook redelivery, the delivery log and the published outbound addresses (OP-86, OP-87). Run by the node SDK's own tests (src/op-p28.test.ts). Each case: `call` -> the one `request` it makes (method, path, query, body when given), answered with `status` and `response`; then `result` equals the returned value. Ops: webhooks.redeliver {id, deliveryId}, webhooks.redeliverMany {id, since, until?, status?}, meta.outboundAddresses, deliveryLog.stats {source?, targetId?, since?, bucket?}.",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "redeliver one delivery",
+        "call": {
+          "op": "webhooks.redeliver",
+          "id": "w1",
+          "deliveryId": "d1"
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/w1/deliveries/d1/redeliver",
+          "query": {}
+        },
+        "status": 201,
+        "response": {
+          "id": "11111111-1111-4111-8111-111111111112",
+          "eventId": "22222222-2222-4222-8222-222222222222",
+          "type": "key.rotate",
+          "status": "pending",
+          "attempts": 0,
+          "nextAt": "2026-12-19T12:00:00.000Z",
+          "lastStatus": null,
+          "lastError": null,
+          "createdAt": "2026-12-19T12:00:00.000Z",
+          "redeliveryOf": "11111111-1111-4111-8111-111111111111"
+        },
+        "result": {
+          "id": "11111111-1111-4111-8111-111111111112",
+          "eventId": "22222222-2222-4222-8222-222222222222",
+          "type": "key.rotate",
+          "status": "pending",
+          "attempts": 0,
+          "nextAt": "2026-12-19T12:00:00.000Z",
+          "lastStatus": null,
+          "lastError": null,
+          "createdAt": "2026-12-19T12:00:00.000Z",
+          "redeliveryOf": "11111111-1111-4111-8111-111111111111"
+        }
+      },
+      {
+        "name": "redeliver the dead deliveries of a window",
+        "call": {
+          "op": "webhooks.redeliverMany",
+          "id": "w1",
+          "since": "2026-12-19T00:00:00Z",
+          "status": "dead"
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/w1/deliveries/redeliver",
+          "query": {},
+          "body": {
+            "since": "2026-12-19T00:00:00Z",
+            "status": "dead"
+          }
+        },
+        "status": 201,
+        "response": {
+          "queued": 3,
+          "nextSince": null
+        },
+        "result": {
+          "queued": 3,
+          "nextSince": null
+        }
+      },
+      {
+        "name": "outbound addresses are read without a body",
+        "call": {
+          "op": "meta.outboundAddresses"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/meta/outbound-addresses",
+          "query": {}
+        },
+        "status": 200,
+        "response": {
+          "addresses": [
+            "203.0.113.10/32",
+            "2001:db8::10/128"
+          ],
+          "userAgents": {
+            "webhooks": "BivrothaWebhooks/1",
+            "alerts": "Bivrotha-Webhooks/1",
+            "destinations": "Bivrotha-Destinations/1",
+            "feeds": "BivrothaCatalogFeed/1"
+          },
+          "updatedAt": "2026-12-19T00:00:00.000Z",
+          "nextChange": {
+            "at": "2027-02-01T00:00:00.000Z",
+            "addresses": [
+              "203.0.113.20/32",
+              "2001:db8::20/128"
+            ]
+          }
+        },
+        "result": {
+          "addresses": [
+            "203.0.113.10/32",
+            "2001:db8::10/128"
+          ],
+          "userAgents": {
+            "webhooks": "BivrothaWebhooks/1",
+            "alerts": "Bivrotha-Webhooks/1",
+            "destinations": "Bivrotha-Destinations/1",
+            "feeds": "BivrothaCatalogFeed/1"
+          },
+          "updatedAt": "2026-12-19T00:00:00.000Z",
+          "nextChange": {
+            "at": "2027-02-01T00:00:00.000Z",
+            "addresses": [
+              "203.0.113.20/32",
+              "2001:db8::20/128"
+            ]
+          }
+        }
+      },
+      {
+        "name": "delivery stats of one destination per hour",
+        "call": {
+          "op": "deliveryLog.stats",
+          "source": "destination",
+          "bucket": "hour"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/observability/deliveries/stats",
+          "query": {
+            "source": "destination",
+            "bucket": "hour"
+          }
+        },
+        "status": 200,
+        "response": {
+          "series": [
+            {
+              "at": "2026-12-19T11:00:00.000Z",
+              "targetId": "d1",
+              "targetName": "Warehouse",
+              "sent": 9,
+              "retry": 1,
+              "failed": 0,
+              "successRate": 0.9,
+              "p50Ms": 120,
+              "p95Ms": 480
+            }
+          ]
+        },
+        "result": {
+          "series": [
+            {
+              "at": "2026-12-19T11:00:00.000Z",
+              "targetId": "d1",
+              "targetName": "Warehouse",
+              "sent": 9,
+              "retry": 1,
+              "failed": 0,
+              "successRate": 0.9,
+              "p50Ms": 120,
+              "p95Ms": 480
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

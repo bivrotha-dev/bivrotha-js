@@ -1,0 +1,53 @@
+{
+  "saleShareOptOut": {
+    "note": "CS-83. A server SDK stores the person's opt-out of sale or sharing with consent.set and clears it with the explicit opt-in. Each case runs one call against a fake edge that answers 200 with {}; `expect` is matched against the one request the fake edge saw.",
+    "cases": [
+      {
+        "name": "consent.set with only saleShareOptOut stores it and sends no grant",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [],
+          "opts": {
+            "saleShareOptOut": true
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "saleShareOptOut": true
+          },
+          "bodyAbsent": [
+            "grant"
+          ]
+        }
+      },
+      {
+        "name": "consent.set with saleShareOptIn sends the opt-in, the notice version and the grant",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [
+            "advertising"
+          ],
+          "opts": {
+            "saleShareOptIn": true,
+            "noticeVersion": "v2"
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "saleShareOptIn": true,
+            "noticeVersion": "v2",
+            "grant": [
+              "PURPOSE_ADVERTISING"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "webhookRotation": {
+    "note": "F-P39. While a destination secret is being rotated (POST /destinations/{id}/rotate-secret) every delivery carries one v1 per secret. verifyWebhook(secret, body, header, now) returns `expect` for each case (tolerance 300 s).",
+    "cases": [
+      {
+        "name": "a receiver with the new secret verifies a dual-signed delivery",
+        "secret": "whsec_new",
+        "now": 1797681600,
+        "body": "{\"type\":\"events\",\"events\":[{\"name\":\"audience_entered\",\"audience_id\":\"a1\"}]}",
+        "header": "t=1797681600,v1=414cd9cd13060c3a81bd26f6d39a784dda9a8f09fb93d92b38dbbea709c1fae5,v1=4b484b294b2bda91acb56ba1e9fb380c29f40a7ffa2d55913d1f259b83177fa7",
+        "expect": true
+      },
+      {
+        "name": "a receiver still holding the old secret verifies it too",
+        "secret": "whsec_old",
+        "now": 1797681600,
+        "body": "{\"type\":\"events\",\"events\":[{\"name\":\"audience_entered\",\"audience_id\":\"a1\"}]}",
+        "header": "t=1797681600,v1=414cd9cd13060c3a81bd26f6d39a784dda9a8f09fb93d92b38dbbea709c1fae5,v1=4b484b294b2bda91acb56ba1e9fb380c29f40a7ffa2d55913d1f259b83177fa7",
+        "expect": true
+      },
+      {
+        "name": "a third secret matches neither signature",
+        "secret": "whsec_other",
+        "now": 1797681600,
+        "body": "{\"type\":\"events\",\"events\":[{\"name\":\"audience_entered\",\"audience_id\":\"a1\"}]}",
+        "header": "t=1797681600,v1=414cd9cd13060c3a81bd26f6d39a784dda9a8f09fb93d92b38dbbea709c1fae5,v1=4b484b294b2bda91acb56ba1e9fb380c29f40a7ffa2d55913d1f259b83177fa7",
+        "expect": false
+      },
+      {
+        "name": "after the rotation is finished only the new secret signs",
+        "secret": "whsec_old",
+        "now": 1797681600,
+        "body": "{\"type\":\"events\",\"events\":[{\"name\":\"audience_entered\",\"audience_id\":\"a1\"}]}",
+        "header": "t=1797681600,v1=414cd9cd13060c3a81bd26f6d39a784dda9a8f09fb93d92b38dbbea709c1fae5",
+        "expect": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "support report sends the ticket as the POST body and returns its id and due time",
+        "call": {
+          "op": "support.report",
+          "subject": "Lookups fail",
+          "description": "503 since 14:05 UTC",
+          "severity": "S2",
+          "requestIds": ["req_01J9X"]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/support/tickets",
+              "body": {
+                "subject": "Lookups fail",
+                "description": "503 since 14:05 UTC",
+                "severity": "S2",
+                "requestIds": ["req_01J9X"]
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "SUP-12", "subject": "Lookups fail", "severity": "S2", "status": "open",
+              "createdAt": "2027-01-05T15:00:00.000Z", "firstResponseDue": "2027-01-06T15:00:00.000Z",
+              "description": "503 since 14:05 UTC", "contactEmail": "ops@example.com",
+              "attached": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "plan": "business",
+                "requestIds": ["req_01J9X"], "recentErrors": 3
+              },
+              "emergency": false
+            }
+          }
+        ],
+        "result": {
+          "id": "SUP-12", "subject": "Lookups fail", "severity": "S2", "status": "open",
+          "createdAt": "2027-01-05T15:00:00.000Z", "firstResponseDue": "2027-01-06T15:00:00.000Z",
+          "description": "503 since 14:05 UTC", "contactEmail": "ops@example.com",
+          "attached": {
+            "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "plan": "business",
+            "requestIds": ["req_01J9X"], "recentErrors": 3
+          },
+          "emergency": false
+        }
+      },
+      {
+        "name": "support get of another org's ticket is a 404 error",
+        "call": {"op": "support.get", "id": "SUP-99"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/support/tickets/SUP-99"},
+            "status": 404,
+            "response": {"error": "not_found"}
+          }
+        ],
+        "error": {"status": 404, "code": "not_found"}
+      }
+    ]
+  }
+}

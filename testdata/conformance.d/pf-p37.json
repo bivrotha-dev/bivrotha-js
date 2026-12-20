@@ -1,0 +1,107 @@
+{
+  "groupPreferences": {
+    "cases": [
+      {
+        "name": "read with the org's definitions",
+        "call": {
+          "op": "preferences.get",
+          "definitions": true
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk",
+            "include": "definitions"
+          },
+          "body": null
+        },
+        "response": {
+          "preferences": {
+            "size": {
+              "value": [
+                "M"
+              ],
+              "source": "stated"
+            }
+          },
+          "definitions": [
+            {
+              "key": "size",
+              "type": "string_list",
+              "label": "Your sizes",
+              "labels": {
+                "de": "Deine Groessen"
+              },
+              "displayGroup": "Clothing",
+              "order": 1,
+              "allowed": [],
+              "maxItems": null,
+              "fields": null,
+              "standard": true
+            }
+          ]
+        },
+        "result": {
+          "preferences": {
+            "size": {
+              "value": [
+                "M"
+              ],
+              "source": "stated"
+            }
+          },
+          "definitions": [
+            {
+              "key": "size",
+              "type": "string_list",
+              "label": "Your sizes",
+              "labels": {
+                "de": "Deine Groessen"
+              },
+              "displayGroup": "Clothing",
+              "order": 1,
+              "allowed": [],
+              "maxItems": null,
+              "fields": null,
+              "standard": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "definitions are not asked for a group read",
+        "call": {
+          "op": "preferences.get",
+          "group": "store_42",
+          "definitions": true
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk",
+            "group": "store_42"
+          },
+          "body": null
+        },
+        "response": {
+          "preferences": {
+            "channel_email": {
+              "value": true,
+              "source": "stated"
+            }
+          }
+        },
+        "result": {
+          "preferences": {
+            "channel_email": {
+              "value": true,
+              "source": "stated"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

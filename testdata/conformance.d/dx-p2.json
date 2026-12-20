@@ -1,0 +1,75 @@
+{
+  "regions": {
+    "note": "Region option (DX-3). Constructing a client with `region: <r>` and sending one event must hit `host`, the host of the SDK's generated REGIONS table (sdk/surface.json `regions`; us is the apex edge host, the others are one label `edge-<r>` under bivrotha.com). An explicit base URL option (`baseUrl`, `endpoint`, `proxy`) wins over `region`. `baseUrl` here is the value passed for that option (null = not passed). `live` is read by server SDKs only: on the first send of a client built with a `region` other than us and no explicit base URL, the SDK reads GET /v1/status once from the default host; `live` is the `endpoints` map that answer carries (null = the status call fails). A region missing from `endpoints` (or a failed read) logs exactly `warnings` warning and sends to the default host; a listed region sends to its own host. A case with `requires: [\"status\"]` needs that lazy status read; browser and mobile SDKs skip it (they always use the table) and run every other case.",
+    "cases": [
+      {
+        "name": "region us uses the apex host",
+        "region": "us",
+        "baseUrl": null,
+        "host": "edge.bivrotha.com"
+      },
+      {
+        "name": "region eu uses edge-eu",
+        "region": "eu",
+        "baseUrl": null,
+        "host": "edge-eu.bivrotha.com",
+        "live": {
+          "eu": "https://edge-eu.bivrotha.com"
+        },
+        "warnings": 0
+      },
+      {
+        "name": "region uk uses edge-uk",
+        "region": "uk",
+        "baseUrl": null,
+        "host": "edge-uk.bivrotha.com",
+        "live": {
+          "uk": "https://edge-uk.bivrotha.com"
+        },
+        "warnings": 0
+      },
+      {
+        "name": "region apac uses edge-apac",
+        "region": "apac",
+        "baseUrl": null,
+        "host": "edge-apac.bivrotha.com",
+        "live": {
+          "apac": "https://edge-apac.bivrotha.com"
+        },
+        "warnings": 0
+      },
+      {
+        "name": "an explicit base URL wins over region",
+        "region": "eu",
+        "baseUrl": "https://collect.example.com",
+        "host": "collect.example.com"
+      },
+      {
+        "name": "a region that is not live warns once and uses the default host",
+        "region": "eu",
+        "baseUrl": null,
+        "live": {
+          "us": "https://edge.bivrotha.com"
+        },
+        "host": "edge.bivrotha.com",
+        "warnings": 1,
+        "sends": 2,
+        "requires": [
+          "status"
+        ]
+      },
+      {
+        "name": "a failed status read warns once and uses the default host",
+        "region": "eu",
+        "baseUrl": null,
+        "live": null,
+        "host": "edge.bivrotha.com",
+        "warnings": 1,
+        "sends": 2,
+        "requires": [
+          "status"
+        ]
+      }
+    ]
+  }
+}

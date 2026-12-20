@@ -1,0 +1,51 @@
+{
+  "preferenceKeys": {
+    "note": "The keys of a preferences read (PF-71): browser and server SDKs of sdk/js and sdk/node. A key is a short name or an aspect key; both name one entry. Each case: `call` {keys?} -> `query` as the parameters of the call (a comma list), or `error` (a substring of the message) when the SDK refuses before the call.",
+    "cases": [
+      {
+        "name": "a short name and the aspect key of the same fact are both sent",
+        "call": { "keys": ["brand", "commerce.favorite_brands"] },
+        "query": { "keys": "brand,commerce.favorite_brands" }
+      },
+      {
+        "name": "a key named twice is sent once",
+        "call": { "keys": ["channel_email", "channel_email"] },
+        "query": { "keys": "channel_email" }
+      },
+      {
+        "name": "no keys asked leaves the query alone",
+        "call": {},
+        "query": {}
+      },
+      {
+        "name": "an empty list is refused",
+        "call": { "keys": [] },
+        "error": "keys takes 1..50 keys"
+      },
+      {
+        "name": "more than 50 keys are refused",
+        "call": {
+          "keys": [
+            "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10",
+            "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10",
+            "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10",
+            "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10",
+            "e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10",
+            "f1"
+          ]
+        },
+        "error": "keys takes 1..50 keys"
+      },
+      {
+        "name": "a key with two dots is refused",
+        "call": { "keys": ["commerce.favorite_brands.x"] },
+        "error": "is not a preference key"
+      },
+      {
+        "name": "a key in capitals is refused",
+        "call": { "keys": ["Brand"] },
+        "error": "is not a preference key"
+      }
+    ]
+  }
+}

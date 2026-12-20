@@ -1,0 +1,29 @@
+{
+  "schemaVersionPin": {
+    "note": "schemaVersion (EV-56; INT-W9 must update swift, kotlin, flutter and unity: the base mobile vectors in 0000-base.json now expect no schemaVersion on the sent envelope, invariants.schemaVersion is null, and their tests assert it): the major version of the event's registered schema an app pins. Every SDK that builds envelopes follows these cases (js, node and react-native run them as unit tests today; the other SDKs read this section when they add the option). Each case builds one event named `event` with the client option `schemaVersions` (event -> major), the per-call option `schemaVersion`, and expects the sent envelope to carry `schemaVersion` = `expect`, or to leave the field off when `expect` is null. The call option wins over the map; 0, a negative number and a non-integer mean the latest and leave the field off.",
+    "cases": [
+      { "name": "default: the field is left off", "event": "purchase", "expect": null },
+      {
+        "name": "per-event map pins",
+        "event": "purchase",
+        "schemaVersions": { "purchase": 2 },
+        "expect": 2
+      },
+      {
+        "name": "another event's pin does not apply",
+        "event": "purchase",
+        "schemaVersions": { "signup": 2 },
+        "expect": null
+      },
+      {
+        "name": "call option beats the map",
+        "event": "purchase",
+        "schemaVersions": { "purchase": 2 },
+        "schemaVersion": 3,
+        "expect": 3
+      },
+      { "name": "0 is the latest", "event": "purchase", "schemaVersion": 0, "expect": null },
+      { "name": "a fraction is the latest", "event": "purchase", "schemaVersion": 1.5, "expect": null }
+    ]
+  }
+}

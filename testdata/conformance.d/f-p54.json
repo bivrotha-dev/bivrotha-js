@@ -1,0 +1,55 @@
+{
+  "traits": {
+    "note": "Traits with their own source, time and confidence (PF-13), server SDKs. @bivrotha/node runs it now; the other server SDKs run it once they have the helper (surface feature trait-value). Each case calls `traits` for `subject` with `traits`, where an object {\"$trait\": {value, source?, observedAt?, confidence?}} is replaced by the SDK's helper (node traitValue) called with that value and those options. Exactly one request is sent to /v1/traits, answered 202. `attributes` is what the event carries, compared exactly: a helper call with no option is the bare value; null stays null (it removes the trait). `error` instead of `attributes`: the helper itself refuses (RangeError, ValueError, ...) before anything is sent.",
+    "cases": [
+      {
+        "name": "a trait with source, time and confidence is sent as a wrapper",
+        "subject": {"accountId": "a1"},
+        "traits": {
+          "plan": {"$trait": {"value": "pro", "source": "observed", "observedAt": "2026-12-01T10:00:00Z", "confidence": 0.8}}
+        },
+        "attributes": {
+          "plan": {"value": "pro", "source": "observed", "observedAt": "2026-12-01T10:00:00.000Z", "confidence": 0.8}
+        }
+      },
+      {
+        "name": "only the options given are sent",
+        "subject": {"accountId": "a1"},
+        "traits": {
+          "store_count": {"$trait": {"value": 3, "confidence": 0.5}}
+        },
+        "attributes": {
+          "store_count": {"value": 3, "confidence": 0.5}
+        }
+      },
+      {
+        "name": "the helper with no option is the bare value, and null removes the trait",
+        "subject": {"accountId": "a1"},
+        "traits": {
+          "plan": {"$trait": {"value": "pro"}},
+          "legacy_flag": null
+        },
+        "attributes": {
+          "plan": "pro",
+          "legacy_flag": null
+        }
+      },
+      {
+        "name": "a confidence outside 0 to 1 is refused before sending",
+        "subject": {"accountId": "a1"},
+        "traits": {
+          "plan": {"$trait": {"value": "pro", "confidence": 1.5}}
+        },
+        "error": true
+      },
+      {
+        "name": "an unknown source is refused before sending",
+        "subject": {"accountId": "a1"},
+        "traits": {
+          "plan": {"$trait": {"value": "pro", "source": "guessed"}}
+        },
+        "error": true
+      }
+    ]
+  }
+}

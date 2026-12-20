@@ -1,0 +1,47 @@
+{
+  "errorModel": {
+    "cases": [
+      {
+        "name": "a spend cap stop is quota_exceeded, not retryable, and its wait is the seconds to the reset",
+        "status": 429,
+        "headers": { "retry-after": "1080000" },
+        "body": {
+          "error": "quota_exceeded",
+          "message": "the organisation's monthly spend cap is reached (30000 of 10000); lookups are refused until 2027-01-01T00:00:00Z or until the cap is raised: https://app.bivrotha.com/billing?orgId=o1",
+          "meter": "activation_calls",
+          "scope": "spend_cap",
+          "limit": 10000,
+          "used": 30000,
+          "resetsAt": "2027-01-01T00:00:00Z",
+          "upgradeUrl": "https://app.bivrotha.com/billing?orgId=o1",
+          "fields": [],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/edge-api#errors-quota_exceeded",
+          "retryable": false,
+          "retryAfter": 1080000
+        },
+        "expect": { "code": "quota_exceeded", "retryable": false, "retryAfter": 1080000 }
+      },
+      {
+        "name": "a key budget stop is quota_exceeded and not retryable",
+        "status": 429,
+        "headers": { "retry-after": "1080000" },
+        "body": {
+          "error": "quota_exceeded",
+          "message": "the monthly lookup budget of this key is used up (150 of 100)",
+          "meter": "activation_calls",
+          "scope": "key_budget",
+          "limit": 100,
+          "used": 150,
+          "resetsAt": "2027-01-01T00:00:00Z",
+          "upgradeUrl": "https://app.bivrotha.com/billing?orgId=o1",
+          "fields": [],
+          "requestId": "req-12345678",
+          "retryable": false,
+          "retryAfter": 1080000
+        },
+        "expect": { "code": "quota_exceeded", "retryable": false, "retryAfter": 1080000 }
+      }
+    ]
+  }
+}

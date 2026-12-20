@@ -1,0 +1,114 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "query, searchId and offset pass through; the answer carries searchId, total, scores.query and strategy for_query",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "query": "501 jeans",
+            "searchId": "s-1",
+            "personalWeight": 0.5,
+            "offset": 0,
+            "limit": 2
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "query": "501 jeans",
+            "searchId": "s-1",
+            "personalWeight": 0.5,
+            "offset": 0,
+            "limit": 2
+          }
+        },
+        "response": {
+          "recId": "rec_3",
+          "catalog": "shop",
+          "strategy": "for_query",
+          "personalized": true,
+          "searchId": "s-1",
+          "total": 7,
+          "items": [
+            {
+              "id": "j",
+              "itemId": "j",
+              "score": 0.75,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 1,
+                "personal": 0.5,
+                "query": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            },
+            {
+              "id": "k",
+              "itemId": "k",
+              "score": 0.4,
+              "relevance": 0.2,
+              "scores": {
+                "caller": 0.6,
+                "personal": 0.2,
+                "query": 0.25
+              },
+              "reason": {
+                "code": "candidate",
+                "text": "Selected for you"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_3",
+          "catalog": "shop",
+          "strategy": "for_query",
+          "personalized": true,
+          "searchId": "s-1",
+          "total": 7,
+          "items": [
+            {
+              "id": "j",
+              "itemId": "j",
+              "score": 0.75,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 1,
+                "personal": 0.5,
+                "query": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            },
+            {
+              "id": "k",
+              "itemId": "k",
+              "score": 0.4,
+              "relevance": 0.2,
+              "scores": {
+                "caller": 0.6,
+                "personal": 0.2,
+                "query": 0.25
+              },
+              "reason": {
+                "code": "candidate",
+                "text": "Selected for you"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

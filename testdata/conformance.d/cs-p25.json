@@ -1,0 +1,233 @@
+{
+  "wrongRegion": {
+    "note": "CS-56: a 421 whose body says error=wrong_region means the property's data lives in another region. `response` is every answer the edge gives (status, JSON body); the steps run in order against a client with consent granted, the default queue and flush on demand (flushAt 1 on server SDKs, remote config off). Client SDKs (scopes browser, mobile): the client halts: queue purged, track/identify/flush do nothing, status() is \"wrong_region\", wrongRegion() has region, edgeRegion, endpoint, and onError is called once with kind wrong_region, region and endpoint. Server SDKs (scope server): the first call to see it raises a typed non-retryable WrongRegionError (code wrong_region, region, endpoint), the flusher stops, and every later edge call (step `profile`) fails fast with the same error. No SDK follows `endpoint`: `requests` counts every request to the edge. A 421 with another code is an ordinary permanent refusal and halts nothing. Steps: track {name}, flush, newClient (a new page of the same tab: a browser client remembers the halt in sessionStorage for one hour), advance {ms}, profile {subject} (server). `errors` lists the onError calls (client) or the errors reported to onError (server) as subsets.",
+    "cases": [
+      {
+        "name": "a 421 wrong_region halts the client after one refused request",
+        "scopes": [
+          "browser",
+          "mobile",
+          "server"
+        ],
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "wrong_region",
+            "message": "this property's data is pinned to region eu; send it to that region's edge, not us",
+            "region": "eu",
+            "edgeRegion": "us",
+            "endpoint": "https://edge-eu.bivrotha.com",
+            "retryable": false
+          }
+        },
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "track",
+            "name": "c"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "status": "wrong_region",
+          "region": "eu",
+          "edgeRegion": "us",
+          "endpoint": "https://edge-eu.bivrotha.com",
+          "errors": [
+            {
+              "kind": "wrong_region",
+              "region": "eu",
+              "endpoint": "https://edge-eu.bivrotha.com"
+            }
+          ],
+          "queued": 0
+        }
+      },
+      {
+        "name": "a server client fails later edge calls with the same error",
+        "scopes": [
+          "server"
+        ],
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "wrong_region",
+            "message": "this property's data is pinned to region eu; send it to that region's edge, not us",
+            "region": "eu",
+            "edgeRegion": "us",
+            "endpoint": "https://edge-eu.bivrotha.com",
+            "retryable": false
+          }
+        },
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "profile",
+            "subject": "u1"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "region": "eu",
+          "endpoint": "https://edge-eu.bivrotha.com",
+          "errorCode": "wrong_region",
+          "retryable": false,
+          "queued": 0
+        }
+      },
+      {
+        "name": "a 421 with another error code halts nothing",
+        "scopes": [
+          "browser",
+          "mobile",
+          "server"
+        ],
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "origin_not_allowed",
+            "message": "misdirected",
+            "retryable": false
+          }
+        },
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "requests": 2,
+          "status": "ok"
+        }
+      },
+      {
+        "name": "a browser client remembers the halt for the session and does not probe again",
+        "scopes": [
+          "browser"
+        ],
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "wrong_region",
+            "message": "this property's data is pinned to region eu; send it to that region's edge, not us",
+            "region": "eu",
+            "edgeRegion": "us",
+            "endpoint": "https://edge-eu.bivrotha.com",
+            "retryable": false
+          }
+        },
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "newClient"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "status": "wrong_region",
+          "region": "eu",
+          "queued": 0
+        }
+      },
+      {
+        "name": "a browser client probes again after an hour",
+        "scopes": [
+          "browser"
+        ],
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "wrong_region",
+            "message": "this property's data is pinned to region eu; send it to that region's edge, not us",
+            "region": "eu",
+            "edgeRegion": "us",
+            "endpoint": "https://edge-eu.bivrotha.com",
+            "retryable": false
+          }
+        },
+        "steps": [
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "advance",
+            "ms": 3600001
+          },
+          {
+            "do": "newClient"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "requests": 2,
+          "status": "wrong_region",
+          "region": "eu",
+          "queued": 0
+        }
+      }
+    ]
+  }
+}

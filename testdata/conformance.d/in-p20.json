@@ -1,0 +1,100 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "connectors test posts a sample and answers the first refusal",
+        "call": {
+          "op": "connectors.test",
+          "connector": "generic",
+          "sourceKey": "orders-form",
+          "body": {
+            "body": "type=signup",
+            "contentType": "application/x-www-form-urlencoded"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/connectors/generic/orders-form/test",
+              "body": {
+                "body": "type=signup",
+                "contentType": "application/x-www-form-urlencoded"
+              }
+            },
+            "status": 200,
+            "response": {
+              "wouldAccept": false,
+              "events": [],
+              "refusal": {
+                "code": "bad_payload",
+                "message": "the webhook body could not be mapped: connectors: bad payload"
+              }
+            }
+          }
+        ],
+        "result": {
+          "wouldAccept": false,
+          "events": [],
+          "refusal": {
+            "code": "bad_payload",
+            "message": "the webhook body could not be mapped: connectors: bad payload"
+          }
+        }
+      },
+      {
+        "name": "connectors stats reads the counters over the window",
+        "call": {
+          "op": "connectors.stats",
+          "connector": "generic",
+          "sourceKey": "orders-form",
+          "days": 30
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/connectors/generic/orders-form/stats",
+              "query": {
+                "days": "30"
+              }
+            },
+            "status": 200,
+            "response": {
+              "connector": "generic",
+              "sourceKey": "orders-form",
+              "days": 30,
+              "totals": {
+                "accepted": 4,
+                "ignored": 0,
+                "bad_signature": 1,
+                "stale_timestamp": 1,
+                "unmapped_type": 0,
+                "bad_payload": 0
+              },
+              "unmapped": {},
+              "last": {},
+              "daily": []
+            }
+          }
+        ],
+        "result": {
+          "connector": "generic",
+          "sourceKey": "orders-form",
+          "days": 30,
+          "totals": {
+            "accepted": 4,
+            "ignored": 0,
+            "bad_signature": 1,
+            "stale_timestamp": 1,
+            "unmapped_type": 0,
+            "bad_payload": 0
+          },
+          "unmapped": {},
+          "last": {},
+          "daily": []
+        }
+      }
+    ]
+  }
+}

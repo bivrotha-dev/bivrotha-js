@@ -1,0 +1,137 @@
+{
+  "dry-run": {
+    "note": "Dry run of a management write (DX-86), server SDKs (node `request(..., {dryRun: true})` and `callAdmin(.., {dryRun: true})`, the other server SDKs when they add the symbol). Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value. Ops: request {method, path, query?, body?} sent with dryRun on: the request carries the query parameter dryRun=1 (and no other change), the answer is the DryRunResult {dryRun, status, resource, diff, requires, events} returned as it is, and a 4xx raises the same typed error as the real call would. A call made without dryRun never sends the parameter.",
+    "cases": [
+      {
+        "name": "a dry run sends dryRun=1 and returns the diff",
+        "call": {
+          "op": "request",
+          "method": "PATCH",
+          "path": "/flags/checkout",
+          "query": {
+            "propertyId": "p1"
+          },
+          "body": {
+            "rolloutPct": 50
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/flags/checkout",
+              "query": {
+                "propertyId": "p1",
+                "dryRun": "1"
+              },
+              "body": {
+                "rolloutPct": 50
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": true,
+              "status": 200,
+              "resource": {
+                "key": "checkout",
+                "enabled": true,
+                "rolloutPct": 50
+              },
+              "diff": [
+                {
+                  "path": "rolloutPct",
+                  "before": 10,
+                  "after": 50
+                }
+              ],
+              "requires": {
+                "permission": "property.manage",
+                "feature": null,
+                "requiredPlan": null,
+                "planOk": true,
+                "approval": null,
+                "confirmEnvironment": "prod"
+              },
+              "events": [
+                "flag.save"
+              ]
+            }
+          }
+        ],
+        "result": {
+          "dryRun": true,
+          "status": 200,
+          "resource": {
+            "key": "checkout",
+            "enabled": true,
+            "rolloutPct": 50
+          },
+          "diff": [
+            {
+              "path": "rolloutPct",
+              "before": 10,
+              "after": 50
+            }
+          ],
+          "requires": {
+            "permission": "property.manage",
+            "feature": null,
+            "requiredPlan": null,
+            "planOk": true,
+            "approval": null,
+            "confirmEnvironment": "prod"
+          },
+          "events": [
+            "flag.save"
+          ]
+        }
+      },
+      {
+        "name": "a dry run of an invalid write fails like the real call",
+        "call": {
+          "op": "request",
+          "method": "PATCH",
+          "path": "/flags/checkout",
+          "query": {
+            "propertyId": "p1"
+          },
+          "body": {
+            "rolloutPct": 500
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/flags/checkout",
+              "query": {
+                "propertyId": "p1",
+                "dryRun": "1"
+              },
+              "body": {
+                "rolloutPct": 500
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "invalid_request",
+              "message": "rolloutPct must be at most 100",
+              "fields": [
+                {
+                  "path": "rolloutPct",
+                  "rule": "too_big:100"
+                }
+              ],
+              "requestId": "r1",
+              "docs": "https://docs.bivrotha.com/api/errors#invalid_request"
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "invalid_request"
+        }
+      }
+    ]
+  }
+}

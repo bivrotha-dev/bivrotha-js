@@ -1,0 +1,27 @@
+{
+  "errorModel": {
+    "cases": [
+      {
+        "name": "an org sub-limit stop is quota_exceeded, not retryable, and its wait is the seconds to the reset",
+        "status": 429,
+        "headers": { "retry-after": "1080000" },
+        "body": {
+          "error": "quota_exceeded",
+          "message": "this organisation's own monthly cap for accepted_events inside its group is used up (1001 of 1000)",
+          "meter": "accepted_events",
+          "scope": "org_sub_limit",
+          "limit": 1000,
+          "used": 1001,
+          "resetsAt": "2027-01-01T00:00:00Z",
+          "upgradeUrl": "https://app.bivrotha.com/billing?orgId=o1",
+          "fields": [],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/edge-api#errors-quota_exceeded",
+          "retryable": false,
+          "retryAfter": 1080000
+        },
+        "expect": { "code": "quota_exceeded", "retryable": false, "retryAfter": 1080000 }
+      }
+    ]
+  }
+}

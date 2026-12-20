@@ -1,0 +1,175 @@
+{
+  "recommendAnchors": {
+    "note": "RC-57, RC-Q4. recommend() POSTs /v1/recommend with `itemIds` (strings or {id, weight}), `filters.excludeAnchors` and `rules.explore` as given, and the answer's items keep their `exploration` flag. Only the SDKs that model these fields run it; the other port SDKs add them with INT-W27 and are not yet in `sdks`.",
+    "sdks": [
+      "js",
+      "node",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "itemIds anchors are sent as written, weights included",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemIds": [
+              "sku-1",
+              {
+                "id": "sku-7",
+                "weight": 3
+              }
+            ],
+            "limit": 4
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemIds": [
+              "sku-1",
+              {
+                "id": "sku-7",
+                "weight": 3
+              }
+            ],
+            "limit": 4
+          }
+        },
+        "response": {
+          "recId": "018f0000-0000-7000-8000-0000000000b1",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.5,
+              "relevance": 0.5,
+              "reason": {
+                "code": "similar",
+                "text": "similar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "filters.excludeAnchors false is sent and kept",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemIds": [
+              "sku-1",
+              "sku-2"
+            ],
+            "filters": {
+              "excludeAnchors": false
+            },
+            "limit": 4
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemIds": [
+              "sku-1",
+              "sku-2"
+            ],
+            "filters": {
+              "excludeAnchors": false
+            },
+            "limit": 4
+          }
+        },
+        "response": {
+          "recId": "018f0000-0000-7000-8000-0000000000b1",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 0.5,
+              "relevance": 0.5,
+              "reason": {
+                "code": "similar",
+                "text": "similar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "rules.explore is sent and exploration items come back flagged",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "popular",
+            "rules": {
+              "explore": {
+                "share": 0.25
+              }
+            },
+            "limit": 4
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "popular",
+            "rules": {
+              "explore": {
+                "share": 0.25
+              }
+            },
+            "limit": 4
+          }
+        },
+        "response": {
+          "recId": "018f0000-0000-7000-8000-0000000000b1",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.5,
+              "relevance": 0.5,
+              "reason": {
+                "code": "popular",
+                "text": "popular"
+              }
+            },
+            {
+              "id": "sku-9",
+              "itemId": "sku-9",
+              "score": 0.5,
+              "relevance": 0.5,
+              "reason": {
+                "code": "exploration",
+                "text": "exploration"
+              },
+              "exploration": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a region move dry run posts dryRun and answers rows per store with the blockers",
+        "call": {
+          "op": "regionMoves.plan",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "to": "eu"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/region-moves",
+              "body": {
+                "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+                "to": "eu",
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": true,
+              "orgId": "0197e0a0-0000-7000-8000-000000000001",
+              "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+              "from": "us",
+              "to": "eu",
+              "stores": [
+                { "name": "consent_receipts", "rows": 900 },
+                { "name": "events", "rows": 1200 },
+                { "name": "profiles", "rows": 300 }
+              ],
+              "skipped": [],
+              "totalRows": 2400,
+              "estimatedSeconds": 122,
+              "blockers": [
+                { "code": "dsr_open", "message": "1 data subject request(s) are under way" }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "dryRun": true,
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "from": "us",
+          "to": "eu",
+          "stores": [
+            { "name": "consent_receipts", "rows": 900 },
+            { "name": "events", "rows": 1200 },
+            { "name": "profiles", "rows": 300 }
+          ],
+          "skipped": [],
+          "totalRows": 2400,
+          "estimatedSeconds": 122,
+          "blockers": [
+            { "code": "dsr_open", "message": "1 data subject request(s) are under way" }
+          ]
+        }
+      },
+      {
+        "name": "cancelling a region move after its cut-over is a typed 409 move_past_cutover",
+        "call": {
+          "op": "regionMoves.cancel",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "id": "0197e0a0-0000-7000-8000-0000000000bb"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/region-moves/0197e0a0-0000-7000-8000-0000000000bb/cancel",
+              "query": { "orgId": "0197e0a0-0000-7000-8000-000000000001" },
+              "body": {}
+            },
+            "status": 409,
+            "response": {
+              "error": "move_past_cutover",
+              "message": "The data is already pinned to the target region: the move runs to its end",
+              "fields": [],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": { "status": 409, "code": "move_past_cutover" }
+      }
+    ]
+  }
+}

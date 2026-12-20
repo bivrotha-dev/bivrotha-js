@@ -1,0 +1,477 @@
+{
+  "requestId": {
+    "note": "Client request ids (DX-92), every SDK. `scope` says who runs a case: browser (the browser SDK), mobile (react-native, swift, kotlin, flutter, unity) and server (node, py, go, ruby, php, java, dotnet, rust). Each case tracks one event with consent granted, flushes, and looks at the one request that carries it. `options.requestId` is a function that returns that value (the SDK's `requestId` hook); absent = the SDK makes its own id (a UUIDv7). `options.requestIdHeader` is the browser option that forces the header. `answer` is what the edge replies (`headers` names are lower case). `expect.wire` says where the id travels: `header` = the request header X-Request-Id, `query` = the query parameter `rid` and no header (the browser default: a custom header would force a CORS preflight on a request that is otherwise simple, and a sendBeacon or an image pixel cannot carry headers at all). Mobile and server SDKs always use the header. `expect.sent` is the id on the wire: the literal value, `generated` (any id that matches ^[A-Za-z0-9._:-]{8,128}$, which is what the edge keeps). `expect.error.requestId` is the `requestId` of the error the SDK hands its error callback (the body's `requestId`, else the answer header X-Request-Id, else the id the SDK sent); `expect.response` is what the response hook receives: status and requestId (the answer header, else the id sent), once per attempt, for failures too.",
+    "cases": [
+      {
+        "name": "browser: sends the id as rid in the query by default",
+        "scope": "browser",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "query",
+          "sent": "conf-req-12345678"
+        }
+      },
+      {
+        "name": "browser: requestIdHeader sends X-Request-Id",
+        "scope": "browser",
+        "options": {
+          "requestId": "conf-req-12345678",
+          "requestIdHeader": true
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678"
+        }
+      },
+      {
+        "name": "browser: a generated id is one the edge keeps",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "generated"
+        }
+      },
+      {
+        "name": "browser: error carries the requestId of the body",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true,
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope",
+            "requestId": "srv-req-87654321"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "srv-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "browser: error carries the answer's X-Request-Id when the body has none",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true,
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "browser: error carries the id the SDK sent when the answer has none",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true,
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {},
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "browser: requestId hook and response hook",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true,
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 202,
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "browser: the response hook fires for a failure too",
+        "scope": "browser",
+        "options": {
+          "requestIdHeader": true,
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 400,
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "mobile: sends X-Request-Id",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678"
+        }
+      },
+      {
+        "name": "mobile: a generated id is one the edge keeps",
+        "scope": "mobile",
+        "options": {},
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "generated"
+        }
+      },
+      {
+        "name": "mobile: error carries the requestId of the body",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope",
+            "requestId": "srv-req-87654321"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "srv-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "mobile: error carries the answer's X-Request-Id when the body has none",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "mobile: error carries the id the SDK sent when the answer has none",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {},
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "mobile: requestId hook and response hook",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 202,
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "mobile: the response hook fires for a failure too",
+        "scope": "mobile",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 400,
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "server: sends X-Request-Id",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678"
+        }
+      },
+      {
+        "name": "server: a generated id is one the edge keeps",
+        "scope": "server",
+        "options": {},
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "generated"
+        }
+      },
+      {
+        "name": "server: error carries the requestId of the body",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope",
+            "requestId": "srv-req-87654321"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "srv-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "server: error carries the answer's X-Request-Id when the body has none",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      },
+      {
+        "name": "server: error carries the id the SDK sent when the answer has none",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {},
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "error": {
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "server: requestId hook and response hook",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 202,
+          "headers": {},
+          "body": {
+            "accepted": 1
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 202,
+            "requestId": "conf-req-12345678"
+          }
+        }
+      },
+      {
+        "name": "server: the response hook fires for a failure too",
+        "scope": "server",
+        "options": {
+          "requestId": "conf-req-12345678"
+        },
+        "answer": {
+          "status": 400,
+          "headers": {
+            "x-request-id": "hdr-req-87654321"
+          },
+          "body": {
+            "error": "invalid_envelope"
+          }
+        },
+        "expect": {
+          "wire": "header",
+          "sent": "conf-req-12345678",
+          "response": {
+            "status": 400,
+            "requestId": "hdr-req-87654321"
+          }
+        }
+      }
+    ]
+  }
+}
