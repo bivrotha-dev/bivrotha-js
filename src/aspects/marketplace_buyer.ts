@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Buyer side of two-sided marketplaces (goods, resale, classifieds, handmade, B2B): listing views and saves, offers and bargaining, seller-rating sensitivity, buyer protection and escrow use, disputes, fulfilment preference (shipping vs local pickup), bundle buying. Domain aliases: buyer_profile, shopper_marketplace.: 73 aspects. */
+/** Buyer side of two-sided marketplaces (goods, resale, classifieds, handmade, B2B): listing views and saves, offers and bargaining, seller-rating sensitivity, buyer protection and escrow use, disputes, fulfilment preference (shipping vs local pickup), bundle buying. Domain aliases: buyer_profile, shopper_marketplace.: 77 aspects. */
 export interface MarketplaceBuyerAspects {
   /** Is marketplace buyer */
   "marketplace_buyer.is_marketplace_buyer"?: boolean;
@@ -85,7 +85,7 @@ export interface MarketplaceBuyerAspects {
   /** Preferred seller type */
   "marketplace_buyer.preferred_seller_type"?: "individual" | "small_business" | "brand_official" | "professional_reseller" | "no_preference";
   /** Preferred item condition */
-  "marketplace_buyer.preferred_item_condition"?: Array<"new" | "new_other" | "refurbished" | "used_like_new" | "used_good" | "used_fair" | "for_parts">;
+  "marketplace_buyer.preferred_item_condition"?: Array<"new" | "new_without_tags" | "like_new" | "good" | "fair" | "poor" | "for_parts">;
   /** Refurbished/used purchase share */
   "marketplace_buyer.refurbished_purchase_share"?: number;
   /** Handmade/artisan preference */
@@ -150,6 +150,14 @@ export interface MarketplaceBuyerAspects {
   "marketplace_buyer.listing_impressions_from_follows"?: number;
   /** Followed-shop new-item alerts */
   "marketplace_buyer.seller_restock_alert_opt_in"?: boolean;
+  /** Missed items (90 days) */
+  "marketplace_buyer.missed_item_count_90d"?: number;
+  /** Median decision time (hours) */
+  "marketplace_buyer.decision_time_hours_median"?: number;
+  /** Accepts alternatives to sold items */
+  "marketplace_buyer.sold_out_alternative_acceptance"?: number;
+  /** Bundle buying motive */
+  "marketplace_buyer.bundle_purchase_motive"?: "shipping_savings" | "seller_discount" | "convenience" | "set_completion" | "resale_lot";
 }
 /** Every aspect key of the marketplace_buyer domain. */
 export type MarketplaceBuyerAspectKey = keyof MarketplaceBuyerAspects;

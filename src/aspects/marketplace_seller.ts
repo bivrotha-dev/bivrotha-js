@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Seller / merchant side of any marketplace (goods, resale, handmade, services, B2B): shop status, listings and inventory source, sell-through, seller tier and ratings, handling time, returns policy, payouts, verification, policy health. Business identifiers are pii=indirect. Domain aliases: merchant_profile, vendor_profile, shop_owner.: 95 aspects. */
+/** Seller / merchant side of any marketplace (goods, resale, handmade, services, B2B): shop status, listings and inventory source, sell-through, seller tier and ratings, handling time, returns policy, payouts, verification, policy health; and sellers who list on several marketplaces through one tool (channel count, share and crossposting). Business identifiers are pii=indirect. Domain aliases: merchant_profile, vendor_profile, shop_owner.: 102 aspects. */
 export interface MarketplaceSellerAspects {
   /** Is marketplace seller */
   "marketplace_seller.is_seller"?: boolean;
@@ -194,6 +194,20 @@ export interface MarketplaceSellerAspects {
   "marketplace_seller.last_sale_at"?: string;
   /** Seller churn risk */
   "marketplace_seller.seller_churn_risk"?: number;
+  /** Sales share by channel */
+  "marketplace_seller.sales_share_by_channel"?: Record<string, unknown>;
+  /** Channels per listing */
+  "marketplace_seller.channels_per_listing_avg"?: number;
+  /** Automatic delisting on */
+  "marketplace_seller.auto_delist_enabled"?: boolean;
+  /** Relisting frequency */
+  "marketplace_seller.relist_frequency"?: "never" | "rarely" | "monthly" | "weekly" | "daily";
+  /** First channel connected */
+  "marketplace_seller.first_channel_connected_at"?: string;
+  /** Second channel connected */
+  "marketplace_seller.second_channel_connected_at"?: string;
+  /** Days to second channel */
+  "marketplace_seller.days_to_second_channel"?: number;
 }
 /** Every aspect key of the marketplace_seller domain. */
 export type MarketplaceSellerAspectKey = keyof MarketplaceSellerAspects;
