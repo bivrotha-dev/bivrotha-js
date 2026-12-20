@@ -148,8 +148,9 @@ export interface RecommendOpts {
    * with `fallback: "deadline"` and `personalized: false`. The browser gives up 50 ms after it.
    */
   timeoutMs?: number;
-  /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
-   * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
+  /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, conditions, sizes (with
+   * sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludePurchased,
+   * excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
   rules?: Record<string, unknown>;
   /**
@@ -251,7 +252,16 @@ export type RecommendField =
   | "owner"
   | "locale"
   | "updatedAt"
-  | "listedAt";
+  | "listedAt"
+  | "description"
+  | "condition"
+  | "conditionNote"
+  | "size"
+  | "sizeSystem"
+  | "color"
+  | "material"
+  | "department"
+  | "gender";
 /** Answered with every item whatever `fields` selects. */
 export type RecommendAlwaysField =
   | "id"
