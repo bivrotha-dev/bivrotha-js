@@ -156,10 +156,13 @@ export function kvBackend(
       return out;
     },
     clear() {
+      // this tab's own key goes even when the store cannot list keys
+      const own = [...tabs.keys()].map(nameOf);
       tabs.clear();
       write(() =>
         when(store.keys ? store.keys(`${key}.`) : [], (names) => {
-          const rs = [store.remove(key), ...names.map((n) => store.remove(n))];
+          const all = [...new Set([...own, ...names])];
+          const rs = [store.remove(key), ...all.map((n) => store.remove(n))];
           return rs.some(thenable) ? Promise.all(rs) : undefined;
         }),
       );
@@ -398,8 +401,8 @@ export class Queue {
       return;
     }
     this.items = [];
-    if (!this.backend) return;
-    this.backend.clear();
+    // announce even while the backend (IndexedDB) is still opening: other tabs hold events too
+    this.backend?.clear();
     this.channel()?.postMessage({ t: "purge" });
   }
 

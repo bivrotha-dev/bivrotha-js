@@ -86,6 +86,21 @@ describe("Queue.purge", () => {
     expect(queueKeys()).toEqual([]);
   });
 
+  it("removes this tab's own key from a store that cannot list keys", () => {
+    const m = new Map<string, string>();
+    const store = {
+      get: (k: string) => m.get(k) ?? null,
+      set: (k: string, v: string) => void m.set(k, v),
+      remove: (k: string) => void m.delete(k),
+    };
+    const q = new Queue(10, "bvr_q", { backend: kvBackend("bvr_q", store) });
+    q.persist = true;
+    q.push(ev("a"));
+    expect(m.size).toBe(1);
+    q.purge();
+    expect(m.size).toBe(0);
+  });
+
   it("drops only the events whose purposes are all denied (CS-35)", () => {
     const q = tab();
     q.push(ev("both", ["PURPOSE_ANALYTICS", "PURPOSE_ADVERTISING"]));
