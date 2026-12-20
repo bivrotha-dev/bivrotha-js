@@ -195,7 +195,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed (kebab case accepted). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first; kebab case accepted). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together. */
   itemId?: string;
@@ -223,7 +223,7 @@ export interface RecommendOpts {
   /**
    * The language of `reason.text`: a BCP 47 tag (en, es, fr, de, it, pt, nl, ja ship; `pt-BR` reads as
    * `pt`, anything else as `en`). The texts are the org's explanation templates (MK-98). Without it
-   * the default English texts are returned. Not the item `filters.locale`.
+   * the default English texts are returned. It also picks the item's `translations`: the exact tag, else the language (`es-MX` reads `es`), else the item's own title, url and image; the item's `locale` then names the tag served. `filters.locale` does the same when this is not sent.
    */
   locale?: string;
   seenIds?: string[];
@@ -391,7 +391,13 @@ export type RecommendField =
   | "color"
   | "material"
   | "department"
-  | "gender";
+  | "gender"
+  | "groupId"
+  | "images"
+  | "imageWidth"
+  | "imageHeight"
+  | "availableFrom"
+  | "availableUntil";
 /** Answered with every item whatever `fields` selects. */
 export type RecommendAlwaysField =
   | "id"
@@ -425,7 +431,8 @@ export type RecommendReasonCode =
   | "candidate"
   | "stated_preference"
   | "interest"
-  | "followed_owner";
+  | "followed_owner"
+  | "ending_soon";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
@@ -481,6 +488,8 @@ export interface RemovedItem {
     | "avoided"
     | "over_budget"
     | "preference"
+    | "not_live"
+    | "collapsed"
     | "filtered"
     | (string & {});
 }
@@ -645,6 +654,16 @@ export interface RecItem {
   title?: string;
   url?: string;
   image?: string;
+  /** Every image of the item in display order (at most 10); the first is `image`. Returned with `image`. */
+  images?: string[];
+  /** Size in pixels of the primary image, so a card can reserve its space. */
+  imageWidth?: number;
+  imageHeight?: number;
+  /** The variation group of the item (one member per group in a collapsing answer). */
+  groupId?: string;
+  /** The window the item is served in (ISO 8601); `availableUntil` is what `ending_soon` ranks by. */
+  availableFrom?: string;
+  availableUntil?: string;
   price?: number;
   currency?: string;
   reason?: {
