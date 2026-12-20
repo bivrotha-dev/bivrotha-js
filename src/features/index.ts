@@ -291,6 +291,23 @@ export interface RecommendSponsored {
   max?: number;
 }
 
+/**
+ * `similarity` (RC-61): tunes the `similar` strategy. `weights` are -1 to 5 per field (taxonomy, category,
+ * brand, owner, price, attributes, department, gender, size, condition, color, material, or
+ * `attributes.<key>`; a negative weight is a penalty); a field you leave out keeps its default. `mustMatch`
+ * lists fields a candidate must share with the anchor (a size is compared through the size conversion
+ * table: a US 10.5 and an EU 44.5 are one size); a field the anchor lacks is void and comes back in
+ * `similarityIgnored`. `priceScale` (default 2) is the price ratio at which the price match reaches 0.
+ * A slot may store it. `reason.matched` names the fields you weighted (and `mustMatch`) that matched.
+ *
+ * @since unreleased
+ */
+export interface RecommendSimilarity {
+  weights?: Record<string, number>;
+  mustMatch?: string[];
+  priceScale?: number;
+}
+
 /** What became of `sponsored` (RC-69). @since unreleased */
 export interface RecommendSponsoredReport {
   requested: number;
@@ -368,6 +385,8 @@ export interface RecommendOpts {
   rules?: RecommendRules | Record<string, unknown>;
   /** Paid candidates placed at fixed positions among the organic items (RC-69). @since unreleased */
   sponsored?: RecommendSponsored;
+  /** Weights, required matches and price scale of `similar` (RC-61). @since unreleased */
+  similarity?: RecommendSimilarity;
   /**
    * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
    * `(1 - w) * caller + w * personal`. 0 keeps your order (by `candidates[].score`, else by position),
@@ -697,6 +716,8 @@ export interface RecMeta {
   sponsored?: RecommendSponsoredReport;
   /** The slot's exposure rule at work (RC-55); absent when the slot has none. */
   exposure?: RecommendExposure;
+  /** `similar` with `similarity.mustMatch`: the fields the anchor lacks, which filtered nothing (RC-61). */
+  similarityIgnored?: string[];
   /** `fatigue_inactive`: `rules.fatigue` did nothing (no impression memory, no subject or no consent). */
   warnings?: Array<"fatigue_inactive" | (string & {})>;
   /** The request's scope, echoed. */
@@ -799,6 +820,7 @@ function recItems(
     mix: r.mix,
     sponsored: r.sponsored,
     exposure: r.exposure,
+    similarityIgnored: r.similarityIgnored,
     warnings: r.warnings,
     wearer: r.wearer,
     wearerConfidence: r.wearerConfidence,

@@ -302,6 +302,7 @@ exported symbol has no release.
 | `RecommendOpts` | `filters` | 0.3.0 |
 | `RecommendOpts` | `rules` | 0.3.0 |
 | `RecommendOpts` | `sponsored` | unreleased |
+| `RecommendOpts` | `similarity` | unreleased |
 | `RecommendOpts` | `personalWeight` | 0.4.1 |
 | `RecommendOpts` | `query` | unreleased |
 | `RecommendOpts` | `searchId` | unreleased |
