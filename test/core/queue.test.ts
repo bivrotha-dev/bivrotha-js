@@ -280,7 +280,10 @@ describe("a record backend (the IndexedDB shape: put, delete, all, clear)", () =
   function stub() {
     const rows = new Map<string, StoredEvent>();
     const b: QueueBackend = {
-      put: (...rs) => rs.forEach((r) => rows.set(r.eventId, r)),
+      put: (...rs) =>
+        rs.forEach((r) => {
+          rows.set(r.eventId, r);
+        }),
       delete: (...rs) =>
         rs.forEach((r) => {
           if (rows.get(r.eventId)?.tabId === r.tabId) rows.delete(r.eventId);

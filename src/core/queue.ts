@@ -81,7 +81,10 @@ export function kvBackend(
   };
   const tab = (id: string): Tab => {
     let t = tabs.get(id);
-    if (!t) tabs.set(id, (t = { at: 0, items: new Map() }));
+    if (!t) {
+      t = { at: 0, items: new Map() };
+      tabs.set(id, t);
+    }
     return t;
   };
   const flush = (id: string) => {

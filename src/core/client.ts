@@ -1599,12 +1599,13 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
 
   /** Mirrors the memory queue to storage and adopts the leftovers of tabs that are gone. */
   function loadQueue(): Promise<void> {
-    return (loading = q
+    loading = q
       .load()
       .then(() => {
         if (q.items.length > 0 && granted() && !destroyed) schedule(0);
       })
-      .catch(storageFail));
+      .catch(storageFail);
+    return loading;
   }
 
   function notifyConsent() {
