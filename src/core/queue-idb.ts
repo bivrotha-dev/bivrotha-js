@@ -21,7 +21,10 @@ export async function idbBackend(
   await open();
   // every operation runs after the previous one, so a put is never overtaken by its delete
   let tail: Promise<unknown> = Promise.resolve();
-  const run = <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => Promise<T> | T): Promise<T> => {
+  const run = <T>(
+    mode: IDBTransactionMode,
+    fn: (s: IDBObjectStore) => Promise<T> | T,
+  ): Promise<T> => {
     const p = tail.then(async () => {
       let db = await open();
       let tx: IDBTransaction;

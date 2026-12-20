@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient, noopClient, SDK_VERSION } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
+import { queued, queueKeys } from "../support/queue-keys";
 import { expandBatch } from "./wire";
-import { queueKeys, queued } from "../support/queue-keys";
 
 const base = { propertyKey: "bvp_test", remoteConfig: false } as const;
 
@@ -1146,7 +1146,10 @@ describe("flush receipts (DX-33)", () => {
 
   it("wait delivered gives up at timeoutMs with the events still pending", async () => {
     const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     c.track("a");
     const r = await c.flush({ wait: "delivered", timeoutMs: 30 });
     expect(r.reason).toBe("timeout");

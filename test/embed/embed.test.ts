@@ -61,7 +61,12 @@ describe("createEmbed", () => {
       itemId: "a",
       position: 1,
     });
-    await embed.feedback("shown", { recId: "r1", slot: "s", itemIds: ["a", "b"], viewedItemIds: ["a"] });
+    await embed.feedback("shown", {
+      recId: "r1",
+      slot: "s",
+      itemIds: ["a", "b"],
+      viewedItemIds: ["a"],
+    });
     await embed.feedback("converted", {
       recId: "r1",
       slot: "s",

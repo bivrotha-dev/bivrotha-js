@@ -3,7 +3,25 @@
 
 /** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. `aspects` and `affinities` are returned only when asked for. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "milestones" | "automation" | "aspects" | "affinities" | "state" | "freshness" | "completeness";
+  | "traits"
+  | "preferences"
+  | "interests"
+  | "segments"
+  | "predictions"
+  | "flags"
+  | "consent"
+  | "activity"
+  | "identities"
+  | "computed"
+  | "groups"
+  | "behavior"
+  | "milestones"
+  | "automation"
+  | "aspects"
+  | "affinities"
+  | "state"
+  | "freshness"
+  | "completeness";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
@@ -190,7 +208,8 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
     q.set("locale", o.locale);
   }
   if (o.explainLocale !== undefined) {
-    if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.explainLocale)) fail("explainLocale is a BCP 47 tag such as en or pt-BR");
+    if (!/^[A-Za-z0-9_-]{1,35}$/.test(o.explainLocale))
+      fail("explainLocale is a BCP 47 tag such as en or pt-BR");
     q.set("explainLocale", o.explainLocale);
   }
   const i = o.interests;

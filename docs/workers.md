@@ -19,21 +19,22 @@ export const bv = createWorkerInstance({
 });
 
 self.addEventListener("message", (e) => {
-  if (e.data?.type === "consent") consent.set({ analytics: e.data.analytics ? "granted" : "denied" });
+  if (e.data?.type === "consent")
+    consent.set({ analytics: e.data.analytics ? "granted" : "denied" });
   if (e.data?.type === "track") bv.track(e.data.name, e.data.attrs);
 });
 ```
 
 ## What it is
 
-| | |
-|---|---|
+|                      |                                                                                                                                                                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Same as the page SDK | events, consent gating, remote config (kill switch, rules, redaction), the offline queue and its rules ([the queue](reference.md#the-queue-storage-tabs-and-delivery-guarantees)), `identify`, `group`, `alias`, `trait`, flags, features, recommendations, lookalikes, preferences, messages |
-| Not included | auto-capture, slots, the debug overlay, plugins that touch the DOM, `sendBeacon` and the pixel transport, a CMP read from a window global |
-| `consent` | must be a gate. `staticGate(state)` holds the answers and has `set(next)`, which tells the SDK: mirror the page's choice into it |
-| `storage` | required, a `Store` or `AsyncStore` ([custom storage](reference.md#custom-storage)); a worker has no `localStorage` and is stopped often |
-| `context` | no page URL or referrer: pass what you want sent with `context: () => ({ locale, app })` (default `locale` from `navigator.language`, `timezone`, and `surface: "worker"`) |
-| Provenance | `provenance.sdk` is `bivrotha-js`, with the SDK version, like the page SDK |
+| Not included         | auto-capture, slots, the debug overlay, plugins that touch the DOM, `sendBeacon` and the pixel transport, a CMP read from a window global                                                                                                                                                     |
+| `consent`            | must be a gate. `staticGate(state)` holds the answers and has `set(next)`, which tells the SDK: mirror the page's choice into it                                                                                                                                                              |
+| `storage`            | required, a `Store` or `AsyncStore` ([custom storage](reference.md#custom-storage)); a worker has no `localStorage` and is stopped often                                                                                                                                                      |
+| `context`            | no page URL or referrer: pass what you want sent with `context: () => ({ locale, app })` (default `locale` from `navigator.language`, `timezone`, and `surface: "worker"`)                                                                                                                    |
+| Provenance           | `provenance.sdk` is `bivrotha-js`, with the SDK version, like the page SDK                                                                                                                                                                                                                    |
 
 The surface is `track`, `identify`, `alias`, `group`, `trait`, `getAnonymousId`, `setAnonymousId`,
 `reset`, `ready`, `consent`, `config`, `flag`, `flagValue`, `flags`, `features`, `recommend`,

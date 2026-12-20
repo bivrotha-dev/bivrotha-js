@@ -101,7 +101,9 @@ describe("createInstance", () => {
     expect(await i.flag("checkout", { fallback: "off" })).toBe("off");
     expect(await i.features(["*"])).toEqual({});
     // the flag document is configuration (AJ-P29): fetched without consent and without a subject
-    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual(["https://edge.bivrotha.com/v1/flags?k=pk"]);
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([
+      "https://edge.bivrotha.com/v1/flags?k=pk",
+    ]);
     // recommend still answers, non-personal: no subject leaves the browser
     const none = await i.recommend({ candidateIds: ["a"] });
     expect(none).toEqual([]);

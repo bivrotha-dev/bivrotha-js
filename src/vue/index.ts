@@ -4,6 +4,8 @@
 //   export const bv = createBivrothaVue(vue);
 //   app.use(bv.plugin, { propertyKey: "bvp_…", consent: cmpGate("MyCmp") });
 //   const variant = bv.useFlag("checkout");          // Ref<string>
+
+import type { FlagOptions } from "../flags/index";
 import {
   createInstance,
   type FeatureMap,
@@ -13,12 +15,11 @@ import {
   type Instance,
   type LookalikeContext,
   type LookalikeOpts,
-  type RecItem,
   type LookalikeResponse,
   type LookalikeScoreResponse,
+  type RecItem,
   type RecommendOpts,
 } from "../full";
-import type { FlagOptions } from "../flags/index";
 import {
   consentStore,
   flagResultStore,
@@ -31,9 +32,9 @@ import {
   profileResultStore,
   profileStore,
   type Readable,
+  type Result,
   recommendationsResultStore,
   recommendationsStore,
-  type Result,
 } from "../svelte/index";
 
 /** The slice of the `vue` module used here. */

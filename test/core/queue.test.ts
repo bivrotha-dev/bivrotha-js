@@ -8,7 +8,7 @@ import {
 } from "../../src/core/queue";
 import { localStore } from "../../src/core/storage";
 import type { WireEvent } from "../../src/core/types";
-import { queueKeys, queued } from "../support/queue-keys";
+import { queued, queueKeys } from "../support/queue-keys";
 
 const ev = (id: string, purposes: string[] = ["PURPOSE_ANALYTICS"]) =>
   ({ eventId: id, purposes, occurredAt: "2026-12-01T00:00:00.000Z" }) as unknown as WireEvent;
@@ -58,7 +58,8 @@ function installChannel() {
       open.set(name, (open.get(name) ?? new Set()).add(this));
     }
     postMessage(data: unknown) {
-      for (const c of open.get(this.name) ?? []) if (c !== this) queueMicrotask(() => c.onmessage?.({ data }));
+      for (const c of open.get(this.name) ?? [])
+        if (c !== this) queueMicrotask(() => c.onmessage?.({ data }));
     }
     close() {
       open.get(this.name)?.delete(this);
@@ -145,7 +146,11 @@ describe("one key per tab (DX-34, DX-Q5)", () => {
     expect(ids(c)).toEqual(["b1", "b2"]); // C adopts B's two, and not A's (A's lock is held)
     expect(ids(a)).toEqual(["a1", "a2", "a3"]);
     expect(queueKeys().sort()).toEqual([`bvr_q.${a.tabId}`, `bvr_q.${c.tabId}`].sort());
-    expect(queued().map((e) => e.eventId).sort()).toEqual(["a1", "a2", "a3", "b1", "b2"]);
+    expect(
+      queued()
+        .map((e) => e.eventId)
+        .sort(),
+    ).toEqual(["a1", "a2", "a3", "b1", "b2"]);
   });
 
   it("an orphan key is adopted exactly once when two live queues race", async () => {
@@ -160,7 +165,11 @@ describe("one key per tab (DX-34, DX-Q5)", () => {
     await Promise.all([a.load(), c.load()]);
     const got = [...ids(a), ...ids(c)];
     expect(got.sort()).toEqual(["x1", "x2"]); // each once, by one of them
-    expect(queued().map((e) => e.eventId).sort()).toEqual(["x1", "x2"]);
+    expect(
+      queued()
+        .map((e) => e.eventId)
+        .sort(),
+    ).toEqual(["x1", "x2"]);
     expect(queueKeys()).toHaveLength(1);
   });
 
@@ -230,7 +239,8 @@ describe("one key per tab (DX-34, DX-Q5)", () => {
     installLocks();
     const dead = tab(50);
     await dead.load();
-    for (let i = 1; i <= 5; i++) dead.push({ ...ev(`d${i}`), occurredAt: `2026-12-01T00:00:0${i}.000Z` });
+    for (let i = 1; i <= 5; i++)
+      dead.push({ ...ev(`d${i}`), occurredAt: `2026-12-01T00:00:0${i}.000Z` });
     await die(dead);
     const c = tab(3);
     await c.load();

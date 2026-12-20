@@ -30,8 +30,12 @@ describe("typed read results (generated from the edge OpenAPI)", () => {
   });
 
   it("the score, profile and preferences reads are typed", () => {
-    expectTypeOf<Awaited<ReturnType<Instance["lookalikeScore"]>>>().toEqualTypeOf<LookalikeScoreResponse>();
-    expectTypeOf<Awaited<ReturnType<Instance["profileDocument"]>>>().toEqualTypeOf<Profile | null>();
+    expectTypeOf<
+      Awaited<ReturnType<Instance["lookalikeScore"]>>
+    >().toEqualTypeOf<LookalikeScoreResponse>();
+    expectTypeOf<
+      Awaited<ReturnType<Instance["profileDocument"]>>
+    >().toEqualTypeOf<Profile | null>();
     expectTypeOf<
       Awaited<ReturnType<Instance["preferences"]["get"]>>
     >().toEqualTypeOf<PreferencesDocument | null>();

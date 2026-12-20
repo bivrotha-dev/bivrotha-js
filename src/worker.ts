@@ -4,10 +4,11 @@
 // config cannot turn it on. Storage is any async key/value store (chrome.storage.local wraps in
 // three lines, see docs/integrations/browser-extensions.md), and nothing is stored or sent before
 // consent is granted.
-import { ROUTES } from "./core/routes.gen";
+
 import { createClient } from "./core/client";
 import { failed } from "./core/errors";
 import { canonicalPurpose, wirePurpose } from "./core/purpose";
+import { ROUTES } from "./core/routes.gen";
 import { matchAny, redact, rejectReason } from "./core/rules";
 import type { AsyncStore as BvAsyncStore, Store } from "./core/storage";
 import type {
@@ -498,7 +499,11 @@ export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
       "createWorkerInstance: `storage` is required: a Store or AsyncStore (see @bivrotha/sdk/storage)",
     );
   const gate = opts.consent as unknown;
-  if (typeof gate !== "object" || gate === null || typeof (gate as ConsentGate).status !== "function")
+  if (
+    typeof gate !== "object" ||
+    gate === null ||
+    typeof (gate as ConsentGate).status !== "function"
+  )
     throw new TypeError(
       "createWorkerInstance: `consent` must be a gate, for example staticGate({ analytics: 'granted' })",
     );

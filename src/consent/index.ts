@@ -16,13 +16,13 @@ export {
   type CmpApi,
   type CmpGateOptions,
   cmpGate,
-  type StaticGate,
-  staticGate,
   dntDenies,
   gpcActive,
   gpcDenies,
+  type StaticGate,
   setDntPolicy,
   setGpcPolicy,
+  staticGate,
 } from "./gate";
 export {
   consentGlobals,

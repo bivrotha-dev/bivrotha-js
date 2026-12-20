@@ -18,7 +18,10 @@ describe("profile options", () => {
   });
 
   it("ask for display explanations in a locale (MK-98)", () => {
-    expect(q({ explain: "display", locale: "pt-BR" })).toEqual({ explain: "display", locale: "pt-BR" });
+    expect(q({ explain: "display", locale: "pt-BR" })).toEqual({
+      explain: "display",
+      locale: "pt-BR",
+    });
     expect(() => q({ locale: "en US" })).toThrow(/locale is/);
   });
 

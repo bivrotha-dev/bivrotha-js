@@ -9,4 +9,3 @@ export type {
   AspectValues,
   CustomAspectKey,
 } from "./core/aspects";
-export {};

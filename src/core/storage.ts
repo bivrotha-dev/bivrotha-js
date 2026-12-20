@@ -45,7 +45,11 @@ export function cached(
   backing: Store | AsyncStore,
   keys: string[],
   onError: (e: unknown) => void = () => {},
-): { store: Store; ready: Promise<void>; /** true when every key was read synchronously */ sync: boolean } {
+): {
+  store: Store;
+  ready: Promise<void> /** true when every key was read synchronously */;
+  sync: boolean;
+} {
   const mem = new Map<string, string | null>();
   const touched = new Set<string>();
   const fail = (e: unknown) => onError(e);

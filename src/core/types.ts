@@ -770,7 +770,6 @@ export interface RemoteConsent {
   dntRemoves: string[];
 }
 
-
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
 export interface RemoteConfig {
   /** The region policy of the caller (read-only; see RemoteConsent). */

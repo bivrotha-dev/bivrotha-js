@@ -46,28 +46,28 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 }
 ```
 
-| Key                          | Effect                                                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled: false`             | **kill switch**: nothing is sent or held for the property                                                                                        |
-| `disabledEvents`             | kill switch per event (globs)                                                                                                                    |
-| `disabledSdkVersions`        | kill switch per SDK version, exact (`0.2.0`) or prefix (`0.1` = every 0.1.x)                                                                     |
-| `allowEvents` / `denyEvents` | only / never these events (globs)                                                                                                                |
-| `sampling`                   | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled |
-| `redact`                     | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend`                                                   |
-| `batch`                      | overrides `batchSize` and `flushIntervalMs`                                                                                                      |
+| Key                          | Effect                                                                                                                                                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled: false`             | **kill switch**: nothing is sent or held for the property                                                                                                                                                                                           |
+| `disabledEvents`             | kill switch per event (globs)                                                                                                                                                                                                                       |
+| `disabledSdkVersions`        | kill switch per SDK version, exact (`0.2.0`) or prefix (`0.1` = every 0.1.x)                                                                                                                                                                        |
+| `allowEvents` / `denyEvents` | only / never these events (globs)                                                                                                                                                                                                                   |
+| `sampling`                   | `default` share of visitors (sticky per anonymous id), `events` per-event rates (sticky per visitor and event). Consent events are never sampled                                                                                                    |
+| `redact`                     | attribute paths removed before sending (`*` = any key at that level); runs before `beforeSend`                                                                                                                                                      |
+| `batch`                      | overrides `batchSize` and `flushIntervalMs`                                                                                                                                                                                                         |
 | `endpoint`                   | moves collection to another https host (e.g. a regional edge), only if its origin is in the page's `allowedEndpoints` (default: the origin of the configured `endpoint` / `proxy`); otherwise it is ignored and `onError` gets kind `endpoint` once |
-| `debugOverlay`               | `true` lets `?bv_debug=1` open the debug overlay on this property (dashboard: "Allow the debug overlay with ?bv_debug=1"); default off           |
-| `autocapture`                | merged over the code rules                                                                                                                       |
-| `plugins`                    | which registered plugins run                                                                                                                     |
-| `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                           |
-| `slots`                      | recommendation and message slots, below                                                                                                          |
-| `pollMs`                     | live flags and profile interval                                                                                                                  |
-| `flagsMaxAgeMs`              | a flag document older than this many ms (default 30000, at least 5000, 0 = never) is revalidated (ETag) on the next evaluation or when the tab becomes visible |
-| `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                               |
-| `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                |
-| `sdkVersions`                | version guidance per SDK name, [below](#version-guidance)                                                                                        |
-| `sdk`                        | release channel for the loader, below                                                                                                            |
-| `rightsPortal`               | rights portal origin; added by the edge (`BV_RIGHTS_PORTAL_URL`), not edited                                                                     |
+| `debugOverlay`               | `true` lets `?bv_debug=1` open the debug overlay on this property (dashboard: "Allow the debug overlay with ?bv_debug=1"); default off                                                                                                              |
+| `autocapture`                | merged over the code rules                                                                                                                                                                                                                          |
+| `plugins`                    | which registered plugins run                                                                                                                                                                                                                        |
+| `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                                                                                                                              |
+| `slots`                      | recommendation and message slots, below                                                                                                                                                                                                             |
+| `pollMs`                     | live flags and profile interval                                                                                                                                                                                                                     |
+| `flagsMaxAgeMs`              | a flag document older than this many ms (default 30000, at least 5000, 0 = never) is revalidated (ETag) on the next evaluation or when the tab becomes visible                                                                                      |
+| `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                                                                                                                                  |
+| `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                                                                                                                   |
+| `sdkVersions`                | version guidance per SDK name, [below](#version-guidance)                                                                                                                                                                                           |
+| `sdk`                        | release channel for the loader, below                                                                                                                                                                                                               |
+| `rightsPortal`               | rights portal origin; added by the edge (`BV_RIGHTS_PORTAL_URL`), not edited                                                                                                                                                                        |
 
 Order of checks per event: property kill switch, version kill switch, event kill switch, allow list,
 deny list, sampling, purpose consent, redaction, `beforeSend`.
@@ -78,7 +78,11 @@ deny list, sampling, purpose consent, redaction, `beforeSend`.
 events: `bivrotha-js`, `bivrotha-node`, `bivrotha-react-native`, and so on):
 
 ```json
-{ "sdkVersions": { "bivrotha-js": { "minSupported": "0.3.0", "recommended": "0.4.1", "message": "Please update" } } }
+{
+  "sdkVersions": {
+    "bivrotha-js": { "minSupported": "0.3.0", "recommended": "0.4.1", "message": "Please update" }
+  }
+}
 ```
 
 `minSupported` and `recommended` are semver (compared by number: 0.10.0 is newer than 0.9.0),
@@ -91,11 +95,11 @@ the platform's.
 
 After the config loads, the SDK compares its own version with its entry:
 
-| Standing | The SDK logs, once per process | `client.sdkStatus().status` |
-| --- | --- | --- |
-| below `minSupported` | a warning with the code `sdk_below_min_supported` | `below_min_supported` |
-| below `recommended` | an info line with the code `sdk_update_recommended` | `update_recommended` |
-| otherwise, or no entry | nothing | `ok` |
+| Standing               | The SDK logs, once per process                      | `client.sdkStatus().status` |
+| ---------------------- | --------------------------------------------------- | --------------------------- |
+| below `minSupported`   | a warning with the code `sdk_below_min_supported`   | `below_min_supported`       |
+| below `recommended`    | an info line with the code `sdk_update_recommended` | `update_recommended`        |
+| otherwise, or no entry | nothing                                             | `ok`                        |
 
 Both lines carry the entry's `message` and <https://bivrotha.com/docs/sdk-stability>. The SDK
 **keeps sending** in every case: guidance never blocks. To stop a version use `disabledSdkVersions`.

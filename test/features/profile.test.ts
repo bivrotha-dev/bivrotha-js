@@ -36,7 +36,10 @@ describe("profile", () => {
   });
   it("sends the section options and refuses a bad one before any call", async () => {
     const { f, api } = mk("granted");
-    await api.profile({ interests: { limit: 5, minScore: 0.5, prefix: ["a/"] }, lastEvents: { limit: 3 } });
+    await api.profile({
+      interests: { limit: 5, minScore: 0.5, prefix: ["a/"] },
+      lastEvents: { limit: 3 },
+    });
     const q = new URL(String(f.mock.calls[0]?.[0])).searchParams;
     expect(q.get("interests.limit")).toBe("5");
     expect(q.get("interests.minScore")).toBe("0.5");

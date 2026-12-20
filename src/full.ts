@@ -2,9 +2,6 @@ import { autocapture, type Stop } from "./autocapture/index";
 import { type ManualGate, manualGate } from "./consent/manual";
 import { type Client, createClient } from "./core/client";
 import type { BivrothaClient } from "./core/client.gen";
-import { failed } from "./core/errors";
-import { pagesOf, type RecResponse, withResponse } from "./core/recs";
-import { globMatch as matchKey } from "./core/rules";
 import type {
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
@@ -21,7 +18,14 @@ import type {
   PreferencesCleared,
   Profile,
 } from "./core/edge-types.gen";
-import type { NextQuestions, NextQuestionsOptions, ProfileDocumentOptions } from "./core/profile-options";
+import { failed } from "./core/errors";
+import type {
+  NextQuestions,
+  NextQuestionsOptions,
+  ProfileDocumentOptions,
+} from "./core/profile-options";
+import { pagesOf, type RecResponse, withResponse } from "./core/recs";
+import { globMatch as matchKey } from "./core/rules";
 import type {
   Attrs,
   AutocaptureRules,
@@ -32,10 +36,10 @@ import type {
   FlagKey,
   FlagValue,
   FlagVariant,
-  GroupContext,
-  IdentifyOptions,
   FlushOptions,
   FlushResult,
+  GroupContext,
+  IdentifyOptions,
   InitOptions,
   Purpose,
   RegisteredEvents,
@@ -49,38 +53,38 @@ import type {
 import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
+  FollowKind,
+  HiddenItemsPage,
   InAppMessage,
+  LabelledFeatureMap,
   LookalikeContext,
   LookalikeOpts,
-  HiddenItemsPage,
-  PreferenceEntry,
   MessageOutcome,
+  PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
-  FollowKind,
   ReadMeta,
-  TruncatedWarning,
   RecBatch,
   RecBatchError,
   RecItem,
   RecItems,
-  RecommendAlwaysField,
-  RecommendBatchOpts,
-  RecommendAttributeMatch,
-  RecommendFallback,
-  RecommendMixEntry,
   RecMixServed,
-  RecommendFilters,
-  RecommendRange,
+  RecommendAlwaysField,
+  RecommendAttributeMatch,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendField,
-  LabelledFeatureMap,
+  RecommendFilters,
+  RecommendMixEntry,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
+  RecommendRange,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
+  TruncatedWarning,
 } from "./features/index";
 import type {
   PreferenceOptions,
@@ -90,8 +94,8 @@ import type {
   TopicList,
 } from "./features/preferences-ext";
 import type { Wearer, WearerInput } from "./features/wearers-ext";
-import { type GroupClient, groupClient } from "./group";
 import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
+import { type GroupClient, groupClient } from "./group";
 import {
   features as loadFeatures,
   flags as loadFlags,
@@ -125,8 +129,6 @@ export interface ProfileFreshness {
 }
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
-export type { BivrothaClient } from "./core/client.gen";
 export {
   type CmpApi,
   cmpGate,
@@ -135,12 +137,16 @@ export {
   gpcActive,
   gpcDenies,
   gppGate,
+  manualGate,
   registerConsentAlias,
   setDntPolicy,
   setGpcPolicy,
   tcfGate,
-  manualGate,
 } from "./consent/index";
+export { createClient, noopClient, SDK_VERSION } from "./core/client";
+export type { BivrothaClient } from "./core/client.gen";
+export { BivrothaError, type Fix } from "./core/errors";
+export { type Money, money } from "./core/money";
 export type {
   AspectAffinity,
   AspectSource,
@@ -154,13 +160,11 @@ export type {
   ProfileDocumentOptions,
   ProfileSection,
 } from "./core/profile-options";
-export { createClient, noopClient, SDK_VERSION } from "./core/client";
-export { BivrothaError, type Fix } from "./core/errors";
-export { type Money, money } from "./core/money";
 export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
   type AuthSession,
@@ -186,57 +190,55 @@ export {
   replayLinkPlugin,
 } from "./plugins/index";
 export { proxyEndpoint } from "./proxy/index";
-export type {
-  FeatureMap,
-  InAppMessage,
-  LookalikeContext,
-  LookalikeOpts,
-  HiddenItemsPage,
-  PreferenceEntry,
-  MessageOutcome,
-  PreferenceWarning,
-  PreferenceWrite,
-  FollowKind,
-  ReadMeta,
-  TruncatedWarning,
-  RecBatch,
-  RecBatchError,
-  RecItem,
-  RecItems,
-  RecommendAlwaysField,
-  RecommendBatchOpts,
-  RecommendAttributeMatch,
-  RecommendFallback,
-  RecommendMixEntry,
-  RecMixServed,
-  RecommendFilters,
-  RecommendRange,
-  RecommendationClickedProps,
-  RecommendationShownProps,
-  RecommendField,
-  RecommendOpts,
-  RecommendPreferenceRule,
-  RecommendSession,
-  RecommendReasonCode,
-  RemovedItem,
-  SlotOptions,
-};
 // Read results, generated from the edge OpenAPI (tools/sdk-gen).
 export type {
+  FeatureMap,
+  FollowKind,
+  HiddenItemsPage,
+  InAppMessage,
+  LookalikeContext,
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
   LookalikeNoConsent,
   LookalikeOk,
+  LookalikeOpts,
   LookalikeResponse,
   LookalikeScoreIndexBuilding,
   LookalikeScoreInsufficientSupport,
   LookalikeScoreNoConsent,
   LookalikeScoreOk,
   LookalikeScoreResponse,
+  MessageOutcome,
   Preference,
+  PreferenceEntry,
   Preferences,
   PreferencesCleared,
+  PreferenceWarning,
+  PreferenceWrite,
   Profile,
+  ReadMeta,
+  RecBatch,
+  RecBatchError,
+  RecItem,
+  RecItems,
+  RecMixServed,
+  RecommendAlwaysField,
+  RecommendAttributeMatch,
+  RecommendationClickedProps,
+  RecommendationShownProps,
+  RecommendBatchOpts,
+  RecommendFallback,
+  RecommendField,
+  RecommendFilters,
+  RecommendMixEntry,
+  RecommendOpts,
+  RecommendPreferenceRule,
+  RecommendRange,
+  RecommendReasonCode,
+  RecommendSession,
+  RemovedItem,
+  SlotOptions,
+  TruncatedWarning,
 };
 /** What `preferences.get` and a write answer (the OpenAPI schema `Preferences`). */
 export type PreferencesDocument = Preferences;
@@ -364,7 +366,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   /** Profile features matching glob patterns; {} without personalization consent. */
   features(patterns: string[], opts?: { timeoutMs?: number }): Promise<FeatureMap & ReadMeta>;
   /** Like `features`, but each entry is `{ value, label? }`: `intent` and `lifecycle` carry the org's label. */
-  featuresLabelled(patterns: string[], opts?: { timeoutMs?: number }): Promise<LabelledFeatureMap & ReadMeta>;
+  featuresLabelled(
+    patterns: string[],
+    opts?: { timeoutMs?: number },
+  ): Promise<LabelledFeatureMap & ReadMeta>;
   /** Watched profile features (profilePatterns). */
   profile(): Promise<FeatureMap>;
   /** Ranks your candidate items for this visitor; [] without personalization consent. */
@@ -376,7 +381,9 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
    * `nextCursor`, and yields every page until the last. `limit` (1 to 100) is the page size, so a
    * list reaches up to 1000 items. `for await (const page of bv.recommendPages({ slot: "grid" }))`.
    */
-  recommendPages(o: Omit<RecommendOpts, "paging" | "cursor">): AsyncGenerator<RecItems, void, undefined>;
+  recommendPages(
+    o: Omit<RecommendOpts, "paging" | "cursor">,
+  ): AsyncGenerator<RecItems, void, undefined>;
   /** What visitors like this one went on to do (POST /v1/lookalike); works for a first visit. */
   lookalike(context?: LookalikeContext, o?: LookalikeOpts): Promise<LookalikeResponse>;
   /** Similarity to a seed: `{ status: "ok", score, percentile }`, or a status without numbers. */
@@ -405,7 +412,10 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
     /** `{group}` reads one group's values (a store, a brand), not the visitor's own. */
     get(o?: PreferenceOptions): Promise<PreferencesDocument | null>;
     /** `{group, consent}`: stores channel switches for one group and records the opt-in. */
-    set(values: Record<string, unknown>, o?: PreferenceOptions): Promise<PreferencesDocument | null>;
+    set(
+      values: Record<string, unknown>,
+      o?: PreferenceOptions,
+    ): Promise<PreferencesDocument | null>;
     /** What was removed, per source. */
     clear(o?: PreferenceOptions): Promise<PreferencesCleared | null>;
     /** The topics the org offers, with each channel's default and whether it is required. */
@@ -765,10 +775,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   let closeStream: (() => void) | undefined;
   let streamGen = 0;
   const syncStream = () => {
-    const on =
-      browser &&
-      (c.config().flagsStream ?? opts.stream ?? false) &&
-      wantFlags();
+    const on = browser && (c.config().flagsStream ?? opts.stream ?? false) && wantFlags();
     if (!on) {
       streamGen++;
       closeStream?.();
@@ -849,7 +856,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         } catch {
           // storage blocked: the other enablers still work
         }
-        if (raw === "1" && (mode === true || typeof mode === "object" || c.config().debugOverlay === true))
+        if (
+          raw === "1" &&
+          (mode === true || typeof mode === "object" || c.config().debugOverlay === true)
+        )
           open = true;
       }
       if (!open && raw && raw !== "1") {
@@ -963,45 +973,54 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       remove: (id) => lazyWearers().then((w) => w.remove(id)),
     },
     preferences: {
-      get: (o) =>
-        browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null),
+      get: (o) => (browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null)),
       set: (values, o) =>
         browser ? lazyPrefs().then((p) => p.set(values, o)) : Promise.resolve(null),
-      clear: (o) =>
-        browser ? lazyPrefs().then((p) => p.clear(o)) : Promise.resolve(null),
+      clear: (o) => (browser ? lazyPrefs().then((p) => p.clear(o)) : Promise.resolve(null)),
       topics: () =>
         browser
           ? lazyPrefs().then((p) => p.topics())
           : Promise.resolve<TopicList>({ topics: [], channels: [] }),
       setTopic: (topic, channel, on) =>
         browser ? lazyPrefs().then((p) => p.setTopic(topic, channel, on)) : Promise.resolve(null),
-      pause: (until) =>
-        browser ? lazyPrefs().then((p) => p.pause(until)) : Promise.resolve(null),
-      resume: () =>
-        browser ? lazyPrefs().then((p) => p.resume()) : Promise.resolve(null),
+      pause: (until) => (browser ? lazyPrefs().then((p) => p.pause(until)) : Promise.resolve(null)),
+      resume: () => (browser ? lazyPrefs().then((p) => p.resume()) : Promise.resolve(null)),
       setSubscription: (channel, state, reason) =>
         browser
           ? lazyPrefs().then((p) => p.setSubscription(channel, state, reason))
           : Promise.resolve(null),
       notInterested: (ids) =>
-        browser ? lazyFeatures().then((f) => f.preferences.notInterested(ids)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.notInterested(ids))
+          : Promise.resolve(null),
       hideBrand: (brands) =>
-        browser ? lazyFeatures().then((f) => f.preferences.hideBrand(brands)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.hideBrand(brands))
+          : Promise.resolve(null),
       hideOwner: (owners) =>
-        browser ? lazyFeatures().then((f) => f.preferences.hideOwner(owners)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.hideOwner(owners))
+          : Promise.resolve(null),
       follow: (kind, ids) =>
-        browser ? lazyFeatures().then((f) => f.preferences.follow(kind, ids)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.follow(kind, ids))
+          : Promise.resolve(null),
       unfollow: (kind, ids) =>
-        browser ? lazyFeatures().then((f) => f.preferences.unfollow(kind, ids)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.unfollow(kind, ids))
+          : Promise.resolve(null),
       add: (key, entries, o) =>
-        browser ? lazyFeatures().then((f) => f.preferences.add(key, entries, o)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.add(key, entries, o))
+          : Promise.resolve(null),
       remove: (key, values) =>
-        browser ? lazyFeatures().then((f) => f.preferences.remove(key, values)) : Promise.resolve(null),
+        browser
+          ? lazyFeatures().then((f) => f.preferences.remove(key, values))
+          : Promise.resolve(null),
       hide: (ids, o) =>
         browser ? lazyFeatures().then((f) => f.preferences.hide(ids, o)) : Promise.resolve(null),
       hiddenItems: (o) =>
         browser ? lazyFeatures().then((f) => f.preferences.hiddenItems(o)) : Promise.resolve(null),
-
     },
     messages: {
       list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
@@ -1092,11 +1111,8 @@ export const track: TrackFn<RegisteredEvents> = (
   attrs?: Attrs,
   options?: TrackOptions,
 ) => need().track(name, attrs, options);
-export const identify = (
-  ids: { accountId: string },
-  traits?: Attrs,
-  options?: IdentifyOptions,
-) => need().identify(ids, traits, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
@@ -1127,7 +1143,8 @@ export const featuresLabelled = (
 const noRecs = (): RecItems => withResponse<RecItem[], RecResponse>([]) as RecItems;
 
 export const recommend = (o: RecommendOpts): Promise<RecItems> => need().recommend(o);
-export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => need().recommendBatch(o);
+export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> =>
+  need().recommendBatch(o);
 export const recommendPages = (
   o: Omit<RecommendOpts, "paging" | "cursor">,
 ): AsyncGenerator<RecItems, void, undefined> => need().recommendPages(o);
@@ -1186,9 +1203,11 @@ export const hideBrand = (brands: string | string[]) => need().preferences.hideB
 /** Adds owners to `hidden_owners` (shorthand for `preferences.hideOwner`). */
 export const hideOwner = (owners: string | string[]) => need().preferences.hideOwner(owners);
 /** Follows owners, brands or categories (shorthand for `preferences.follow`). */
-export const follow = (kind: FollowKind, ids: string | string[]) => need().preferences.follow(kind, ids);
+export const follow = (kind: FollowKind, ids: string | string[]) =>
+  need().preferences.follow(kind, ids);
 /** Stops following (shorthand for `preferences.unfollow`). */
-export const unfollow = (kind: FollowKind, ids: string | string[]) => need().preferences.unfollow(kind, ids);
+export const unfollow = (kind: FollowKind, ids: string | string[]) =>
+  need().preferences.unfollow(kind, ids);
 /** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
 export const messages = {
   list: (o?: { limit?: number }) => need().messages.list(o),

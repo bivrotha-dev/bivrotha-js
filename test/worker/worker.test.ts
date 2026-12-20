@@ -231,8 +231,7 @@ describe("the built worker file", () => {
   // that the page-only modules are not in it and that it runs with none of those globals (below).
   it("has no auto-capture code", async () => {
     const code = await bundle();
-    for (const word of ["autocapture", "querySelector"])
-      expect(code, word).not.toContain(word);
+    for (const word of ["autocapture", "querySelector"]) expect(code, word).not.toContain(word);
   });
 
   it("loads and delivers in a bare context with none of those globals", async () => {

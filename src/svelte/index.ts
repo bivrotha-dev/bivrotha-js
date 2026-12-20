@@ -185,10 +185,8 @@ export const profileResultStore = (
 ): ResultStore<FeatureMap> => resultStore<FeatureMap>(i, () => i.features(patterns), {}, "profile");
 
 /** Ranked items as a result; `[]` without personalization consent. */
-export const recommendationsResultStore = (
-  i: Instance,
-  o: RecommendOpts,
-): ResultStore<RecItem[]> => resultStore<RecItem[]>(i, async () => [...(await i.recommend(o))], []);
+export const recommendationsResultStore = (i: Instance, o: RecommendOpts): ResultStore<RecItem[]> =>
+  resultStore<RecItem[]>(i, async () => [...(await i.recommend(o))], []);
 
 /** In-app messages (unread first) as a result; `markRead` writes, then reads again. */
 export const messagesStore = (

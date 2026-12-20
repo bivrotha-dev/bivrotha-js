@@ -30,8 +30,13 @@ function docOf(s: JsonSchema, pad: string): string {
   const d = s.description?.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
   if (!s.deprecated) return doc(d, pad);
   const use = s["x-bv-replacement"] ? ` Use ${s["x-bv-replacement"]} instead.` : "";
-  const sunset = s["x-bv-sunset"] ? ` Stops being accepted after ${s["x-bv-sunset"].slice(0, 10)}.` : "";
-  const lines = [...(d ? [d] : []), `@deprecated${use || sunset ? "" : " This is deprecated."}${use}${sunset}`];
+  const sunset = s["x-bv-sunset"]
+    ? ` Stops being accepted after ${s["x-bv-sunset"].slice(0, 10)}.`
+    : "";
+  const lines = [
+    ...(d ? [d] : []),
+    `@deprecated${use || sunset ? "" : " This is deprecated."}${use}${sunset}`,
+  ];
   // the same layout as the CLI's emitters, so one plan writes one file
   if (lines.length === 1) return `${pad}/** ${lines[0]} */\n`;
   return `${pad}/**\n${lines.map((l) => `${pad} * ${l}`).join("\n")}\n${pad} */\n`;
@@ -136,11 +141,7 @@ function marked(r: RegistryRow): JsonSchema {
 /** Registry rows (or bare schemas with `title`) to schemas, oldest version first so the latest wins. */
 export function fromRegistry(rows: (RegistryRow | JsonSchema)[]): JsonSchema[] {
   return rows
-    .map((r) =>
-      "eventName" in r
-        ? { v: r.version, s: marked(r) }
-        : { v: 0, s: r as JsonSchema },
-    )
+    .map((r) => ("eventName" in r ? { v: r.version, s: marked(r) } : { v: 0, s: r as JsonSchema }))
     .sort((a, b) => a.v - b.v)
     .map((r) => r.s);
 }

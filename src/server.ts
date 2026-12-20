@@ -19,7 +19,6 @@ import type {
 } from "./full";
 
 export { capturable } from "./autocapture/index";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type CmpApi,
   cmpGate,
@@ -40,6 +39,7 @@ export { canonicalPurpose, PURPOSES } from "./core/purpose";
 export { globMatch } from "./core/rules";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
+export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export type {
   FeatureMap,
   FullOptions,
@@ -61,21 +61,21 @@ export type {
   RecBatchError,
   RecItem,
   RecItems,
-  RecommendAlwaysField,
-  RecommendBatchOpts,
-  RecommendAttributeMatch,
-  RecommendFallback,
-  RecommendMixEntry,
   RecMixServed,
-  RecommendFilters,
-  RecommendRange,
+  RecommendAlwaysField,
+  RecommendAttributeMatch,
   RecommendationClickedProps,
   RecommendationShownProps,
+  RecommendBatchOpts,
+  RecommendFallback,
   RecommendField,
+  RecommendFilters,
+  RecommendMixEntry,
   RecommendOpts,
   RecommendPreferenceRule,
-  RecommendSession,
+  RecommendRange,
   RecommendReasonCode,
+  RecommendSession,
   RemovedItem,
   SlotOptions,
 } from "./full";
@@ -168,7 +168,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       setSubscription: none,
       resume: none,
     },
-    messages: { list: async () => [], markRead: async () => 0, count: async () => 0, track: async () => 0 },
+    messages: {
+      list: async () => [],
+      markRead: async () => 0,
+      count: async () => 0,
+      track: async () => 0,
+    },
     flag: (async (_k: string, o?: { fallback?: string }) =>
       o?.fallback ?? "control") as Instance<E>["flag"],
     flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
@@ -222,7 +227,13 @@ export const flagSync: Instance["flagSync"] = (key, o) => main.flagSync(key, o);
 export const flagValueSync: Instance["flagValueSync"] = main.flagValueSync;
 export const flagsReady = () => main.flagsReady();
 export const featuresSync = (_patterns: string[]) => ({});
-export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean | "display"; locale?: string; explainLocale?: string }) => none();
+export const profile = (_o?: {
+  include?: string[];
+  keys?: string[];
+  explain?: boolean | "display";
+  locale?: string;
+  explainLocale?: string;
+}) => none();
 export const nextQuestions = (_o?: unknown) => none();
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();

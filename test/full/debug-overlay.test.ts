@@ -72,7 +72,9 @@ describe("debug overlay is off by default (DX-27)", () => {
     const i = make();
     await tick();
     expect(panel()).not.toBeNull();
-    const call = fetchMock.mock.calls.map(([u]) => String(u)).find((u) => u.includes("/v1/debug-token"));
+    const call = fetchMock.mock.calls
+      .map(([u]) => String(u))
+      .find((u) => u.includes("/v1/debug-token"));
     expect(call).toContain("k=pk");
     expect(call).toContain("t=tok.1.2");
     i.destroy();

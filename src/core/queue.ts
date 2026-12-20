@@ -133,10 +133,7 @@ export function kvBackend(
               const rest = parse(id, raw).filter((x) => !gone.has(x.eventId));
               if (rest.length === 0) return store.remove(nameOf(id));
               const at = rest[0]?.at ?? 0;
-              return store.set(
-                nameOf(id),
-                JSON.stringify({ at, items: rest.map((x) => x.event) }),
-              );
+              return store.set(nameOf(id), JSON.stringify({ at, items: rest.map((x) => x.event) }));
             }),
           );
           continue;
@@ -263,11 +260,13 @@ export class Queue {
     const locks = locksApi();
     if (locks) {
       locks
-        .request(`${this.ns}tab.${this.tabId}`, () =>
-          new Promise<void>((r) => {
-            if (this.released) r();
-            else this.unlock = r;
-          }),
+        .request(
+          `${this.ns}tab.${this.tabId}`,
+          () =>
+            new Promise<void>((r) => {
+              if (this.released) r();
+              else this.unlock = r;
+            }),
         )
         .catch(() => {});
     }
@@ -304,7 +303,10 @@ export class Queue {
       .request(`${this.ns}adopt`, { ifAvailable: true }, async (lock) => {
         if (lock) await run();
       })
-      .then(() => {}, (e) => this.onError(e));
+      .then(
+        () => {},
+        (e) => this.onError(e),
+      );
   }
 
   /** Is the tab dead: its lock is free (or, without Web Locks, its records are old). */
@@ -312,8 +314,10 @@ export class Queue {
     if (tabId === "") return true; // the shared key of an older SDK
     const locks = locksApi();
     if (!locks) return Date.now() - at > STALE_MS;
-    return (await locks.request(`${this.ns}tab.${tabId}`, { ifAvailable: true }, async (l) =>
-      l !== null,
+    return (await locks.request(
+      `${this.ns}tab.${tabId}`,
+      { ifAvailable: true },
+      async (l) => l !== null,
     )) as boolean;
   }
 

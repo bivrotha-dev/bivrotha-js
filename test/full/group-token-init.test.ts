@@ -23,8 +23,8 @@ describe("groupToken init option (MK-8)", () => {
   });
   it("is absent without a token and needs the group with one", () => {
     expect(createInstance({ propertyKey: "bvp_x", disabled: true }).groupReads).toBeUndefined();
-    expect(() => createInstance({ propertyKey: "bvp_x", groupToken: "g1.a.b", disabled: true })).toThrow(
-      TypeError,
-    );
+    expect(() =>
+      createInstance({ propertyKey: "bvp_x", groupToken: "g1.a.b", disabled: true }),
+    ).toThrow(TypeError);
   });
 });

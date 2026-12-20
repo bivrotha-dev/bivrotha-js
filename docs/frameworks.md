@@ -45,21 +45,21 @@ import {
 or `name` changes). Or pass `instance={bv}` to use one you created, for example a typed
 `createInstance<Events>()`; the provider never destroys an instance it did not create.
 
-| Hook                                                   | Value                                            |
-| ------------------------------------------------------ | ------------------------------------------------ |
-| `useFlag(key, fallback = "control")`                   | variant                                          |
-| `useFlagValue<T>(key, fallback: T, opts?)`             | typed flag value (boolean, number, string, JSON) |
-| `useProfile(patterns = ["*"])`                         | feature map                                      |
-| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                |
-| `useFlagResult(key, fallback, { suspense? })`          | `Result<string>`                                 |
-| `useFlagValueResult<T>(key, fallback, opts)`           | `Result<T>`                                      |
-| `useProfileResult(patterns, { suspense? })`            | `Result<FeatureMap>`                             |
-| `useRecommendationsResult(opts, { suspense? })`        | `Result<RecItem[]>`                              |
-| `useMessages({ limit, suspense })`                     | `Result<InAppMessage[]>` + `markRead`, `refresh` |
+| Hook                                                   | Value                                                                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `useFlag(key, fallback = "control")`                   | variant                                                                                             |
+| `useFlagValue<T>(key, fallback: T, opts?)`             | typed flag value (boolean, number, string, JSON)                                                    |
+| `useProfile(patterns = ["*"])`                         | feature map                                                                                         |
+| `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                                                                   |
+| `useFlagResult(key, fallback, { suspense? })`          | `Result<string>`                                                                                    |
+| `useFlagValueResult<T>(key, fallback, opts)`           | `Result<T>`                                                                                         |
+| `useProfileResult(patterns, { suspense? })`            | `Result<FeatureMap>`                                                                                |
+| `useRecommendationsResult(opts, { suspense? })`        | `Result<RecItem[]>`                                                                                 |
+| `useMessages({ limit, suspense })`                     | `Result<InAppMessage[]>` + `markRead`, `refresh`                                                    |
 | `usePreferences({ suspense })`                         | `Result<Record<string, unknown> \| null>` + `set`, `clear`, `notInterested`, `hideBrand`, `refresh` |
-| `useConsent()`                                         | `{ analytics, personalization }`                 |
-| `useTrack()`                                           | stable `track`, typed by `bivrotha generate`     |
-| `useBivrotha()`                                        | the instance or null                             |
+| `useConsent()`                                         | `{ analytics, personalization }`                                                                    |
+| `useTrack()`                                           | stable `track`, typed by `bivrotha generate`                                                        |
+| `useBivrotha()`                                        | the instance or null                                                                                |
 
 ### Loading and error state
 
@@ -89,7 +89,9 @@ function Steps2() {
   const { data } = useFlagValueResult("checkout_cfg", { steps: 3 }, { suspense: true });
   return <Steps count={data.steps} />;
 }
-<Suspense fallback={<Spinner />}><Steps2 /></Suspense>;
+<Suspense fallback={<Spinner />}>
+  <Steps2 />
+</Suspense>;
 ```
 
 Vue returns the same shape as a ref (`const cfg = bv.useFlagValueResult("checkout_cfg", { steps: 3 })`,

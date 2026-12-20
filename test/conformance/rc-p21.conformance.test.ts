@@ -1,8 +1,8 @@
 // The recommendPages section of the one conformance file (RC-50): sdk/conformance.d/rc-p21.json.
 import { expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
-import { pagesOf } from "../../src/core/recs";
 import { failed } from "../../src/core/errors";
+import { pagesOf } from "../../src/core/recs";
 import { createFeatures } from "../../src/features/index";
 
 interface Case {

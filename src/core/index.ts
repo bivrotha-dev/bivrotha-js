@@ -1,9 +1,9 @@
 import { type Client, createClient } from "./client";
 import type {
   Attrs,
+  FlushOptions,
   GroupContext,
   IdentifyOptions,
-  FlushOptions,
   InitOptions,
   RegisteredEvents,
   SendOptions,
@@ -43,11 +43,8 @@ export const track: TrackFn<RegisteredEvents> = (
   if (schema) void import("./validate").then((m) => m.warnInvalid(schema, name, attrs, c.log));
   c.track(name, attrs, options);
 };
-export const identify = (
-  ids: { accountId: string },
-  traits?: Attrs,
-  options?: IdentifyOptions,
-) => need().identify(ids, traits, options);
+export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
+  need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);

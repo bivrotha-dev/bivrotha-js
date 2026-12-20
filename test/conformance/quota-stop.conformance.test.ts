@@ -14,8 +14,8 @@ type Case = {
   steps: { do: string; name?: string; ms?: number }[];
   expect: { requests: number; queued?: number; errors?: unknown[]; warnings?: number };
 };
-const cases = (fragment as unknown as { quotaStop: { cases: Case[] } }).quotaStop.cases.filter((c) =>
-  c.scopes.includes("browser"),
+const cases = (fragment as unknown as { quotaStop: { cases: Case[] } }).quotaStop.cases.filter(
+  (c) => c.scopes.includes("browser"),
 );
 
 const granted: ConsentGate = { status: () => "granted", subscribe: () => () => {} };

@@ -115,8 +115,7 @@ export function groupClient(o: GroupClientOptions): GroupClient {
   const qs = (opts?: { purpose?: string }) =>
     opts?.purpose ? `?purpose=${encodeURIComponent(opts.purpose)}` : "";
   return {
-    subject: (s, opts) =>
-      call("GET", `/subjects/${encodeURIComponent(s)}${qs(opts)}`),
+    subject: (s, opts) => call("GET", `/subjects/${encodeURIComponent(s)}${qs(opts)}`),
     async subjects(list, opts) {
       if (list.length < 1 || list.length > MAX_GROUP_SUBJECTS)
         throw new RangeError(`subjects takes 1 to ${MAX_GROUP_SUBJECTS} people`);
@@ -125,8 +124,7 @@ export function groupClient(o: GroupClientOptions): GroupClient {
       });
       return r.results;
     },
-    setSubjectTraits: (s, traits) =>
-      call("PUT", `/subjects/${encodeURIComponent(s)}`, { traits }),
+    setSubjectTraits: (s, traits) => call("PUT", `/subjects/${encodeURIComponent(s)}`, { traits }),
     read: (opts) => call("GET", qs(opts)),
     analytics: (query) => call("POST", "/analytics/query", query),
   };

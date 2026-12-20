@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import suite from "../../../conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, SdkError } from "../../src/core/types";
-import { queueKeys, queued } from "../support/queue-keys";
+import { queued, queueKeys } from "../support/queue-keys";
 
 type Case = {
   name: string;

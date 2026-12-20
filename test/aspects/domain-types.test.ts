@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { ApparelAspectKey, ApparelAspects } from "../../src/aspects/apparel";
-import type { MarketplaceSellerAspects } from "../../src/aspects/marketplace_seller";
-import type { AspectValues } from "../../src/aspects/index";
 import type { AspectKey } from "../../src/aspects";
+import type { ApparelAspectKey, ApparelAspects } from "../../src/aspects/apparel";
+import type { AspectValues } from "../../src/aspects/index";
+import type { MarketplaceSellerAspects } from "../../src/aspects/marketplace_seller";
 
 // These are type tests: `tsc --noEmit -p .` (pnpm typecheck) is what fails when one breaks. The
 // `@ts-expect-error` lines must stay errors; if a type loosens, tsc reports the unused directive.
@@ -55,8 +55,8 @@ describe("per-domain aspect types (PF-58)", () => {
     const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
     expect(pkg.exports["./aspects/*"].types).toBe("./dist/types/aspects/*.d.ts");
     // `./aspects/apparel` resolves to dist/types/aspects/apparel.d.ts, which tsc writes from this file
-    expect(readFileSync(new URL("../../src/aspects/apparel.ts", import.meta.url), "utf8")).toContain(
-      "export interface ApparelAspects",
-    );
+    expect(
+      readFileSync(new URL("../../src/aspects/apparel.ts", import.meta.url), "utf8"),
+    ).toContain("export interface ApparelAspects");
   });
 });
