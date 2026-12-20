@@ -602,7 +602,7 @@ export function createClient(opts: InitOptions): Client {
     } catch {
       // storage blocked: the halt lasts for this page only
     }
-    const { region, endpoint } = halted;
+    const { region, endpoint: moved } = halted;
     log.warn(
       `wrong_region: this property's data lives in "${region}"; set region: "${region}"`,
     );
@@ -610,13 +610,13 @@ export function createClient(opts: InitOptions): Client {
       opts.onError?.({
         kind: "wrong_region",
         error: new BivrothaError(
-          `wrong_region: use ${endpoint}`,
+          `wrong_region: use ${moved}`,
           421,
           "wrong_region",
           body,
         ),
         region,
-        endpoint,
+        endpoint: moved,
       });
     } catch (e) {
       log.error("onError threw", e);
@@ -1086,7 +1086,7 @@ export function createClient(opts: InitOptions): Client {
         sessionId,
         ...(opts.app ? { app: opts.app } : {}),
         ...(landing ? { campaign: landing } : {}),
-        ...((to?.role ?? role) ? { role: to?.role ?? role } : {}),
+        ...((to?.role ?? role) ? { role: (to?.role ?? role) as string } : {}),
         ...(to?.forSelf !== undefined ? { forSelf: to.forSelf } : {}),
         ...(to?.recipient ? { recipient: to.recipient } : {}),
         ...(to?.wearer ? { wearer: to.wearer } : {}),

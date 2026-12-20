@@ -121,6 +121,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       topics: async () => ({ topics: [], channels: [] }),
       setTopic: none,
       pause: none,
+      setSubscription: none,
       resume: none,
     },
     messages: { list: async () => [], markRead: async () => 0 },

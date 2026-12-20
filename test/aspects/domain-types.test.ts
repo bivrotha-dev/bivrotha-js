@@ -28,17 +28,19 @@ describe("per-domain aspect types (PF-58)", () => {
     const t = {
       // @ts-expect-error a boolean aspect takes a boolean
       "marketplace_seller.is_seller": "yes",
+    } satisfies MarketplaceSellerAspects;
+    const u = {
       // @ts-expect-error a misspelt key of a known domain
       "marketplace_seller.fulfilment_methd": "self_ship",
     } satisfies MarketplaceSellerAspects;
-    expect(Object.keys(t)).toHaveLength(2);
+    expect(Object.keys(t).length + Object.keys(u).length).toBe(2);
   });
 
   it("the key type of a domain is the keys of its interface, and is one of the AspectKey union", () => {
-    const k: ApparelAspectKey = "apparel.top_size";
+    const k: ApparelAspectKey = "apparel.top_size_alpha";
     const all: AspectKey = k;
-    const a: ApparelAspects = { [k]: undefined } as ApparelAspects;
-    expect(all).toBe("apparel.top_size");
+    const a: ApparelAspects = { [k]: "m" };
+    expect(all).toBe("apparel.top_size_alpha");
     expect(a).toBeDefined();
   });
 

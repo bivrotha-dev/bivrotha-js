@@ -7,8 +7,8 @@ export type ServerTiming = { edgeMs: number; engineMs: number };
 export type ReadMeta = { fallback?: "deadline"; serverTiming?: ServerTiming };
 
 /** The query suffix and abort signal for `timeoutMs` (20..3000); a RangeError before any call otherwise. */
-export function deadline(ms?: number): { qs: string; signal?: AbortSignal } {
-  if (ms === undefined) return { qs: "" };
+export function deadline(ms?: number): { qs: string; signal: AbortSignal | null } {
+  if (ms === undefined) return { qs: "", signal: null };
   if (!Number.isInteger(ms) || ms < 20 || ms > 3000)
     throw new RangeError("timeoutMs must be an integer from 20 to 3000");
   return { qs: `&timeoutMs=${ms}`, signal: AbortSignal.timeout(ms + 50) };

@@ -124,7 +124,7 @@ export function startHandoff(host: HandoffHost, o: HandoffOptions): () => void {
     if (cur && Date.now() - cur.at < FRESH_MS) return cur;
     const p: Prepared = { at: Date.now(), done: Promise.resolve(undefined) };
     p.done = issue(audience).then((t) => {
-      p.token = t;
+      if (t) p.token = t;
       return t;
     });
     prepared.set(audience, p);
