@@ -12,6 +12,21 @@ export interface OverlaySource {
   diagnostics?(): Diagnostics;
   /** Test mode: the panel carries a fixed TEST MODE badge. */
   test?: boolean;
+  /** `debugOverlay.traceLinks`: the debugger's address (RemoteConfig.debuggerUrl); event rows link to it. */
+  traceUrl?: () => string | undefined;
+}
+
+/** `<debugger>?event=<id>`, only for an http(s) address: the remote config is not trusted as a link. */
+export function traceLink(base: string | undefined, eventId: string): string | undefined {
+  if (!base || !eventId) return undefined;
+  try {
+    const u = new URL(base);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+    u.searchParams.set("event", eventId);
+    return u.toString();
+  } catch {
+    return undefined;
+  }
 }
 
 // Defined in ./index so the full entry can ask without loading this module (it stays a lazy chunk).
@@ -155,7 +170,7 @@ export function mountOverlay(src: OverlaySource, max = 50): () => void {
   }
   root.append(panel);
   const $ = (id: string) => slots[id] as HTMLElement;
-  const sent: { line: string; id: string }[] = [];
+  const sent: { line: string; id: string; eventId: string }[] = [];
   const json = (v: unknown) => JSON.stringify(v, null, 1);
   const refresh = () => {
     const d = src.diagnostics?.();
@@ -174,7 +189,17 @@ export function mountOverlay(src: OverlaySource, max = 50): () => void {
     const rows = $("e");
     rows.textContent = sent.length ? "" : "(none yet)";
     for (const r of sent) {
-      const row = make("div", ["r"], r.line);
+      const row = make("div", ["r"]);
+      const href = traceLink(src.traceUrl?.(), r.eventId);
+      if (href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.style.setProperty("color", "inherit");
+        a.textContent = r.line;
+        row.append(a);
+      } else row.textContent = r.line;
       if (r.id) {
         const copy = make("button", ["b", "cb"], `id ${r.id.slice(0, 8)} copy`);
         copy.type = "button";
@@ -206,6 +231,7 @@ export function mountOverlay(src: OverlaySource, max = 50): () => void {
       sent.unshift({
         line: `${e.occurredAt.slice(11, 19)} ${e.eventName} ${json(e.attributes)}`,
         id: requestId,
+        eventId: e.eventId,
       });
     sent.length = Math.min(sent.length, max);
     refresh();

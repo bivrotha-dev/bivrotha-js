@@ -265,8 +265,11 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
    * only a link minted with POST /api/v1/properties/{id}/debug-links (`?bv_debug=<token>`);
    * `false` never. Also opened by the remote config `debugOverlay: true` with `?bv_debug=1`, by a
    * signed link, and by `localStorage.bv_debug = "1"` set in the developer's own console.
+   * `{ traceLinks: true }` is `true` and also turns each event row into a link to its trace in the
+   * dashboard debugger (it needs the remote config's `debuggerUrl`; the link opens for people signed
+   * in to the dashboard).
    */
-  debugOverlay?: boolean | "signed";
+  debugOverlay?: boolean | "signed" | { traceLinks?: boolean };
 }
 
 /**
@@ -733,6 +736,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           profile,
           test: opts.test === true,
           diagnostics,
+          traceUrl:
+            typeof opts.debugOverlay === "object" && opts.debugOverlay.traceLinks
+              ? () => c.config()?.debuggerUrl
+              : undefined,
         });
       });
     // One decision per page: the URL value alone never opens it (DX-27).
@@ -748,7 +755,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         } catch {
           // storage blocked: the other enablers still work
         }
-        if (raw === "1" && (mode === true || c.config().debugOverlay === true)) open = true;
+        if (raw === "1" && (mode === true || typeof mode === "object" || c.config().debugOverlay === true))
+          open = true;
       }
       if (!open && raw && raw !== "1") {
         overlayDecided = true; // one check of the token, whatever the answer

@@ -698,6 +698,11 @@ export interface RemoteConfig {
    * deletion requests there). Filled by the edge from its configuration; not set in the dashboard.
    */
   rightsPortal?: string;
+  /**
+   * The dashboard debugger's address (`https://app.example/developers/debugger`). The debug overlay
+   * links each event to `<debuggerUrl>?event=<eventId>` when `debugOverlay.traceLinks` is on.
+   */
+  debuggerUrl?: string;
 }
 
 /** The guidance for one SDK in `RemoteConfig.sdkVersions`. */
