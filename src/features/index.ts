@@ -354,7 +354,7 @@ export interface RecommendOpts {
   slot?: string;
   catalog?: string;
   /** for_you, similar, bought_together, viewed_together, trending, new_for_you, recently_viewed,
-   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with, visually_similar (items whose vector is closest to the anchor's or to `vector`; kebab case accepted), for_query (text search over `query`, widened by taxonomy), saved_search_matches (new items that matched the subject's saved searches: `since` RFC 3339, `savedSearchIds`; the answer's `nextSince` is the next `since`; reasons `saved_search`, `query_match`). */
+   * popular_in_segment, back_in_stock, price_dropped, popular, newest, recently_updated, lookalike, from_followed, ending_soon (items whose availableUntil is within 72 hours, soonest first), more_from_owner, bundle_with, visually_similar (items whose vector is closest to the anchor's or to `vector`; kebab case accepted), for_query (text search over `query`, widened by taxonomy), saved_search_matches (new items that matched the subject's saved searches: `since` RFC 3339, `savedSearchIds`; the answer's `nextSince` is the next `since`; reasons `saved_search`, `query_match`), next_best (a catalog of actions: the ones the person is eligible for and has not done, by how much taking them lifted reaching their goal; the answer's items carry `expectedLift`). */
   strategy?: string;
   /** Anchor item for similar / viewed_together / bought_together / more_from_owner. */
   itemId?: string;
@@ -660,7 +660,8 @@ export type RecommendReasonCode =
   | "session"
   | "complements"
   | "query_match"
-  | "saved_search";
+  | "saved_search"
+  | "next_best";
 /** Lookalike query options (POST /v1/lookalike, docs/lookalikes.md); nothing is added for you. */
 export interface LookalikeOpts {
   /** Omit for an anonymous, context-only query (no identifier leaves the browser). A known user
