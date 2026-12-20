@@ -65,8 +65,7 @@ for (const c of cases) {
       else throw new Error(`unknown step ${s.do}`);
     }
     expect(fetchMock).toHaveBeenCalledTimes(c.expect.requests);
-    if (c.expect.queued !== undefined)
-      expect(queued()).toHaveLength(c.expect.queued);
+    if (c.expect.queued !== undefined) expect(queued()).toHaveLength(c.expect.queued);
     if (c.expect.errors) expect(errors).toMatchObject(c.expect.errors);
     if (c.expect.warnings !== undefined) expect(warn).toHaveBeenCalledTimes(c.expect.warnings);
     if (c.resumeAfterMs !== undefined) {
