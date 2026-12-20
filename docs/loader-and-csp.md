@@ -75,14 +75,14 @@ the gzip budgets of `.size-limit.json`:
 <!-- facts:bundle-budget:start -->
 | Bundle | Files | Budget (gzip) |
 | --- | --- | --- |
-| core | `dist/core.js` | 7 KB |
-| full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 20 KB |
-| features (lazy) | `dist/features.js` | 3 KB |
-| worker (service workers, with the DOM-less client, flags and reads) | `dist/worker.js` | 9 KB |
+| core (with its lazy chunks; the first download is held to 7 KB by the build) | `dist/core.js` | 28 KB |
+| full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 58 KB |
+| features (lazy) | `dist/features.js` | 6 KB |
+| worker (service workers, with the DOM-less client, flags and reads) | `dist/worker.js` | 35 KB |
 | storage adapters | `dist/storage.js` | 2 KB |
-| full, single file | `dist/full.single.js` | 20 KB |
-| script tag core (bivrotha.core.global.js) | `dist/bivrotha.core.global.js` | 9 KB |
-| script tag (bivrotha.global.js) | `dist/bivrotha.global.js` | 16 KB |
+| full, single file | `dist/full.single.js` | 46 KB |
+| script tag core (bivrotha.core.global.js) | `dist/bivrotha.core.global.js` | 36 KB |
+| script tag (bivrotha.global.js) | `dist/bivrotha.global.js` | 47 KB |
 <!-- facts:bundle-budget:end -->
 
 The manifest also carries those limits (`budget`) and is attached to each GitHub release. It ships
