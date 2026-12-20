@@ -25,6 +25,11 @@ describe("profile options", () => {
     expect(() => q({ locale: "en US" })).toThrow(/locale is/);
   });
 
+  it("accepts computed.meta beside the sections (PF-89)", () => {
+    expect(q({ include: ["computed.meta"] })).toEqual({ include: "computed.meta" });
+    expect(() => q({ include: ["computed.nope" as never] })).toThrow(/unknown section/);
+  });
+
   it("become the API's query parameters", () => {
     expect(
       q({
