@@ -380,6 +380,8 @@ export interface RecMeta {
   /** `session.persist`: the preference keys written, or why none were. */
   persisted?: { keys?: string[]; error?: string };
   personalized?: boolean;
+  /** `spend_cap`: the org's spend cap is reached with `onCap: "non_personal"`: the answer read no profile and was not counted (OP-38). */
+  reason?: "spend_cap";
 }
 /**
  * recommend()'s answer: the items as an array (iterable, `.map`, `.length`) that also carries the
