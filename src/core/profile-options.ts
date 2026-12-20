@@ -3,7 +3,7 @@
 
 /** The sections of a profile document; `audience` is accepted as `segments`. The browser view never has `identities`. `aspects` and `affinities` are returned only when asked for. */
 export type ProfileSection =
-  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "milestones" | "automation" | "aspects" | "affinities" | "state" | "freshness";
+  | "traits" | "preferences" | "interests" | "segments" | "predictions" | "flags" | "consent" | "activity" | "identities" | "computed" | "groups" | "behavior" | "milestones" | "automation" | "aspects" | "affinities" | "state" | "freshness" | "completeness";
 
 /** How an aspect value is known: where it came from. */
 export type AspectSource =
@@ -32,6 +32,12 @@ export interface AspectValue {
   from?: string[];
   /** Only with `explain`: why the value is there. */
   explain?: Record<string, unknown>;
+  /** The org's label for the aspect, else the standard one (PF-122). */
+  label?: string;
+  /** The aspect's domain, such as `apparel`. */
+  domain?: string;
+  /** True on an aspect the person asked us not to hold or infer: `value` is null (PF-122). */
+  unknown?: boolean;
 }
 
 /** The `aspects` section: aspect key to value. */
@@ -86,6 +92,11 @@ export interface ProfileDocumentOptions {
    * @since unreleased
    */
   property?: string;
+  /**
+   * A number 0..1 (PF-121): leave out every trait, aspect, preference, interest and affinity held
+   * below this confidence now, after decay. A stated value is 1 and never decays.
+   */
+  minConfidence?: number;
   /** Which interests `interests` lists: `"buy"` (default, the visitor's taste), `"sell"`, `"source"` or `"all"`. */
   interestContext?: "buy" | "sell" | "source" | "all";
   interests?: InterestOptions;
@@ -122,6 +133,7 @@ const SECTIONS: readonly string[] = [
   "affinities",
   "state",
   "freshness",
+  "completeness",
 ];
 
 const fail = (m: string): never => {
@@ -156,6 +168,10 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
       fail('property is "self" or a property id');
     q.set("property", o.property);
   }
+  if (o.minConfidence !== undefined) {
+    if (!(o.minConfidence >= 0 && o.minConfidence <= 1)) fail("minConfidence is a number 0..1");
+    q.set("minConfidence", String(o.minConfidence));
+  }
   if (o.interestContext !== undefined) {
     if (!["buy", "sell", "source", "all"].includes(o.interestContext))
       fail('interestContext is "buy", "sell", "source" or "all"');
@@ -187,4 +203,53 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
     q.set("afterEvent", o.afterEvent);
     if (o.waitMs !== undefined) q.set("waitMs", int("waitMs", o.waitMs, 0, 2000));
   }
+}
+
+/** One aspect worth asking the visitor next (PF-119). */
+export interface NextQuestion {
+  key: string;
+  domain: string;
+  label: string;
+  type: string;
+  /** The allowed answers of an enum aspect; null for the other types. */
+  values: string[] | null;
+  /** What the answer would add to the profile; larger asks first. */
+  score: number;
+  /** The aspects the answer would help fill in, strongest first (at most 5). */
+  unlocks: string[];
+  reason: "unknown" | "low_confidence";
+}
+
+/** What `nextQuestions` returns. */
+export interface NextQuestions {
+  subject: string;
+  known: boolean;
+  consent: "stored" | "assumed" | "missing";
+  questions: NextQuestion[];
+}
+
+/** What `nextQuestions()` takes (the browser asks about the current visitor). */
+export interface NextQuestionsOptions {
+  /** Only aspects of these domains. */
+  domain?: string | string[];
+  /** Only aspects of this completeness set. */
+  set?: string;
+  /** Aspect keys to leave out: the ones just asked. At most 100. */
+  exclude?: string[];
+  /** 1..20, default 3. */
+  limit?: number;
+}
+
+/** Adds the options to the query of GET /v1/profiles/{subject}/next-questions; throws a RangeError on a bad value. */
+export function applyNextQuestionsOptions(q: URLSearchParams, o: NextQuestionsOptions = {}): void {
+  const list = (name: string, v: string | string[], max: number) => {
+    const a = Array.isArray(v) ? v : [v];
+    if (a.length > max || a.some((x) => !x || x.includes(",")))
+      fail(`${name} takes 1..${max} names, no comma`);
+    q.set(name, a.join(","));
+  };
+  if (o.domain !== undefined) list("domain", o.domain, 50);
+  if (o.set !== undefined) q.set("set", o.set);
+  if (o.exclude?.length) list("exclude", o.exclude, 100);
+  if (o.limit !== undefined) q.set("limit", int("limit", o.limit, 1, 20));
 }

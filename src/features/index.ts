@@ -7,7 +7,13 @@ import type {
 } from "../core/edge-types.gen";
 import type { failed } from "../core/errors";
 import { withResponse } from "../core/recs";
-import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profile-options";
+import {
+  applyNextQuestionsOptions,
+  applyProfileOptions,
+  type NextQuestions,
+  type NextQuestionsOptions,
+  type ProfileDocumentOptions,
+} from "../core/profile-options";
 import { ROUTES } from "../core/routes.gen";
 import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 import { globMatch } from "../core/rules";
@@ -887,6 +893,24 @@ export function createFeatures(ctx: FeaturesCtx) {
     return doc;
   }
 
+  /**
+   * The aspects worth asking the current visitor next, ranked by what the answer would add to the
+   * profile (PF-119). Null without personalization consent or before an anonymous id exists;
+   * `consent: "missing"` answers no questions. Write the answer with `preferences.set({ aspects: { [key]: value } })`.
+   */
+  async function nextQuestions(o: NextQuestionsOptions = {}): Promise<NextQuestions | null> {
+    const subject = allowed();
+    if (!subject) return null;
+    const q = withTest(new URLSearchParams({ k: ctx.propertyKey, purpose: "personalization" }));
+    applyNextQuestionsOptions(q, o);
+    const res = await send(
+      "profile",
+      `${base}${ROUTES.profileNextQuestions.replace("{subject}", encodeURIComponent(subject))}?${q}`,
+    );
+    if (!res.ok) return failed(res, "profile");
+    return (await res.json()) as NextQuestions;
+  }
+
   // A person can always see, set and clear what they told us: no personalization grant needed,
   // only an anonymous id (the preference centre works for people who declined profiling).
   const prefUrl = (path = "") => {
@@ -943,10 +967,15 @@ export function createFeatures(ctx: FeaturesCtx) {
     /**
      * Clears what the person told us (`stated`, the default), or `source`: `inferred`, `network`,
      * `all`, or a list such as `inferred,network`. Interests and the read-time inferred category
-     * are not touched.
+     * are not touched. `aspect: "<key>"` removes one entry of the `aspects` preference, back to
+     * "let the data decide" (PF-122).
      */
-    clear: (o: { source?: string } = {}): Promise<PreferencesCleared | null> =>
-      prefCall<PreferencesCleared>("DELETE", undefined, o.source ? { source: o.source } : {}),
+    clear: (o: { source?: string; aspect?: string } = {}): Promise<PreferencesCleared | null> =>
+      prefCall<PreferencesCleared>(
+        "DELETE",
+        undefined,
+        o.aspect ? { aspect: o.aspect } : o.source ? { source: o.source } : {},
+      ),
     /** Recommendations exclude these interests / item ids (`not_interested`). */
     notInterested: (ids: string | string[]): Promise<Preferences | null> =>
       addTo("not_interested", ids),
@@ -1040,5 +1069,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  return { features, featuresLabelled, recommend, recommendBatch, lookalike, lookalikeScore, profile, preferences, messages };
+  return { features, featuresLabelled, recommend, recommendBatch, lookalike, lookalikeScore, profile, nextQuestions, preferences, messages };
 }
