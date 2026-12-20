@@ -10,6 +10,7 @@ import {
 } from "../../../conformance-kit/src/compare";
 import { createClient } from "../../src/core/client";
 import { type BivrothaError, failed } from "../../src/core/errors";
+import { expandBatch } from "../core/wire";
 import { globMatch, redact, rejectReason } from "../../src/core/rules";
 import type { Attrs, ConsentGate, ConsentStatus, RemoteConfig } from "../../src/core/types";
 
@@ -79,9 +80,7 @@ const recorded = (): Recorded[] =>
   });
 
 const sentBatches = () =>
-  fetchMock.mock.calls.map(
-    (c) => (JSON.parse(String(c[1]?.body ?? "{}")).events ?? []) as Record<string, unknown>[],
-  );
+  fetchMock.mock.calls.map((c) => expandBatch(JSON.parse(String(c[1]?.body ?? "{}"))));
 
 for (const c of browser.cases.filter((x) => !x.requires?.length)) {
   it(c.name, async () => {
@@ -209,7 +208,11 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
     expect(items.removed).toEqual(want.removed);
     for (const k of ["recId", "strategy", "variant", "fallback", "personalized"] as const)
       expect(items[k], k).toEqual(want[k]);
-    expect(sentRequests(false)).toEqual([c.request]);
+    // the browser adds the visitor's subject (consent granted) and the default limit to the vector's body
+    const body = c.request?.body as Record<string, unknown>;
+    expect(sentRequests(false)).toEqual([
+      { ...c.request, body: { subject: "anon-1", ...body, limit: body.limit ?? 6 } },
+    ]);
   });
 }
 
@@ -295,6 +298,10 @@ for (const c of (
       remoteConfig: false,
       consent: g,
       ...(c.init as object),
+      // the vector names the host's id as a string; the browser option is a function returning it
+      ...(typeof (c.init as { sessionId?: unknown })?.sessionId === "string"
+        ? { sessionId: () => (c.init as { sessionId: string }).sessionId }
+        : {}),
     });
     for (const s of c.steps) {
       if (s.do === "track") cl.track(s.name ?? "e");

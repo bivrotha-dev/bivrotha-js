@@ -10,6 +10,7 @@ type Case = {
     values?: Record<string, unknown>;
     group?: string;
     consent?: object;
+    definitions?: boolean;
     topic?: string;
     channel?: string;
     on?: boolean;
@@ -42,6 +43,7 @@ for (const c of cases) {
     const o = {
       ...(c.call.group ? { group: c.call.group } : {}),
       ...(c.call.consent ? { consent: c.call.consent } : {}),
+      ...(c.call.definitions ? { definitions: true } : {}),
     };
     const out = await {
       "preferences.set": () => p.set(c.call.values ?? {}, o),
