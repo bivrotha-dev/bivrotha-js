@@ -153,6 +153,29 @@ describe("consent gate", () => {
     c.destroy();
   });
 
+  it("a partial withdrawal keeps the queue and sends a notice for just that purpose (CS-35)", () => {
+    const states: Record<string, ConsentStatus> = { analytics: "granted", advertising: "granted" };
+    const subs = new Set<() => void>();
+    const g: ConsentGate = {
+      status: (p) => states[p ?? "analytics"] ?? "unknown",
+      subscribe: (f) => {
+        subs.add(f);
+        return () => subs.delete(f);
+      },
+    };
+    const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });
+    c.track("x");
+    states.advertising = "denied";
+    for (const f of subs) f();
+    expect(localStorage.getItem("bvr_q")).toBeTruthy(); // the analytics event is still wanted
+    expect(localStorage.getItem("bvr_aid")).toBeTruthy(); // the visitor is still known
+    const beacon = navigator.sendBeacon as ReturnType<typeof vi.fn>;
+    const ev = JSON.parse(beacon.mock.calls[0]?.[1]).events[0];
+    expect(ev.eventName).toBe("consent.revoke");
+    expect(ev.attributes.purposes).toEqual(["advertising"]);
+    c.destroy();
+  });
+
   it("GPC denies advertising and leaves analytics to the banner (CS-5)", async () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
