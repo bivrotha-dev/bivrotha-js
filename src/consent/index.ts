@@ -16,7 +16,10 @@ export {
   type CmpApi,
   type CmpGateOptions,
   cmpGate,
+  dntDenies,
   gpcActive,
+  gpcDenies,
+  setDntPolicy,
   setGpcPolicy,
 } from "./gate";
 export { consentGlobals, LEGACY_CONSENT_GLOBALS, registerConsentAlias } from "./legacy";

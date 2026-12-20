@@ -357,10 +357,22 @@ export interface InitOptions {
   /** 0..1 share of visitors whose events are sent (sticky per anonymous id). Default 1. */
   sampleRate?: number;
   /**
-   * Honour Global Privacy Control. true (default) everywhere; false nowhere; or a predicate,
-   * e.g. `() => isCalifornia()`, to honour it per region. Ignoring GPC may be unlawful where it is binding.
+   * Honour Global Privacy Control. Left out (default), the SDK follows the region policy of remote
+   * config: GPC denies the purposes the visitor's region removes for it (advertising, research and
+   * clean_room unless the region row says otherwise), where the region honours it, and analytics
+   * follows your banner. When given, it wins over remote config and keeps the older rule: true
+   * denies every purpose while GPC is on, false ignores the signal, a predicate
+   * (e.g. `() => isCalifornia()`) decides per region. Ignoring GPC may be unlawful where it is binding.
    */
   respectGpc?: boolean | (() => boolean);
+  /**
+   * Read the region's consent policy (GET /v1/sdk-config, no cookie and no id) before the banner is
+   * answered, so that in an opt_out region (the US by default) a purpose the banner has not answered
+   * counts as granted when the region lists it in `defaultPurposes`. Default false: nothing leaves
+   * the page before consent, and an unanswered banner stays "unknown" everywhere. Needs
+   * `remoteConfig` on. "denied" always wins, and GPC / DNT still deny the purposes they remove.
+   */
+  regionConsent?: boolean;
   /** true = "debug". Default "warn" (errors and warnings only). */
   debug?: boolean | LogLevel;
   /** Custom logger; default console. */
@@ -482,8 +494,31 @@ export interface WireEvent {
   actor?: Actor;
 }
 
+/**
+ * The consent policy of the visitor's region, added to the sdk-config answer by the edge (read-only,
+ * resolved per request, never cached by the SDK).
+ */
+export interface RemoteConsent {
+  country: string;
+  subdivision: string;
+  /** The region row that applies (`US`, `CA-QC`, a group, `*`). */
+  policyRegion: string;
+  mode: "opt_in" | "opt_out";
+  /** What a visitor with no stored answer gets (opt_out regions). */
+  defaultPurposes: string[];
+  honorGpc: boolean;
+  /** Purposes a GPC signal denies where honorGpc is true. */
+  gpcRemoves: string[];
+  honorDnt: boolean;
+  /** Purposes navigator.doNotTrack === "1" denies where honorDnt is true. */
+  dntRemoves: string[];
+}
+
+
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
 export interface RemoteConfig {
+  /** The region policy of the caller (read-only; see RemoteConsent). */
+  consent?: RemoteConsent;
   /** Kill switch: false stops all collection for the property. */
   enabled?: boolean;
   /** Events never sent (kill switch per event). Supports `*` globs. */

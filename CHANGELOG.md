@@ -37,6 +37,12 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `preferences.add(key, entries, {ttlDays})`, `preferences.remove`, `preferences.hide(ids)` (also exported as `hide`) and `preferences.hiddenItems({cursor, limit})` (PF-73, PF-75): list preference entries carry their own `weight`, `expiresAt` and `note`; a list past its cap is truncated and the answer's `warnings` has a `truncated` entry. Types `PreferenceEntry`, `TruncatedWarning`, `HiddenItemsPage`.
 - Init option `consentCookie` (`true` = `bvr_consent`, `bvr_<name>_consent` for a named instance, or a cookie name): the granted purposes are written to a first-party cookie as short names, comma separated, at init and on every consent change, and the cookie is deleted when nothing is granted. It holds no identifier and works with any `storage`. `cookieDomain` and `cookieDays` apply. `@bivrotha/react`, `next`, `vue`, `svelte` and the loader snippet pass it through.
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
+- Region policy in remote config (CS-5, CS-6): `RemoteConfig.consent` (type `RemoteConsent`), added by the edge to `GET /v1/sdk-config` per request and never cached. `gpcDenies(purpose)`, `dntDenies(purpose)` and `setDntPolicy(on, removes?)` are exported; `setGpcPolicy(policy, removes?)` takes the purposes the signal removes. `navigator.doNotTrack === "1"` is honoured with the region's `dntRemoves` where the region honours DNT (it was ignored before).
+- `regionConsent` init option (CS-1): read the region's policy before the banner is answered, so an unanswered banner counts as granted for the region's `defaultPurposes` in an opt_out region. Off by default; nothing leaves the page before consent unless you turn it on.
+
+### Changed
+
+- Behaviour change (CS-5): Global Privacy Control no longer denies every purpose. With `navigator.globalPrivacyControl` true the SDK denies only the purposes the visitor's region removes for GPC (advertising, research and clean_room by default, the same as the edge), where the region honours it; analytics and on-site personalisation follow your banner, so a visitor with GPC who granted analytics now sends analytics events. An explicit `respectGpc` (true, false or a predicate) wins over remote config and keeps the older rule: `true` denies every purpose while GPC is on. Ship as a minor version.
 
 ## [0.4.1] - 2026-12-19
 
