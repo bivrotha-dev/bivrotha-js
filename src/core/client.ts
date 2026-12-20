@@ -440,11 +440,13 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   // CS-1: where the region's policy (remote config `consent`) is opt_out, a purpose the gate has no
   // answer for counts as granted when the region lists it in defaultPurposes. "denied" (a banner
   // refusal, or a GPC/DNT purpose) always wins; with no remote block the gate stays fail closed.
+  // CS-2: the same for a purpose the region runs on legitimate interest or contract, in any mode.
   const gate: ConsentGate = {
     status: (p) => {
       const s = rawGate.status(p);
       const c = cfg.consent;
-      return s === "unknown" && c?.mode === "opt_out" && c.defaultPurposes.includes(p)
+      if (s !== "unknown" || !c) return s;
+      return (c.mode === "opt_out" && c.defaultPurposes.includes(p)) || c.purposeBasis?.[p]
         ? "granted"
         : s;
     },
