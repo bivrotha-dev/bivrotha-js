@@ -37,6 +37,8 @@ export interface FeaturesCtx {
   version?: string;
   /** recommend()'s own timeout in ms when a call sets none (RC-79); default 300. */
   recommendTimeoutMs?: number;
+  /** The `locale` of a recommend() POST that names none: a tag, or "browser" for navigator.language (RC-74). */
+  recommendLocale?: string;
   /** recommend() throws on a 429, a 5xx, a timeout and a network error instead of resolving an empty list. */
   throwOnError?: boolean;
   /** The client's error hook: a failure recommend() swallowed is reported as kind `recommend`. */
@@ -833,6 +835,11 @@ export interface RecItem {
     matched?: string[];
     /** `followed_owner`: what the person follows that this item came from. */
     target?: { type: "seller" | "store" | "owner" | "brand" | "category"; id: string };
+    /** The item `itemId` names, ready to show (RC-74): title, image and url are in the request's locale. */
+    anchor?: { id: string; title?: string; image?: string; url?: string };
+    /** What a stated preference or an interest matched on (`brand`, `size`, `category`) and its value (`Nike`). */
+    field?: string;
+    value?: string;
     /** `followed_owner`: the owner of this item that the visitor follows. */
     owner?: string;
     /** `back_in_stock` and `price_dropped`: how the person touched the item (the strongest wins). */
@@ -919,6 +926,12 @@ export interface RecommendationDismissedProps {
   strategy?: string;
   variant?: string;
   scope?: "item" | "brand";
+}
+
+/** The locale the client option names: its tag, or the visitor's language for "browser" (RC-74). */
+function defaultLocale(option: string | undefined = "browser"): string | undefined {
+  const tag = option === "browser" ? (typeof navigator !== "undefined" ? navigator.language : undefined) : option;
+  return tag && /^[A-Za-z0-9_-]{1,35}$/.test(tag) ? tag : undefined;
 }
 
 /** The filters GET /v1/recommend reads (RC-78); any other filter, and any non-scalar value, needs POST. */
@@ -1110,6 +1123,11 @@ export function createFeatures(ctx: FeaturesCtx) {
               body: JSON.stringify({
                 // a cursor continues its list: the person is the one it was issued for
                 ...(subject && !opts.cursor ? { subject } : {}),
+                // reason.text in the client's recommendLocale unless the call names one; the shared
+                // GET form above stays English: its answer is the same for everyone
+                ...(opts.locale === undefined && opts.cursor === undefined
+                  ? { locale: defaultLocale(ctx.recommendLocale) }
+                  : {}),
                 ...opts,
                 ...(edgeMs === undefined ? {} : { timeoutMs: edgeMs }),
                 limit: opts.limit ?? 6,

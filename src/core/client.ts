@@ -218,6 +218,7 @@ export interface Client {
     version?: string;
     /** recommend()'s own timeout and failure rule (RC-79). */
     recommendTimeoutMs?: number;
+    recommendLocale?: string;
     throwOnError?: boolean;
     reportError(kind: string, error: unknown): void;
     gate: ConsentGate;
@@ -1924,6 +1925,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
       ...(opts.recommendTimeoutMs === undefined
         ? {}
         : { recommendTimeoutMs: opts.recommendTimeoutMs }),
+      ...(opts.recommendLocale === undefined ? {} : { recommendLocale: opts.recommendLocale }),
       ...(opts.throwOnError === undefined ? {} : { throwOnError: opts.throwOnError }),
       reportError,
       gate,

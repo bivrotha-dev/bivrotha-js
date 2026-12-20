@@ -527,6 +527,13 @@ export interface InitOptions {
    */
   recommendTimeoutMs?: number;
   /**
+   * The `locale` of `recommend()` calls that name none, which words `reason.text` in that language
+   * (RC-74): a BCP 47 tag, or `"browser"` for the visitor's `navigator.language`. Default none: the
+   * English texts. It applies to calls sent as a POST; the shared GET form (no subject) stays English
+   * because its answer is the same for everyone.
+   */
+  recommendLocale?: string;
+  /**
    * `true` makes `recommend()` throw on a 429, a 5xx, a timeout and a network error. By default it
    * resolves an empty list with `fallback: "unavailable"` and `error`, and `onError` gets kind
    * `recommend`; a 400, 401, 403, 404, 413 or 421 always throws. A call's `throwOnError` wins.

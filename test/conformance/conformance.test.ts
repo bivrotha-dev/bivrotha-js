@@ -166,10 +166,17 @@ const sentRequests = (withHeaders: boolean) =>
     ...(withHeaders ? { headers: i?.headers } : {}),
   }));
 // RC-77: recommend() adds `timeoutMs` (its timeout minus 50 ms) to a POST body; the shared cases
-// compare everything else, so the SDK's own timeout is dropped before the comparison.
+// compare everything else, so the SDK's own timeout is dropped before the comparison. RC-74: so is
+// the locale it adds from the browser's language when the call names none.
 const withoutTimeout = (r: { body?: unknown }) => {
   const { timeoutMs: _t, ...body } = (r.body ?? {}) as Record<string, unknown>;
   return { ...r, body };
+};
+const withoutDefaultLocale = (r: { body?: unknown }, call: unknown) => {
+  const sent = withoutTimeout(r);
+  if ((call as { locale?: unknown } | undefined)?.locale !== undefined) return sent;
+  const { locale: _l, ...body } = sent.body;
+  return { ...sent, body };
 };
 for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).lookalike.cases) {
   it(`lookalike: ${c.name}`, async () => {
@@ -230,7 +237,7 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
       expect(items[k], k).toEqual(want[k]);
     // the browser adds the visitor's subject (consent granted) and the default limit to the vector's body
     const body = c.request?.body as Record<string, unknown>;
-    expect(sentRequests(false).map(withoutTimeout)).toEqual([
+    expect(sentRequests(false).map((r) => withoutDefaultLocale(r, c.call.body))).toEqual([
       { ...c.request, body: { subject: "anon-1", ...body, limit: body.limit ?? 6 } },
     ]);
   });
@@ -261,7 +268,7 @@ for (const c of (suite as unknown as { recommendGet: { cases: LookalikeCase[] } 
         path: url.pathname,
         ...(i?.body === undefined
           ? {}
-          : { body: withoutTimeout({ body: JSON.parse(String(i.body)) }).body }),
+          : { body: withoutDefaultLocale({ body: JSON.parse(String(i.body)) }, c.call.body).body }),
         ...(url.search ? { query: Object.fromEntries(url.searchParams) } : {}),
       };
     });
