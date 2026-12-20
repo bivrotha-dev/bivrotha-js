@@ -33,7 +33,8 @@ export function trustedScriptUrl(
   const tt = (globalThis as { trustedTypes?: TT }).trustedTypes;
   if (!name || !tt?.createPolicy) return url;
   const g = globalThis as unknown as Record<string, Registry | undefined>;
-  const reg = (g[KEY] ??= { allowed: [] });
+  const reg = g[KEY] ?? { allowed: [] };
+  g[KEY] = reg;
   if (!reg.allowed.includes(prefix)) reg.allowed.push(prefix);
   try {
     reg.policy ??= tt.createPolicy(name, {

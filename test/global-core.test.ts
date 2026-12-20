@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   try {
-    (bv().instance?.() as { destroy(): void }).destroy();
+    (bv().instance?.() as { destroy(): void })?.destroy();
   } catch {
     // no instance was started
   }

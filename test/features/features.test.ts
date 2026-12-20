@@ -126,7 +126,7 @@ describe("features", () => {
     await api.recommend({ slot: "home", client: "widgets" });
     await api.recommend({ candidateIds: ["a"], client: "react-native" });
     const sent = m.f.mock.calls.map(
-      (c) => (c[1]?.headers as Record<string, string>)["x-bivrotha-client"],
+      (c) => (c[1]?.headers as Record<string, string>)?.["x-bivrotha-client"],
     );
     expect(sent).toEqual(["sdk/1.2.3", "widgets/1.2.3", "react-native/1.2.3"]);
     // the marker is not part of the request

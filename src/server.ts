@@ -4,7 +4,6 @@
 // (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client";
-import type { FirstPartyHandoff } from "./identity/handoff";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { Attrs, EventMap, RegisteredEvents, RemoteConfig, TrackFn } from "./core/types";
 // type-only: erased from the bundle, so the browser code never loads
@@ -18,6 +17,7 @@ import type {
   RecommendBatchOpts,
   RecommendOpts,
 } from "./full";
+import type { FirstPartyHandoff } from "./identity/handoff";
 
 export { capturable } from "./autocapture/index";
 export {
