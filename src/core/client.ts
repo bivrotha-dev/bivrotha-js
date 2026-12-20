@@ -1,5 +1,4 @@
 import { ALL_PURPOSES, setDntPolicy, setGpcPolicy } from "../consent/gate";
-import { setGpcPolicy } from "../consent/gate";
 import type { HandoffOptions } from "../plugins/handoff";
 import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";

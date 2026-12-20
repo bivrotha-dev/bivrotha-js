@@ -1,5 +1,5 @@
 import type { Attrs, SlotConfig } from "../core/types";
-import type { InAppMessage, RecItem, RecommendOpts } from "../features/index";
+import type { InAppMessage, MessageOutcome, RecItem, RecommendOpts } from "../features/index";
 import { renderTemplate } from "./template";
 
 export { renderTemplate };
@@ -41,6 +41,8 @@ interface Deps {
   messages?: {
     list(o?: { limit?: number }): Promise<InAppMessage[]>;
     markRead(ids: string[]): Promise<number>;
+    count?(): Promise<number>;
+    track?(ids: string[], outcome: MessageOutcome): Promise<number>;
   };
 }
 

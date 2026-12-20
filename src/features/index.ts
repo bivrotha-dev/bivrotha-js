@@ -10,7 +10,6 @@ import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profil
 import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
-import type { Trace } from "../debug/index";
 import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 
 export type { ReadMeta, ServerTiming } from "./deadline";
@@ -744,13 +743,12 @@ export function createFeatures(ctx: FeaturesCtx) {
         reject(Object.assign(new Error("recommend: timed out"), { name: "TimeoutError" }));
       }, wait);
     });
-    const unavailable = (error: { status: number; code?: string }, cause: unknown) => {
+    const unavailable = (error: { status: number; code?: string | undefined }, cause: unknown) => {
       ctx.reportError?.("recommend", cause);
-      ctx.trace?.("recommend", { n: 0, strategy: "unavailable" });
       return withResponse([] as RecItem[], {
         fallback: "unavailable",
         personalized: false,
-        error,
+        error: error as { status: number; code?: string },
         slot: o.slot,
         searchId: o.searchId,
       }) as RecItems;
@@ -784,7 +782,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       }
       const r = (await res.json()) as RecWireFull;
       const out = recItems(r, o, readMeta(res).serverTiming);
-      ctx.trace?.("recommend", { n: out.length, strategy: r.strategy });
       return out;
     };
     const attempt = run();
@@ -828,7 +825,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     const results = (r.results ?? []).map((x, i) =>
       "error" in x ? x : recItems(x, requests[i] ?? {}),
     );
-    ctx.trace?.("recommend", { rails: results.length });
     return { personalized: r.personalized ?? false, results };
   }
 

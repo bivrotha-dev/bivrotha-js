@@ -738,6 +738,8 @@ export interface RemoteConsent {
   honorDnt: boolean;
   /** Purposes navigator.doNotTrack === "1" denies where honorDnt is true. */
   dntRemoves: string[];
+  /** The consent notice version in force for the property (CS-Q7): record consent under it. Absent when no notice is configured. */
+  currentNotice?: string;
 }
 
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
@@ -765,8 +767,6 @@ export interface RemoteConfig {
    * event is sent (event policy `urlStripParams`, case-insensitive). The edge removes the same ones.
    */
   urlStripParams?: string[];
-  /** The consent notice version in force for the property (CS-Q7): record consent under it. Absent when no notice is configured. */
-  consent?: { currentNotice?: string };
   batch?: { size?: number; intervalMs?: number };
   /**
    * Overrides the edge endpoint (e.g. a regional host). Honoured only when its origin is in the
