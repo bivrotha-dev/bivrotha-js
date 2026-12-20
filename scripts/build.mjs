@@ -19,6 +19,8 @@ const entries = {
   integrations: "src/integrations/index.ts",
   flags: "src/flags/index.ts",
   plugins: "src/plugins/index.ts",
+  // storage-free embed mode for pages of other sites: no storage code is linked (MK-83)
+  embed: "src/embed.ts",
   // the slot card template (also inlined into @bivrotha/widgets)
   template: "src/slots/template.ts",
   loader: "src/loader/index.ts",

@@ -149,6 +149,16 @@ exported symbol has no release.
 | `CmpGateOptions` | `map` | 0.4.1 |
 | `CmpGateOptions` | `nativeFirst` | 0.4.1 |
 | `CmpGateOptions` | `categoryMap` | 0.4.1 |
+| `EmbedOptions` | `key` | unreleased |
+| `EmbedOptions` | `token` | unreleased |
+| `EmbedOptions` | `endpoint` | unreleased |
+| `EmbedOptions` | `client` | unreleased |
+| `EmbedOptions` | `fetch` | unreleased |
+| `EmbedRecommendOpts` | `slot` | unreleased |
+| `EmbedRecommendOpts` | `itemId` | unreleased |
+| `EmbedRecommendOpts` | `strategy` | unreleased |
+| `EmbedRecommendOpts` | `limit` | unreleased |
+| `EmbedRecommendOpts` | `fields` | unreleased |
 | `FirstPartyHandoffOptions` | `client` | unreleased |
 | `FirstPartyHandoffOptions` | `propertyKey` | unreleased |
 | `FirstPartyHandoffOptions` | `endpoint` | unreleased |
