@@ -53,5 +53,8 @@ it("recommend request/response match the edge fixture", async () => {
       strategy: "for_you",
     },
   ]);
-  expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body))).toEqual(w.request);
+  // the SDK adds its own deadline (300 ms default minus 50); the fixture is everything else
+  const { timeoutMs, ...sent } = JSON.parse(String(m.f.mock.calls[0]?.[1]?.body));
+  expect(timeoutMs).toBe(250);
+  expect(sent).toEqual(w.request);
 });

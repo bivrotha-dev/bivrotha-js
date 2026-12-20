@@ -29,6 +29,12 @@ export interface FeaturesCtx {
   visitorToken?: () => string | undefined;
   /** The SDK version, sent as `X-Bivrotha-Client: <client>/<version>` on recommend calls. */
   version?: string;
+  /** recommend()'s own timeout in ms when a call sets none (RC-79); default 300. */
+  recommendTimeoutMs?: number;
+  /** recommend() throws on a 429, a 5xx, a timeout and a network error instead of resolving an empty list. */
+  throwOnError?: boolean;
+  /** The client's error hook: a failure recommend() swallowed is reported as kind `recommend`. */
+  reportError?: (kind: string, error: unknown) => void;
   /** Passed in, not imported: keeps errors.ts out of a chunk of its own (.size-limit.json). */
   failed: typeof failed;
   /** The client's one http path (`fetch` option, hooks, request id); the global fetch when absent. */
@@ -150,10 +156,20 @@ export interface RecommendOpts {
   locale?: string;
   seenIds?: string[];
   /**
-   * Edge deadline in ms (20..3000): when the engine is slower the answer is the non-personal list
-   * with `fallback: "deadline"` and `personalized: false`. The browser gives up 50 ms after it.
+   * How long this call waits, in ms (20..60000; default the client's `recommendTimeoutMs`, 300).
+   * The SDK makes one attempt and gives up at this time; it asks the edge for an answer 50 ms
+   * sooner (`timeoutMs` in the body), so a slow engine gives the non-personal list with
+   * `fallback: "deadline"` and `personalized: false` before the browser gives up. A call that sets
+   * it is a POST, never the shared GET.
    */
   timeoutMs?: number;
+  /**
+   * `true` throws when the call fails (a BivrothaError for a status, the fetch error for a timeout
+   * or a network failure). By default a 429, a 5xx, a timeout and a network error resolve an empty
+   * list with `fallback: "unavailable"` and `error`; a 400, 401, 403, 404, 413 or 421 always throws:
+   * it is a mistake in the integration, not an outage.
+   */
+  throwOnError?: boolean;
   /** priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen,
    * excludePurchased, excludeIds, and `knownOnly` or `strict` (re-rank: drop ids the catalog does not hold). */
   filters?: Record<string, unknown>;
@@ -377,8 +393,10 @@ export type RecItems = RecItem[] & {
   strategy?: string;
   slot?: string;
   variant?: string;
-  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out) or `empty_catalog`; for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
+  /** Why the list is not personal: `no_subject`, `no_consent`, `cold_start`, `unknown_item`, `engine_unavailable`, `deadline` (your timeoutMs ran out), `empty_catalog`, or `unavailable` (the call failed and the SDK resolved an empty list, see `error`); for lookalike also `insufficient_support`, `index_building` or `not_configured`. */
   fallback?: string;
+  /** With `fallback: "unavailable"`: what failed. `status` is the HTTP status, 0 for a timeout (`code` `timeout`) or a network error (`network_error`). */
+  error?: { status: number; code?: string };
   /** The edge's own timing of this call, to subtract from your measured round trip. */
   serverTiming?: ServerTiming;
   /** False when the list was built without the visitor's profile (no consent, or no signal). */
@@ -577,6 +595,7 @@ export function recommendQuery(o: RecommendOpts): string | undefined {
     fields,
     filters,
     client: _client,
+    throwOnError: _throw,
     ...rest
   } = o;
   if (Object.values(rest).some((v) => v !== undefined)) return undefined;
@@ -594,6 +613,9 @@ export function recommendQuery(o: RecommendOpts): string | undefined {
     if (!GET_FILTERS.includes(name) || !set(name, v)) return undefined;
   return q.toString();
 }
+
+/** recommend()'s own timeout when neither the call nor the client sets one (RC-79). */
+const RECOMMEND_TIMEOUT_MS = 300;
 
 export function createFeatures(ctx: FeaturesCtx) {
   const { failed } = ctx;
@@ -689,32 +711,83 @@ export function createFeatures(ctx: FeaturesCtx) {
   // same for everyone, so a browser or CDN may keep it for 60 seconds (RC-78).
   async function recommend(o: RecommendOpts = {}): Promise<RecItems> {
     const subject = allowed() || undefined;
-    const { client, ...opts } = o;
+    const { client, timeoutMs, throwOnError, ...opts } = o;
     const mark = { "x-bivrotha-client": `${client ?? "sdk"}/${ctx.version ?? "0.0.0"}` };
-    // a call with a deadline is a POST: timeoutMs rides in the body (the GET form is for shared answers)
-    const { signal } = deadline(o.timeoutMs);
+    const wait = timeoutMs ?? ctx.recommendTimeoutMs ?? RECOMMEND_TIMEOUT_MS;
+    if (!Number.isInteger(wait) || wait < 20 || wait > 60000)
+      throw new RangeError("timeoutMs must be an integer from 20 to 60000");
+    const strict = throwOnError ?? ctx.throwOnError === true;
+    // the edge answers 50 ms before the browser gives up (RC-77); it takes 20..5000
+    const edgeMs = wait - 50 >= 20 ? Math.min(wait - 50, 5000) : undefined;
+    // a call that sets timeoutMs is a POST: the deadline rides in the body (the GET form is for shared answers)
     const query =
-      subject || o.timeoutMs !== undefined
+      subject || timeoutMs !== undefined
         ? undefined
         : recommendQuery({ ...opts, limit: opts.limit ?? 6 });
-    const res =
-      query === undefined
-        ? await http("recommend", `${base}/v1/recommend?k=${key}`, {
-            method: "POST",
-            headers: { "content-type": "application/json", ...mark },
-            body: JSON.stringify({
-              ...(subject ? { subject } : {}),
-              ...opts,
-              limit: opts.limit ?? 6,
-            }),
-            signal,
-          })
-        : await http("recommend", `${base}/v1/recommend?k=${key}&${query}`, { headers: mark });
-    if (!res.ok) return failed(res, "recommend");
-    const r = (await res.json()) as RecWireFull;
-    const out = recItems(r, o, readMeta(res).serverTiming);
-    ctx.trace?.("recommend", { n: out.length, strategy: r.strategy });
-    return out;
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // One attempt: no retry. The race also ends a fetch that ignores the abort signal.
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        ctl.abort();
+        reject(Object.assign(new Error("recommend: timed out"), { name: "TimeoutError" }));
+      }, wait);
+    });
+    const unavailable = (error: { status: number; code?: string }, cause: unknown) => {
+      ctx.reportError?.("recommend", cause);
+      ctx.trace?.("recommend", { n: 0, strategy: "unavailable" });
+      return withResponse([] as RecItem[], {
+        fallback: "unavailable",
+        personalized: false,
+        error,
+        slot: o.slot,
+        searchId: o.searchId,
+      }) as RecItems;
+    };
+    const run = async (): Promise<RecItems> => {
+      const res =
+        query === undefined
+          ? await http("recommend", `${base}/v1/recommend?k=${key}`, {
+              method: "POST",
+              headers: { "content-type": "application/json", ...mark },
+              body: JSON.stringify({
+                ...(subject ? { subject } : {}),
+                ...opts,
+                ...(edgeMs === undefined ? {} : { timeoutMs: edgeMs }),
+                limit: opts.limit ?? 6,
+              }),
+              signal: ctl.signal,
+            })
+          : await http("recommend", `${base}/v1/recommend?k=${key}&${query}`, {
+              headers: mark,
+              signal: ctl.signal,
+            });
+      if (!res.ok) {
+        const err = (await failed(res, "recommend").catch((e) => e)) as {
+          status: number;
+          code?: string;
+        };
+        // an integration mistake (400, 401, 403, 404, 413, 421) always throws; an outage resolves
+        if (strict || !(res.status === 408 || res.status === 429 || res.status >= 500)) throw err;
+        return unavailable({ status: res.status, code: err.code }, err);
+      }
+      const r = (await res.json()) as RecWireFull;
+      const out = recItems(r, o, readMeta(res).serverTiming);
+      ctx.trace?.("recommend", { n: out.length, strategy: r.strategy });
+      return out;
+    };
+    const attempt = run();
+    attempt.catch(() => {}); // a call that lost the race to the timer must not reject unseen
+    try {
+      return await Promise.race([attempt, expired]);
+    } catch (e) {
+      // a status the edge answered is thrown (or was resolved above); what is left is a timeout or a network error
+      if (strict || (e as { name?: string })?.name === "BivrothaError") throw e;
+      const timedOut = (e as { name?: string })?.name === "TimeoutError";
+      return unavailable({ status: 0, code: timedOut ? "timeout" : "network_error" }, e);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**

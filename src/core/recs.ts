@@ -5,6 +5,8 @@ export interface RecResponse {
   slot?: string | undefined;
   variant?: string | undefined;
   fallback?: string | undefined;
+  /** With fallback "unavailable": what failed (status 0 = timeout or network error). */
+  error?: { status: number; code?: string } | undefined;
   personalized?: boolean | undefined;
   removed?: unknown[] | undefined;
   scope?: { owner: string } | undefined;

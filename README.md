@@ -19,8 +19,11 @@ const variant = await flag("checkout"); // "control" without personalization con
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
 // visitors like this one (docs/lookalikes.md); sends the visitor token as X-Bivrotha-Visitor
 const like = await lookalike({ landingUrl: location.href }, { scope: "site" });
-// items.removed: candidates the edge left out ({ id, reason }); edge failures throw BivrothaError
-// with .status and .code (403 "server_only": a known user without a visitor token)
+// items.removed: candidates the edge left out ({ id, reason }). recommend() makes one attempt (300 ms,
+// `recommendTimeoutMs` or the call's `timeoutMs`) and never retries: a 429, a 5xx, a timeout or no
+// network resolve an empty list with `fallback: "unavailable"` and `error` (reported to `onError`);
+// a 400, 401, 403 ("server_only": a known user without a visitor token), 404, 413 or 421 throws
+// BivrothaError (.status, .code). `throwOnError: true` makes every failure throw.
 ```
 
 Script tag (async loader, Subresource Integrity, `bv.q` queue):

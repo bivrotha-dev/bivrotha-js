@@ -47,14 +47,15 @@ it("a read without timeoutMs sends none and no abort signal", async () => {
 it("refuses a timeoutMs the edge would refuse, before any call", async () => {
   const m = api({});
   await expect(m.api.features(["*"], { timeoutMs: 10 })).rejects.toThrow(/timeoutMs/);
-  await expect(m.api.recommend({ timeoutMs: 5000 })).rejects.toThrow(/timeoutMs/);
+  await expect(m.api.recommend({ timeoutMs: 10 })).rejects.toThrow(/timeoutMs/);
+  await expect(m.api.recommend({ timeoutMs: 60001 })).rejects.toThrow(/timeoutMs/);
   expect(m.f).not.toHaveBeenCalled();
 });
 
-it("recommend sends timeoutMs in the body and carries fallback and serverTiming", async () => {
+it("recommend sends timeoutMs less 50 ms in the body and carries fallback and serverTiming", async () => {
   const m = api({ recId: "r1", fallback: "deadline", personalized: false, items: [] }, timing);
   const recs = await m.api.recommend({ timeoutMs: 120 });
-  expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body)).timeoutMs).toBe(120);
+  expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body)).timeoutMs).toBe(70);
   expect(recs.fallback).toBe("deadline");
   expect(recs.serverTiming).toEqual({ edgeMs: 3.2, engineMs: 11.8 });
 });

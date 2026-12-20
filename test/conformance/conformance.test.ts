@@ -151,6 +151,12 @@ const sentRequests = (withHeaders: boolean) =>
     body: JSON.parse(String(i?.body)),
     ...(withHeaders ? { headers: i?.headers } : {}),
   }));
+// RC-77: recommend() adds `timeoutMs` (its timeout minus 50 ms) to a POST body; the shared cases
+// compare everything else, so the SDK's own timeout is dropped before the comparison.
+const withoutTimeout = (r: { body?: unknown }) => {
+  const { timeoutMs: _t, ...body } = (r.body ?? {}) as Record<string, unknown>;
+  return { ...r, body };
+};
 for (const c of (suite as unknown as { lookalike: { cases: LookalikeCase[] } }).lookalike.cases) {
   it(`lookalike: ${c.name}`, async () => {
     fetchMock.mockImplementation(
@@ -210,7 +216,7 @@ for (const c of (suite as unknown as { recommend: { cases: LookalikeCase[] } }).
       expect(items[k], k).toEqual(want[k]);
     // the browser adds the visitor's subject (consent granted) and the default limit to the vector's body
     const body = c.request?.body as Record<string, unknown>;
-    expect(sentRequests(false)).toEqual([
+    expect(sentRequests(false).map(withoutTimeout)).toEqual([
       { ...c.request, body: { subject: "anon-1", ...body, limit: body.limit ?? 6 } },
     ]);
   });
@@ -239,7 +245,9 @@ for (const c of (suite as unknown as { recommendGet: { cases: LookalikeCase[] } 
       return {
         method: i?.method ?? "GET",
         path: url.pathname,
-        ...(i?.body === undefined ? {} : { body: JSON.parse(String(i.body)) }),
+        ...(i?.body === undefined
+          ? {}
+          : { body: withoutTimeout({ body: JSON.parse(String(i.body)) }).body }),
         ...(url.search ? { query: Object.fromEntries(url.searchParams) } : {}),
       };
     });
@@ -460,5 +468,62 @@ for (const c of (
       subject: () => "anon-1",
     });
     expect(await f.featuresLabelled(c.patterns)).toEqual(c.result);
+  });
+}
+
+// RC-79: one rule for failures. One attempt; 429, 5xx, timeout and network failure resolve an empty
+// list with fallback "unavailable"; 400, 401, 403, 404, 413 and 421 throw; throwOnError throws all.
+type FailureCase = {
+  name: string;
+  call: {
+    op: "recommend";
+    body: Record<string, unknown>;
+    options?: { throwOnError?: boolean; clientThrowOnError?: boolean };
+  };
+  request: { method: string; path: string; body: unknown };
+  response: { status?: number; body?: unknown; networkError?: boolean; hang?: boolean };
+  result?: Record<string, unknown>;
+  error?: { status: number; code: string };
+  sentTimeoutMs?: number;
+};
+for (const c of (suite as unknown as { recommendFailure: { cases: FailureCase[] } })
+  .recommendFailure.cases) {
+  it(`recommendFailure: ${c.name}`, async () => {
+    const r = c.response;
+    fetchMock.mockImplementation(async () => {
+      if (r.networkError) throw new TypeError("failed to fetch");
+      if (r.hang) return new Promise<Response>(() => {});
+      return new Response(JSON.stringify(r.body ?? {}), { status: r.status ?? 200 });
+    });
+    const { createFeatures } = await import("../../src/features/index");
+    const f = createFeatures({
+      failed,
+      endpoint: "https://e",
+      propertyKey: "pk",
+      gate: { status: () => "granted" },
+      subject: () => "u1",
+      ...(c.call.options?.clientThrowOnError ? { throwOnError: true } : {}),
+    });
+    const { subject: _s, ...body } = c.call.body;
+    const o = c.call.options?.throwOnError;
+    const run = () =>
+      f.recommend({ ...body, ...(o === undefined ? {} : { throwOnError: o }) } as never);
+    if (c.error) {
+      await expect(run()).rejects.toMatchObject(c.error);
+    } else {
+      const got = await run();
+      const want = c.result as { items: unknown[] } & Record<string, unknown>;
+      expect([...got]).toEqual(want.items);
+      for (const k of ["fallback", "personalized", "error", "recId"])
+        if (k in want) expect(got[k as "fallback"], k).toEqual(want[k]);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [u, init] = fetchMock.mock.calls[0] ?? [];
+    expect(new URL(String(u)).pathname).toBe(c.request.path);
+    expect(init?.method).toBe(c.request.method);
+    const { timeoutMs, ...sent } = JSON.parse(String(init?.body));
+    // the browser SDK reads the subject from its own state, not from the call
+    expect(sent).toEqual(c.request.body);
+    if (c.sentTimeoutMs !== undefined) expect(timeoutMs).toBe(c.sentTimeoutMs);
   });
 }
