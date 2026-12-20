@@ -109,6 +109,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     alias: nop,
     group: nop,
     setRole: nop,
+    setGroupContext: nop,
     trait: nop,
     getAnonymousId: () => "",
     setAnonymousId: nop,

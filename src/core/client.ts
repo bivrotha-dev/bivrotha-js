@@ -21,6 +21,7 @@ import type {
   ClientStatus,
   ConsentGate,
   ConsentStatus,
+  GroupContext,
   IdentifyOptions,
   Diagnostics,
   FlushOptions,
@@ -129,9 +130,18 @@ export interface Client {
   /**
    * Associates the visitor with a group (company, store, team); sent as `$group_id` on later events.
    * `traits.kind` (default `account`) names the kind of group: the id is also what flags with
-   * `bucket_by: "group:<kind>"` hash on, one id per kind (AJ-70).
+   * `bucket_by: "group:<kind>"` hash on, one id per kind (AJ-70). The traits become the group's
+   * traits only when they are sent from a server SDK; from a browser they stay on the event and
+   * the group's traits do not change.
    */
   group(groupId: string, traits?: Attrs, options?: SendOptions): void;
+  /**
+   * The groups every later event is about, until you call it again (no argument clears it):
+   * `{ groupId: "store:981" }` and / or `{ groups: { store: "981", business: "12" } }`. A call's own
+   * `groupId` / `groups` win, per kind; the context wins over `init`. Unlike `group()` it does not
+   * send an event and `reset()` does not clear it: it describes the page or app, not the visitor.
+   */
+  setGroupContext(ctx?: GroupContext): void;
   /** Plain trait values only. For `$setOnce`, `$inc`, `$append`, `$remove` and `$unset` use `identify(ids, traits, options)`. */
   trait(traits: Attrs): void;
   getAnonymousId(): string;
@@ -269,6 +279,7 @@ export function noopClient(opts?: Pick<InitOptions, "propertyKey" | "name" | "te
     status: () => "ok",
     wrongRegion: () => undefined,
     setRole: nop,
+    setGroupContext: nop,
     ready: async () => {},
     config: () => ({}),
     sdkStatus: () => sdkStatusOf({}, SDK_NAME, SDK_VERSION),
@@ -454,6 +465,8 @@ export function createClient(opts: InitOptions): Client {
   let fid: string | undefined;
   let accountId: string | undefined;
   let groupId: string | undefined;
+  /** What `setGroupContext` set: stamped on every later event (EV-91). */
+  let groupContext: GroupContext = {};
   /** The ids `group()` set, by kind (default `account`); cleared by reset(). */
   let groupsByKind: Record<string, string> = {};
   let role: string | undefined = opts.role;
@@ -1545,7 +1558,9 @@ export function createClient(opts: InitOptions): Client {
     const landing = campaignOf();
     const pin = to?.schemaVersion ?? opts.schemaVersions?.[eventName];
     if (groupId !== undefined) attrs.$group_id = groupId;
-    const group = to?.groupId ?? opts.groupId ?? groupId; // per call, then init, then group()
+    // per call, then setGroupContext, then init, then group()
+    const group = to?.groupId ?? groupContext.groupId ?? opts.groupId ?? groupId;
+    const named = { ...opts.groups, ...groupContext.groups, ...to?.groups };
     const p = purposeOf(eventName) ?? "analytics"; // unknown purposes are filtered before send
     const tp = eventTraceparent(opts); // DX-107: asked once per event
     return {
@@ -1580,6 +1595,7 @@ export function createClient(opts: InitOptions): Client {
         ...(to?.wearer ? { wearer: to.wearer } : {}),
       },
       ...(group ? { groupId: group } : {}),
+      ...(Object.keys(named).length ? { groups: named } : {}),
       attributes: attrs,
       ...(to?.setOnce ? { $setOnce: to.setOnce } : {}),
       ...(to?.inc ? { $inc: to.inc } : {}),
@@ -1740,6 +1756,9 @@ export function createClient(opts: InitOptions): Client {
         enabled: cfg.enabled !== false,
       },
     }),
+    setGroupContext(ctx) {
+      groupContext = ctx ? { ...ctx } : {};
+    },
     reset() {
       // CS-79: the old anonymous id's visitor tokens stop working. Fire and forget: reset never waits
       // on the network, and the token expires on its own if this call is lost.

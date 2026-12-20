@@ -160,6 +160,14 @@ export type Recipient =
   | "clients";
 
 /** Per-call options of `track`. */
+/** What `setGroupContext` stamps on every later event (EV-91). */
+export interface GroupContext {
+  /** The group every event is about unless a call names another. */
+  groupId?: string;
+  /** The groups every event is about, one per kind. */
+  groups?: Record<string, string>;
+}
+
 export interface TrackOptions extends SendOptions {
   /** The capacity the person acted in (`context.role`): seller, buyer, staff. Overrides `setRole` and `init`. */
   role?: string;
@@ -177,6 +185,13 @@ export interface TrackOptions extends SendOptions {
    * `groupId` of `init`. It is a label: it does not add the visitor to the group.
    */
   groupId?: string;
+  /**
+   * Every group this event is about, one per kind: `{ store: "981", business: "12" }` (at most 8
+   * kinds; a kind is a lower-case word, an id 1 to 256 characters). Merged over the `groups` of
+   * `init` and `setGroupContext`, per kind. Analytics group by `group:<kind>`. A label: it does not
+   * add the visitor to the group.
+   */
+  groups?: Record<string, string>;
   /** Keep this event out of these aggregates (MK-104). */
   excludeFrom?: ExcludeFrom[];
   /**
@@ -474,6 +489,8 @@ export interface InitOptions {
    * serves one store sets it once). Sent as the event's `groupId`.
    */
   groupId?: string;
+  /** The groups every event is about, one per kind, unless a call or `setGroupContext` says otherwise (EV-91). */
+  groups?: Record<string, string>;
   /**
    * Who causes the events of this client, for a client that runs on behalf of staff, a system or an
    * agent (a person's own browser leaves it unset). A call's `options.actor` overrides it.
@@ -669,6 +686,8 @@ export interface WireEvent {
   excludeFrom?: ExcludeFrom[];
   /** The group the event is about (`track` option or the `groupId` of init). */
   groupId?: string;
+  /** The groups the event is about, by kind (EV-91). */
+  groups?: Record<string, string>;
   attributes: Attrs;
   /** Trait operators of an identify event (EV-74), as the edge reads them. */
   $setOnce?: Record<string, unknown>;

@@ -379,6 +379,36 @@ describe("options and hooks", () => {
     vi.useRealTimers();
   });
 
+  it("names the groups an event is about: init, setGroupContext and the call, per kind (EV-91)", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      groups: { business: "12", store: "1" },
+    });
+    c.track("a");
+    c.setGroupContext({ groupId: "store:2", groups: { store: "2", region: "west" } });
+    c.track("b");
+    c.track("c", {}, { groups: { store: "3" }, groupId: "store:3" });
+    c.setGroupContext();
+    c.track("d");
+    await c.flush();
+    const [a, b, cc, d] = sentEvents();
+    expect(a.groups).toEqual({ business: "12", store: "1" });
+    expect(a.groupId).toBeUndefined();
+    expect(b.groups).toEqual({ business: "12", store: "2", region: "west" });
+    expect(b.groupId).toBe("store:2");
+    expect(cc.groups).toEqual({ business: "12", store: "3", region: "west" });
+    expect(cc.groupId).toBe("store:3");
+    expect(d.groups).toEqual({ business: "12", store: "1" });
+    c.destroy();
+    const bare = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    bare.track("e");
+    await bare.flush();
+    expect(sentEvents().at(-1)).not.toHaveProperty("groups");
+    bare.destroy();
+  });
+
   it("stamps session, group and timezone; alias and identify carry ids", async () => {
     const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
     c.group("acme");
