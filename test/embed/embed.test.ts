@@ -44,7 +44,7 @@ describe("createEmbed", () => {
       strategy: "similar",
       limit: 4,
     });
-    expect((init?.headers as Record<string, string>)["x-bivrotha-client"]).toBe("embed/1.0.0");
+    expect((init?.headers as Record<string, string>)?.["x-bivrotha-client"]).toBe("embed/1.0.0");
     expect(recs.map((i) => i.id)).toEqual(["a", "b"]);
     expect(recs[0]).toMatchObject({ recId: "r1", strategy: "similar", slot: "more-from-shop" });
     expect(recs.recId).toBe("r1");
