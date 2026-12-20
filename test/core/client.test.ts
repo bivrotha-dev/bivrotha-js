@@ -986,3 +986,335 @@ describe("schemaVersion pinning (EV-56)", () => {
     expect(await sentEvent({}, { schemaVersion: 0 })).not.toHaveProperty("schemaVersion");
   });
 });
+
+/** An edge that answers a batch with one receipt per event, statuses from `statuses` (default accepted). */
+function receiptEdge(statuses: string[] = [], reasons: Record<number, string> = {}) {
+  let n = 0;
+  return vi.fn(async (_u: string, init?: RequestInit) => {
+    const events = JSON.parse(String(init?.body ?? "{}")).events ?? [];
+    return new Response(
+      JSON.stringify({
+        accepted: events.length,
+        events: events.map((e: { eventId: string }, index: number) => ({
+          index,
+          id: e.eventId,
+          status: statuses[index] ?? "accepted",
+          ...(reasons[index]
+            ? { reason: reasons[index], fields: [{ path: "attributes.sku", rule: "required" }] }
+            : {}),
+        })),
+      }),
+      { status: 202, headers: { "x-request-id": `req-${++n}` } },
+    );
+  });
+}
+
+describe("flush receipts (DX-33)", () => {
+  it("wait delivered over 45 queued events makes 3 requests and returns 45 receipts", async () => {
+    const g = gate("unknown");
+    const c = createClient({ ...base, consent: g, flushIntervalMs: 1e6 });
+    fetchMock = receiptEdge();
+    vi.stubGlobal("fetch", fetchMock);
+    for (let i = 0; i < 45; i++) c.track(`e${i}`);
+    g.set("granted");
+    const r = await c.flush({ wait: "delivered" });
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes("/v1/batch"))).toHaveLength(3);
+    expect(r).toMatchObject({ accepted: 45, quarantined: 0, rejected: 0, sent: 45, pending: 0 });
+    expect(r.receipts).toHaveLength(45);
+    expect(r.requestIds).toEqual(["req-1", "req-2", "req-3"]);
+    expect(r.reason).toBeUndefined();
+    c.destroy();
+  });
+
+  it("a 202 with one quarantined and one rejected event is reflected per event id", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    fetchMock = receiptEdge(["accepted", "quarantined", "rejected"], {
+      1: "bot:headless",
+      2: "schema_rejected",
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    c.track("a");
+    c.track("b");
+    c.track("c");
+    const r = await c.flush();
+    const sent = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).events as {
+      eventId: string;
+    }[];
+    expect(r.receipts.map((x) => [x.eventId, x.status, x.reason ?? null])).toEqual([
+      [sent[0]?.eventId, "accepted", null],
+      [sent[1]?.eventId, "quarantined", "bot:headless"],
+      [sent[2]?.eventId, "rejected", "schema_rejected"],
+    ]);
+    expect(r.receipts[2]?.fields).toEqual([{ path: "attributes.sku", rule: "required" }]);
+    expect(r).toMatchObject({ accepted: 1, quarantined: 1, rejected: 1, requestIds: ["req-1"] });
+    c.destroy();
+  });
+
+  it("a 400 body gives onError the request id, status, code and the event ids", async () => {
+    const onError = vi.fn();
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6, onError });
+    fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: "bad_batch", requestId: "r1" }), { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    c.track("a");
+    c.track("b");
+    const r = await c.flush();
+    const ids = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).events.map(
+      (e: { eventId: string }) => e.eventId,
+    );
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "send",
+        status: 400,
+        code: "bad_batch",
+        requestId: "r1",
+        eventIds: ids,
+      }),
+    );
+    expect(r.receipts.map((x) => [x.status, x.reason, x.requestId])).toEqual([
+      ["rejected", "bad_batch", "r1"],
+      ["rejected", "bad_batch", "r1"],
+    ]);
+    expect(r).toMatchObject({ rejected: 2, requestIds: ["r1"], pending: 0 });
+    c.destroy();
+  });
+
+  it("wait delivered gives up at timeoutMs with the events still pending", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    c.track("a");
+    const r = await c.flush({ wait: "delivered", timeoutMs: 30 });
+    expect(r.reason).toBe("timeout");
+    expect(r.pending).toBeGreaterThan(0);
+    expect(r.sent).toBe(0);
+    c.destroy();
+  });
+
+  it("the beacon transport has no answer to read: receipts are unknown", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      transport: "beacon",
+    });
+    c.track("a");
+    const r = await c.flush();
+    expect(r.receipts.map((x) => x.status)).toEqual(["unknown"]);
+    expect(navigator.sendBeacon).toHaveBeenCalled();
+    c.destroy();
+  });
+
+  it("an event removed in the browser gets a dropped receipt with the reason", async () => {
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      beforeSend: (e) => (e.eventName === "secret" ? null : e),
+    });
+    c.track("secret");
+    c.track("ok");
+    const r = await c.flush();
+    expect(r.receipts.map((x) => [x.status, x.reason ?? null])).toEqual([
+      ["dropped", "before_send"],
+      ["unknown", null],
+    ]);
+    expect(r.sent).toBe(2);
+    c.destroy();
+  });
+
+  it("without consent nothing is sent and the reason says so", async () => {
+    const c = createClient({ ...base, consent: gate("unknown"), flushIntervalMs: 1e6 });
+    c.track("a");
+    const r = await c.flush({ wait: "delivered" });
+    expect(r).toMatchObject({ sent: 0, pending: 1, reason: "no_consent" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    c.destroy();
+  });
+});
+
+describe("disabled and test options (DX-35)", () => {
+  it("disabled sends nothing, writes no storage key and registers no listener", async () => {
+    const add = vi.spyOn(document, "addEventListener");
+    const c = createClient({ ...base, consent: gate("granted"), disabled: true });
+    c.track("a");
+    c.identify({ accountId: "u1" });
+    expect(await c.flush()).toMatchObject({ sent: 0, reason: "disabled" });
+    c.destroy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigator.sendBeacon).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
+    expect(add).not.toHaveBeenCalled();
+    expect(c.getAnonymousId()).toBe("");
+    add.mockRestore();
+  });
+
+  it("test adds test=1 to fetch, beacon and pixel urls", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6, test: true });
+    c.track("a");
+    await c.flush();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/v1/batch?k=bvp_test&test=1");
+    c.destroy();
+
+    const b = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      test: true,
+      transport: "beacon",
+    });
+    b.track("a");
+    await b.flush();
+    expect(String((navigator.sendBeacon as ReturnType<typeof vi.fn>).mock.calls[0]?.[0])).toContain(
+      "test=1",
+    );
+    b.destroy();
+
+    const imgs: { src: string }[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        constructor() {
+          imgs.push(this);
+        }
+      },
+    );
+    const p = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      test: true,
+      transport: "image",
+    });
+    p.track("a");
+    await p.flush();
+    expect(imgs[0]?.src).toContain("/v1/pixel?k=bvp_test&test=1");
+    p.destroy();
+  });
+
+  it("a fetch override receives every request and sendBeacon is never called", async () => {
+    const own = vi.fn(async () => new Response(null, { status: 202 }));
+    const c = createClient({
+      ...base,
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+      transport: "beacon",
+      fetch: own as unknown as typeof fetch,
+    });
+    c.track("a");
+    await c.flush();
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    c.track("b");
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    expect(own).toHaveBeenCalledTimes(2);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigator.sendBeacon).not.toHaveBeenCalled();
+    c.destroy();
+  });
+});
+
+describe("diagnostics (DX-36)", () => {
+  it("before consent the anonymous id is null and held events count in the queue", () => {
+    const c = createClient({ ...base, consent: gate("unknown"), flushIntervalMs: 1e6 });
+    c.track("a");
+    c.track("b");
+    const d = c.diagnostics();
+    expect(d).toMatchObject({
+      sdkVersion: SDK_VERSION,
+      propertyKey: "bvp_test",
+      disabled: false,
+      test: false,
+      anonymousId: null,
+      identified: false,
+      storage: "localStorage",
+      endpoint: "https://edge.bivrotha.com",
+    });
+    expect(d.consent.analytics).toBe("unknown");
+    expect(d.queue).toMatchObject({ length: 2, max: 500, sending: false, consecutiveFailures: 0 });
+    expect(localStorage.length).toBe(0); // a pure read
+    c.destroy();
+  });
+
+  it("after a 202 lastSend carries the answer's request id and the queue is empty", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    fetchMock = vi.fn(
+      async () => new Response("{}", { status: 202, headers: { "x-request-id": "rid-9" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    c.identify({ accountId: "acct-secret" });
+    await c.flush();
+    const d = c.diagnostics();
+    expect(d.lastSend).toMatchObject({ requestId: "rid-9", events: 1 });
+    expect(d.queue.length).toBe(0);
+    expect(typeof d.anonymousId).toBe("string");
+    expect(d.identified).toBe(true);
+    expect(JSON.stringify(d)).not.toContain("acct-secret");
+    c.destroy();
+  });
+
+  it("after a 400 lastError has the status, code and request id", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: "bad_batch", requestId: "r1" }), { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    c.track("a");
+    await c.flush();
+    expect(c.diagnostics().lastError).toMatchObject({
+      kind: "send",
+      status: 400,
+      code: "bad_batch",
+      requestId: "r1",
+      events: 1,
+    });
+    c.destroy();
+  });
+
+  it("a retried failure shows in lastError and the queue keeps the events", async () => {
+    const c = createClient({ ...base, consent: gate("granted"), flushIntervalMs: 1e6 });
+    fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    c.track("a");
+    await c.flush();
+    const d = c.diagnostics();
+    expect(d.queue).toMatchObject({ length: 1, consecutiveFailures: 1 });
+    expect(d.queue.nextRetryAt).toBeDefined();
+    expect(d.lastError).toMatchObject({ kind: "send", status: 503 });
+    c.destroy();
+  });
+
+  it("the remote config's etag and kill switch show in config", async () => {
+    fetchMock = vi.fn(async (u: string) =>
+      String(u).includes("/v1/sdk-config")
+        ? new Response(JSON.stringify({ enabled: false }), { headers: { etag: '"c1"' } })
+        : new Response(null, { status: 202 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: gate("granted"),
+      flushIntervalMs: 1e6,
+    });
+    expect(c.diagnostics().config.loaded).toBe(false);
+    await c.ready();
+    expect(c.diagnostics().config).toMatchObject({
+      loaded: true,
+      etag: '"c1"',
+      enabled: false,
+    });
+    expect(c.diagnostics().config.fetchedAt).toBeDefined();
+    c.destroy();
+  });
+
+  it("the no-op client reports itself disabled", () => {
+    expect(noopClient({ propertyKey: "bvp_x" }).diagnostics()).toMatchObject({
+      disabled: true,
+      propertyKey: "bvp_x",
+      queue: { length: 0 },
+    });
+  });
+});

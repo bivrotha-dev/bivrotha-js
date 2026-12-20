@@ -99,6 +99,10 @@
     "./global": "./dist/bivrotha.global.js",
     "./manifest.json": "./dist/manifest.json",
     "./package.json": "./package.json",
+    "./testing": {
+      "types": "./dist/types/testing/index.d.ts",
+      "default": "./dist/testing.js"
+    },
     "./codegen": {
       "types": "./dist/types/codegen/index.d.ts",
       "default": "./dist/codegen.js"

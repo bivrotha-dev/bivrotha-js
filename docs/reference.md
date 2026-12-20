@@ -43,7 +43,8 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `getAnonymousId()`                                                                         | the visitor's anonymous id (a UUIDv7)                                                                                                                                                                          |
 | `setAnonymousId(id)`                                                                       | replaces it, e.g. with one your server or another subdomain issued; stored only after consent                                                                                                                  |
 | `reset()`                                                                                  | forgets account, group and queued events; new anonymous id and session. Call on logout                                                                                                                         |
-| `flush()`                                                                                  | sends queued events now (resolves when the batch is handed to the network)                                                                                                                                     |
+| `flush(options?)` | sends queued events now and resolves with a receipt per event (`FlushResult`); `{ wait: "delivered" }` waits for the edge's answer. See "Before a redirect" |
+| `diagnostics()` | a read of the SDK's state (version, endpoint, consent, queue, last send, last error, config, loaded modules); also `bv.diagnostics()` on the script tag. See "Diagnostics" |
 | `ready()`                                                                                  | resolves once the remote config loaded (or after 3 s)                                                                                                                                                          |
 | `features(patterns)`                                                                       | profile features whose key matches a glob (`["affinity:*", "intent"]`; `*` matches any run of characters, [rules](https://bivrotha.com/docs/guides/profiles#feature-keys-and-globs)); `{}` without personalization consent                                                                                                               |
 | `recommend({ candidateIds, limit?, seenIds? })`                                            | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                                                                                                                |
@@ -77,6 +78,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `propertyKey`          | required                                                   | public property key (`bvp_…`); never a `bvk_` secret                                                                                                                                  |
 | `consent`              | unknown (fail closed)                                      | a CMP window global name (has/onChange) or any `ConsentGate`                                                                                                                          |
 | `endpoint`             | `https://edge.bivrotha.com`                                | edge base URL (e.g. the EU host)                                                                                                                                                      |
+| `allowedEndpoints`     | the origin of `endpoint` / `proxy` / `region`              | origins the remote config `endpoint` may move collection to; a remote `endpoint` outside the list is ignored and reported once as `onError` kind `endpoint` ([remote-config.md](remote-config.md)) |
 | `proxy`                | none                                                       | first-party proxy base URL; replaces `endpoint`                                                                                                                                       |
 | `batchSize`            | 20                                                         | events per request                                                                                                                                                                    |
 | `flushIntervalMs`      | 2000                                                       | wait before sending a partial batch                                                                                                                                                   |
@@ -84,6 +86,8 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed |
 | `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                               |
 | `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request" |
+| `disabled` | `false` | `true` turns the SDK off: no storage, no network, no listeners, no overlay, no autocapture or plugins. Every call is a no-op and reads return their fallback (`flag` the fallback, `features` `{}`, `recommend` no items); `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests. See [testing](testing.md) |
+| `test` | `false` | test mode: `/v1/batch` and `/v1/pixel` carry `test=1` (also the page-hide beacon, the pixel transport and the revoke notice) and every event is stamped `"test": true`. The edge answers `202` with receipt status `test` and keeps the events out of profiles, audiences, destinations and billing; reads return real data. Logs once at `info`. See [testing](testing.md) |
 | `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request |
 | `onResponse`           | none                                                       | `(r: ResponseInfo) => void`, after each answer, once per attempt, for failures too (`status` 0 on a network error) |
 | `requestId`            | a UUIDv7                                                   | `() => string`: the id sent with each request, 8 to 128 of `A-Z a-z 0-9 . _ : -` |
@@ -108,7 +112,7 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `predictedTraits`      | `false`                                                    | flags: fetch the document with `&subject=` so rules see the visitor's `predicted.<model>` scores (not CDN-cached)                                                                     |
 | `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                               |
 | `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                        |
-| `debugOverlay`         | `true`                                                     | show the overlay on `?bv_debug=1`                                                                                                                                                     |
+| `debugOverlay`         | `false`                                                    | `true`: `?bv_debug=1` opens the overlay; `"signed"`: only a signed link (`?bv_debug=<token>`) does; `false`: never. Also opened by remote `debugOverlay: true` with `?bv_debug=1`, by a signed link and by `localStorage.bv_debug = "1"`. The URL alone never opens it ([loader-and-csp.md](loader-and-csp.md#debug-overlay)) |
 | `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                              |
 | `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                            |
 
@@ -172,6 +176,7 @@ exported symbol has no release.
 | `InitOptions` | `consentCategoryMap` | 0.4.1 |
 | `InitOptions` | `endpoint` | 0.2.0 |
 | `InitOptions` | `region` | 0.4.1 |
+| `InitOptions` | `allowedEndpoints` | unreleased |
 | `InitOptions` | `groupId` | 0.4.1 |
 | `InitOptions` | `actor` | 0.4.1 |
 | `InitOptions` | `visitorToken` | 0.3.0 |
@@ -264,6 +269,7 @@ exported symbol has no release.
 | `RemoteConfig` | `urlStripParams` | ? |
 | `RemoteConfig` | `batch` | 0.2.0 |
 | `RemoteConfig` | `endpoint` | 0.2.0 |
+| `RemoteConfig` | `debugOverlay` | unreleased |
 | `RemoteConfig` | `autocapture` | 0.2.0 |
 | `RemoteConfig` | `plugins` | 0.2.0 |
 | `RemoteConfig` | `purposes` | 0.2.0 |
@@ -301,6 +307,7 @@ exported symbol has no release.
 | `SnippetOptions` | `endpoint` | 0.2.0 |
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
+| `SnippetOptions` | `trustedTypesPolicy` | unreleased |
 | `TrackOptions` | `groupId` | 0.4.1 |
 | `TrackOptions` | `excludeFrom` | 0.4.1 |
 | `TrackOptions` | `schemaVersion` | 0.4.1 |
@@ -329,7 +336,7 @@ exported symbol has no release.
 | Hook                       | Called with                            | Notes                                                                                                                               |
 | -------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `beforeSend(event)`        | the wire event, after remote redaction | return the event (edited) to send it, `null` to drop it. A hook that throws drops the event and reports `onError({ kind: "hook" })` |
-| `onError(err)`             | `{ kind, error, events?, requestId? }` | `kind` is `send`, `config`, `flags`, `hook`, …                                                                                      |
+| `onError(err)`             | `{ kind, error, events?, requestId?, status?, code?, eventIds? }` | `kind` is `send`, `config`, `flags`, `hook`, …; a failed send (a permanent 4xx, or the drop after `maxRetries`) carries the HTTP `status`, the edge's `code`, the `requestId` to look up in the request log and the `eventIds` it dropped |
 | `onConsentChange(state)`   | `{ analytics, personalization }`       | after every gate change and once at start                                                                                           |
 | `onFlagsChange(flags)`     | `{ [key]: variant }`                   | when any variant changes (after consent, on each poll)                                                                              |
 | `onProfileChange(profile)` | feature map                            | when watched features change                                                                                                        |
@@ -509,6 +516,61 @@ conditions; bundlers targeting the browser take the `browser` condition and get 
 no-op build exports the same API without the browser code: tracking does nothing, `flag` resolves
 to the fallback, `features` to `{}` and `recommend` to `[]`. The browser build also stays inert when
 there is no `window`.
+
+## Before a redirect
+
+`flush()` resolves with what the edge said about each event, so a page can leave only after its
+events arrived:
+
+```ts
+track("checkout_started", { cartId });
+const r = await flush({ wait: "delivered", timeoutMs: 3000 });
+if (r.rejected > 0) console.warn(r.receipts.filter((x) => x.status === "rejected"));
+location.assign("/pay"); // after a timeout or offline the queue keeps the rest for the next page
+```
+
+`FlushResult` is `{ accepted, quarantined, rejected, receipts, requestIds, sent, pending, reason? }`.
+`receipts` has one `Receipt` per event of this flush, in send order: `{ eventId, status, reason?,
+fields?, requestId? }` with `status` one of the edge's (`accepted`, `quarantined`, `rejected`,
+`duplicate`, `test`, `anonymous`, `sampled`, `overBudget`; see [edge receipts](https://bivrotha.com/docs/edge-api#receipts-and-did-it-arrive))
+or the SDK's own: `dropped` (removed in the browser before sending, with `reason` `rule`-name,
+`no_consent`, `before_send` or `max_retries`) and `unknown` (sent by `beacon` or `image`, which get
+no answer). `fields` names the rule paths of a `rejected` or `quarantined` event. `requestIds` are the
+`X-Request-Id` values of the batches sent; look one up in the request log, and `GET /v1/events/{eventId}`
+with the property secret returns the event.
+
+| `wait` | Does |
+|---|---|
+| `"sent"` (default) | sends one batch and resolves with its answer; a flush that finds a send in progress joins it |
+| `"delivered"` | uses `fetch` for this call, joins a send in progress, sends batches until everything queued at the call has an answer (retrying inside the usual backoff), and resolves at `timeoutMs` (default 5000) with `pending > 0` and `reason: "timeout"` |
+
+`reason` is also `no_consent` (analytics is not granted, so nothing can be sent), `offline` and
+`disabled`. `flush()` never rejects. A failed send reaches `onError` with `status`, `code`,
+`requestId` and `eventIds`.
+
+## Diagnostics
+
+`diagnostics()` (on the instance, as a bare function, and as `bv.diagnostics()` in the script-tag
+build) reads the SDK's state. It makes no request, writes no storage and holds no event payloads or
+account id. For a support ticket: `copy(JSON.stringify(bv.diagnostics()))`.
+
+| Field | Meaning |
+|---|---|
+| `sdkVersion`, `endpoint`, `propertyKey`, `name` | what is running, and against which edge |
+| `disabled`, `test` | the init switches |
+| `consent` | status per purpose |
+| `anonymousId` | the anonymous id, `null` unless analytics is granted |
+| `identified` | `identify()` was called |
+| `online`, `storage` | `navigator.onLine`; the `storage` option |
+| `queue` | `{ length, max, persisted, sending, consecutiveFailures, nextRetryAt? }`; events held before consent count in `length` |
+| `lastSend` | `{ at, events, requestId?, accepted?, quarantined?, rejected? }` of the last answered batch |
+| `lastError` | `{ at, kind, message, status?, code?, requestId?, events? }` of the last failure, including a failed attempt that will be retried |
+| `config` | `{ loaded, etag?, fetchedAt?, enabled }`; `enabled: false` is the kill switch |
+| `modules` | which lazy modules loaded: `features`, `flags`, `slots`, `overlay` (instance only) |
+| `plugins`, `stream`, `pollMs` | plugin names, the live flag stream is open, the polling interval (instance only) |
+
+The `?bv_debug=1` overlay shows the same Status block. A framework component reads it with
+`useBivrotha()?.diagnostics()`; there is nothing to subscribe to, so no `useDiagnostics()`.
 
 ## Offline queue
 

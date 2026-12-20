@@ -202,3 +202,40 @@ describe("live flags over SSE (stream)", () => {
     i.destroy();
   });
 });
+
+describe("diagnostics and disabled (DX-35, DX-36)", () => {
+  it("modules.flags flips to true once a flag has been read", async () => {
+    const i = createInstance({ propertyKey: "pk", consent: granted, remoteConfig: false });
+    expect(i.diagnostics().modules).toEqual({
+      features: false,
+      flags: false,
+      slots: false,
+      overlay: false,
+    });
+    await i.flag("checkout");
+    const d = i.diagnostics();
+    expect(d.modules.flags).toBe(true);
+    expect(d.plugins).toEqual([]);
+    expect(d.stream).toBe(false);
+    expect(d.pollMs).toBe(0);
+    i.destroy();
+  });
+
+  it("disabled: nothing is requested or stored, and every read answers its fallback", async () => {
+    const i = createInstance({ propertyKey: "pk", consent: granted, disabled: true });
+    i.track("x");
+    i.identify({ accountId: "a1" });
+    expect(await i.flag("checkout", { fallback: "b" })).toBe("b");
+    expect(i.flagSync("checkout", { fallback: "b" })).toBe("b");
+    expect(await i.features(["*"])).toEqual({});
+    expect((await i.recommend({ slot: "s" })).items).toEqual([]);
+    expect(await i.preferences.get()).toBeNull();
+    expect(await i.preferences.topics()).toEqual({ topics: [], channels: [] });
+    i.on("flags", () => {});
+    expect(await i.flush({ wait: "delivered" })).toMatchObject({ sent: 0, reason: "disabled" });
+    expect(i.diagnostics()).toMatchObject({ disabled: true, anonymousId: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
+    i.destroy();
+  });
+});

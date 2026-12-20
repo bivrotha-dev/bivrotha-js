@@ -25,6 +25,8 @@ const entries = {
   vue: "src/vue/index.ts",
   svelte: "src/svelte/index.ts",
   codegen: "src/codegen/index.ts",
+  // the in-memory edge and test instance for unit tests (`@bivrotha/sdk/testing`)
+  testing: "src/testing/index.ts",
   // aspect key types only (the root entry no longer re-exports them): an empty module at run time
   aspects: "src/aspects.ts",
   // no-op build for SSR / non-browser runtimes (package.json node, react-server, worker, deno)

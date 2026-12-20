@@ -4,6 +4,11 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+
+- `debugOverlay` now defaults to off (DX-27). `?bv_debug=1` alone no longer opens the overlay: enable it with `debugOverlay: true` in code, remote config `debugOverlay: true`, `localStorage.bv_debug = "1"` or a signed link (`?bv_debug=<token>` from `POST /api/v1/properties/{id}/debug-links`); `"signed"` accepts only the link. The overlay is built with `createElement`/`textContent` and a constructable stylesheet (CSSOM where a browser has none): no `innerHTML`, no inline `<style>`, so it needs neither a Trusted Types policy nor `style-src 'unsafe-inline'`.
+- A remote config `endpoint` is honoured only when its origin is in `allowedEndpoints` (default: the origin of the configured `endpoint`, `proxy` or `region`); otherwise the configured endpoint stays and `onError` gets kind `endpoint` once (DX-26). `onError` also gets kind `csp` when the page's Content-Security-Policy blocks the endpoint or the SDK script.
+
 ### Added
 
 - Property scope (EV-76): `identify(ids, traits, { scope: "property" })` keeps the value for this property only, and `profile({ property: "self" })` reads each trait as this property holds it.
@@ -12,6 +17,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `reset()` on a shared device (CS-14): clears the stored consent gate, drops a static `visitorToken` option (a function token is asked for again) and cached documents, and fires `onConsentChange`. No `consent.revoke` event is sent for the reset itself. Your own CMP keeps its answer; reopen its banner with its own call.
 - `RemoteConfig.consent.currentNotice` (CS-Q7): the consent notice version in force for the property, served in the remote config; record consent under it.
 - A partial consent withdrawal (CS-35): the client sends a `consent.revoke` notice naming just the purposes that were granted and are now denied, and drops only the queued events whose purposes are all denied now (`Queue.purge(denied)`) instead of the whole queue; withdrawing analytics or leaving granted still purges everything and sends the all-purposes notice. The edge applies the notice as a real revoke of this anonymous id.
+- `allowedEndpoints` init option, `SdkError` kinds `endpoint` and `csp`, the internal event `$sdk_endpoint_rejected` `{ host, reason }`, `RemoteConfig.debugOverlay`, and the loader snippet option `trustedTypesPolicy` (default `"bivrotha"`): the snippet and the core build's add-on loader create one Trusted Types policy that accepts only the pinned CDN prefix. The npm bundle creates no policy.
 - Version guidance: after the remote config loads the SDK compares its version with `sdkVersions["bivrotha-js"]` and logs one `sdk_below_min_supported` warning or one `sdk_update_recommended` line per process, with the entry's message and the stability page; sending is never stopped. `client.sdkStatus()` (also on the instance) returns `{ name, version, status, minSupported, recommended }`. `RemoteConfig.sdkVersions`; types `SdkStatus` and `SdkVersionGuidance`.
 - Flags level 3: `bucket_by: "group:<kind>"` (everyone in a group gets one variant; the groups come from `group(id, { kind })` and the `groups` option of `flag()`; a person with no group of the kind gets the default and no exposure; the `$exposure` event carries `group_kind` and `group_id`), the rule operators `semver_gte`, `semver_lt`, `semver_eq`, `before` and `after`, and the `min_sdk` marker: a flag above `FLAGS_SDK_LEVEL` (3) serves its default and is logged once. `parseSemver` is exported.
 - `flagsMaxAgeMs` init option (and remote sdk-config field): a flag document older than this (default 30000, at least 5000, 0 = never) is revalidated in the background with its ETag on the next flag evaluation or when the tab becomes visible again; `onFlagsChange` fires when it changed. Idle pages make no request and the open stream is not interrupted.
@@ -45,10 +51,18 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `@bivrotha/sdk/core` exports `canonicalPurpose` and `PURPOSES`.
 - Region policy in remote config (CS-5, CS-6): `RemoteConfig.consent` (type `RemoteConsent`), added by the edge to `GET /v1/sdk-config` per request and never cached. `gpcDenies(purpose)`, `dntDenies(purpose)` and `setDntPolicy(on, removes?)` are exported; `setGpcPolicy(policy, removes?)` takes the purposes the signal removes. `navigator.doNotTrack === "1"` is honoured with the region's `dntRemoves` where the region honours DNT (it was ignored before).
 - `regionConsent` init option (CS-1): read the region's policy before the banner is answered, so an unanswered banner counts as granted for the region's `defaultPurposes` in an opt_out region. Off by default; nothing leaves the page before consent unless you turn it on.
+- `flush()` resolves with a `FlushResult` (`accepted`, `quarantined`, `rejected`, `receipts`, `requestIds`, `sent`, `pending`, `reason?`): one `Receipt` per event (`eventId`, `status`, `reason?`, `fields?`, `requestId?`; the edge's statuses plus `dropped` and `unknown`). `flush({ wait: "delivered", timeoutMs })` uses fetch, joins a send in progress, sends batches until everything queued at the call is answered and resolves at the timeout with `pending > 0`. It never rejects; `reason` is `no_consent`, `offline`, `timeout` or `disabled`. `onError` carries `status`, `code`, `requestId` and `eventIds` for a failed send. New types `Receipt`, `ReceiptStatus`, `FlushResult`, `FlushOptions`.
+- Init option `disabled: true`: no storage, network, listeners, overlay, plugins or autocapture; every call is a no-op and reads return their fallback.
+- `@bivrotha/sdk/testing`: `memoryEdge()` and `createTestInstance()` (`instance`, `edge`, `tracked`, `expectTracked`, `expectNotTracked`), named like `@bivrotha/node/testing`. `test: true` logs once at `info`.
+- `diagnostics()` on the instance, as a bare function and as `bv.diagnostics()`: version, endpoint, consent, queue, last send, last error, config state and loaded modules, with no network call and no event payloads. The `?bv_debug=1` overlay shows the same Status block. New types `Diagnostics` and `InstanceDiagnostics`.
 
 ### Changed
 
 - Behaviour change (CS-5): Global Privacy Control no longer denies every purpose. With `navigator.globalPrivacyControl` true the SDK denies only the purposes the visitor's region removes for GPC (advertising, research and clean_room by default, the same as the edge), where the region honours it; analytics and on-site personalisation follow your banner, so a visitor with GPC who granted analytics now sends analytics events. An explicit `respectGpc` (true, false or a predicate) wins over remote config and keeps the older rule: `true` denies every purpose while GPC is on. Ship as a minor version.
+
+### Removed
+
+- The undocumented `createTracer` and the `trace` field of the lazy modules' contexts (never exported from any entry point). The `Trace` type moved to `core/types`.
 
 ## [0.4.1] - 2026-12-19
 

@@ -36,6 +36,7 @@ export type {
   FullOptions,
   InAppMessage,
   Instance,
+  InstanceDiagnostics,
   InstanceEvents,
   LookalikeContext,
   LookalikeOpts,
@@ -98,6 +99,13 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     getAnonymousId: () => "",
     setAnonymousId: nop,
     flush: c.flush,
+    diagnostics: () => ({
+      ...c.diagnostics(),
+      modules: { features: false, flags: false, slots: false, overlay: false },
+      plugins: [],
+      stream: false,
+      pollMs: 0,
+    }),
     reset: nop,
     ready: c.ready,
     consent: c.consent,
@@ -158,6 +166,7 @@ export const trait = (_t: Attrs) => {};
 export const getAnonymousId = () => "";
 export const setAnonymousId = (_id: string) => {};
 export const flush = main.flush;
+export const diagnostics = main.diagnostics;
 export const reset = nop;
 export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
