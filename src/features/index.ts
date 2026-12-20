@@ -649,9 +649,9 @@ export interface RecItem {
     itemId?: string;
     signal?: "vector" | "catalog";
     matched?: string[];
-    /** `followed_owner`: the owner of this item that the visitor follows. */
     /** `followed_owner`: what the person follows that this item came from. */
     target?: { type: "seller" | "store" | "owner" | "brand" | "category"; id: string };
+    /** `followed_owner`: the owner of this item that the visitor follows. */
     owner?: string;
     /** `back_in_stock` and `price_dropped`: how the person touched the item (the strongest wins). */
     interaction?: "offered" | "saved" | "viewed";
