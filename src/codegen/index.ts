@@ -18,6 +18,8 @@ export interface JsonSchema {
   deprecated?: boolean;
   "x-bv-sunset"?: string;
   "x-bv-replacement"?: string;
+  /** EV-51: the money field counts toward this revenue stream; the generated type says so. */
+  "x-bv-revenue"?: { stream: string };
 }
 
 const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -28,13 +30,21 @@ const doc = (d: string | undefined, pad: string) =>
 /** The doc comment of a node: its description and, when deprecated, `@deprecated` with the replacement and the sunset day (EV-60). */
 function docOf(s: JsonSchema, pad: string): string {
   const d = s.description?.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
-  if (!s.deprecated) return doc(d, pad);
+  const stream = s["x-bv-revenue"]
+    ? `Counts as revenue in the stream ${s["x-bv-revenue"].stream}.`
+    : undefined;
+  if (!s.deprecated) {
+    const plain = [...(d ? [d] : []), ...(stream ? [stream] : [])];
+    if (plain.length < 2) return doc(plain[0], pad);
+    return `${pad}/**\n${plain.map((l) => `${pad} * ${l}`).join("\n")}\n${pad} */\n`;
+  }
   const use = s["x-bv-replacement"] ? ` Use ${s["x-bv-replacement"]} instead.` : "";
   const sunset = s["x-bv-sunset"]
     ? ` Stops being accepted after ${s["x-bv-sunset"].slice(0, 10)}.`
     : "";
   const lines = [
     ...(d ? [d] : []),
+    ...(stream ? [stream] : []),
     `@deprecated${use || sunset ? "" : " This is deprecated."}${use}${sunset}`,
   ];
   // the same layout as the CLI's emitters, so one plan writes one file
