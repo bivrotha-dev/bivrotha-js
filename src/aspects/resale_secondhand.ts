@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Resale and thrift: buying and selling secondhand, categories, channels, condition tolerance, authentication, trade-in, consignment, and whether price or sustainability drives it.: 45 aspects. */
+/** Resale and thrift: buying and selling secondhand, categories, channels, condition tolerance, authentication, trade-in, consignment, and whether price or sustainability drives it.: 51 aspects. */
 export interface ResaleSecondhandAspects {
   /** Buys secondhand */
   "resale_secondhand.buys_secondhand"?: "never" | "rarely" | "sometimes" | "often" | "mostly";
@@ -11,13 +11,13 @@ export interface ResaleSecondhandAspects {
   /** Secondhand share of spend */
   "resale_secondhand.secondhand_share_of_spend"?: number;
   /** Categories bought secondhand */
-  "resale_secondhand.categories_bought_secondhand"?: Array<"clothing" | "shoes" | "bags_accessories" | "luxury_goods" | "watches_jewelry" | "kids_clothing" | "toys" | "baby_gear" | "furniture" | "home_decor" | "books" | "media" | "electronics" | "phones" | "computers" | "gaming" | "bikes" | "sports_gear" | "outdoor_gear" | "tools" | "musical_instruments" | "vehicles_parts" | "collectibles">;
+  "resale_secondhand.categories_bought_secondhand"?: Array<"clothing" | "shoes" | "bags_accessories" | "luxury_goods" | "watches_jewelry" | "kids_clothing" | "toys" | "baby_gear" | "furniture" | "home_decor" | "books" | "media" | "electronics" | "phones" | "computers" | "gaming" | "bikes" | "sports_gear" | "outdoor_gear" | "tools" | "musical_instruments" | "vehicles_parts" | "collectibles" | "tickets">;
   /** Categories resold */
-  "resale_secondhand.categories_sold"?: Array<"clothing" | "shoes" | "bags_accessories" | "luxury_goods" | "watches_jewelry" | "kids_clothing" | "toys" | "baby_gear" | "furniture" | "home_decor" | "books" | "media" | "electronics" | "phones" | "gaming" | "sports_gear" | "tools" | "collectibles" | "tickets">;
+  "resale_secondhand.categories_sold"?: Array<"clothing" | "shoes" | "bags_accessories" | "luxury_goods" | "watches_jewelry" | "kids_clothing" | "toys" | "baby_gear" | "furniture" | "home_decor" | "books" | "media" | "electronics" | "phones" | "computers" | "gaming" | "bikes" | "sports_gear" | "outdoor_gear" | "tools" | "musical_instruments" | "vehicles_parts" | "collectibles" | "tickets">;
   /** Secondhand buying channels */
-  "resale_secondhand.buy_channels"?: Array<"thrift_stores" | "charity_shops" | "consignment_stores" | "vintage_boutiques" | "online_resale_apps" | "general_marketplaces" | "local_classifieds" | "community_groups" | "garage_yard_sales" | "flea_markets" | "estate_sales" | "auctions" | "brand_resale_programs" | "refurbished_stores" | "swap_events">;
+  "resale_secondhand.buy_channels"?: Array<"thrift_stores" | "charity_shops" | "consignment_stores" | "vintage_boutiques" | "online_resale_apps" | "general_marketplaces" | "local_classifieds" | "community_groups" | "garage_yard_sales" | "flea_markets" | "estate_sales" | "auctions" | "brand_resale_programs" | "refurbished_stores" | "swap_events" | "live_selling" | "social_commerce">;
   /** Secondhand selling channels */
-  "resale_secondhand.sell_channels"?: Array<"online_resale_apps" | "general_marketplaces" | "local_classifieds" | "community_groups" | "consignment_stores" | "buy_back_stores" | "brand_trade_in" | "garage_sales" | "donation_only">;
+  "resale_secondhand.sell_channels"?: Array<"online_resale_apps" | "general_marketplaces" | "local_classifieds" | "community_groups" | "social_commerce" | "live_selling" | "auctions" | "own_web_store" | "consignment_stores" | "buy_back_stores" | "brand_trade_in" | "garage_yard_sales" | "market_stalls_fairs" | "donation_only">;
   /** Thrift store visits */
   "resale_secondhand.thrift_store_frequency"?: "never" | "yearly" | "monthly" | "weekly" | "multiple_weekly";
   /** Treasure-hunt motive */
@@ -27,9 +27,9 @@ export interface ResaleSecondhandAspects {
   /** Vintage style preference */
   "resale_secondhand.vintage_preference"?: "none" | "occasional" | "strong" | "exclusively_vintage";
   /** Vintage era preference */
-  "resale_secondhand.vintage_era_focus"?: Array<"pre_1940s" | "1940s" | "1950s" | "1960s" | "1970s" | "1980s" | "1990s" | "2000s">;
+  "resale_secondhand.vintage_era_focus"?: Array<"pre_1940s" | "1940s" | "1950s" | "1960s" | "1970s" | "1980s" | "1990s" | "2000s" | "2010s">;
   /** Secondhand condition tolerance */
-  "resale_secondhand.condition_tolerance"?: "new_with_tags_only" | "like_new" | "good" | "fair" | "for_parts";
+  "resale_secondhand.condition_tolerance"?: "new" | "new_without_tags" | "like_new" | "good" | "fair" | "poor" | "for_parts";
   /** Buys refurbished goods */
   "resale_secondhand.refurbished_buyer"?: "never" | "sometimes" | "preferred";
   /** Warranty need on used goods */
@@ -77,7 +77,7 @@ export interface ResaleSecondhandAspects {
   /** Buys to resell */
   "resale_secondhand.flipping_activity"?: boolean;
   /** Resale sourcing channels */
-  "resale_secondhand.sourcing_for_resale"?: Array<"thrift" | "clearance_outlets" | "estate_sales" | "liquidation_pallets" | "retail_drops" | "online_arbitrage" | "wholesale">;
+  "resale_secondhand.sourcing_for_resale"?: Array<"thrift" | "by_the_pound_outlets" | "clearance_outlets" | "garage_yard_sales" | "flea_markets" | "estate_sales" | "auctions" | "storage_unit_auctions" | "liquidation_pallets" | "retail_drops" | "online_arbitrage" | "wholesale" | "consignment_stores" | "own_closet">;
   /** Monthly resale income */
   "resale_secondhand.resale_income_band"?: "none" | "under_100" | "100_500" | "500_2k" | "2k_5k" | "over_5k";
   /** Resale seller rating */
@@ -94,6 +94,18 @@ export interface ResaleSecondhandAspects {
   "resale_secondhand.secondhand_gift_acceptance"?: "never" | "vintage_only" | "sometimes" | "often";
   /** Secondhand disputes */
   "resale_secondhand.secondhand_disputes_12m"?: number;
+  /** Monthly sourcing spend */
+  "resale_secondhand.sourcing_spend_monthly"?: number | { amount: number; currency: string };
+  /** Average cost per resold item */
+  "resale_secondhand.avg_cost_of_goods"?: number | { amount: number; currency: string };
+  /** Resale gross margin */
+  "resale_secondhand.gross_margin"?: number;
+  /** Unlisted stock count */
+  "resale_secondhand.unlisted_inventory_count"?: number;
+  /** Tracks resale profit */
+  "resale_secondhand.tracks_profit"?: "no" | "rough_estimate" | "per_item" | "full_books";
+  /** Resale tax reporting method */
+  "resale_secondhand.tax_reporting_tooling"?: "none" | "spreadsheet" | "marketplace_reports" | "bookkeeping_software" | "tax_software" | "accountant";
 }
 /** Every aspect key of the resale_secondhand domain. */
 export type ResaleSecondhandAspectKey = keyof ResaleSecondhandAspects;

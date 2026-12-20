@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Aspects of the footwear domain: 93 aspects. */
+/** Aspects of the footwear domain: 96 aspects. */
 export interface FootwearAspects {
   /** Preferred size system */
   "footwear.size_system"?: "us" | "uk" | "eu" | "jp_cm" | "mondopoint" | "au" | "cn";
@@ -190,6 +190,12 @@ export interface FootwearAspects {
   "footwear.foot_scan_on_file"?: boolean;
   /** Running shoe replacement distance */
   "footwear.running_shoe_replacement_km"?: number;
+  /** Worn pair tolerance */
+  "footwear.worn_condition_tolerance"?: "new" | "new_without_tags" | "like_new" | "good" | "fair" | "poor" | "for_parts";
+  /** Original box required */
+  "footwear.original_box_required"?: boolean;
+  /** Sneaker model lines followed */
+  "footwear.model_line_names"?: unknown[];
 }
 /** Every aspect key of the footwear domain. */
 export type FootwearAspectKey = keyof FootwearAspects;

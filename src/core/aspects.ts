@@ -227,8 +227,9 @@ export type AspectDomain =
   | "weddings"
   | "weight_management"
   | "wholesale_distribution"
-  | "yoga_mindfulness";
-/** Every standard aspect key (14637). Custom org fields are plain strings. */
+  | "yoga_mindfulness"
+  | "mk-p51";
+/** Every standard aspect key (14662). Custom org fields are plain strings. */
 export type AspectKey =
   | "accessibility.accommodations_requested"
   | "accessibility.needs_declared_at"
@@ -14866,7 +14867,32 @@ export type AspectKey =
   | "yoga_mindfulness.retreat_budget_band"
   | "yoga_mindfulness.apparel_spend_band"
   | "apparel.vintage_size_offset"
-  | "apparel.measurement_first_shopper";
+  | "apparel.measurement_first_shopper"
+  | "collectibles.collection_focuses"
+  | "collectibles.franchise_names"
+  | "collectibles.min_grade_accepted"
+  | "collectibles.grade_scale"
+  | "collectibles.grading_service_names"
+  | "footwear.worn_condition_tolerance"
+  | "footwear.original_box_required"
+  | "footwear.model_line_names"
+  | "marketplace_buyer.missed_item_count_90d"
+  | "marketplace_buyer.decision_time_hours_median"
+  | "marketplace_buyer.sold_out_alternative_acceptance"
+  | "marketplace_buyer.bundle_purchase_motive"
+  | "marketplace_seller.sales_share_by_channel"
+  | "marketplace_seller.channels_per_listing_avg"
+  | "marketplace_seller.auto_delist_enabled"
+  | "marketplace_seller.relist_frequency"
+  | "marketplace_seller.first_channel_connected_at"
+  | "marketplace_seller.second_channel_connected_at"
+  | "marketplace_seller.days_to_second_channel"
+  | "resale_secondhand.sourcing_spend_monthly"
+  | "resale_secondhand.avg_cost_of_goods"
+  | "resale_secondhand.gross_margin"
+  | "resale_secondhand.unlisted_inventory_count"
+  | "resale_secondhand.tracks_profit"
+  | "resale_secondhand.tax_reporting_tooling";
 /**
  * A `size` value: the system it is in, the value as text and the optional scale, width and length.
  *
@@ -15148,7 +15174,7 @@ export interface AspectValues {
   "interests_hobbies.gardening_type": Array<"vegetables" | "flowers" | "herbs" | "houseplants" | "succulents" | "lawn" | "landscaping" | "hydroponics" | "bonsai" | "orchids" | "permaculture">;
   "interests_hobbies.maker_tech": Array<"3d_printing" | "laser_cutting" | "cnc" | "electronics" | "arduino" | "raspberry_pi" | "robotics" | "drones">;
   "interests_hobbies.model_building": Array<"scale_models" | "model_railways" | "rc_cars" | "rc_aircraft" | "warhammer_miniatures" | "dioramas" | "lego">;
-  "interests_hobbies.collecting_categories": Array<"coins" | "stamps" | "trading_cards" | "comics" | "vinyl" | "sneakers" | "watches" | "wine" | "art" | "antiques" | "toys" | "action_figures" | "memorabilia" | "books" | "minerals" | "plush" | "funko">;
+  "interests_hobbies.collecting_categories": Array<"coins" | "stamps" | "trading_cards" | "comics" | "vinyl_records" | "sneakers" | "watches" | "wine" | "art" | "antiques" | "toys" | "action_figures" | "memorabilia" | "books" | "minerals" | "plush" | "designer_toys">;
   "interests_hobbies.culinary_specialties": Array<"baking" | "bread" | "pastry" | "bbq_smoking" | "grilling" | "fermentation" | "canning" | "cheesemaking" | "pasta" | "sushi" | "cake_decorating" | "cocktails">;
   "interests_hobbies.homebrewing": Array<"beer" | "wine" | "cider" | "kombucha" | "mead" | "spirits">;
   "interests_hobbies.puzzles_games": Array<"jigsaw" | "crossword" | "sudoku" | "logic" | "chess" | "bridge" | "board_games" | "escape_rooms" | "trivia">;
@@ -15377,6 +15403,10 @@ export interface AspectValues {
   "weddings.cultural_traditions": Array<string>;
   "wholesale_distribution.reseller_certificate_jurisdictions": Array<string>;
   "apparel.vintage_size_offset": Record<string, number>;
+  "collectibles.franchise_names": Array<string>;
+  "collectibles.grading_service_names": Array<string>;
+  "footwear.model_line_names": Array<string>;
+  "marketplace_seller.sales_share_by_channel": Record<string, number>;
 }
 /** The value type of an aspect: its declared shape for a compound aspect, `unknown` otherwise. */
 export type AspectValue<K extends AspectKey> = K extends keyof AspectValues ? AspectValues[K] : unknown;
@@ -15384,7 +15414,7 @@ export type AspectValue<K extends AspectKey> = K extends keyof AspectValues ? As
 export type CustomAspectKey = `x.${string}`;
 /** Traits keyed by aspect: `identify({ "demographics.age_band": "25_34" })`. */
 export type AspectTraits = { [K in AspectKey]?: AspectValue<K> } & Record<string, unknown>;
-/** Every standard aspect that can describe a group (its `subjectKinds` has `group`): 735. */
+/** Every standard aspect that can describe a group (its `subjectKinds` has `group`): 742. */
 export type GroupAspectKey =
   | "account.status"
   | "account.account_type"
@@ -16120,6 +16150,13 @@ export type GroupAspectKey =
   | "marketplace_seller.seller_education_engagement"
   | "marketplace_seller.seller_support_contacts_90d"
   | "marketplace_seller.last_sale_at"
-  | "marketplace_seller.seller_churn_risk";
+  | "marketplace_seller.seller_churn_risk"
+  | "marketplace_seller.sales_share_by_channel"
+  | "marketplace_seller.channels_per_listing_avg"
+  | "marketplace_seller.auto_delist_enabled"
+  | "marketplace_seller.relist_frequency"
+  | "marketplace_seller.first_channel_connected_at"
+  | "marketplace_seller.second_channel_connected_at"
+  | "marketplace_seller.days_to_second_channel";
 /** Traits of a group keyed by aspect: `setGroup("store-981", { traits: { "marketplace_seller.shop_status": "vacation" } })`. */
 export type GroupAspectTraits = { [K in GroupAspectKey]?: AspectValue<K> } & Record<string, unknown>;

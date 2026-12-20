@@ -229,6 +229,7 @@ import type { WeddingsAspects } from "./weddings";
 import type { WeightManagementAspects } from "./weight_management";
 import type { WholesaleDistributionAspects } from "./wholesale_distribution";
 import type { YogaMindfulnessAspects } from "./yoga_mindfulness";
+import type { Mk-p51Aspects } from "./mk-p51";
 
 export type { AccessibilityAspects, AccessibilityAspectKey } from "./accessibility";
 export type { AccountAspects, AccountAspectKey } from "./account";
@@ -457,8 +458,9 @@ export type { WeddingsAspects, WeddingsAspectKey } from "./weddings";
 export type { WeightManagementAspects, WeightManagementAspectKey } from "./weight_management";
 export type { WholesaleDistributionAspects, WholesaleDistributionAspectKey } from "./wholesale_distribution";
 export type { YogaMindfulnessAspects, YogaMindfulnessAspectKey } from "./yoga_mindfulness";
+export type { Mk-p51Aspects, Mk-p51AspectKey } from "./mk-p51";
 
-/** The values of every standard aspect (14637 keys in 227 domains). Opt in: the type checker pays for all of them; import one domain in application code. */
+/** The values of every standard aspect (14662 keys in 228 domains). Opt in: the type checker pays for all of them; import one domain in application code. */
 export type AspectValues =
     AccessibilityAspects
   & AccountAspects
@@ -687,4 +689,5 @@ export type AspectValues =
   & WeightManagementAspects
   & WholesaleDistributionAspects
   & YogaMindfulnessAspects
+  & Mk-p51Aspects
   ;

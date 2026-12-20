@@ -2,7 +2,7 @@
 // biome-ignore-all lint: generated
 // biome-ignore-all format: generated
 
-/** Collectors: what they collect in depth, how they buy, grade, authenticate, store, insure, trade and sell, and what they are hunting for. Deepens interests_hobbies collecting aspects.: 58 aspects. */
+/** Collectors: what they collect in depth, how they buy, grade, authenticate, store, insure, trade and sell, and what they are hunting for. Deepens interests_hobbies collecting aspects.: 63 aspects. */
 export interface CollectiblesAspects {
   /** Active collector */
   "collectibles.is_collector"?: boolean;
@@ -120,6 +120,16 @@ export interface CollectiblesAspects {
   "collectibles.household_collecting"?: boolean;
   /** Collection estate plan */
   "collectibles.collection_succession_plan"?: "none" | "informal" | "documented_heirs" | "plan_to_sell";
+  /** Collection categories */
+  "collectibles.collection_focuses"?: Array<"trading_cards" | "sports_cards" | "coins" | "bullion" | "stamps" | "comics" | "manga" | "vinyl_records" | "sneakers" | "watches" | "toys" | "action_figures" | "designer_toys" | "model_kits" | "die_cast" | "art_prints" | "fine_art" | "sports_memorabilia" | "entertainment_memorabilia" | "autographs" | "books" | "antiques" | "militaria" | "minerals_fossils" | "wine_spirits" | "video_games" | "retro_tech" | "handbags" | "other">;
+  /** Collected franchises and games */
+  "collectibles.franchise_names"?: unknown[];
+  /** Lowest grade accepted */
+  "collectibles.min_grade_accepted"?: number;
+  /** Grading scale trusted */
+  "collectibles.grade_scale"?: "ten_point" | "seventy_point" | "hundred_point" | "letter_grade";
+  /** Grading services trusted */
+  "collectibles.grading_service_names"?: unknown[];
 }
 /** Every aspect key of the collectibles domain. */
 export type CollectiblesAspectKey = keyof CollectiblesAspects;
