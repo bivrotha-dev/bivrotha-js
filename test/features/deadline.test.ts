@@ -39,7 +39,7 @@ it("a read without timeoutMs sends none and no abort signal", async () => {
   const m = api({ features: [{ key: "a", value: 1 }] }, timing);
   const out = await m.api.features(["a"]);
   expect(String(m.f.mock.calls[0]?.[0])).not.toContain("timeoutMs");
-  expect(m.f.mock.calls[0]?.[1]?.signal).toBeUndefined();
+  expect(m.f.mock.calls[0]?.[1]?.signal ?? undefined).toBeUndefined(); // none, or null (the fetch default)
   expect(out).toEqual({ a: 1 });
   expect(out.fallback).toBeUndefined();
 });
@@ -67,7 +67,7 @@ it("lookalike sends timeoutMs in the query, not the body", async () => {
   const r = await m.api.lookalike({ localHour: 9 }, { timeoutMs: 100 });
   expect(String(m.f.mock.calls[0]?.[0])).toContain("&timeoutMs=100");
   expect(JSON.parse(String(m.f.mock.calls[0]?.[1]?.body))).not.toHaveProperty("timeoutMs");
-  expect(r.fallback).toBe("deadline");
+  expect((r as { fallback?: string }).fallback).toBe("deadline");
 });
 
 it("profile at the deadline is an unknown visitor, marked", async () => {

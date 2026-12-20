@@ -60,7 +60,7 @@ describe("validateValue", () => {
 describe('validate: "warn" (DX-61)', () => {
   it("logs one warning for a wrong-typed attribute and still sends the event", async () => {
     const i = createInstance({
-      propertyKey: "pk",
+      propertyKey: "bvp_pk",
       name: "validate",
       consent: granted,
       remoteConfig: false,
@@ -83,7 +83,7 @@ describe('validate: "warn" (DX-61)', () => {
   it("is off by default, and with validate: false", async () => {
     for (const validate of [undefined, false] as const) {
       const i = createInstance({
-        propertyKey: "pk",
+        propertyKey: "bvp_pk",
         name: `off-${validate}`,
         consent: granted,
         remoteConfig: false,
@@ -102,7 +102,7 @@ describe('validate: "warn" (DX-61)', () => {
 
   it("the core entry checks too", async () => {
     coreInit({
-      propertyKey: "pk",
+      propertyKey: "bvp_pk",
       name: "core-validate",
       consent: granted,
       remoteConfig: false,

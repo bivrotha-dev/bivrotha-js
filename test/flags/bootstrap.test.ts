@@ -1,3 +1,4 @@
+import { failed } from "../../src/core/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import conformance from "../../../conformance.json" with { type: "json" };
 import { createFlags, type Flag, type FlagsCtx } from "../../src/flags/index";
@@ -56,7 +57,11 @@ describe("flags: bootstrap and synchronous reads", () => {
     const fl = createFlags(c);
     const v = fl.variantSync("hero");
     expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("$exposure", { flag: "hero", variant: v });
+    expect(track).toHaveBeenCalledWith("$exposure", {
+      flag: "hero",
+      variant: v,
+      rule_id: "fallthrough",
+    });
     expect(await fl.refresh()).toBe(true);
     await fl.variant("hero");
     expect(f).toHaveBeenCalledTimes(1);
@@ -72,8 +77,8 @@ describe("flags: bootstrap and synchronous reads", () => {
     expect(fl.variantSync("hero")).toBe("b");
     expect(fl.variantSync("hero")).toBe("b");
     expect(track.mock.calls.map((x) => x[1])).toEqual([
-      { flag: "hero", variant: "a" },
-      { flag: "hero", variant: "b" },
+      { flag: "hero", variant: "a", rule_id: "fallthrough" },
+      { flag: "hero", variant: "b", rule_id: "fallthrough" },
     ]);
   });
 
@@ -147,6 +152,7 @@ describe("shared conformance: flagSync", () => {
     serve({ flags: c.flags });
     const track = vi.fn();
     const fl = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: (p: string) => (c.consent.includes(p) ? "granted" : "denied") },

@@ -25,7 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Batch = { events: { eventName: string; occurredAt: string }[]; sentAt?: string };
+type Batch = { events: { eventName: string; occurredAt: string }[]; defaults?: { sentAt?: string } };
 const sent = () => fetchMock.mock.calls.map((c) => JSON.parse(String(c[1]?.body)) as Batch);
 
 describe("batch-level sentAt (MK-82)", () => {
@@ -40,7 +40,7 @@ describe("batch-level sentAt (MK-82)", () => {
     const ok = sent().at(-1);
     expect(ok?.events.map((e) => e.eventName)).toEqual(["queued_offline"]);
     expect(ok?.events[0]?.occurredAt).toBe("2026-12-01T00:00:00.000Z"); // unchanged
-    expect(ok?.sentAt).toBe("2026-12-08T00:00:00.000Z"); // the flush time
+    expect(ok?.defaults?.sentAt).toBe("2026-12-08T00:00:00.000Z"); // the flush time
     c.destroy();
   });
 });

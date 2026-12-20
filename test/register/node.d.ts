@@ -2,7 +2,7 @@
 // itself has no @types/node dependency.
 declare module "node:fs" {
   export function existsSync(p: string): boolean;
-  export function readFileSync(p: string, encoding: "utf8"): string;
+  export function readFileSync(p: string | URL, encoding: "utf8"): string;
   export function mkdtempSync(prefix: string): string;
   export function writeFileSync(p: string, data: string): void;
   export function rmSync(p: string, o?: { recursive?: boolean; force?: boolean }): void;
@@ -26,3 +26,11 @@ declare module "node:child_process" {
     o?: { encoding?: "utf8"; cwd?: string },
   ): { status: number | null; stdout: string; stderr: string; error?: Error };
 }
+declare module "node:vm" {
+  const vm: {
+    createContext(o: object): object;
+    runInContext(code: string, ctx: object): unknown;
+  };
+  export default vm;
+}
+declare const Buffer: { byteLength(s: string): number };

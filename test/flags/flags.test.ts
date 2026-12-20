@@ -43,7 +43,7 @@ describe("flags", () => {
   });
   it("emits one exposure, and nothing personal without consent", async () => {
     const track = vi.fn();
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) }));
+    const fetchMock = vi.fn(async (..._a: unknown[]) => ({ ok: true, json: async () => ({ flags: [flag] }) }));
     vi.stubGlobal("fetch", fetchMock);
     const mk = (s: string) =>
       createFlags({
@@ -76,6 +76,7 @@ describe("flags", () => {
       vi.fn(async () => ({ ok: true, json: async () => ({ flags: [flag] }) })),
     );
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -105,6 +106,7 @@ describe("flags", () => {
     );
     let id = "u1";
     const f = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -317,7 +319,7 @@ describe("flags v3: purpose, bucket id, preferences (AJ-67, AJ-68, AJ-69)", () =
     doc([nec]);
     const { f, track } = mk();
     const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) seen.add(await f.variant("release", { bucketId: `id${i}` }));
+    for (let i = 0; i < 40; i++) seen.add(await f.variant("release", { bucketId: `${i}id` }));
     expect([...seen].sort()).toEqual(["b", "control"]);
     // exposures need analytics consent, which is denied here
     expect(track).not.toHaveBeenCalled();
@@ -337,7 +339,12 @@ describe("flags v3: purpose, bucket id, preferences (AJ-67, AJ-68, AJ-69)", () =
     await f.variant("release", { bucketId: "id1" });
     const expected = evaluateWith(nec, { subject: "id1", personalization: false }).exposure;
     expect(track).toHaveBeenCalledTimes(expected ? 1 : 0);
-    if (expected) expect(track).toHaveBeenCalledWith("$exposure", { flag: "release", variant: v });
+    if (expected)
+      expect(track).toHaveBeenCalledWith("$exposure", {
+        flag: "release",
+        variant: v,
+        rule_id: "fallthrough",
+      });
   });
   it("uses only fixed rules and the kill switch when there is no id", async () => {
     const fixed: Flag = {

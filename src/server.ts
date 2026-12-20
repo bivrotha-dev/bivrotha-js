@@ -150,6 +150,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       topics: async () => ({ topics: [], channels: [] }),
       setTopic: none,
       pause: none,
+      setSubscription: none,
       resume: none,
     },
     messages: { list: async () => [], markRead: async () => 0, count: async () => 0, track: async () => 0 },
@@ -180,6 +181,7 @@ export const track: TrackFn<RegisteredEvents> = (_name: string, _attrs?: Attrs, 
 export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
+export const setRole = (_role?: string) => {};
 export const trait = (_t: Attrs) => {};
 export const getAnonymousId = () => "";
 export const setAnonymousId = (_id: string) => {};
@@ -188,6 +190,8 @@ export const diagnostics = main.diagnostics;
 export const reset = nop;
 export const ready = main.ready;
 export const features = (_patterns: string[]): Promise<FeatureMap> => main.features([]);
+export const featuresLabelled = (_patterns: string[]) => main.featuresLabelled([]);
+export const wearers = main.wearers;
 export const recommend = (o: RecommendOpts): Promise<RecItems> => main.recommend(o);
 export const recommendBatch = (o: RecommendBatchOpts): Promise<RecBatch> => main.recommendBatch(o);
 export const lookalike = (context?: unknown, o?: unknown) =>

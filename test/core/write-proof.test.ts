@@ -100,7 +100,7 @@ describe("write proof (EV-23)", () => {
       class {
         referrerPolicy?: string;
         set src(v: string) {
-          imgs.push({ src: v, referrerPolicy: this.referrerPolicy });
+          imgs.push({ src: v, ...(this.referrerPolicy ? { referrerPolicy: this.referrerPolicy } : {}) });
         }
       },
     );
@@ -112,7 +112,7 @@ describe("write proof (EV-23)", () => {
     c.track("a");
     await c.flush();
     expect(imgs[0]?.referrerPolicy).toBe("origin");
-    expect(imgs[0]?.src).toMatch(/&vt=v1\.99999999999\.img$/);
+    expect(imgs[0]?.src).toMatch(/&vt=v1\.99999999999\.img(&rid=[\w-]+)?$/);
     c.destroy();
   });
 
@@ -125,7 +125,7 @@ describe("write proof (EV-23)", () => {
     c.track("a");
     await c.flush();
     expect(navigator.sendBeacon).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/batch\?k=pk&vt=v1\.99999999999\.b$/),
+      expect.stringMatching(/\/v1\/batch\?k=pk&vt=v1\.99999999999\.b(&rid=[\w-]+)?$/),
       expect.any(String),
     );
     c.destroy();

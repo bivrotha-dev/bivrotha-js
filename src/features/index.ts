@@ -663,7 +663,7 @@ export function createFeatures(ctx: FeaturesCtx) {
   ): Promise<FeatureMap & ReadMeta> {
     const got = await fetchFeatures(patterns, opts);
     const { fallback, serverTiming } = got;
-    return hiddenMeta(Object.fromEntries(Object.entries(got).map(([k, f]) => [k, f.value])), {
+    return hiddenMeta(Object.fromEntries(Object.entries(got as LabelledFeatureMap).map(([k, f]) => [k, f.value])), {
       ...(fallback ? { fallback } : {}),
       ...(serverTiming ? { serverTiming } : {}),
     });
@@ -842,7 +842,8 @@ export function createFeatures(ctx: FeaturesCtx) {
     const extra = (Array.isArray(add) ? add : [add]).filter((x) => typeof x === "string" && x);
     if (!extra.length) return null;
     const doc = await prefCall("GET");
-    const cur = doc?.preferences?.[k]?.value;
+    const e = doc?.preferences?.[k];
+    const cur = e && "value" in e ? e.value : undefined;
     const prev = Array.isArray(cur) ? cur.filter((x): x is string => typeof x === "string") : [];
     return prefCall("PUT", { values: { [k]: [...new Set([...prev, ...extra])] } });
   }

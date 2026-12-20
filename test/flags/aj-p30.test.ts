@@ -1,3 +1,4 @@
+import { failed } from "../../src/core/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import vectors from "../../../flags-v2-vectors.json" with { type: "json" };
 import {
@@ -16,7 +17,9 @@ const v4 = (vectors as unknown as { v4: { flags: Flag[]; cases: Case[] } }).v4;
 describe("flags level 3 vectors (AJ-70, AJ-73)", () => {
   it.each(v4.cases)("$name", (c) => {
     const f = v4.flags.find((x) => x.key === c.flag) as Flag;
-    expect(evaluateWith(f, c.ctx)).toEqual(c.expect);
+    // rule_id (AJ-P32) names the rule that decided; the shared vectors predate it
+    const { rule_id: _r, ...got } = evaluateWith(f, c.ctx);
+    expect(got).toEqual(c.expect);
   });
 });
 
@@ -50,6 +53,7 @@ describe("min_sdk (AJ-73)", () => {
       })),
     );
     const flags = createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },
@@ -95,6 +99,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     return {
       track,
       f: createFlags({
+        failed,
         endpoint: "http://x",
         propertyKey: "k",
         gate: { status: () => "granted" },
@@ -112,6 +117,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     expect(track).toHaveBeenCalledWith("$exposure", {
       flag: "inventory_v2",
       variant: "b",
+      rule_id: "fallthrough",
       group_kind: "store",
       group_id: "s_9",
     });
@@ -126,6 +132,7 @@ describe("bucket_by group (AJ-70) through the browser flags module", () => {
     expect(track).toHaveBeenLastCalledWith("$exposure", {
       flag: "inventory_v2",
       variant: "control",
+      rule_id: "fallthrough",
       group_kind: "store",
       group_id: "store-9",
     });
@@ -172,6 +179,7 @@ describe("a document older than the max age is revalidated on the next evaluatio
   afterEach(() => vi.useRealTimers());
   const mk = (extra: Partial<Parameters<typeof createFlags>[0]> = {}) =>
     createFlags({
+      failed,
       endpoint: "http://x",
       propertyKey: "k",
       gate: { status: () => "granted" },

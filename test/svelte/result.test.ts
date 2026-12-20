@@ -11,12 +11,15 @@ import {
 
 const bus = () => {
   const subs = new Map<string, Set<(v: unknown) => void>>();
+  const on = (e: string, fn: (v: unknown) => void) => {
+    if (!subs.has(e)) subs.set(e, new Set());
+    subs.get(e)?.add(fn);
+    return () => {
+      subs.get(e)?.delete(fn);
+    };
+  };
   return {
-    on: (e: string, fn: (v: unknown) => void) => {
-      if (!subs.has(e)) subs.set(e, new Set());
-      subs.get(e)?.add(fn);
-      return () => subs.get(e)?.delete(fn);
-    },
+    on: on as unknown as Instance["on"],
     emit: (e: string, v?: unknown) => {
       for (const f of subs.get(e) ?? []) f(v);
     },

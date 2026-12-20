@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient, noopClient, SDK_VERSION } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 import { uuidv7 } from "../../src/core/uuid";
+import { expandBatch } from "./wire";
 
 const base = { propertyKey: "bvp_test", remoteConfig: false } as const;
 
@@ -331,7 +332,7 @@ describe("delivery", () => {
 const sentEvents = () =>
   fetchMock.mock.calls
     .filter((c) => String(c[0]).includes("/v1/batch"))
-    .flatMap((c) => JSON.parse(c[1].body).events);
+    .flatMap((c) => expandBatch(JSON.parse(c[1].body)));
 
 describe("options and hooks", () => {
   it("beforeSend edits and drops events; a throwing hook drops and reports", async () => {
@@ -480,6 +481,7 @@ describe("options and hooks", () => {
       research: "granted",
       security: "granted",
       clean_room: "granted",
+      messaging: "granted",
     });
     c.destroy();
   });
@@ -854,7 +856,7 @@ describe("consent cookie (DX-4)", () => {
   const clearCookies = () => {
     for (const c of document.cookie.split("; ")) {
       const n = c.split("=")[0];
-      if (n) document.cookie = `${n}=; Path=/; Max-Age=0`;
+      if (n) document.cookie = `${n}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
     }
   };
   /** A gate whose per-purpose answers can change. */
@@ -1000,7 +1002,7 @@ describe("schemaVersion pinning (EV-56)", () => {
       init?.body ? (JSON.parse(String(init.body)).events ?? []) : [],
     );
     c.destroy();
-    return events.find((e: { eventName: string }) => e.eventName === "purchase");
+    return events.findLast((e: { eventName: string }) => e.eventName === "purchase");
   }
   it("leaves the field off by default", async () => {
     expect(await sentEvent({})).not.toHaveProperty("schemaVersion");

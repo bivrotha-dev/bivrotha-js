@@ -97,7 +97,7 @@ it("wrongRegion: a halt is dropped when the region option changes or the key dif
   const make = (o: { region?: "eu"; propertyKey?: string }) =>
     createClient({
       propertyKey: o.propertyKey ?? "pk",
-      region: o.region,
+      ...(o.region ? { region: o.region } : {}),
       remoteConfig: false,
       consent: granted,
       logger: { error() {}, warn() {}, info() {}, debug() {} },

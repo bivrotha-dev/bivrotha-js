@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "../../src/core/client";
+import { expandBatch } from "./wire";
 
 const granted = { status: () => "granted" as const, subscribe: () => () => {} };
 const base = { propertyKey: "bvp_test", remoteConfig: false, consent: granted } as const;
@@ -12,7 +13,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (_u: unknown, init?: RequestInit) => {
       const b = JSON.parse(String(init?.body ?? "{}"));
-      sent.push(...(b.events ?? [b]));
+      sent.push(...(b.events ? expandBatch(b) : [b]));
       return new Response(null, { status: 202 });
     }),
   );

@@ -129,7 +129,6 @@ export {
   setGpcPolicy,
   tcfGate,
 } from "./consent/index";
-export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export type {
   AspectAffinity,
   AspectSource,
@@ -562,7 +561,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     if (!browser) return fallback;
     if (flagsNow) return flagsNow.variantSync(key, o);
     // the module is still loading: serve what the server decided, for a consenting visitor
-    void lazyFlags().catch((e) => c.reportError("flags", e));
+    // the module reads once it is here, which starts the document load
+    void lazyFlags()
+      .then((f) => f.variantSync(key, o))
+      .catch((e) => c.reportError("flags", e));
     return (personalized() ? bootVariants?.[key] : undefined) ?? fallback;
   };
   // ---- bootstrapped features: answer reads until the network has ----

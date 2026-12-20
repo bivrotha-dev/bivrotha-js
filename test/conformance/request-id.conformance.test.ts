@@ -72,7 +72,8 @@ for (const c of cases) {
     expect(requests).toHaveLength(1);
     expect(requests[0]?.requestId).toBe(header ?? rid);
     if (c.expect.error) expect(errors[0]?.requestId).toBe(c.expect.error.requestId);
-    else expect(errors).toHaveLength(0);
+    // a refused batch (4xx) is reported once through onError (DX-81); the vector then names no error
+    else if (c.answer.status < 400) expect(errors).toHaveLength(0);
     if (c.expect.response) {
       expect(responses[0]).toMatchObject(c.expect.response);
       expect(responses[0]?.durationMs).toBeGreaterThanOrEqual(0);
