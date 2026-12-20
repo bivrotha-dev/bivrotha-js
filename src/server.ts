@@ -147,6 +147,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ status: "insufficient_support" }),
     profileDocument: none,
+    nextQuestions: none,
     wearers: { list: async () => [], set: none, remove: none },
     preferences: {
       get: none,
@@ -222,6 +223,7 @@ export const flagValueSync: Instance["flagValueSync"] = main.flagValueSync;
 export const flagsReady = () => main.flagsReady();
 export const featuresSync = (_patterns: string[]) => ({});
 export const profile = (_o?: { include?: string[]; keys?: string[]; explain?: boolean | "display"; locale?: string; explainLocale?: string }) => none();
+export const nextQuestions = (_o?: unknown) => none();
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();
 export const hideBrand = (_brands: string | string[]) => none();

@@ -21,7 +21,7 @@ import type {
   PreferencesCleared,
   Profile,
 } from "./core/edge-types.gen";
-import type { ProfileDocumentOptions } from "./core/profile-options";
+import type { NextQuestions, NextQuestionsOptions, ProfileDocumentOptions } from "./core/profile-options";
 import type {
   Attrs,
   AutocaptureRules,
@@ -146,6 +146,9 @@ export type {
   AspectSource,
   AspectValue,
   InterestOptions,
+  NextQuestion,
+  NextQuestions,
+  NextQuestionsOptions,
   ProfileAffinities,
   ProfileAspects,
   ProfileDocumentOptions,
@@ -388,6 +391,8 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
+  /** The aspects worth asking the visitor next, by what the answer adds (PF-119); null without personalization consent. */
+  nextQuestions(o?: NextQuestionsOptions): Promise<NextQuestions | null>;
   /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
   wearers: {
     list(): Promise<Wearer[]>;
@@ -950,6 +955,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser ? lazyFlags().then((f) => f.exposed(key, o)) : Promise.resolve(false),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
+    nextQuestions: (o) =>
+      browser ? lazyFeatures().then((f) => f.nextQuestions(o)) : Promise.resolve(null),
     wearers: {
       list: () => (browser ? lazyWearers().then((w) => w.list()) : Promise.resolve([])),
       set: (id, wearer) => lazyWearers().then((w) => w.set(id, wearer)),
@@ -1137,6 +1144,8 @@ export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
 export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
+/** The aspects worth asking the current visitor next, ranked by what the answer adds (PF-119). */
+export const nextQuestions = (o?: NextQuestionsOptions) => need().nextQuestions(o);
 /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
 export const wearers = {
   list: () => need().wearers.list(),
