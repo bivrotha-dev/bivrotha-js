@@ -5,5 +5,7 @@ export type Registry = Record<string, unknown>;
 
 export function register(name: string, mod: unknown): void {
   const g = globalThis as { [k: symbol]: Registry | undefined };
-  (g[ADDONS] ??= {})[name] = mod;
+  const reg = g[ADDONS] ?? {};
+  g[ADDONS] = reg;
+  reg[name] = mod;
 }

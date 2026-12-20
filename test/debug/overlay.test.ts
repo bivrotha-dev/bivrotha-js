@@ -53,7 +53,7 @@ describe("debug overlay", () => {
     });
     const root = document.querySelector("[data-bv-debug]")?.shadowRoot;
     expect(root?.querySelector("style")).toBeNull();
-    expect((root?.querySelector(".p") as HTMLElement).style.getPropertyValue("position")).toBe(
+    expect((root?.querySelector(".p") as HTMLElement)?.style.getPropertyValue("position")).toBe(
       "fixed",
     );
     close();

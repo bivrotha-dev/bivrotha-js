@@ -54,7 +54,7 @@ describe("first-party handoff (MK-80)", () => {
     expect(await h.urlFor("https://b.example/cart?x=1#top", "prop-b")).toBe(
       `https://b.example/cart?x=1&${FIRST_PARTY_PARAM}=t+1#top`,
     );
-    expect((e.calls[0]?.init.headers as Record<string, string>)["X-Bivrotha-App"]).toBe("com.a");
+    expect((e.calls[0]?.init.headers as Record<string, string>)?.["X-Bivrotha-App"]).toBe("com.a");
   });
 
   it("redeems with the anonymous id of this property", async () => {

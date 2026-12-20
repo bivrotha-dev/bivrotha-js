@@ -321,7 +321,7 @@ describe("client request ids (DX-92)", () => {
       onError: () => {},
     });
     await c2.ready();
-    expect((h.log[0]?.init.headers as Record<string, string>)["X-Request-Id"]).toBe(ID);
+    expect((h.log[0]?.init.headers as Record<string, string>)?.["X-Request-Id"]).toBe(ID);
     c2.destroy();
   });
 
@@ -334,7 +334,7 @@ describe("client request ids (DX-92)", () => {
       }),
     );
     expect(withBody.errors[0]?.requestId).toBe("srv-req-87654321");
-    expect((withBody.errors[0]?.error as BivrothaError).requestId).toBe("srv-req-87654321");
+    expect((withBody.errors[0]?.error as BivrothaError)?.requestId).toBe("srv-req-87654321");
 
     const header = await send(
       { requestId: () => ID },

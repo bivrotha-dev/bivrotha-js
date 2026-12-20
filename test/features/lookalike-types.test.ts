@@ -14,7 +14,7 @@ describe("typed read results (generated from the edge OpenAPI)", () => {
     type R = Awaited<ReturnType<Instance["lookalike"]>>;
     expectTypeOf<R>().toEqualTypeOf<LookalikeResponse>();
     expectTypeOf<R["status"]>().toEqualTypeOf<
-      "ok" | "insufficient_support" | "no_consent" | "index_building" | "deadline"
+      "ok" | "insufficient_support" | "no_consent" | "index_building" | "budget_exhausted"
     >();
   });
 

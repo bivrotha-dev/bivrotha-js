@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { failed } from "../../src/core/errors";
 import { createFlags, type Flag } from "../../src/flags/index";
 
 const flag: Flag = {
@@ -27,6 +28,7 @@ describe("flag usage counters (AJ-75)", () => {
       propertyKey: "k",
       gate: { status: (p: string) => (p === "analytics" ? analytics : "granted") },
       subject: () => "u1",
+      failed,
       track: vi.fn(),
     });
     return { f, posts };

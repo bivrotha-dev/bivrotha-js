@@ -17,6 +17,7 @@ import type {
   RecommendBatchOpts,
   RecommendOpts,
 } from "./full";
+import type { FirstPartyHandoff } from "./identity/handoff";
 
 export { capturable } from "./autocapture/index";
 export {
@@ -202,6 +203,15 @@ export const identify = (_ids: { accountId: string }, _traits?: Attrs) => {};
 export const alias = (_previousId: string) => {};
 export const group = (_groupId: string, _traits?: Attrs) => {};
 export const setRole = (_role?: string) => {};
+export const setGroupContext = (_ctx?: unknown) => {};
+export { FIRST_PARTY_PARAM } from "./identity/handoff";
+/** Inert on the server: no token is issued and none is redeemed. */
+export const createFirstPartyHandoff = (_o?: unknown): FirstPartyHandoff => ({
+  issue: async () => undefined,
+  urlFor: async (url: string) => url,
+  redeem: none,
+  redeemFromUrl: none,
+});
 export const trait = (_t: Attrs) => {};
 export const getAnonymousId = () => "";
 export const setAnonymousId = (_id: string) => {};

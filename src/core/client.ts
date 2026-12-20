@@ -338,7 +338,8 @@ function claimName(name: string | undefined): () => void {
   };
   const key = Symbol.for("bivrotha.instances");
   // a 0.4 copy keeps a Set of names: still readable, it just carries no version
-  const live = (g[key] ??= new Map<string, string>());
+  const live = g[key] ?? new Map<string, string>();
+  g[key] = live;
   const n = name ?? "";
   if (live.has(n)) {
     if (claimed.has(n))

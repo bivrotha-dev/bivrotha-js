@@ -13,7 +13,7 @@ export interface OverlaySource {
   /** Test mode: the panel carries a fixed TEST MODE badge. */
   test?: boolean;
   /** `debugOverlay.traceLinks`: the debugger's address (RemoteConfig.debuggerUrl); event rows link to it. */
-  traceUrl?: () => string | undefined;
+  traceUrl?: (() => string | undefined) | undefined;
 }
 
 /** `<debugger>?event=<id>`, only for an http(s) address: the remote config is not trusted as a link. */

@@ -94,13 +94,24 @@ for (const c of browser.cases.filter((x) => (x.requires ?? []).every((r) => r ==
         cl.destroy();
         cl = make();
         await cl.ready(); // the new page has read what the old one left
-      } else throw new Error(`unknown step ${s.do}`);
+      } else if (s.do === "net")
+        fetchMock.mockImplementation(async () =>
+          s.state === "ok"
+            ? new Response(null, { status: 202 })
+            : new Response(null, { status: Number(s.state) || 503 }),
+        );
+      else throw new Error(`unknown step ${s.do}`);
     }
     await cl.flush();
-    expect(
-      checkStepCase(c, { requests: recorded(), storageEmpty: localStorage.length === 0 }),
-    ).toEqual([]);
-    cl.destroy();
+    const failures = checkStepCase(c, {
+      requests: recorded(),
+      storageEmpty: localStorage.length === 0,
+      queueEmpty: Object.keys(localStorage).every(
+        (k) => !/^bvr_(.+_)?q$/.test(k) || JSON.parse(localStorage.getItem(k) || "[]").length === 0,
+      ),
+    });
+    cl.destroy(); // before the assertion, so one failing case does not leave its instance running
+    expect(failures).toEqual([]);
   });
 }
 
