@@ -1,4 +1,5 @@
 import { ALL_PURPOSES, setDntPolicy, setGpcPolicy } from "../consent/gate";
+import { setGpcPolicy } from "../consent/gate";
 import type { HandoffOptions } from "../plugins/handoff";
 import { toWireBatch } from "./batch";
 import { resolveGate } from "./consent";
@@ -1404,7 +1405,9 @@ export function createClient(opts: InitOptions): Client {
       q.persist = persistsQueue(storageKind);
       if (halted) q.purge();
       else if (q.persist) q.load();
-      schedule(0);
+      // only what is already held (a loaded queue, events made before consent) goes now; an empty queue
+      // must not leave a 0 ms timer that splits the first two events of a session into two batches
+      if (q.items.length > 0) schedule(0);
     } else if (!g && wasGranted) {
       wasGranted = false;
       q.persist = false;

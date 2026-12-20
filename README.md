@@ -115,7 +115,7 @@ server with `@bivrotha/node`.
 | `@bivrotha/sdk/testing` | `memoryEdge()` and `createTestInstance()` for unit tests (see docs/testing.md)       |
 | `@bivrotha/sdk/flags`   | flag evaluation without the rest of the SDK (server rendering)                       |
 | `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins                                 |
-| `@bivrotha/sdk/worker`  | extension service workers: no DOM, async storage, no auto-capture (about 5 KB)        |
+| `@bivrotha/sdk/worker`  | extension service workers: no DOM, async storage, no auto-capture (about 5 KB)       |
 
 A browser extension's origin (`chrome-extension://<id>`) is declared on the property
 (`bivrotha properties origins add`), not verified as a domain; see

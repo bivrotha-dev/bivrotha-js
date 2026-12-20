@@ -10,6 +10,7 @@ import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profil
 import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
+import type { Trace } from "../debug/index";
 import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 
 export type { ReadMeta, ServerTiming } from "./deadline";
