@@ -25,6 +25,21 @@ export {
   refundAttrs,
 } from "./refund";
 export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./touch";
+export {
+  type DisputeInput,
+  type DisputeKind,
+  RETURN_EVENTS,
+  RETURN_REASONS,
+  type ReturnOutcome,
+  type ReturnReason,
+  type ReturnRequestedInput,
+  type ReturnResolvedInput,
+  type ReturnedLine,
+  disputeClosedAttrs,
+  disputeOpenedAttrs,
+  returnRequestedAttrs,
+  returnResolvedAttrs,
+} from "./returns";
 export type * from "./types";
 export { uuidv7 } from "./uuid";
 
