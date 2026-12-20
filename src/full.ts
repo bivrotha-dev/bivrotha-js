@@ -1,5 +1,7 @@
 import { autocapture, type Stop } from "./autocapture/index";
+import { type ManualGate, manualGate } from "./consent/manual";
 import { type Client, createClient } from "./core/client";
+import type { BivrothaClient } from "./core/client.gen";
 import { failed } from "./core/errors";
 import { type RecResponse, withResponse } from "./core/recs";
 import { globMatch as matchKey } from "./core/rules";
@@ -116,6 +118,7 @@ export interface ProfileFreshness {
 
 export { type AutocaptureOptions, autocapture, capturable } from "./autocapture/index";
 export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
+export type { BivrothaClient } from "./core/client.gen";
 export {
   type CmpApi,
   cmpGate,
@@ -128,6 +131,7 @@ export {
   setDntPolicy,
   setGpcPolicy,
   tcfGate,
+  manualGate,
 } from "./consent/index";
 export type { AspectDomain, AspectKey, AspectTraits } from "./core/aspects";
 export type {
@@ -297,7 +301,7 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
  * `E` defaults to the event map the app declared in `Register`, so one generated file types every
  * instance; without it any name and attributes are accepted.
  */
-export interface Instance<E extends EventMap = RegisteredEvents> {
+export interface Instance<E extends EventMap = RegisteredEvents> extends BivrothaClient<E> {
   track: TrackFn<E>;
   identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
   alias(previousId: string): void;
@@ -322,6 +326,14 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
   /** Resolves once the remote config has loaded (or after 3 s). */
   ready(): Promise<void>;
   consent(): Record<Purpose, ConsentStatus>;
+  /** The answer per purpose; the same as `consent()`, under the name every client has (`BivrothaClient`). */
+  consentState(): Record<Purpose, ConsentStatus>;
+  /**
+   * Grants exactly these purposes and denies the rest (`[]` withdraws everything). Works when the
+   * instance has no `consent` option (the built-in manual gate); with a CMP gate it logs a warning
+   * and does nothing, because the CMP owns the choice.
+   */
+  setConsent(purposes: readonly Purpose[]): void;
   config(): RemoteConfig;
   /** This SDK against the remote config's `sdkVersions` guidance (see `Client.sdkStatus`). */
   sdkStatus(): SdkStatus;
@@ -496,9 +508,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   // overlay or slots); every read answers its fallback
   const browser = typeof window !== "undefined" && !opts.disabled;
   const endpoint = proxy ? proxyEndpoint(proxy) : opts.endpoint;
+  // no `consent` option: the page answers through `setConsent` (fail closed until it does)
+  const manual: ManualGate | undefined = consent ? undefined : manualGate();
   const c: Client = createClient({
     ...rest,
-    ...(consent ? { consent } : {}),
+    ...(consent ? { consent } : manual ? { consent: manual } : {}),
     ...(endpoint ? { endpoint } : {}),
   });
   const schemas = opts.validate === "warn" ? opts.schemas : undefined;
@@ -843,6 +857,14 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     },
     ready: c.ready,
     consent: c.consent,
+    consentState: c.consent,
+    setConsent: (purposes) => {
+      if (manual) manual.set(purposes);
+      else
+        c.log.warn(
+          "setConsent has no effect: this instance uses a consent gate (CMP), which owns the choice",
+        );
+    },
     config: c.config,
     sdkStatus: c.sdkStatus,
     features: (p, o) => (browser ? features(p, o) : Promise.resolve({})),
