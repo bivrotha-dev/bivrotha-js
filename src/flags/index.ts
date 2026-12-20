@@ -35,6 +35,11 @@ export interface Flag {
   start_at?: string | null;
   end_at?: string | null;
   /**
+   * Exposure epoch (AJ-83): raised each time an experiment on the flag starts or resumes. It is part
+   * of the exposure memory's key, so a new epoch sends each exposure again. Absent: 0.
+   */
+  epoch?: number;
+  /**
    * `personalization` (default) or `necessary` (AJ-67): an operational flag, evaluated without the
    * personalization purpose; it cannot target by audience or prediction score.
    */
@@ -741,7 +746,7 @@ export function createFlags(ctx: FlagsCtx) {
     if (!out.exposure || !mayExpose) return false;
     const by = flag.bucket_by ?? "subject";
     const bucketId = bucketIdOf(flag, ectx) ?? ""; // a group flag: the group id, never the subject
-    const seen = `${key}\u0000${out.variant}\u0000${bucketId}`;
+    const seen = `${key}\u0000${out.variant}\u0000${bucketId}\u0000${flag.epoch ?? 0}`;
     if (exposedKeys.has(seen)) return false;
     exposedKeys.add(seen);
     const group =
