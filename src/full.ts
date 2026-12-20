@@ -378,6 +378,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> {
    * Resolves true when a `$exposure` event was sent.
    */
   exposed(key: string, o?: FlagOptions): Promise<boolean>;
+  /**
    * `flag` without waiting (DX-25): from the rule set already in memory (`bootstrap.flags`, the
    * copy kept from the last visit, or an earlier read), else from the variants the server decided,
    * else `fallback` (default "control"), which is also what it returns without the personalization

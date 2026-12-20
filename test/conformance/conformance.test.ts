@@ -382,7 +382,6 @@ for (const c of dx.credentialPrefix.cases.filter((x) => x.client === "browser"))
     expect(logger.warn).toHaveBeenCalledTimes(c.warnings ?? 0);
     if (c.warning) expect(logger.warn.mock.calls[0]?.[1]).toContain(c.warning);
   });
-}
 
 type ErrorModelCase = {
   name: string;
