@@ -605,6 +605,47 @@ describe("region policy in remote config (CS-5, CS-6)", () => {
     c.destroy();
   });
 
+  it("a purpose the region runs on legitimate interest or contract counts as granted until denied (CS-2)", async () => {
+    serve(
+      region({
+        mode: "opt_in",
+        defaultPurposes: [],
+        purposeBasis: { analytics: "contract", measurement: "legitimate_interest" },
+      }),
+    );
+    const g = gate("unknown");
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: g,
+      regionConsent: true,
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    const s = c.consent();
+    expect(s.analytics).toBe("granted");
+    expect(s.measurement).toBe("granted");
+    // consent-only purposes still need an answer
+    expect(s.advertising).toBe("unknown");
+    expect(s.personalization).toBe("unknown");
+    c.destroy();
+  });
+
+  it("a denial still wins over a region basis (the objection, CS-2)", async () => {
+    serve(region({ mode: "opt_in", defaultPurposes: [], purposeBasis: { analytics: "contract" } }));
+    const c = createClient({
+      propertyKey: "bvp_test",
+      consent: {
+        status: (p) => (p === "analytics" ? "denied" : "unknown"),
+        subscribe: () => () => {},
+      },
+      regionConsent: true,
+      flushIntervalMs: 1e6,
+    });
+    await c.ready();
+    expect(c.consent().analytics).toBe("denied");
+    c.destroy();
+  });
+
   it("is not written to the config cache", async () => {
     serve(region());
     const c = createClient({

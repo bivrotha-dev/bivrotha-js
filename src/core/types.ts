@@ -786,6 +786,11 @@ export interface RemoteConsent {
   dntRemoves: string[];
   /** The consent notice version in force for the property (CS-Q7): record consent under it. Absent when no notice is configured. */
   currentNotice?: string;
+  /**
+   * Purposes the region runs on `legitimate_interest` or `contract` instead of consent (CS-2). A
+   * purpose listed here counts as granted until the visitor denies it; a denial, GPC and DNT win.
+   */
+  purposeBasis?: Record<string, "legitimate_interest" | "contract">;
 }
 
 /** Per-property document served by `GET edge /v1/sdk-config?k=` and edited via `PUT /api/v1/sdk-config`. */
