@@ -11,6 +11,8 @@ export const PURPOSES = [
   "security",
   "clean_room",
   "messaging",
+  "ai_assist",
+  "ai_improvement",
 ] as const;
 
 export type Purpose = (typeof PURPOSES)[number];
@@ -24,6 +26,8 @@ const ALIASES: Record<string, Purpose> = {
   marketing: "advertising",
   recommendation: "recommendations",
   cleanroom: "clean_room",
+  ai: "ai_assist",
+  ai_training: "ai_improvement",
 };
 
 /** Short name for any accepted spelling ("PURPOSE_ADVERTISING", "ads", "Clean-Room"); undefined if unknown. */
@@ -49,6 +53,8 @@ const SCOPE_COVER: Record<string, readonly Purpose[]> = {
   measurement: ["measurement"],
   advertising: ["advertising"],
   messaging: ["messaging"],
+  ai_assist: ["ai_assist"],
+  ai_improvement: ["ai_improvement"],
   data_licensing: [],
 };
 
