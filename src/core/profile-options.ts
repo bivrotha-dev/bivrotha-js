@@ -24,6 +24,7 @@ export type ProfileSection =
   | "follows"
   | "risk_flags"
   | "relations"
+  | "referral"
   | "completeness";
 
 /** How an aspect value is known: where it came from. */
@@ -169,6 +170,7 @@ const SECTIONS: readonly string[] = [
   "follows",
   "risk_flags",
   "relations",
+  "referral",
 ];
 
 const fail = (m: string): never => {
