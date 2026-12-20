@@ -1,4 +1,4 @@
-import type { WireEvent } from "../core/types";
+import type { Diagnostics, WireEvent } from "../core/types";
 
 /** What the overlay reads from an instance. */
 export interface OverlaySource {
@@ -8,6 +8,8 @@ export interface OverlaySource {
   getAnonymousId(): string;
   flags(): Promise<Record<string, string>>;
   profile(): Promise<Record<string, unknown>>;
+  /** The same read as `diagnostics()`, so the panel and the API agree. */
+  diagnostics?(): Diagnostics;
   /** Test mode: the panel carries a fixed TEST MODE badge. */
   test?: boolean;
 }
@@ -16,7 +18,8 @@ export interface OverlaySource {
 export { overlayRequested } from "./index";
 
 /**
- * `?bv_debug=1` panel: events sent (newest first), consent, anonymous id, flags, profile features and
+ * `?bv_debug=1` panel: status (queue, last send, last error with its request id), events sent
+ * (newest first), consent, anonymous id, flags, profile features and
  * the remote config. Rendered in a shadow root with textContent only; it reads nothing the SDK has not
  * already fetched under consent, and sends nothing.
  */
@@ -33,12 +36,22 @@ h4{margin:8px 10px 4px;font-size:12px;color:#9cf}pre{margin:0 10px 8px;white-spa
 .r{margin:0 10px 4px;white-space:pre-wrap;word-break:break-all}.r button{float:none;margin:0 0 0 6px;padding:0 4px}
 button{float:right;margin:6px;background:#333;color:#eee;border:0;border-radius:4px;cursor:pointer}
 </style><div class="p" role="region" aria-label="Bivrotha debug"><button type="button" aria-label="Close">×</button>${src.test ? '<span class="t">TEST MODE</span>' : ""}
-<h4>Consent</h4><pre id="c"></pre><h4>Anonymous id</h4><pre id="a"></pre><h4>Flags</h4><pre id="f"></pre>
+<h4>Status</h4><pre id="st"></pre><h4>Consent</h4><pre id="c"></pre><h4>Anonymous id</h4><pre id="a"></pre><h4>Flags</h4><pre id="f"></pre>
 <h4>Profile</h4><pre id="pr"></pre><h4>Events sent</h4><div id="e"></div><h4>Remote config</h4><pre id="rc"></pre></div>`;
   const $ = (id: string) => root.getElementById(id) as HTMLElement;
   const sent: { line: string; id: string }[] = [];
   const json = (v: unknown) => JSON.stringify(v, null, 1);
   const refresh = () => {
+    const d = src.diagnostics?.();
+    $("st").textContent = d
+      ? json({
+          queue: d.queue,
+          lastSend: d.lastSend ?? null,
+          lastError: d.lastError ?? null,
+          online: d.online,
+          config: d.config,
+        })
+      : "";
     $("c").textContent = json(src.consent());
     $("a").textContent = src.getAnonymousId();
     $("rc").textContent = json(src.config());

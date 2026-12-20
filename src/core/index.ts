@@ -2,6 +2,7 @@ import { type Client, createClient } from "./client";
 import type {
   Attrs,
   IdentifyOptions,
+  FlushOptions,
   InitOptions,
   RegisteredEvents,
   SendOptions,
@@ -52,7 +53,13 @@ export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
 export const trait = (t: Attrs) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
-export const flush = () => need().flush();
+/** Sends the queue and resolves with a receipt per event; see `Client.flush`. */
+export const flush = (o?: FlushOptions) => need().flush(o);
+/**
+ * A read of the client's state for support and tests (queue, last send, last error, consent).
+ * @since unreleased
+ */
+export const diagnostics = () => need().diagnostics();
 export const reset = () => need().reset();
 /** Sets (no argument: clears) the role sent as `context.role` on later events. */
 export const setRole = (role?: string) => need().setRole(role);

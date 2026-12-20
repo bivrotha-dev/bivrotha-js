@@ -11,7 +11,6 @@ import { applyProfileOptions, type ProfileDocumentOptions } from "../core/profil
 import { ROUTES } from "../core/routes.gen";
 import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 import { globMatch } from "../core/rules";
-import type { Trace } from "../debug/index";
 
 export { globMatch };
 export type { ReadMeta, ServerTiming } from "./deadline";
@@ -602,7 +601,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       variant: r.variant,
       searchId: r.searchId ?? o.searchId,
     }));
-    ctx.trace?.("recommend", { n: items.length, strategy: r.strategy });
     return withResponse(items, {
       recId: r.recId,
       strategy: r.strategy,
@@ -647,7 +645,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     o: LookalikeOpts = {},
   ): Promise<LookalikeResponse> {
     const r = await post<LookalikeResponse>(ROUTES.lookalike, { ...o, context }, "lookalike");
-    ctx.trace?.("lookalike", { status: r.status });
     return r;
   }
 
@@ -796,7 +793,6 @@ export function createFeatures(ctx: FeaturesCtx) {
       const res = await send("messages", `${url}?${q}`);
       if (!res.ok) return failed(res, "messages");
       const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
-      ctx.trace?.("messages", { n: list.length });
       return list;
     },
     /** Marks messages read once shown or dismissed; returns how many changed. */

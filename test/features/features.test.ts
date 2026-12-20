@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failed } from "../../src/core/errors";
-import { createTracer } from "../../src/debug/index";
 import { createFeatures, globMatch } from "../../src/features/index";
 
 const mk = (status: string, subject: string | null = "s1") => {
@@ -192,13 +191,5 @@ describe("features", () => {
     expect("fallback" in recs).toBe(false);
     expect("removed" in recs).toBe(false);
     expect(recs.slot).toBe("x");
-  });
-  it("tracer logs and beacons", () => {
-    const d = vi.spyOn(console, "debug").mockImplementation(() => {});
-    const b = vi.fn(() => true);
-    Object.defineProperty(navigator, "sendBeacon", { value: b, configurable: true });
-    createTracer("https://e/dbg")("x", 1);
-    expect(d).toHaveBeenCalled();
-    expect(b).toHaveBeenCalled();
   });
 });
