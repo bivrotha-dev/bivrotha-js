@@ -50,6 +50,13 @@ import type {
   TrackOptions,
   UndeclaredFlagKey,
 } from "./core/types";
+import {
+  type SuggestionConvertedProps,
+  type SuggestionEditedProps,
+  type SuggestionProps,
+  type SuggestionRejectedProps,
+  suggestionAttrs,
+} from "./core/suggestions";
 import { overlayRequested } from "./debug/index";
 import type {
   FeatureMap,
@@ -489,6 +496,22 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
      * recommended again; it needs no consent. Remove the card yourself, or use `<bv-recommended dismissible>`.
      */
     dismiss(p: RecommendationDismissedProps): void;
+  };
+  /**
+   * Feedback on generated suggestions (MK-93): a draft, a price or a reply your product wrote for
+   * the visitor. Send `shown` when it is displayed and one of `accepted`, `edited` or `rejected`
+   * for what they did; `converted` when it led to an outcome. Every call carries the same
+   * `suggestionId`. Send what changed (`fields`, `editDistance`), never the text. Personalisation >
+   * Suggestions reports acceptance, edit and reject rates per feature, model and variant.
+   *
+   * @since unreleased
+   */
+  suggestions: {
+    shown(p: SuggestionProps): void;
+    accepted(p: SuggestionProps): void;
+    edited(p: SuggestionEditedProps): void;
+    rejected(p: SuggestionRejectedProps): void;
+    converted(p: SuggestionConvertedProps): void;
   };
   /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
   messages: {
@@ -1018,6 +1041,13 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         track("recommendation_dismissed", { recId, itemId, ...rest });
       },
     },
+    suggestions: {
+      shown: (p) => track("suggestion_shown", suggestionAttrs(p) as Attrs),
+      accepted: (p) => track("suggestion_accepted", suggestionAttrs(p) as Attrs),
+      edited: (p) => track("suggestion_edited", suggestionAttrs(p) as Attrs),
+      rejected: (p) => track("suggestion_rejected", suggestionAttrs(p) as Attrs),
+      converted: (p) => track("suggestion_converted", suggestionAttrs(p) as Attrs),
+    },
     preferences: {
       get: (o) => (browser ? lazyPrefs().then((p) => p.get(o)) : Promise.resolve(null)),
       set: (values, o) =>
@@ -1263,6 +1293,18 @@ export const unfollow = (kind: FollowKind, ids: string | string[]) =>
 /** "Not interested" on a recommended item (RC-68): shorthand for `recommendations.dismiss`. */
 export const recommendations = {
   dismiss: (p: RecommendationDismissedProps) => need().recommendations.dismiss(p),
+};
+/**
+ * Feedback on generated suggestions (MK-93): shorthand for `suggestions`.
+ *
+ * @since unreleased
+ */
+export const suggestions = {
+  shown: (p: SuggestionProps) => need().suggestions.shown(p),
+  accepted: (p: SuggestionProps) => need().suggestions.accepted(p),
+  edited: (p: SuggestionEditedProps) => need().suggestions.edited(p),
+  rejected: (p: SuggestionRejectedProps) => need().suggestions.rejected(p),
+  converted: (p: SuggestionConvertedProps) => need().suggestions.converted(p),
 };
 /** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
 export const messages = {

@@ -269,6 +269,7 @@ exported symbol has no release.
 | `ProfileDocumentOptions` | `locale` | unreleased |
 | `ProfileDocumentOptions` | `explainLocale` | unreleased |
 | `ProfileDocumentOptions` | `networkRecency` | unreleased |
+| `ProfileDocumentOptions` | `set` | unreleased |
 | `ProfileDocumentOptions` | `scope` | unreleased |
 | `ProfileDocumentOptions` | `property` | unreleased |
 | `ProfileDocumentOptions` | `minConfidence` | unreleased |

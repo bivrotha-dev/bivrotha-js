@@ -111,6 +111,13 @@ export interface ProfileDocumentOptions {
    */
   networkRecency?: "7d" | "30d" | "90d";
   /**
+   * Read one installed set of computed traits (MK-92), for example `"listing_priors"`: the `computed`
+   * section and only the traits named `<set>_*`, a narrow read that costs one state row. The set
+   * must be installed (`POST /computed-traits/sets/{name}`); an unknown set answers no traits.
+   * @since unreleased
+   */
+  set?: string;
+  /**
    * `"merged"` (default) reads the visitor as one profile; `"property"` reads only what this
    * property's own events built (the property is the key's). Audiences, consent and flags do not change.
    */
@@ -224,6 +231,10 @@ export function applyProfileOptions(q: URLSearchParams, o: ProfileDocumentOption
     if (!["7d", "30d", "90d"].includes(o.networkRecency))
       fail('networkRecency is "7d", "30d" or "90d"');
     q.set("networkRecency", o.networkRecency);
+  }
+  if (o.set !== undefined) {
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(o.set)) fail("set is a set name such as listing_priors");
+    q.set("set", o.set);
   }
   const i = o.interests;
   if (i?.limit !== undefined) q.set("interests.limit", int("interests.limit", i.limit, 1, 500));
