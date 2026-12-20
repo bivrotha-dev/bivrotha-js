@@ -1626,7 +1626,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
     const landing = campaignOf();
     const pin = to?.schemaVersion ?? opts.schemaVersions?.[eventName];
     if (groupId !== undefined) attrs.$group_id = groupId;
-    if (to?.dedupeId && to.dedupeId.length <= 256) attrs.$dedupe_id = to.dedupeId; // IN-37
+    if (typeof to?.dedupeId === "string" && to.dedupeId && to.dedupeId.length <= 256) attrs.$dedupe_id = to.dedupeId; // IN-37
     // per call, then setGroupContext, then init, then group()
     const group = to?.groupId ?? groupContext.groupId ?? opts.groupId ?? groupId;
     const named = { ...opts.groups, ...groupContext.groups, ...to?.groups };
