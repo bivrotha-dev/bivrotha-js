@@ -8,6 +8,7 @@ import type {
   IdentifyOptions,
   InitOptions,
   RegisteredEvents,
+  RegisteredTraits,
   SendOptions,
   TrackFn,
   TrackOptions,
@@ -92,14 +93,17 @@ export const refund = (r: RefundInput, options?: TrackOptions) =>
  */
 export const touch = (type: string, id: string, input?: TouchInput, options?: TrackOptions) =>
   need().track("touch", touchAttrs(type, id, input), options);
-export const identify = (ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions) =>
-  need().identify(ids, traits, options);
+export const identify = (
+  ids: { accountId: string },
+  traits?: RegisteredTraits,
+  options?: IdentifyOptions,
+) => need().identify(ids, traits, options);
 export const alias = (previousId: string) => need().alias(previousId);
 export const group = (groupId: string, traits?: Attrs, options?: SendOptions) =>
   need().group(groupId, traits, options);
 /** Sets (no argument: clears) the groups every later event is about (`groupId`, `groups`). */
 export const setGroupContext = (ctx?: GroupContext) => need().setGroupContext(ctx);
-export const trait = (t: Attrs) => need().trait(t);
+export const trait = (t: RegisteredTraits) => need().trait(t);
 export const getAnonymousId = () => need().getAnonymousId();
 export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 /** Sends the queue and resolves with a receipt per event; see `Client.flush`. */

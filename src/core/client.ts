@@ -34,6 +34,7 @@ import type {
   LogLevel,
   Purpose,
   Receipt,
+  RegisteredTraits,
   RemoteConfig,
   RequestInfo,
   ResponseInfo,
@@ -136,7 +137,7 @@ const LEVELS: LogLevel[] = ["silent", "error", "warn", "info", "debug"];
 export interface Client {
   track(name: string, attrs?: Attrs, options?: TrackOptions): void;
   /** Ties the anonymous id to your account id. Attributes become traits. */
-  identify(ids: { accountId: string }, traits?: Attrs, options?: IdentifyOptions): void;
+  identify(ids: { accountId: string }, traits?: RegisteredTraits, options?: IdentifyOptions): void;
   /** Links a previous id (e.g. a pre-login account id) to the current one. */
   alias(previousId: string): void;
   /**
@@ -155,7 +156,7 @@ export interface Client {
    */
   setGroupContext(ctx?: GroupContext): void;
   /** Plain trait values only. For `$setOnce`, `$inc`, `$append`, `$remove` and `$unset` use `identify(ids, traits, options)`. */
-  trait(traits: Attrs): void;
+  trait(traits: RegisteredTraits): void;
   getAnonymousId(): string;
   /** Replaces the anonymous id (e.g. one carried over from your server or another subdomain). */
   setAnonymousId(id: string): void;
@@ -1799,7 +1800,7 @@ export function createClient(opts: InitOptions, env?: ClientEnv): Client {
   let stopHandoff: (() => void) | undefined;
   const client: Client = {
     track: (name, attrs = {}, to) => enqueue(name, attrs, to),
-    identify: (ids, traits = {}, o) => {
+    identify: (ids, traits: Attrs = {}, o) => {
       if (o?.scope !== undefined && o.scope !== "org" && o.scope !== "property")
         throw new RangeError('identify: scope is "org" or "property"');
       if (ids.accountId !== accountId) deviceAccount(ids.accountId);
