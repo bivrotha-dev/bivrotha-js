@@ -841,8 +841,8 @@ export interface RecommendationDismissedProps {
 }
 
 /** The locale the client option names: its tag, or the visitor's language for "browser" (RC-74). */
-function defaultLocale(option: string | undefined): string | undefined {
-  const tag = option === "browser" && typeof navigator !== "undefined" ? navigator.language : option;
+function defaultLocale(option: string | undefined = "browser"): string | undefined {
+  const tag = option === "browser" ? (typeof navigator !== "undefined" ? navigator.language : undefined) : option;
   return tag && /^[A-Za-z0-9_-]{1,35}$/.test(tag) ? tag : undefined;
 }
 
