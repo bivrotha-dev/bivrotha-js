@@ -74,4 +74,4 @@ Manifest v3 recipe with `chrome.storage.local`, the alarm and the allowed origin
 ## Size
 
 The worker entry is one file with no lazy chunks (the features, flags and preferences modules are
-bundled), and is held to 16 KB gzip by `.size-limit.json`.
+bundled), and is held to 35 KB gzip by `.size-limit.json`.
