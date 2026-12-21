@@ -329,10 +329,6 @@ exported symbol has no release.
 | `RecommendOpts` | `paging` | unreleased |
 | `RecommendOpts` | `cursor` | unreleased |
 | `RecommendOpts` | `mix` | unreleased |
-| `RegistryOptions` | `token` | 0.4.1 |
-| `RegistryOptions` | `org` | 0.4.1 |
-| `RegistryOptions` | `base` | 0.4.1 |
-| `RegistryOptions` | `fetch` | 0.4.1 |
 | `RemoteConfig` | `consent` | unreleased |
 | `RemoteConfig` | `enabled` | 0.2.0 |
 | `RemoteConfig` | `disabledEvents` | 0.2.0 |
