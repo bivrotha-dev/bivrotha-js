@@ -32,7 +32,7 @@ Script tag (async loader, Subresource Integrity, `bv.q` queue):
 <script>!function(w,d){var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];
 b("init",{"propertyKey":"bvp_…","consent":"MyCmp"});var s=d.createElement("script");s.async=1;
 s.src="https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.4.1/dist/bivrotha.global.js";
-s.integrity="sha384-UiBSt955/arL1+wwSgEoz29UFWYNtR+RN9h/YFSZe7EHmj+TYemDITlVkN3kGib7";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
+s.integrity="sha384-S9ueSZnvN+jrZPJkHv8gxVHbEZjyLfYsUtv0HvUrRnZP20LmMhmvSZk+EtQHp9FV";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
 <script>bv("track", "page_view");</script>
 ```
 
@@ -356,6 +356,10 @@ exported symbol has no release.
 | `RecommendOpts` | `paging` | unreleased |
 | `RecommendOpts` | `cursor` | unreleased |
 | `RecommendOpts` | `mix` | unreleased |
+| `RegistryOptions` | `token` | 0.4.1 |
+| `RegistryOptions` | `org` | 0.4.1 |
+| `RegistryOptions` | `base` | 0.4.1 |
+| `RegistryOptions` | `fetch` | 0.4.1 |
 | `RemoteConfig` | `consent` | unreleased |
 | `RemoteConfig` | `enabled` | 0.2.0 |
 | `RemoteConfig` | `disabledEvents` | 0.2.0 |
