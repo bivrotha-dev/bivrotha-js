@@ -144,14 +144,14 @@ export interface TraitOps {
    * Who the write is for (EV-76). `"org"` (default): the value is the person's, read from any
    * property. `"property"`: it belongs to this property; other properties and the org-wide read
    * never show it. A property keeps one value per trait key.
-   * @since unreleased
+   * @since 0.5.0
    */
   scope?: TraitScope;
 }
 
 /**
  * Who a trait write is for; see {@link TraitOps.scope}.
- * @since unreleased
+ * @since 0.5.0
  */
 export type TraitScope = "org" | "property";
 
@@ -220,7 +220,7 @@ export interface TrackOptions extends SendOptions {
    * counts the browser event and the server event once. 1 to 256 characters; anything else is
    * ignored. Sent as `attributes.$dedupe_id`.
    *
-   * @since unreleased
+   * @since 0.5.0
    */
   dedupeId?: string;
   /** Where this event happened (`context.surface`), in place of the `surface` of `init`. */
@@ -307,7 +307,7 @@ export interface SdkError {
 
 /**
  * Receipt `status` values: the edge's (`Receipts` of POST /v1/batch) plus what the SDK decides itself.
- * @since unreleased
+ * @since 0.5.0
  */
 export type ReceiptStatus =
   | "accepted"
@@ -325,7 +325,7 @@ export type ReceiptStatus =
 
 /**
  * What happened to one event: one per event of the flush, in send order.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface Receipt {
   eventId: string;
@@ -341,7 +341,7 @@ export interface Receipt {
 /**
  * What `flush()` resolves with. The counters are the receipts by status (`accepted`, `quarantined`
  * and `rejected` are the edge's; `test`, `duplicate` and the rest are only in `receipts`).
- * @since unreleased
+ * @since 0.5.0
  */
 export interface FlushResult {
   accepted: number;
@@ -360,25 +360,25 @@ export interface FlushResult {
 
 /**
  * Options of `flush()`.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface FlushOptions {
   /**
    * `"sent"` (default): hand the queue to the transport and return what that send's answer said.
    * `"delivered"`: use fetch, wait until every event queued now has the edge's answer (or `timeoutMs`).
-   * @since unreleased
+   * @since 0.5.0
    */
   wait?: "sent" | "delivered";
   /**
    * `wait: "delivered"` only: the longest to wait, in ms. Default 5000.
-   * @since unreleased
+   * @since 0.5.0
    */
   timeoutMs?: number;
 }
 
 /**
  * What `diagnostics()` returns: a read of the client's state; no network, no storage write, no event payloads.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface Diagnostics {
   sdkVersion: string;
@@ -424,7 +424,7 @@ export interface Diagnostics {
 
 /**
  * Debug tracer signature (the debug overlay and the lazy modules' trace hook were removed; the type stays for code that names it).
- * @since unreleased
+ * @since 0.5.0
  */
 export type Trace = (kind: string, data?: unknown) => void;
 
@@ -505,7 +505,7 @@ export interface InitOptions {
    * `endpoint` / `proxy` / `region` the page configured, so a dashboard edit cannot redirect a page
    * that did not allow the new host (a first-party `proxy` cannot be bypassed). A remote `endpoint`
    * outside the list is ignored and reported once through `onError` with kind `endpoint`.
-   * @since unreleased
+   * @since 0.5.0
    */
   allowedEndpoints?: string[];
   /**
@@ -570,7 +570,7 @@ export interface InitOptions {
    * Where the offline queue is kept, when not where the identity is: a kind, a store object, or
    * `false` for memory only. Default: localStorage for `cookie` and `localStorage`, the same object
    * as `storage` when that is a store, none for `memory` and `none`.
-   * @since unreleased
+   * @since 0.5.0
    */
   queueStorage?: StorageKind | Store | AsyncStore | false;
   /** Cookie domain for storage "cookie", e.g. ".example.com" to share the id across subdomains. */
@@ -606,7 +606,7 @@ export interface InitOptions {
    * Fields merged into every event's `context` (after the page fields in a page, instead of them in a
    * worker, where there is no page URL or referrer). Called once per event; a throw is reported as
    * kind `hook` and the event goes without it. Use it for `locale`, `timezone` or `app`.
-   * @since unreleased
+   * @since 0.5.0
    */
   context?: () => Partial<WireEvent["context"]>;
   /** The host app of an extension or desktop shell, sent as `context.app`. */
@@ -654,7 +654,7 @@ export interface InitOptions {
    * Turns the SDK off: no storage, no network, no listeners, no overlay. Every call is a no-op,
    * reads return their fallbacks (`flag` the fallback, `features` `{}`, `recommend` no items) and
    * `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests that must stay quiet.
-   * @since unreleased
+   * @since 0.5.0
    */
   disabled?: boolean;
   /** Called whenever the consent gate reports a change, with the status of every purpose (CON-1). */
@@ -834,7 +834,7 @@ export interface RemoteConfig {
   endpoint?: string;
   /**
    * Allow the debug overlay to open with `?bv_debug=1` (the dashboard's "Allow the debug overlay" toggle).
-   * @since unreleased
+   * @since 0.5.0
    */
   debugOverlay?: boolean;
   /** Autocapture rules; merged over the code options. */

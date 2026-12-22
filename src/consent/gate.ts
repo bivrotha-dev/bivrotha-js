@@ -118,7 +118,7 @@ export function cmpGate(api: CmpApi | string | string[], opts: CmpGateOptions = 
 
 /**
  * A gate with a fixed answer per purpose that `set()` changes (and announces to subscribers).
- * @since unreleased
+ * @since 0.5.0
  */
 export interface StaticGate extends ConsentGate {
   /** Replaces the answers of the purposes named; the others keep theirs. Subscribers are told. */
@@ -131,7 +131,7 @@ export interface StaticGate extends ConsentGate {
  * chose (a message, a storage change) and the worker calls `set()`. A purpose not named is
  * "unknown" (fail closed); a GPC or DNT signal still denies the purposes it removes.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export function staticGate(state: Partial<Record<Purpose, ConsentStatus>> = {}): StaticGate {
   let now: Partial<Record<Purpose, ConsentStatus>> = { ...state };

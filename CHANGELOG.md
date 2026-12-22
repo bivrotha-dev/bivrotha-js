@@ -2,7 +2,7 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-22
 
 ### Added
 
@@ -92,6 +92,13 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Removed
 
 - The undocumented `createTracer` and the `trace` field of the lazy modules' contexts (never exported from any entry point). The `Trace` type moved to `core/types`.
+
+### Migration
+
+- `recommend()` no longer throws on 429, 5xx, timeout or network error: check `fallback === "unavailable"`, or set `throwOnError: true` to keep the exception.
+- To keep the debug overlay, set `debugOverlay: true` (`?bv_debug=1` alone no longer opens it).
+- If remote config points the SDK at another origin, list it in `allowedEndpoints`.
+- Global Privacy Control now denies only the purposes your visitor's region removes for it, not every purpose: review your consent handling if you relied on the old behaviour.
 
 ## [0.4.1] - 2026-12-19
 

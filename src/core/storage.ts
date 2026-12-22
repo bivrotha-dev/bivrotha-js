@@ -7,7 +7,7 @@ import type { StorageKind } from "./types";
  * `keys` is optional: it lets the offline queue find the keys of other tabs (adoption); a store
  * without it never adopts.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface Store {
   get(key: string): string | null;
@@ -19,7 +19,7 @@ export interface Store {
 
 /**
  * The same shape with promises: `chrome.storage.local`, IndexedDB, an app's own store.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface AsyncStore {
   get(key: string): Promise<string | null>;
@@ -39,7 +39,7 @@ const thenable = (v: unknown): v is PromiseLike<unknown> =>
  * backing store; a throw or rejection goes to `onError`. A key written before its read came back
  * is not overwritten by the read.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export function cached(
   backing: Store | AsyncStore,
@@ -147,7 +147,7 @@ export const localStore = local;
 /**
  * A first-party cookie as a Store. `raw`: commas stay readable (`analytics,personalization`), not
  * `%2C`; decoding is the same.
- * @since unreleased
+ * @since 0.5.0
  */
 export function cookieStore(domain?: string, days = 365, raw = false): Store {
   const enc = (v: string) =>
