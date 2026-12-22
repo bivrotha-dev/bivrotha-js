@@ -1,0 +1,53 @@
+{
+  "destinationConfig": {
+    "note": "Destination PATCH and test as a person (IN-19, IN-20), server SDKs that implement destinations.patch / destinations.test (node today). Each case: `call` -> the one `exchange` (request method, path, JSON body; status, response); `result` equals the returned value. Ops: destinations.patch {id, body}, destinations.test {id, body}.",
+    "cases": [
+      {
+        "name": "destinations.patch rotates one secret and leaves the other keys out of the body",
+        "call": { "op": "destinations.patch", "id": "d1", "body": { "config": { "access_token": "new-token-0000009876" } } },
+        "exchange": {
+          "request": { "method": "PATCH", "path": "/api/v1/destinations/d1", "body": { "config": { "access_token": "new-token-0000009876" } } },
+          "status": 200,
+          "response": {
+            "id": "d1",
+            "settings": {
+              "pixel_id": "123456",
+              "access_token": { "set": true, "last4": "9876", "setAt": "2026-12-19T10:00:00Z" }
+            }
+          }
+        },
+        "result": {
+          "id": "d1",
+          "settings": {
+            "pixel_id": "123456",
+            "access_token": { "set": true, "last4": "9876", "setAt": "2026-12-19T10:00:00Z" }
+          }
+        }
+      },
+      {
+        "name": "destinations.patch sends null to remove a key and a number for an integer key",
+        "call": { "op": "destinations.patch", "id": "d/1", "body": { "config": { "pixel_id": 123456, "test_event_code": null }, "acceptTestEvents": true } },
+        "exchange": {
+          "request": {
+            "method": "PATCH",
+            "path": "/api/v1/destinations/d%2F1",
+            "body": { "config": { "pixel_id": 123456, "test_event_code": null }, "acceptTestEvents": true }
+          },
+          "status": 200,
+          "response": { "id": "d/1", "acceptTestEvents": true }
+        },
+        "result": { "id": "d/1", "acceptTestEvents": true }
+      },
+      {
+        "name": "destinations.test names the person",
+        "call": { "op": "destinations.test", "id": "d1", "body": { "subject": "person:p1" } },
+        "exchange": {
+          "request": { "method": "POST", "path": "/api/v1/destinations/d1/test", "body": { "subject": "person:p1" } },
+          "status": 200,
+          "response": { "ok": false, "error": "no consent for purpose advertising: receipt_lacks_purpose" }
+        },
+        "result": { "ok": false, "error": "no consent for purpose advertising: receipt_lacks_purpose" }
+      }
+    ]
+  }
+}

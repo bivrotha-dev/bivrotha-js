@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { eventMapSource, fromRegistry, type JsonSchema } from "../../src/codegen/index";
 
 // EV-51: a money field that feeds a revenue stream says so in the generated type. The cases are

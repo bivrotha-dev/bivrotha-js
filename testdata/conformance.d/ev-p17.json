@@ -1,0 +1,516 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "vocabulary install of one named pack",
+        "call": {
+          "op": "vocabulary.install",
+          "version": "v1",
+          "pack": "marketplace"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/schemas/vocabulary",
+              "query": {
+                "version": "v1",
+                "pack": "marketplace"
+              }
+            },
+            "status": 200,
+            "response": {
+              "vocabulary": "1.2.0",
+              "events": [
+                {
+                  "eventName": "listing_created",
+                  "status": "installed"
+                },
+                {
+                  "eventName": "listing_ended",
+                  "status": "exists"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "vocabulary": "1.2.0",
+          "events": [
+            {
+              "eventName": "listing_created",
+              "status": "installed"
+            },
+            {
+              "eventName": "listing_ended",
+              "status": "exists"
+            }
+          ]
+        }
+      },
+      {
+        "name": "vocabulary install of an unknown pack is a typed 404",
+        "call": {
+          "op": "vocabulary.install",
+          "pack": "nope"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/schemas/vocabulary",
+              "query": {
+                "version": "v1",
+                "pack": "nope"
+              }
+            },
+            "status": 404,
+            "response": {
+              "error": "unknown_pack",
+              "packs": [
+                "core",
+                "app_lifecycle",
+                "live_commerce",
+                "marketplace"
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 404,
+          "code": "unknown_pack"
+        }
+      }
+    ]
+  },
+  "appLifecycle": {
+    "note": "App life-cycle events the mobile SDKs send by themselves (EV-48), option autoLifecycle (default true). `app` is what the bundle says (version, build); `stored` is the version and build the SDK kept from the last start (absent = first start of this install); `steps` run in order: {do: 'start'} (the SDK starts: install or update detection, then the cold open), {do: 'foreground'} (the app returns to the foreground), {do: 'background'}, {do: 'link', url} (a link opens the app). `autoLifecycle: false` turns all of it off. `expect.events` are the events the edge receives as [eventName, attributes]; `expect.stored` is what the SDK keeps afterwards ({version, build}, absent = nothing written). Nothing is written and nothing leaves before consent is granted.",
+    "sdks": [
+      "react-native",
+      "swift",
+      "kotlin",
+      "flutter",
+      "unity"
+    ],
+    "cases": [
+      {
+        "name": "a fresh install sends app_installed, then the cold app_opened",
+        "consent": "granted",
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_installed",
+              {}
+            ],
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ]
+          ],
+          "stored": {
+            "version": "2.4.1",
+            "build": "311"
+          }
+        }
+      },
+      {
+        "name": "a restart on the same version sends only the cold app_opened",
+        "consent": "granted",
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "stored": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ]
+          ],
+          "stored": {
+            "version": "2.4.1",
+            "build": "311"
+          }
+        }
+      },
+      {
+        "name": "a new version sends app_updated with the previous version and build",
+        "consent": "granted",
+        "app": {
+          "version": "2.5.0",
+          "build": "320"
+        },
+        "stored": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_updated",
+              {
+                "previous_version": "2.4.1",
+                "previous_build": "311"
+              }
+            ],
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ]
+          ],
+          "stored": {
+            "version": "2.5.0",
+            "build": "320"
+          }
+        }
+      },
+      {
+        "name": "a new build of the same version is an update",
+        "consent": "granted",
+        "app": {
+          "version": "2.4.1",
+          "build": "312"
+        },
+        "stored": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_updated",
+              {
+                "previous_version": "2.4.1",
+                "previous_build": "311"
+              }
+            ],
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ]
+          ],
+          "stored": {
+            "version": "2.4.1",
+            "build": "312"
+          }
+        }
+      },
+      {
+        "name": "going to the background and coming back sends app_backgrounded and a warm app_opened",
+        "consent": "granted",
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "stored": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          },
+          {
+            "do": "background"
+          },
+          {
+            "do": "foreground"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ],
+            [
+              "app_backgrounded",
+              {}
+            ],
+            [
+              "app_opened",
+              {
+                "cold": false
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "a link that opens the app sends deep_link_opened with its campaign",
+        "consent": "granted",
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "stored": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          },
+          {
+            "do": "link",
+            "url": "https://shop.example.com/i/1?utm_source=mail&utm_medium=email&token=x"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "app_opened",
+              {
+                "cold": true
+              }
+            ],
+            [
+              "deep_link_opened",
+              {
+                "link": "https://shop.example.com/i/1",
+                "utm_source": "mail",
+                "utm_medium": "email"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "autoLifecycle false sends nothing and keeps nothing",
+        "consent": "granted",
+        "autoLifecycle": false,
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          },
+          {
+            "do": "background"
+          },
+          {
+            "do": "foreground"
+          }
+        ],
+        "expect": {
+          "events": []
+        }
+      },
+      {
+        "name": "before consent nothing is sent and nothing is written",
+        "consent": "unknown",
+        "app": {
+          "version": "2.4.1",
+          "build": "311"
+        },
+        "steps": [
+          {
+            "do": "start"
+          }
+        ],
+        "expect": {
+          "events": []
+        }
+      }
+    ]
+  },
+  "pushReceipts": {
+    "note": "Push received and opened reports (EV-48), mobile SDKs. `steps` run in order: {do: 'pushReceived', payload} and {do: 'pushOpened', payload, action?}; payload is the notification, its response or its data. The ids are read from the data Bivrotha put in the notification: bivrotha_message_id (-> message_id), campaign_id and journey_id. `expect.events` are [eventName, attributes] as the edge receives them; a notification Bivrotha did not send reports nothing.",
+    "sdks": [
+      "react-native",
+      "swift",
+      "kotlin",
+      "flutter",
+      "unity"
+    ],
+    "cases": [
+      {
+        "name": "a received notification reports push_received with its ids",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "pushReceived",
+            "payload": {
+              "request": {
+                "content": {
+                  "data": {
+                    "bivrotha_message_id": "m-1",
+                    "campaign_id": "c-1",
+                    "journey_id": "j-1",
+                    "step": "nudge"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "push_received",
+              {
+                "message_id": "m-1",
+                "campaign_id": "c-1",
+                "journey_id": "j-1",
+                "channel": "push"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "opening a notification reports push_opened and then app_opened from push",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "pushOpened",
+            "payload": {
+              "data": {
+                "bivrotha_message_id": "m-1",
+                "campaign_id": "c-1",
+                "journey_id": "j-1"
+              }
+            },
+            "action": "view"
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "push_opened",
+              {
+                "message_id": "m-1",
+                "campaign_id": "c-1",
+                "journey_id": "j-1",
+                "action": "view"
+              }
+            ],
+            [
+              "app_opened",
+              {
+                "from": "push"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "a notification without a campaign reports no campaign_id",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "pushReceived",
+            "payload": {
+              "data": {
+                "bivrotha_message_id": "m-2",
+                "journey_id": "j-2"
+              }
+            }
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "push_received",
+              {
+                "message_id": "m-2",
+                "journey_id": "j-2",
+                "channel": "push"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "a notification Bivrotha did not send reports nothing",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "pushReceived",
+            "payload": {
+              "data": {
+                "other": "x"
+              }
+            }
+          },
+          {
+            "do": "pushOpened",
+            "payload": {
+              "data": {
+                "other": "x"
+              }
+            }
+          }
+        ],
+        "expect": {
+          "events": []
+        }
+      },
+      {
+        "name": "nothing is sent before consent",
+        "consent": "unknown",
+        "steps": [
+          {
+            "do": "pushReceived",
+            "payload": {
+              "data": {
+                "bivrotha_message_id": "m-1"
+              }
+            }
+          },
+          {
+            "do": "pushOpened",
+            "payload": {
+              "data": {
+                "bivrotha_message_id": "m-1"
+              }
+            }
+          }
+        ],
+        "expect": {
+          "events": []
+        }
+      }
+    ]
+  }
+}

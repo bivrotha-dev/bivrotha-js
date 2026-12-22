@@ -1,0 +1,112 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "interactedOnly and the windows pass through and reason.interaction comes back",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "price_dropped",
+            "filters": {
+              "interactedOnly": ["saved"],
+              "seenWithinDays": 7,
+              "purchasedWithinDays": 30
+            },
+            "limit": 5
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "price_dropped",
+            "filters": {
+              "interactedOnly": ["saved"],
+              "seenWithinDays": 7,
+              "purchasedWithinDays": 30
+            },
+            "limit": 5
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "price_dropped",
+          "personalized": true,
+          "items": [
+            {
+              "id": "sku-7",
+              "itemId": "sku-7",
+              "score": 1.9,
+              "reason": {
+                "code": "price_dropped",
+                "text": "Price dropped on an item you saved",
+                "interaction": "saved"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "price_dropped",
+          "personalized": true,
+          "items": [
+            {
+              "id": "sku-7",
+              "itemId": "sku-7",
+              "score": 1.9,
+              "reason": {
+                "code": "price_dropped",
+                "text": "Price dropped on an item you saved",
+                "interaction": "saved"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "no consent answers an empty list with its reason",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-2",
+            "catalog": "shop",
+            "strategy": "newest",
+            "filters": { "interactedOnly": ["viewed", "saved", "offered"] }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-2",
+            "catalog": "shop",
+            "strategy": "newest",
+            "filters": { "interactedOnly": ["viewed", "saved", "offered"] }
+          }
+        },
+        "response": {
+          "recId": "rec_2",
+          "catalog": "shop",
+          "strategy": "newest",
+          "fallback": "no_consent",
+          "personalized": false,
+          "items": []
+        },
+        "result": {
+          "recId": "rec_2",
+          "catalog": "shop",
+          "strategy": "newest",
+          "fallback": "no_consent",
+          "personalized": false,
+          "items": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "adminScores": {
+    "cases": [
+      {
+        "name": "a value score keeps the amount and its currency",
+        "call": {
+          "op": "scoresList",
+          "name": "value_90d",
+          "query": {
+            "limit": 1
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/predictions/value_90d/scores",
+              "query": {
+                "orgId": "o1",
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "subject": "u1",
+                  "score": 0.8,
+                  "value": 41.2,
+                  "currency": "EUR",
+                  "modelVersion": 2
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "subject": "u1",
+            "score": 0.8,
+            "value": 41.2,
+            "currency": "EUR",
+            "modelVersion": 2
+          }
+        ]
+      },
+      {
+        "name": "a time_to_event score keeps the days, the chance within each horizon and the date",
+        "call": {
+          "op": "scoresList",
+          "name": "days_to_purchase",
+          "query": {
+            "limit": 1
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/predictions/days_to_purchase/scores",
+              "query": {
+                "orgId": "o1",
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "subject": "u1",
+                  "score": 0.62,
+                  "value": 12.5,
+                  "pWithin": {
+                    "7": 0.31,
+                    "14": 0.52,
+                    "30": 0.62,
+                    "60": 0.8,
+                    "90": 0.9
+                  },
+                  "date": "2026-12-31",
+                  "modelVersion": 2
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "subject": "u1",
+            "score": 0.62,
+            "value": 12.5,
+            "pWithin": {
+              "7": 0.31,
+              "14": 0.52,
+              "30": 0.62,
+              "60": 0.8,
+              "90": 0.9
+            },
+            "date": "2026-12-31",
+            "modelVersion": 2
+          }
+        ]
+      },
+      {
+        "name": "a category score keeps the likeliest value and the top three",
+        "call": {
+          "op": "scoresList",
+          "name": "next_category",
+          "query": {
+            "limit": 1
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/predictions/next_category/scores",
+              "query": {
+                "orgId": "o1",
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "subject": "u1",
+                  "score": 0.55,
+                  "topClass": "shoes",
+                  "classes": {
+                    "shoes": 0.55,
+                    "hats": 0.3,
+                    "bags": 0.15
+                  },
+                  "attribute": "category",
+                  "top": [
+                    {
+                      "value": "shoes",
+                      "p": 0.55
+                    },
+                    {
+                      "value": "hats",
+                      "p": 0.3
+                    },
+                    {
+                      "value": "bags",
+                      "p": 0.15
+                    }
+                  ],
+                  "modelVersion": 2
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "subject": "u1",
+            "score": 0.55,
+            "topClass": "shoes",
+            "classes": {
+              "shoes": 0.55,
+              "hats": 0.3,
+              "bags": 0.15
+            },
+            "attribute": "category",
+            "top": [
+              {
+                "value": "shoes",
+                "p": 0.55
+              },
+              {
+                "value": "hats",
+                "p": 0.3
+              },
+              {
+                "value": "bags",
+                "p": 0.15
+              }
+            ],
+            "modelVersion": 2
+          }
+        ]
+      }
+    ]
+  }
+}

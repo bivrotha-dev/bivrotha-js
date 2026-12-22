@@ -1,0 +1,97 @@
+{
+  "errorModel": {
+    "note": "DX-81. One error model on both hosts: the body is {error, message, fields, requestId, docs, retryable} plus retryAfter when there is a wait. An SDK turns a non-2xx answer into its error type; each case is an answer (`status`, `headers`, `body`, a JSON value or raw text) and what the error must say. `retryable` is the body's own answer when it sent one (it beats the status), else true for 408, 429 and 5xx. `retryAfter` is the body's, else the Retry-After header's, else null. A key missing from `expect` is not checked. SDKs whose retry loop reads the error use `retryable` to decide, and wait at least `retryAfter` seconds.",
+    "cases": [
+      {
+        "name": "a rate limit is retryable and says how long to wait",
+        "status": 429,
+        "headers": { "retry-after": "12" },
+        "body": {
+          "error": "rate_limited",
+          "message": "too many requests for this key",
+          "fields": [],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/edge-api#errors-rate_limited",
+          "retryable": true,
+          "retryAfter": 12
+        },
+        "expect": { "code": "rate_limited", "retryable": true, "retryAfter": 12 }
+      },
+      {
+        "name": "the body's retryAfter serves when the header is missing",
+        "status": 429,
+        "headers": {},
+        "body": { "error": "rate_limited", "message": "slow down", "retryable": true, "retryAfter": 5 },
+        "expect": { "code": "rate_limited", "retryable": true, "retryAfter": 5 }
+      },
+      {
+        "name": "the Retry-After header serves when the body has none",
+        "status": 503,
+        "headers": { "retry-after": "2" },
+        "body": { "error": "engine_unavailable", "message": "the profile engine did not answer in time" },
+        "expect": { "code": "engine_unavailable", "retryable": true, "retryAfter": 2 }
+      },
+      {
+        "name": "a quota is a 429 that is not retryable",
+        "status": 429,
+        "headers": {},
+        "body": {
+          "error": "quota_exceeded",
+          "message": "the plan's monthly quota is used up",
+          "fields": [],
+          "retryable": false
+        },
+        "expect": { "code": "quota_exceeded", "retryable": false, "retryAfter": null }
+      },
+      {
+        "name": "the body beats the status: a 503 that says it is not retryable is not",
+        "status": 503,
+        "headers": {},
+        "body": { "error": "profile_unavailable", "message": "lookups are not enabled here", "retryable": false },
+        "expect": { "code": "profile_unavailable", "retryable": false }
+      },
+      {
+        "name": "a rejected request is not retryable",
+        "status": 400,
+        "headers": {},
+        "body": {
+          "error": "invalid_envelope",
+          "message": "1 field(s) failed validation; see fields",
+          "fields": [{ "path": "purposes", "rule": "min_items_1" }],
+          "requestId": "req-12345678",
+          "docs": "https://bivrotha.com/docs/edge-api#errors-invalid_envelope",
+          "retryable": false
+        },
+        "expect": { "code": "invalid_envelope", "retryable": false, "retryAfter": null }
+      },
+      {
+        "name": "an older server's body without retryable: the status decides (502 yes)",
+        "status": 502,
+        "headers": {},
+        "body": { "error": "upstream_error", "message": "a backing service failed" },
+        "expect": { "code": "upstream_error", "retryable": true, "retryAfter": null }
+      },
+      {
+        "name": "an older server's body without retryable: the status decides (404 no)",
+        "status": 404,
+        "headers": {},
+        "body": { "error": "not_found", "message": "no such route" },
+        "expect": { "code": "not_found", "retryable": false, "retryAfter": null }
+      },
+      {
+        "name": "a page that is not JSON: the status decides",
+        "status": 503,
+        "headers": {},
+        "body": "<html>service unavailable</html>",
+        "expect": { "retryable": true, "retryAfter": null }
+      },
+      {
+        "name": "a zero or negative retryAfter is no wait",
+        "status": 429,
+        "headers": {},
+        "body": { "error": "rate_limited", "message": "x", "retryable": true, "retryAfter": 0 },
+        "expect": { "retryable": true, "retryAfter": null }
+      }
+    ]
+  }
+}

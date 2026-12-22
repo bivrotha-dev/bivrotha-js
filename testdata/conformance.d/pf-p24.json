@@ -1,0 +1,120 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "switch an aspect domain off",
+        "call": {
+          "op": "aspects.setDomain",
+          "domain": "location",
+          "disabled": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/domains/location/override",
+              "query": {},
+              "body": {
+                "disabled": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "domain": "location",
+              "disabled": true,
+              "updatedAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "domain": "location",
+          "disabled": true,
+          "updatedAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "read an aspect domain again",
+        "call": {
+          "op": "aspects.clearDomain",
+          "domain": "location"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/aspects/domains/location/override",
+              "query": {}
+            },
+            "status": 204,
+            "response": null
+          }
+        ],
+        "result": null
+      },
+      {
+        "name": "aspect collisions",
+        "call": {
+          "op": "aspects.collisions"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/collisions",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "name": "account",
+                  "kind": "domain",
+                  "aspects": [
+                    "account.status"
+                  ],
+                  "declared": true,
+                  "shielded": true,
+                  "findings": 0
+                },
+                {
+                  "name": "location",
+                  "kind": "domain",
+                  "aspects": [
+                    "location.home_country"
+                  ],
+                  "declared": false,
+                  "shielded": false,
+                  "findings": 3
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "name": "account",
+              "kind": "domain",
+              "aspects": [
+                "account.status"
+              ],
+              "declared": true,
+              "shielded": true,
+              "findings": 0
+            },
+            {
+              "name": "location",
+              "kind": "domain",
+              "aspects": [
+                "location.home_country"
+              ],
+              "declared": false,
+              "shielded": false,
+              "findings": 3
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert sends listedAt and list-valued attributes as given",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "t",
+          "items": [
+            {
+              "id": "old",
+              "title": "Old",
+              "listedAt": "2026-06-01T00:00:00Z",
+              "attributes": {
+                "tags": [
+                  "vintage",
+                  "denim"
+                ]
+              }
+            },
+            {
+              "id": "fresh",
+              "title": "Fresh"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "t",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "old",
+                    "title": "Old",
+                    "listedAt": "2026-06-01T00:00:00Z",
+                    "attributes": {
+                      "tags": [
+                        "vintage",
+                        "denim"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "fresh",
+                    "title": "Fresh"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "t",
+              "upserted": 2,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 2
+        }
+      }
+    ]
+  }
+}

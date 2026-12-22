@@ -1,0 +1,57 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "tombstone get names the subject in the query",
+        "call": {"op": "tombstone.get", "subject": "anon-123"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/consent/tombstones", "query": {"subject": "anon-123"}},
+            "status": 200,
+            "response": {
+              "subject": "anon-123", "tombstoned": true, "active": true,
+              "since": "2026-12-19T10:02:11.000Z", "source": "api_revoke",
+              "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "changeId": "revoke-6b0c",
+              "requestId": null, "liftedAt": null, "liftedBy": null, "liftReason": null,
+              "liftedByReceipt": false
+            }
+          }
+        ],
+        "result": {
+          "subject": "anon-123", "tombstoned": true, "active": true,
+          "since": "2026-12-19T10:02:11.000Z", "source": "api_revoke",
+          "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "changeId": "revoke-6b0c",
+          "requestId": null, "liftedAt": null, "liftedBy": null, "liftReason": null,
+          "liftedByReceipt": false
+        }
+      },
+      {
+        "name": "tombstone lift sends the reason as the DELETE body",
+        "call": {"op": "tombstone.lift", "subject": "anon-123", "reason": "customer signed up again, ticket 123"},
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE", "path": "/api/v1/consent/tombstones", "query": {"subject": "anon-123"},
+              "body": {"reason": "customer signed up again, ticket 123"}
+            },
+            "status": 200,
+            "response": {
+              "subject": "anon-123", "tombstoned": true, "active": false,
+              "since": "2026-12-19T10:02:11.000Z", "source": "api_revoke",
+              "propertyId": null, "changeId": "revoke-6b0c", "requestId": null,
+              "liftedAt": "2026-12-19T11:00:00.000Z", "liftedBy": "user_1",
+              "liftReason": "customer signed up again, ticket 123", "liftedByReceipt": false
+            }
+          }
+        ],
+        "result": {
+          "subject": "anon-123", "tombstoned": true, "active": false,
+          "since": "2026-12-19T10:02:11.000Z", "source": "api_revoke",
+          "propertyId": null, "changeId": "revoke-6b0c", "requestId": null,
+          "liftedAt": "2026-12-19T11:00:00.000Z", "liftedBy": "user_1",
+          "liftReason": "customer signed up again, ticket 123", "liftedByReceipt": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "retract": {
+    "note": "Retract and revise events (MK-68, MK-67), server SDKs that implement events.retract (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the call). Each case: `call` -> the `exchanges` in order, each `request` (method, path, query as a flat object, body when one is sent) answered with `status` and `response`. Then `result` equals the SDK's return value (`events.retract`: the object; `events.retractMany`: the whole answer; `track` with a revision: the first receipt).",
+    "cases": [
+      {
+        "name": "events.retract sends DELETE with replacedBy and reason and returns the retraction",
+        "call": {
+          "op": "events.retract",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+          "replacedBy": "0192f0a0-0000-7000-8000-0000000000bb",
+          "reason": "wrong order"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/events/0192f0a0-0000-7000-8000-0000000000aa",
+              "query": {
+                "replacedBy": "0192f0a0-0000-7000-8000-0000000000bb",
+                "reason": "wrong order"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0192f0a0-0000-7000-8000-0000000000aa",
+              "retracted": true,
+              "replacedBy": "0192f0a0-0000-7000-8000-0000000000bb"
+            }
+          }
+        ],
+        "result": {
+          "id": "0192f0a0-0000-7000-8000-0000000000aa",
+          "retracted": true,
+          "replacedBy": "0192f0a0-0000-7000-8000-0000000000bb"
+        }
+      },
+      {
+        "name": "events.retract of an id that was never stored answers retracted false with its status",
+        "call": {
+          "op": "events.retract",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000cc"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/events/0192f0a0-0000-7000-8000-0000000000cc",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "id": "0192f0a0-0000-7000-8000-0000000000cc",
+              "retracted": false,
+              "status": "quarantined"
+            }
+          }
+        ],
+        "result": {
+          "id": "0192f0a0-0000-7000-8000-0000000000cc",
+          "retracted": false,
+          "status": "quarantined"
+        }
+      },
+      {
+        "name": "events.retractMany posts the ids and the reason and returns each id's result",
+        "call": {
+          "op": "events.retractMany",
+          "ids": [
+            "0192f0a0-0000-7000-8000-0000000000aa",
+            "0192f0a0-0000-7000-8000-0000000000cc"
+          ],
+          "reason": "bad import"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events/retract",
+              "query": {},
+              "body": {
+                "ids": [
+                  "0192f0a0-0000-7000-8000-0000000000aa",
+                  "0192f0a0-0000-7000-8000-0000000000cc"
+                ],
+                "reason": "bad import"
+              }
+            },
+            "status": 200,
+            "response": {
+              "results": [
+                { "id": "0192f0a0-0000-7000-8000-0000000000aa", "retracted": true },
+                {
+                  "id": "0192f0a0-0000-7000-8000-0000000000cc",
+                  "retracted": false,
+                  "status": "dropped"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "results": [
+            { "id": "0192f0a0-0000-7000-8000-0000000000aa", "retracted": true },
+            { "id": "0192f0a0-0000-7000-8000-0000000000cc", "retracted": false, "status": "dropped" }
+          ]
+        }
+      },
+      {
+        "name": "a retraction of a queued event is the edge's 409 event_pending, raised as an error",
+        "call": {
+          "op": "events.retract",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000dd"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/events/0192f0a0-0000-7000-8000-0000000000dd",
+              "query": {}
+            },
+            "status": 409,
+            "response": {
+              "error": "event_pending",
+              "message": "the event is queued and not stored yet; retry shortly"
+            }
+          }
+        ],
+        "error": "event_pending"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "flagContext": {
+    "note": "Flag evaluator context v3 (AJ-67, AJ-68, AJ-69). The evaluation vectors are the `v3` section of sdk/flags-v2-vectors.json (purpose, bucket_by with bucket_id, preference.<key>); every SDK that evaluates flags locally (js, node, react-native) runs them next to the v2 vectors, and the engine crate runs them too. The cases here pin the behaviour around the evaluator. `consent` lists the granted purposes; `flags` are the served flags; `expect.variant` is what a call returns, `expect.exposures` the number of `$exposure` events sent.",
+    "sdks": ["js", "node", "react-native"],
+    "cases": [
+      {
+        "name": "a necessary flag is served without personalization consent",
+        "flags": [
+          { "key": "release", "purpose": "necessary", "enabled": true, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }] }
+        ],
+        "consent": [],
+        "bucketId": "id-1",
+        "flag": "release",
+        "expect": { "variant": "on", "exposures": 0 }
+      },
+      {
+        "name": "a necessary flag records its exposure only with analytics consent",
+        "flags": [
+          { "key": "release", "purpose": "necessary", "enabled": true, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }] }
+        ],
+        "consent": ["analytics"],
+        "bucketId": "id-1",
+        "flag": "release",
+        "expect": { "variant": "on", "exposures": 1 }
+      },
+      {
+        "name": "a personalization flag is still closed without personalization consent",
+        "flags": [
+          { "key": "checkout", "enabled": true, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }] }
+        ],
+        "consent": ["analytics"],
+        "bucketId": "id-1",
+        "flag": "checkout",
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "a necessary flag with no id serves its default and only fixed rules decide",
+        "flags": [
+          { "key": "release", "purpose": "necessary", "enabled": true, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }] }
+        ],
+        "consent": [],
+        "flag": "release",
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "the kill switch wins for a necessary flag",
+        "flags": [
+          { "key": "release", "purpose": "necessary", "enabled": false, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }] }
+        ],
+        "consent": ["analytics"],
+        "bucketId": "id-1",
+        "flag": "release",
+        "expect": { "variant": "off", "exposures": 0 }
+      }
+    ]
+  }
+}

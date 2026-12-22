@@ -1,6 +1,6 @@
 // The recommendBatch section of the one conformance file (RC-48): sdk/conformance.d/rc-p19.json.
 import { expect, it, vi } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 

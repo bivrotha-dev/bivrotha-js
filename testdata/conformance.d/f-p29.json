@@ -1,0 +1,199 @@
+{
+  "testMode": {
+    "note": "Test mode switch (DX-94), every SDK. `scope` says who runs a case: browser (the browser SDK, steps as in `mobile`), mobile (react-native, swift, kotlin, flutter, unity) and server (node, py, go, ruby, php, java, dotnet, rust). `option` is the client's `test` option (null = not given), `env` the value of BIVROTHA_TEST (null = unset; server SDKs only: browsers and mobile apps read no environment). An explicit option, true or false, wins over the environment. Browser: every request to the edge carries the query parameter `test=1` and no header, and every sent envelope has `\"test\": true`; without the switch no request carries `test` and no envelope has the field. Mobile and server: every request to the edge (not the management API) carries the header `X-Bivrotha-Test: 1`; without the switch the header is absent. `expect.marker` is true when the switch must be on the wire, false when it must be absent.",
+    "cases": [
+      {
+        "name": "browser: test option sends marker",
+        "scope": "browser",
+        "option": true,
+        "env": null,
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "marker": true
+        }
+      },
+      {
+        "name": "browser: no test option sends no marker",
+        "scope": "browser",
+        "option": null,
+        "env": null,
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "marker": false
+        }
+      },
+      {
+        "name": "mobile: test option sends marker",
+        "scope": "mobile",
+        "option": true,
+        "env": null,
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "marker": true
+        }
+      },
+      {
+        "name": "mobile: no test option sends no marker",
+        "scope": "mobile",
+        "option": null,
+        "env": null,
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "marker": false
+        }
+      },
+      {
+        "name": "server: test option sends marker",
+        "scope": "server",
+        "option": true,
+        "env": null,
+        "calls": [
+          {
+            "op": "track",
+            "event": "item_viewed",
+            "props": {},
+            "subject": {
+              "accountId": "u"
+            },
+            "purpose": "analytics"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "marker": true
+        }
+      },
+      {
+        "name": "server: BIVROTHA_TEST env",
+        "scope": "server",
+        "option": null,
+        "env": "1",
+        "calls": [
+          {
+            "op": "track",
+            "event": "item_viewed",
+            "props": {},
+            "subject": {
+              "accountId": "u"
+            },
+            "purpose": "analytics"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "marker": true
+        }
+      },
+      {
+        "name": "server: an explicit test option beats BIVROTHA_TEST",
+        "scope": "server",
+        "option": false,
+        "env": "1",
+        "calls": [
+          {
+            "op": "track",
+            "event": "item_viewed",
+            "props": {},
+            "subject": {
+              "accountId": "u"
+            },
+            "purpose": "analytics"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "marker": false
+        }
+      },
+      {
+        "name": "server: no test option and no env sends no marker",
+        "scope": "server",
+        "option": null,
+        "env": null,
+        "calls": [
+          {
+            "op": "track",
+            "event": "item_viewed",
+            "props": {},
+            "subject": {
+              "accountId": "u"
+            },
+            "purpose": "analytics"
+          }
+        ],
+        "expect": {
+          "requests": 1,
+          "marker": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "destinationLog": {
+    "note": "Destination delivery log (IN-27, IN-15), server SDKs that implement destinations.stats / destinations.delivery (node today). Each case: `call` -> the one `exchange` (request method, path, query as a flat object; status, response); `result` equals the returned value. Ops: destinations.stats {id, days?}, destinations.delivery {id, deliveryId}.",
+    "cases": [
+      {
+        "name": "destinations.stats sends days in the query",
+        "call": {
+          "op": "destinations.stats",
+          "id": "d1",
+          "days": 14
+        },
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/destinations/d1/stats",
+            "query": {
+              "days": "14"
+            }
+          },
+          "status": 200,
+          "response": {
+            "days": [
+              {
+                "date": "2026-12-19",
+                "sent": 3,
+                "failed": 1,
+                "retried": 1,
+                "skippedConsent": 2,
+                "filtered": 0,
+                "disabled": 0,
+                "reasons": {
+                  "no_receipt": 2
+                },
+                "failureReasons": {
+                  "http_4xx": 1
+                },
+                "p50Ms": 120,
+                "p95Ms": 480
+              }
+            ],
+            "totals": {
+              "sent": 3,
+              "failed": 1,
+              "retried": 1,
+              "skippedConsent": 2,
+              "filtered": 0,
+              "disabled": 0,
+              "reasons": {
+                "no_receipt": 2
+              },
+              "failureReasons": {
+                "http_4xx": 1
+              },
+              "p50Ms": 120,
+              "p95Ms": 480
+            },
+            "lag": {
+              "pending": 0,
+              "oldestDueSeconds": 0
+            }
+          }
+        },
+        "result": {
+          "days": [
+            {
+              "date": "2026-12-19",
+              "sent": 3,
+              "failed": 1,
+              "retried": 1,
+              "skippedConsent": 2,
+              "filtered": 0,
+              "disabled": 0,
+              "reasons": {
+                "no_receipt": 2
+              },
+              "failureReasons": {
+                "http_4xx": 1
+              },
+              "p50Ms": 120,
+              "p95Ms": 480
+            }
+          ],
+          "totals": {
+            "sent": 3,
+            "failed": 1,
+            "retried": 1,
+            "skippedConsent": 2,
+            "filtered": 0,
+            "disabled": 0,
+            "reasons": {
+              "no_receipt": 2
+            },
+            "failureReasons": {
+              "http_4xx": 1
+            },
+            "p50Ms": 120,
+            "p95Ms": 480
+          },
+          "lag": {
+            "pending": 0,
+            "oldestDueSeconds": 0
+          }
+        }
+      },
+      {
+        "name": "destinations.stats without days sends none",
+        "call": {
+          "op": "destinations.stats",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/destinations/d1/stats",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "days": [
+              {
+                "date": "2026-12-19",
+                "sent": 3,
+                "failed": 1,
+                "retried": 1,
+                "skippedConsent": 2,
+                "filtered": 0,
+                "disabled": 0,
+                "reasons": {
+                  "no_receipt": 2
+                },
+                "failureReasons": {
+                  "http_4xx": 1
+                },
+                "p50Ms": 120,
+                "p95Ms": 480
+              }
+            ],
+            "totals": {
+              "sent": 3,
+              "failed": 1,
+              "retried": 1,
+              "skippedConsent": 2,
+              "filtered": 0,
+              "disabled": 0,
+              "reasons": {
+                "no_receipt": 2
+              },
+              "failureReasons": {
+                "http_4xx": 1
+              },
+              "p50Ms": 120,
+              "p95Ms": 480
+            },
+            "lag": {
+              "pending": 0,
+              "oldestDueSeconds": 0
+            }
+          }
+        },
+        "result": {
+          "days": [
+            {
+              "date": "2026-12-19",
+              "sent": 3,
+              "failed": 1,
+              "retried": 1,
+              "skippedConsent": 2,
+              "filtered": 0,
+              "disabled": 0,
+              "reasons": {
+                "no_receipt": 2
+              },
+              "failureReasons": {
+                "http_4xx": 1
+              },
+              "p50Ms": 120,
+              "p95Ms": 480
+            }
+          ],
+          "totals": {
+            "sent": 3,
+            "failed": 1,
+            "retried": 1,
+            "skippedConsent": 2,
+            "filtered": 0,
+            "disabled": 0,
+            "reasons": {
+              "no_receipt": 2
+            },
+            "failureReasons": {
+              "http_4xx": 1
+            },
+            "p50Ms": 120,
+            "p95Ms": 480
+          },
+          "lag": {
+            "pending": 0,
+            "oldestDueSeconds": 0
+          }
+        }
+      },
+      {
+        "name": "destinations.delivery reads one delivery",
+        "call": {
+          "op": "destinations.delivery",
+          "id": "d1",
+          "deliveryId": "48213"
+        },
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/destinations/d1/deliveries/48213",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "delivery": {
+              "deliveryId": "48213",
+              "destinationId": "d1",
+              "eventId": "e1",
+              "eventName": "signup",
+              "status": "DELIVERY_STATUS_FAILED",
+              "httpStatus": 400,
+              "reason": "http_4xx",
+              "error": "status 400 Bad Request: {\"error\":\"bad email\"}",
+              "batchId": "6f1f0c3e-3b0a-4c43-9a43-0d0a5a1b7c11",
+              "hasBodies": true,
+              "createdAt": "2026-12-19T12:00:00.000Z",
+              "test": false
+            },
+            "attempts": [],
+            "request": {
+              "method": "POST",
+              "url": "https://example.com/hook",
+              "headers": {},
+              "body": "{}",
+              "truncated": false
+            },
+            "response": {
+              "status": 400,
+              "body": "{\"error\":\"bad email\"}",
+              "truncated": false
+            },
+            "bodiesExpireAt": "2026-12-26T12:00:00.000Z",
+            "bodies": "captured"
+          }
+        },
+        "result": {
+          "delivery": {
+            "deliveryId": "48213",
+            "destinationId": "d1",
+            "eventId": "e1",
+            "eventName": "signup",
+            "status": "DELIVERY_STATUS_FAILED",
+            "httpStatus": 400,
+            "reason": "http_4xx",
+            "error": "status 400 Bad Request: {\"error\":\"bad email\"}",
+            "batchId": "6f1f0c3e-3b0a-4c43-9a43-0d0a5a1b7c11",
+            "hasBodies": true,
+            "createdAt": "2026-12-19T12:00:00.000Z",
+            "test": false
+          },
+          "attempts": [],
+          "request": {
+            "method": "POST",
+            "url": "https://example.com/hook",
+            "headers": {},
+            "body": "{}",
+            "truncated": false
+          },
+          "response": {
+            "status": 400,
+            "body": "{\"error\":\"bad email\"}",
+            "truncated": false
+          },
+          "bodiesExpireAt": "2026-12-26T12:00:00.000Z",
+          "bodies": "captured"
+        }
+      }
+    ]
+  }
+}

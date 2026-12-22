@@ -1,0 +1,102 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "rules.diversity as a list passes through; the exposure block comes back",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "popular",
+            "limit": 12,
+            "rules": {
+              "diversity": [
+                {
+                  "field": "owner",
+                  "max": 2,
+                  "minGap": 3
+                },
+                {
+                  "field": "brand",
+                  "max": 3
+                }
+              ]
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "popular",
+            "limit": 12,
+            "rules": {
+              "diversity": [
+                {
+                  "field": "owner",
+                  "max": 2,
+                  "minGap": 3
+                },
+                {
+                  "field": "brand",
+                  "max": 3
+                }
+              ]
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_55",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": false,
+          "exposure": {
+            "field": "owner",
+            "capped": [
+              "big"
+            ],
+            "explored": 0
+          },
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 1.0,
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_55",
+          "catalog": "shop",
+          "strategy": "popular",
+          "personalized": false,
+          "exposure": {
+            "field": "owner",
+            "capped": [
+              "big"
+            ],
+            "explored": 0
+          },
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 1.0,
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

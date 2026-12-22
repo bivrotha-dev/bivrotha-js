@@ -1,0 +1,48 @@
+{
+  "profileConfidence": {
+    "note": "The confidence floor and next-questions options of a profile read (PF-121, PF-119): browser and server SDKs of sdk/js and sdk/node. Each case: `call` {minConfidence?, nextQuestions?: {domain?, set?, exclude?, limit?}} -> `query` as the parameters of the call (a comma list for list options), or `error` (a substring of the message) when the SDK refuses before the call.",
+    "cases": [
+      {
+        "name": "a floor of 0.5 is sent as minConfidence",
+        "call": { "minConfidence": 0.5 },
+        "query": { "minConfidence": "0.5" }
+      },
+      {
+        "name": "a floor above 1 is refused",
+        "call": { "minConfidence": 2 },
+        "error": "minConfidence is a number 0..1"
+      },
+      {
+        "name": "next questions narrowed by domain, set, exclusion and limit",
+        "call": {
+          "nextQuestions": {
+            "domain": ["apparel", "footwear"],
+            "set": "sizing",
+            "exclude": ["apparel.top_size_alpha"],
+            "limit": 3
+          }
+        },
+        "query": {
+          "domain": "apparel,footwear",
+          "set": "sizing",
+          "exclude": "apparel.top_size_alpha",
+          "limit": "3"
+        }
+      },
+      {
+        "name": "a next-questions limit above 20 is refused",
+        "call": { "nextQuestions": { "limit": 21 } },
+        "error": "limit is an integer 1..20"
+      }
+    ]
+  },
+  "profileSections": {
+    "cases": [
+      {
+        "name": "completeness is asked for by name",
+        "call": { "include": ["completeness"] },
+        "query": { "include": "completeness" }
+      }
+    ]
+  }
+}

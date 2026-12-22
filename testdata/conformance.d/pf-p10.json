@@ -1,0 +1,166 @@
+{
+  "wearers": {
+    "note": "Wearers (PF-20), server SDKs. Each case: `call` -> exactly one request (`method`, `path`, `body`) answered with `response`, and the SDK returns `response` unchanged. `op` is wearers.list {subject}, wearers.set {subject, id, wearer} or wearers.remove {subject, id}. The subject is URL-encoded; the wearer id is the last path segment.",
+    "cases": [
+      {
+        "name": "list a person's wearers",
+        "call": {
+          "op": "wearers.list",
+          "subject": "account:u_1"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/account%3Au_1/wearers"
+        },
+        "response": {
+          "subject": "account:u_1",
+          "wearers": [
+            {
+              "id": "mia",
+              "label": "Mia",
+              "relation": "child",
+              "sizes": {
+                "footwear.size_kids": [
+                  "3Y"
+                ]
+              },
+              "halfLifeDays": 120,
+              "updatedAt": "2026-12-10T09:00:00Z",
+              "confidence": 0.96,
+              "stale": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "set one wearer without rewriting the list",
+        "call": {
+          "op": "wearers.set",
+          "subject": "account:u_1",
+          "id": "mia",
+          "wearer": {
+            "label": "Mia",
+            "relation": "child",
+            "sizes": {
+              "footwear.size_kids": [
+                "3Y"
+              ]
+            }
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/account%3Au_1/wearers/mia",
+          "body": {
+            "label": "Mia",
+            "relation": "child",
+            "sizes": {
+              "footwear.size_kids": [
+                "3Y"
+              ]
+            }
+          }
+        },
+        "response": {
+          "subject": "account:u_1",
+          "wearer": {
+            "id": "mia",
+            "label": "Mia",
+            "relation": "child",
+            "sizes": {
+              "footwear.size_kids": [
+                "3Y"
+              ]
+            },
+            "halfLifeDays": 120,
+            "updatedAt": "2026-12-10T09:00:00Z",
+            "confidence": 0.96,
+            "stale": false
+          },
+          "changed": true,
+          "wearers": [
+            {
+              "id": "mia",
+              "label": "Mia",
+              "relation": "child",
+              "sizes": {
+                "footwear.size_kids": [
+                  "3Y"
+                ]
+              },
+              "halfLifeDays": 120,
+              "updatedAt": "2026-12-10T09:00:00Z",
+              "confidence": 0.96,
+              "stale": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "remove one wearer",
+        "call": {
+          "op": "wearers.remove",
+          "subject": "account:u_1",
+          "id": "mia"
+        },
+        "request": {
+          "method": "DELETE",
+          "path": "/v1/profiles/account%3Au_1/wearers/mia"
+        },
+        "response": {
+          "subject": "account:u_1",
+          "wearer": "mia",
+          "removed": true,
+          "wearers": []
+        }
+      }
+    ]
+  },
+  "eventContext": {
+    "note": "Role, forSelf, recipient and wearer in the event context (PF-18, PF-19, PF-20), server SDKs. Each case sends one event with `context`; `expect.context` must be contained in the sent event's context and every name in `expect.absent` must be missing from it.",
+    "cases": [
+      {
+        "name": "a gift for a child carries all four fields",
+        "context": {
+          "role": "buyer",
+          "forSelf": false,
+          "recipient": "children",
+          "wearer": "mia"
+        },
+        "expect": {
+          "context": {
+            "role": "buyer",
+            "forSelf": false,
+            "recipient": "children",
+            "wearer": "mia"
+          }
+        }
+      },
+      {
+        "name": "forSelf true is sent",
+        "context": {
+          "forSelf": true
+        },
+        "expect": {
+          "context": {
+            "forSelf": true
+          }
+        }
+      },
+      {
+        "name": "no context fields, none sent",
+        "context": {
+          "locale": "en"
+        },
+        "expect": {
+          "absent": [
+            "role",
+            "forSelf",
+            "recipient",
+            "wearer"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "replace": {
+    "note": "Correct an event in place (EV-101), server SDKs that implement events.replace (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the call). Each case: `call` (eventId, event, props, subject) -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order, body's eventId, eventName and subject) is answered with `status` and `response`. Then `result` equals the first receipt of the answer.",
+    "cases": [
+      {
+        "name": "events.replace posts the corrected event with ?replace=1 under the stored id and returns the replaced receipt",
+        "call": {
+          "op": "events.replace",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+          "event": "purchase",
+          "props": {
+            "order_id": "o_1001"
+          },
+          "subject": {
+            "accountId": "acct-1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events",
+              "query": {
+                "replace": "1"
+              }
+            },
+            "status": 202,
+            "response": {
+              "accepted": 1,
+              "events": [
+                {
+                  "index": 0,
+                  "id": "0192f0a0-0000-7000-8000-0000000000aa",
+                  "status": "replaced"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "index": 0,
+          "id": "0192f0a0-0000-7000-8000-0000000000aa",
+          "status": "replaced"
+        }
+      }
+    ]
+  }
+}

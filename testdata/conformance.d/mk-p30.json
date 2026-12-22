@@ -1,0 +1,196 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "changes reads the log with the options as query parameters",
+        "call": {
+          "op": "catalog.changes",
+          "catalog": "shop",
+          "kind": "price_dropped",
+          "after": 3,
+          "limit": 50
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/catalogs/changes",
+              "query": {
+                "catalog": "shop",
+                "kind": "price_dropped",
+                "after": "3",
+                "limit": "50"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "changeId": 7,
+                  "catalog": "shop",
+                  "itemId": "x1",
+                  "change": "price_dropped",
+                  "price": 80,
+                  "previousPrice": 100,
+                  "quiet": false
+                }
+              ],
+              "nextAfter": 7
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "changeId": 7,
+              "catalog": "shop",
+              "itemId": "x1",
+              "change": "price_dropped",
+              "price": 80,
+              "previousPrice": 100,
+              "quiet": false
+            }
+          ],
+          "nextAfter": 7
+        }
+      },
+      {
+        "name": "changes with no options sends no query",
+        "call": {
+          "op": "catalog.changes"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/catalogs/changes"
+            },
+            "status": 200,
+            "response": {
+              "items": [],
+              "nextAfter": null
+            }
+          }
+        ],
+        "result": {
+          "items": [],
+          "nextAfter": null
+        }
+      },
+      {
+        "name": "upsert sends effects profile_only for a history load",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "effects": "profile_only",
+          "items": [
+            {
+              "id": "x1",
+              "price": 80
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "x1",
+                    "price": 80
+                  }
+                ],
+                "effects": "profile_only"
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "upserted": 1
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1
+        }
+      },
+      {
+        "name": "upsert leaves effects out when it is all",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "effects": "all",
+          "items": [
+            {
+              "id": "x1",
+              "price": 80
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "x1",
+                    "price": 80
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "upserted": 1
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1
+        }
+      },
+      {
+        "name": "import posts effects as given",
+        "call": {
+          "op": "catalog.import",
+          "url": "https://f.example/old.ndjson",
+          "catalog": "shop",
+          "effects": "none"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/catalogs/items/import",
+              "body": {
+                "url": "https://f.example/old.ndjson",
+                "catalog": "shop",
+                "effects": "none"
+              }
+            },
+            "status": 202,
+            "response": {
+              "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+              "status": "queued",
+              "statusUrl": "/api/v1/catalogs/items/import?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+            }
+          }
+        ],
+        "result": {
+          "id": "7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b",
+          "status": "queued",
+          "statusUrl": "/api/v1/catalogs/items/import?id=7f1c2a4e-3b5d-4e6f-8a9b-0c1d2e3f4a5b"
+        }
+      }
+    ]
+  }
+}

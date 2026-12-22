@@ -1,0 +1,21 @@
+{
+  "groupOwnSections": {
+    "note": "PF-25: the parts of a group's own profile are asked for in include and come back as top-level members; the call sends them as the comma list it was given.",
+    "cases": [
+      {
+        "name": "include names the group's own sections",
+        "call": { "op": "getGroup", "group": "store-981", "options": { "include": ["computed", "interests", "audiences", "activity"] } },
+        "request": { "method": "GET", "path": "/v1/groups/store-981", "query": { "include": "computed,interests,audiences,activity" } },
+        "response": {
+          "groupId": "store-981",
+          "known": true,
+          "memberCount": 4,
+          "computed": { "store_listings_30d": 3 },
+          "interests": [{ "node": "fashion/shoes", "score": 0.6 }],
+          "audiences": [{ "id": "a1", "name": "busy-stores" }],
+          "activity": { "eventsTotal": 3, "events7d": 3, "events30d": 3, "lastSeen": "2026-12-20T09:00:00.000Z" }
+        }
+      }
+    ]
+  }
+}

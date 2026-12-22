@@ -1,0 +1,152 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "taxonomy propose sends the nodes and answers a state for each",
+        "call": {
+          "op": "taxonomy.propose",
+          "nodes": [
+            {
+              "parent": "commerce.fashion.footwear",
+              "label": "Clogs"
+            },
+            {
+              "parent": "commerce.fashion.footwear.clogs",
+              "label": "Platform Clogs"
+            },
+            {
+              "parent": "commerce.fashion.footwear",
+              "label": "Sneakers"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/taxonomy/proposals",
+              "body": {
+                "nodes": [
+                  {
+                    "parent": "commerce.fashion.footwear",
+                    "label": "Clogs"
+                  },
+                  {
+                    "parent": "commerce.fashion.footwear.clogs",
+                    "label": "Platform Clogs"
+                  },
+                  {
+                    "parent": "commerce.fashion.footwear",
+                    "label": "Sneakers"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "commerce.fashion.footwear.clogs",
+                  "parent": "commerce.fashion.footwear",
+                  "label": "Clogs",
+                  "state": "pending"
+                },
+                {
+                  "id": "commerce.fashion.footwear.clogs.platform_clogs",
+                  "parent": "commerce.fashion.footwear.clogs",
+                  "label": "Platform Clogs",
+                  "state": "pending"
+                },
+                {
+                  "id": "commerce.fashion.footwear.sneakers",
+                  "parent": "commerce.fashion.footwear",
+                  "label": "Sneakers",
+                  "state": "duplicate",
+                  "error": "already in the taxonomy"
+                }
+              ],
+              "reviewTargetDays": 5
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "commerce.fashion.footwear.clogs",
+              "parent": "commerce.fashion.footwear",
+              "label": "Clogs",
+              "state": "pending"
+            },
+            {
+              "id": "commerce.fashion.footwear.clogs.platform_clogs",
+              "parent": "commerce.fashion.footwear.clogs",
+              "label": "Platform Clogs",
+              "state": "pending"
+            },
+            {
+              "id": "commerce.fashion.footwear.sneakers",
+              "parent": "commerce.fashion.footwear",
+              "label": "Sneakers",
+              "state": "duplicate",
+              "error": "already in the taxonomy"
+            }
+          ],
+          "reviewTargetDays": 5
+        }
+      },
+      {
+        "name": "taxonomy proposals filters by state",
+        "call": {
+          "op": "taxonomy.proposals",
+          "state": "approved",
+          "limit": 10
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/taxonomy/proposals",
+              "query": {
+                "state": "approved",
+                "limit": "10"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "commerce.fashion.footwear.clogs",
+                  "parent": "commerce.fashion.footwear",
+                  "label": "Clogs",
+                  "halfLifeDays": null,
+                  "state": "approved",
+                  "createdAt": "2026-12-19T12:00:00.000Z",
+                  "reviewedAt": "2026-12-21T09:30:00.000Z",
+                  "reviewNote": null
+                }
+              ],
+              "reviewTargetDays": 5,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "commerce.fashion.footwear.clogs",
+              "parent": "commerce.fashion.footwear",
+              "label": "Clogs",
+              "halfLifeDays": null,
+              "state": "approved",
+              "createdAt": "2026-12-19T12:00:00.000Z",
+              "reviewedAt": "2026-12-21T09:30:00.000Z",
+              "reviewNote": null
+            }
+          ],
+          "reviewTargetDays": 5,
+          "nextCursor": null
+        }
+      }
+    ]
+  }
+}

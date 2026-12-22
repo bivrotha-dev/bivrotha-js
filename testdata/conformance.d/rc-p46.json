@@ -1,0 +1,166 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "attribute outcomes pass through and the answer comes back unchanged",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "localHour": 9
+          },
+          "options": {
+            "outcomes": [
+              "next_attributes",
+              "attribute:attributes.era",
+              "sizes",
+              "engagement"
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "localHour": 9
+            },
+            "outcomes": [
+              "next_attributes",
+              "attribute:attributes.era",
+              "sizes",
+              "engagement"
+            ]
+          }
+        },
+        "response": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 214,
+          "nextAttributes": {
+            "category": [
+              {
+                "id": "apparel.dresses",
+                "share": 0.41
+              }
+            ],
+            "size": [
+              {
+                "id": "EU 38",
+                "share": 0.3
+              }
+            ],
+            "priceBand": [
+              {
+                "id": "mid",
+                "share": 0.5
+              }
+            ],
+            "condition": [
+              {
+                "id": "used_good",
+                "share": 0.6
+              }
+            ],
+            "priceBandEdges": [
+              20,
+              40,
+              60,
+              80
+            ],
+            "currency": "EUR"
+          },
+          "attributes": {
+            "attributes.era": [
+              {
+                "id": "90s",
+                "share": 0.3
+              }
+            ]
+          },
+          "sizesByGroup": {
+            "shoes": [
+              {
+                "id": "EU 37.5",
+                "share": 0.4,
+                "system": "EU"
+              }
+            ]
+          },
+          "engagement": {
+            "saved": {
+              "rate": 0.2,
+              "low": 0.1,
+              "high": 0.3
+            }
+          }
+        },
+        "result": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 214,
+          "nextAttributes": {
+            "category": [
+              {
+                "id": "apparel.dresses",
+                "share": 0.41
+              }
+            ],
+            "size": [
+              {
+                "id": "EU 38",
+                "share": 0.3
+              }
+            ],
+            "priceBand": [
+              {
+                "id": "mid",
+                "share": 0.5
+              }
+            ],
+            "condition": [
+              {
+                "id": "used_good",
+                "share": 0.6
+              }
+            ],
+            "priceBandEdges": [
+              20,
+              40,
+              60,
+              80
+            ],
+            "currency": "EUR"
+          },
+          "attributes": {
+            "attributes.era": [
+              {
+                "id": "90s",
+                "share": 0.3
+              }
+            ]
+          },
+          "sizesByGroup": {
+            "shoes": [
+              {
+                "id": "EU 37.5",
+                "share": 0.4,
+                "system": "EU"
+              }
+            ]
+          },
+          "engagement": {
+            "saved": {
+              "rate": 0.2,
+              "low": 0.1,
+              "high": 0.3
+            }
+          }
+        }
+      }
+    ]
+  }
+}

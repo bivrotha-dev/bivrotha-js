@@ -1,0 +1,112 @@
+{
+  "warehouseTunnel": {
+    "note": "A warehouse connection through an SSH bastion and the published egress addresses (IN-56). Run by the node SDK's own tests (src/in-p30.test.ts). Each case: `call` -> the one `request` it makes (method, path, query), answered with `status` and `response`; then `result` equals the returned value. Ops: warehouse.connection {id}, warehouse.testConnection {id}, meta.outboundAddresses.",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "a connection names its bastion and the addresses the worker connects from",
+        "call": { "op": "warehouse.connection", "id": "c1" },
+        "request": { "method": "GET", "path": "/api/v1/warehouse/connections/c1", "query": {} },
+        "status": 200,
+        "response": {
+          "id": "c1",
+          "name": "orders db",
+          "driver": "postgres",
+          "config": {
+            "table": "events",
+            "ssh_host": "bastion.example.com",
+            "ssh_user": "bv",
+            "ssh_host_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF",
+            "ssh_public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF bivrotha-orders"
+          },
+          "secretKeys": ["dsn", "ssh_private_key"],
+          "uses": ["pull", "export"],
+          "sshTunnel": {
+            "host": "bastion.example.com",
+            "port": 22,
+            "user": "bv",
+            "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF bivrotha-orders"
+          },
+          "egressCidrs": ["203.0.113.10/32"],
+          "createdAt": "2026-12-19T12:00:00.000Z"
+        },
+        "result": {
+          "id": "c1",
+          "name": "orders db",
+          "driver": "postgres",
+          "config": {
+            "table": "events",
+            "ssh_host": "bastion.example.com",
+            "ssh_user": "bv",
+            "ssh_host_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF",
+            "ssh_public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF bivrotha-orders"
+          },
+          "secretKeys": ["dsn", "ssh_private_key"],
+          "uses": ["pull", "export"],
+          "sshTunnel": {
+            "host": "bastion.example.com",
+            "port": 22,
+            "user": "bv",
+            "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtdDTWpUI0YOxZqJ8p1W1vg1d3hoT3bngoUyrXVVbSF bivrotha-orders"
+          },
+          "egressCidrs": ["203.0.113.10/32"],
+          "createdAt": "2026-12-19T12:00:00.000Z"
+        }
+      },
+      {
+        "name": "a connection test through a bastion reports the bastion step first",
+        "call": { "op": "warehouse.testConnection", "id": "c1" },
+        "request": { "method": "POST", "path": "/api/v1/warehouse/connections/c1/test", "query": {}, "body": {} },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "checks": [
+            { "name": "bastion", "ok": true, "message": "the bastion accepted the key and its host key matched the pinned one" },
+            { "name": "resolve", "ok": true, "message": "the bastion is a public address; the database host is reached through it" },
+            { "name": "auth", "ok": true, "message": "the credentials were accepted" }
+          ],
+          "latencyMs": 412
+        },
+        "result": {
+          "ok": true,
+          "checks": [
+            { "name": "bastion", "ok": true, "message": "the bastion accepted the key and its host key matched the pinned one" },
+            { "name": "resolve", "ok": true, "message": "the bastion is a public address; the database host is reached through it" },
+            { "name": "auth", "ok": true, "message": "the credentials were accepted" }
+          ],
+          "latencyMs": 412
+        }
+      },
+      {
+        "name": "the published addresses are the list the status answer carries",
+        "call": { "op": "meta.outboundAddresses" },
+        "request": { "method": "GET", "path": "/api/v1/meta/outbound-addresses", "query": {} },
+        "status": 200,
+        "response": {
+          "addresses": ["203.0.113.10/32"],
+          "userAgents": {
+            "webhooks": "BivrothaWebhooks/1",
+            "alerts": "Bivrotha-Webhooks/1",
+            "destinations": "Bivrotha-Destinations/1",
+            "feeds": "BivrothaCatalogFeed/1"
+          },
+          "updatedAt": "2026-12-01T00:00:00.000Z",
+          "nextChange": null
+        },
+        "result": {
+          "addresses": ["203.0.113.10/32"],
+          "userAgents": {
+            "webhooks": "BivrothaWebhooks/1",
+            "alerts": "Bivrotha-Webhooks/1",
+            "destinations": "Bivrotha-Destinations/1",
+            "feeds": "BivrothaCatalogFeed/1"
+          },
+          "updatedAt": "2026-12-01T00:00:00.000Z",
+          "nextChange": null
+        }
+      }
+    ]
+  }
+}

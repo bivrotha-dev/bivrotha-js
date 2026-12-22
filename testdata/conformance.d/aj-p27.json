@@ -1,0 +1,48 @@
+{
+  "adminScores": {
+    "note": "AJ-64, AJ-65: the management calls of a Node-style Admin on a fake management API (orgId o1). `call.op` is scoresList (name, query), scoreHistory (name, subject, query) or changeSettings (patch, sent with the orgId). `exchanges` are the pages answered in order; `request` is the method, path and query of each; `result` is the flattened items (scoresList, scoreHistory) or the answer.",
+    "cases": [
+      {
+        "name": "the bulk read follows nextCursor and sends sort and minScore",
+        "call": { "op": "scoresList", "name": "churn", "query": { "sort": "-score", "minScore": 0.5, "limit": 1 } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/predictions/churn/scores", "query": { "orgId": "o1", "sort": "-score", "minScore": "0.5", "limit": "1" } },
+            "status": 200,
+            "response": { "items": [{ "subject": "u1", "score": 0.9, "modelVersion": 3 }], "nextCursor": "c1" }
+          },
+          {
+            "request": { "method": "GET", "path": "/api/v1/predictions/churn/scores", "query": { "orgId": "o1", "sort": "-score", "minScore": "0.5", "limit": "1", "cursor": "c1" } },
+            "status": 200,
+            "response": { "items": [{ "subject": "u2", "score": 0.7, "modelVersion": 3 }], "nextCursor": null }
+          }
+        ],
+        "result": [{ "subject": "u1", "score": 0.9, "modelVersion": 3 }, { "subject": "u2", "score": 0.7, "modelVersion": 3 }]
+      },
+      {
+        "name": "the history read names the subject and returns rows newest first",
+        "call": { "op": "scoreHistory", "name": "churn", "subject": "u1", "query": { "limit": 5 } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/predictions/churn/scores/history", "query": { "orgId": "o1", "subject": "u1", "limit": "5" } },
+            "status": 200,
+            "response": { "items": [{ "score": 0.9, "modelVersion": 3 }, { "score": 0.7, "modelVersion": 3 }], "nextCursor": null }
+          }
+        ],
+        "result": [{ "score": 0.9, "modelVersion": 3 }, { "score": 0.7, "modelVersion": 3 }]
+      },
+      {
+        "name": "the settings call sends the per-model rules with the orgId",
+        "call": { "op": "changeSettings", "patch": { "models": { "churn": { "scoreDelta": 0.05, "bands": [0.3, 0.7] } } } },
+        "exchanges": [
+          {
+            "request": { "method": "PUT", "path": "/api/v1/profiles/changes/settings", "body": { "orgId": "o1", "models": { "churn": { "scoreDelta": 0.05, "bands": [0.3, 0.7] } } } },
+            "status": 200,
+            "response": { "models": { "churn": { "scoreDelta": 0.05, "bands": [0.3, 0.7] } } }
+          }
+        ],
+        "result": { "models": { "churn": { "scoreDelta": 0.05, "bands": [0.3, 0.7] } } }
+      }
+    ]
+  }
+}

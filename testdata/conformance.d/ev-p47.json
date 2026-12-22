@@ -1,0 +1,165 @@
+{
+  "importRunLabels": {
+    "note": "Label and undo an import run (EV-97): imports.update (PATCH /api/v1/imports/{id}) and imports.delete (DELETE /api/v1/imports/{id}, ?dryRun=1 counts). Same case shape as importRuns; read only by the Admin client runners once their clients are generated from the OpenAPI.",
+    "cases": [
+      {
+        "name": "name a run",
+        "call": {
+          "op": "imports.update",
+          "path": {
+            "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+          },
+          "body": {
+            "label": "2023 orders"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "body": {
+                "label": "2023 orders"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "request",
+              "status": "completed",
+              "label": "2023 orders",
+              "format": "ndjson",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 3,
+                "accepted": 3,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 0,
+                "anonymous": 0
+              },
+              "cursorRow": 0,
+              "timeRange": {
+                "from": "2023-01-02T08:00:00Z",
+                "to": "2023-12-30T17:12:00Z"
+              },
+              "sourceUrl": null,
+              "uploadUrl": null,
+              "rejectedUrl": null,
+              "rejectsTruncated": false,
+              "mapping": null,
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": "2026-12-19T12:00:00Z",
+              "finishedAt": "2026-12-19T12:00:00Z",
+              "deletedAt": null,
+              "deletedEvents": 0
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "request",
+          "status": "completed",
+          "label": "2023 orders",
+          "format": "ndjson",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 3,
+            "accepted": 3,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 0,
+            "anonymous": 0
+          },
+          "cursorRow": 0,
+          "timeRange": {
+            "from": "2023-01-02T08:00:00Z",
+            "to": "2023-12-30T17:12:00Z"
+          },
+          "sourceUrl": null,
+          "uploadUrl": null,
+          "rejectedUrl": null,
+          "rejectsTruncated": false,
+          "mapping": null,
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": "2026-12-19T12:00:00Z",
+          "finishedAt": "2026-12-19T12:00:00Z",
+          "deletedAt": null,
+          "deletedEvents": 0
+        }
+      },
+      {
+        "name": "count what undoing a run deletes",
+        "call": {
+          "op": "imports.delete",
+          "path": {
+            "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+          },
+          "query": {
+            "dryRun": "1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "query": {
+                "dryRun": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "dryRun": true,
+              "matched": 3
+            }
+          }
+        ],
+        "result": {
+          "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "dryRun": true,
+          "matched": 3
+        }
+      },
+      {
+        "name": "undo a run",
+        "call": {
+          "op": "imports.delete",
+          "path": {
+            "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+            },
+            "status": 200,
+            "response": {
+              "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "dryRun": false,
+              "status": "deleted",
+              "matched": 3,
+              "deleted": 3
+            }
+          }
+        ],
+        "result": {
+          "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "dryRun": false,
+          "status": "deleted",
+          "matched": 3,
+          "deleted": 3
+        }
+      }
+    ]
+  }
+}

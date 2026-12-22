@@ -1,0 +1,56 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "incentive_responsiveness passes through and the per-type answer comes back unchanged",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "localHour": 9
+          },
+          "options": {
+            "outcomes": [
+              "conversion",
+              "incentive_responsiveness"
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "localHour": 9
+            },
+            "outcomes": [
+              "conversion",
+              "incentive_responsiveness"
+            ]
+          }
+        },
+        "response": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 214,
+          "incentiveResponsiveness": {
+            "cashback": 2.1,
+            "free_shipping": 0.8
+          }
+        },
+        "result": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 214,
+          "incentiveResponsiveness": {
+            "cashback": 2.1,
+            "free_shipping": 0.8
+          }
+        }
+      }
+    ]
+  }
+}

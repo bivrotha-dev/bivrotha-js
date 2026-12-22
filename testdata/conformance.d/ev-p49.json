@@ -1,0 +1,306 @@
+{
+  "corrections": {
+    "note": "Deleting and refunding with a server key (EV-103), server SDKs that implement events.delete, events.deleteMany and refunds.* (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the calls). Each case: `call` (op and its arguments) -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order, body) is answered with `status` and `response`. Then `result` equals the answer.",
+    "cases": [
+      {
+        "name": "events.delete sends DELETE /v1/events/{id} and returns what was deleted",
+        "call": {
+          "op": "events.delete",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000aa"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/events/0192f0a0-0000-7000-8000-0000000000aa",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "dryRun": false,
+              "matched": 1,
+              "deleted": 1,
+              "subjects": 1,
+              "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+              "restorableUntil": "2026-12-27T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "dryRun": false,
+          "matched": 1,
+          "deleted": 1,
+          "subjects": 1,
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+          "restorableUntil": "2026-12-27T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "events.delete with dryRun counts only (?dryRun=1)",
+        "call": {
+          "op": "events.delete",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+          "dryRun": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/events/0192f0a0-0000-7000-8000-0000000000aa",
+              "query": {
+                "dryRun": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": true,
+              "matched": 1,
+              "deleted": 0,
+              "subjects": 1
+            }
+          }
+        ],
+        "result": {
+          "dryRun": true,
+          "matched": 1,
+          "deleted": 0,
+          "subjects": 1
+        }
+      },
+      {
+        "name": "events.deleteMany by order id posts {orderId} to /v1/events/delete",
+        "call": {
+          "op": "events.deleteMany",
+          "selector": {
+            "orderId": "o9"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events/delete",
+              "query": {},
+              "body": {
+                "orderId": "o9"
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": false,
+              "matched": 1,
+              "deleted": 1,
+              "subjects": 1,
+              "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+              "restorableUntil": "2026-12-27T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "dryRun": false,
+          "matched": 1,
+          "deleted": 1,
+          "subjects": 1,
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+          "restorableUntil": "2026-12-27T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "events.deleteMany by ids posts {eventIds}",
+        "call": {
+          "op": "events.deleteMany",
+          "selector": {
+            "eventIds": [
+              "0192f0a0-0000-7000-8000-0000000000aa"
+            ]
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events/delete",
+              "query": {},
+              "body": {
+                "eventIds": [
+                  "0192f0a0-0000-7000-8000-0000000000aa"
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": false,
+              "matched": 1,
+              "deleted": 1,
+              "subjects": 1,
+              "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+              "restorableUntil": "2026-12-27T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "dryRun": false,
+          "matched": 1,
+          "deleted": 1,
+          "subjects": 1,
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000dd",
+          "restorableUntil": "2026-12-27T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "refunds.create posts the refund to /v1/refunds",
+        "call": {
+          "op": "refunds.create",
+          "refund": {
+            "orderId": "o9",
+            "amount": "5.00"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/refunds",
+              "query": {},
+              "body": {
+                "orderId": "o9",
+                "amount": "5.00"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "7",
+              "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+              "orderId": "o9",
+              "refundId": null,
+              "status": "applied",
+              "amount": "5.00",
+              "currency": "USD",
+              "kind": "refund",
+              "reason": "",
+              "replayed": false,
+              "fullyRefunded": false
+            }
+          }
+        ],
+        "result": {
+          "id": "7",
+          "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+          "orderId": "o9",
+          "refundId": null,
+          "status": "applied",
+          "amount": "5.00",
+          "currency": "USD",
+          "kind": "refund",
+          "reason": "",
+          "replayed": false,
+          "fullyRefunded": false
+        }
+      },
+      {
+        "name": "refunds.list reads the refunds of an order",
+        "call": {
+          "op": "refunds.list",
+          "query": {
+            "orderId": "o9"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/refunds",
+              "query": {
+                "orderId": "o9"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "7",
+                  "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+                  "orderId": "o9",
+                  "refundId": null,
+                  "status": "applied",
+                  "amount": "5.00",
+                  "currency": "USD",
+                  "kind": "refund",
+                  "reason": "",
+                  "replayed": false,
+                  "fullyRefunded": false
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "7",
+              "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+              "orderId": "o9",
+              "refundId": null,
+              "status": "applied",
+              "amount": "5.00",
+              "currency": "USD",
+              "kind": "refund",
+              "reason": "",
+              "replayed": false,
+              "fullyRefunded": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "refunds.delete removes a refund by id",
+        "call": {
+          "op": "refunds.delete",
+          "id": "7"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/v1/refunds/7",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "deleted": true,
+              "refund": {
+                "id": "7",
+                "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+                "orderId": "o9",
+                "refundId": null,
+                "status": "applied",
+                "amount": "5.00",
+                "currency": "USD",
+                "kind": "refund",
+                "reason": "",
+                "replayed": false,
+                "fullyRefunded": false
+              }
+            }
+          }
+        ],
+        "result": {
+          "deleted": true,
+          "refund": {
+            "id": "7",
+            "eventId": "0192f0a0-0000-7000-8000-0000000000aa",
+            "orderId": "o9",
+            "refundId": null,
+            "status": "applied",
+            "amount": "5.00",
+            "currency": "USD",
+            "kind": "refund",
+            "reason": "",
+            "replayed": false,
+            "fullyRefunded": false
+          }
+        }
+      }
+    ]
+  }
+}

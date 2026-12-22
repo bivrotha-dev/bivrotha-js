@@ -1,0 +1,246 @@
+{
+  "mobile": {
+    "cases": [
+      {
+        "name": "same session within timeout",
+        "note": "`sessions` = groups of event names: every event of a group carries one context.sessionId, no two groups share one. A session continues while the gap since the last event is under the timeout (30 min).",
+        "requires": [
+          "session",
+          "timer"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 1740000
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sessions": [
+            [
+              "a",
+              "b"
+            ]
+          ]
+        }
+      },
+      {
+        "name": "new session after timeout",
+        "note": "31 minutes without an event: the next one starts a new session.",
+        "requires": [
+          "session",
+          "timer"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 1860000
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sessions": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ]
+          ]
+        }
+      },
+      {
+        "name": "session survives restart",
+        "note": "The session id is stored while consent is granted, so a restart inside the timeout keeps it.",
+        "requires": [
+          "session"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "restart"
+          },
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sessions": [
+            [
+              "a",
+              "b"
+            ]
+          ]
+        }
+      },
+      {
+        "name": "reset starts a new session",
+        "note": "reset() removes the stored session.",
+        "requires": [
+          "session"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "reset"
+          },
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sessions": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ]
+          ]
+        }
+      },
+      {
+        "name": "background flush sends what a closed app queued",
+        "note": "The step backgroundFlush builds on the restarted client: it applies the app's consent (`consent` = the purposes held now) first, then sends once.",
+        "requires": [
+          "background-flush"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "restart"
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "backgroundFlush",
+            "consent": [
+              "analytics"
+            ]
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "queueEmpty": true
+        }
+      },
+      {
+        "name": "background flush after a withdrawal purges instead of sending",
+        "note": "Consent withdrawn since the events were queued: the stored queue is purged, nothing is sent.",
+        "requires": [
+          "background-flush"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "restart"
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "backgroundFlush",
+            "consent": []
+          }
+        ],
+        "expect": {
+          "sent": [],
+          "queueEmpty": true
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 // The preferenceKeys section of sdk/conformance.json (PF-71): the keys of a preferences read.
 import { expect, it } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { applyPreferenceKeys, PREFERENCE_ASPECTS } from "../../src/preference-keys";
 
 type Case = {

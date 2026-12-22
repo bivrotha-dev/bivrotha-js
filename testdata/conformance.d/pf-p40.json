@@ -1,0 +1,101 @@
+{
+  "groupPreferences": {
+    "cases": [
+      {
+        "name": "sizes by garment domain",
+        "call": {
+          "op": "preferences.set",
+          "values": {
+            "sizes": [
+              {
+                "domain": "shoes",
+                "system": "us",
+                "scale": "mens",
+                "value": "10.5"
+              },
+              {
+                "domain": "tops",
+                "value": "M"
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk"
+          },
+          "body": {
+            "values": {
+              "sizes": [
+                {
+                  "domain": "shoes",
+                  "system": "us",
+                  "scale": "mens",
+                  "value": "10.5"
+                },
+                {
+                  "domain": "tops",
+                  "value": "M"
+                }
+              ]
+            }
+          }
+        },
+        "response": {
+          "subject": "anon_1",
+          "changed": 1
+        },
+        "result": {
+          "subject": "anon_1",
+          "changed": 1
+        }
+      },
+      {
+        "name": "sizes are read back as entries",
+        "call": {
+          "op": "preferences.get"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk"
+          },
+          "body": null
+        },
+        "response": {
+          "preferences": {
+            "sizes": {
+              "value": [
+                {
+                  "domain": "shoes",
+                  "system": "us",
+                  "scale": "mens",
+                  "value": "10.5"
+                }
+              ],
+              "source": "stated"
+            }
+          }
+        },
+        "result": {
+          "preferences": {
+            "sizes": {
+              "value": [
+                {
+                  "domain": "shoes",
+                  "system": "us",
+                  "scale": "mens",
+                  "value": "10.5"
+                }
+              ],
+              "source": "stated"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

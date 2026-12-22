@@ -1,0 +1,10 @@
+{
+  "apiVersion": {
+    "note": "DX-85, every server SDK. The `apiVersion` option (Go `APIVersion`, Python `api_version`) is a contract date, YYYY-MM-DD, sent as the request header `API-Version` on every edge and management call. It asserts the contract the client was built against and never selects behaviour. Each case makes one call with the option set to `apiVersion` (null = not set) and says what the `API-Version` request header carries (null = the header is absent). The client sends the value as given: the server, not the SDK, refuses a date that is malformed (rule invalid_format:date), later than its own (unknown_version) or older than the oldest kept contract (version_retired).",
+    "cases": [
+      { "name": "a set apiVersion is sent as the API-Version header", "apiVersion": "2026-12-19", "expect": { "header": "2026-12-19" } },
+      { "name": "an older date is sent as it is", "apiVersion": "2026-12-01", "expect": { "header": "2026-12-01" } },
+      { "name": "no apiVersion: no header", "apiVersion": null, "expect": { "header": null } }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "sla month names the period in the query",
+        "call": {"op": "billing.sla", "period": "2027-01"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/billing/sla", "query": {"period": "2027-01"}},
+            "status": 200,
+            "response": {
+              "period": "2027-01", "plan": "growth", "eligible": true,
+              "slos": [
+                {"id": "lookup_availability", "target": 99.9, "attained": 99.97, "met": true},
+                {"id": "flags_availability", "target": 99.9, "attained": 99.95, "met": true},
+                {"id": "destinations_availability", "target": 99.5, "attained": 99.8, "met": true},
+                {"id": "delivery_delay", "target": 95, "attained": 98.2, "met": true}
+              ],
+              "creditPercent": 0, "creditUsd": 0, "status": "none",
+              "effective": true, "effectiveFrom": "2027-01-01", "claimBy": "2027-03-02"
+            }
+          }
+        ],
+        "result": {
+          "period": "2027-01", "plan": "growth", "eligible": true,
+          "slos": [
+            {"id": "lookup_availability", "target": 99.9, "attained": 99.97, "met": true},
+            {"id": "flags_availability", "target": 99.9, "attained": 99.95, "met": true},
+            {"id": "destinations_availability", "target": 99.5, "attained": 99.8, "met": true},
+            {"id": "delivery_delay", "target": 95, "attained": 98.2, "met": true}
+          ],
+          "creditPercent": 0, "creditUsd": 0, "status": "none",
+          "effective": true, "effectiveFrom": "2027-01-01", "claimBy": "2027-03-02"
+        }
+      },
+      {
+        "name": "sla claim sends the period as the POST body",
+        "call": {"op": "billing.claimSla", "period": "2027-02"},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing/sla/claims", "body": {"period": "2027-02"}},
+            "status": 201,
+            "response": {
+              "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "period": "2027-02",
+              "creditPercent": 10, "amountUsd": 9.9, "status": "claimed"
+            }
+          }
+        ],
+        "result": {
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22", "period": "2027-02",
+          "creditPercent": 10, "amountUsd": 9.9, "status": "claimed"
+        }
+      },
+      {
+        "name": "sla claim with no credit due is a 409 error",
+        "call": {"op": "billing.claimSla", "period": "2027-01"},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing/sla/claims", "body": {"period": "2027-01"}},
+            "status": 409,
+            "response": {"error": "sla_no_credit_due", "message": "Every covered SLO met its target (or was not measured) that month."}
+          }
+        ],
+        "error": {"status": 409, "code": "sla_no_credit_due"}
+      },
+      {
+        "name": "status probes names the component and bucket in the query",
+        "call": {"op": "status.probes", "component": "lookup", "bucket": "1h"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/status/probes", "query": {"component": "lookup", "bucket": "1h"}},
+            "status": 200,
+            "response": {
+              "bucket": "1h", "from": "2027-01-01T00:00:00.000Z", "to": "2027-01-01T01:00:00.000Z",
+              "windows": [
+                {"component": "lookup", "region": "us", "windowStart": "2027-01-01T00:00:00.000Z",
+                 "probes": 60, "failures": 0, "availability": 1, "p50Ms": 21, "p95Ms": 48, "p99Ms": 90, "latencyMet": null}
+              ]
+            }
+          }
+        ],
+        "result": {
+          "bucket": "1h", "from": "2027-01-01T00:00:00.000Z", "to": "2027-01-01T01:00:00.000Z",
+          "windows": [
+            {"component": "lookup", "region": "us", "windowStart": "2027-01-01T00:00:00.000Z",
+             "probes": 60, "failures": 0, "availability": 1, "p50Ms": 21, "p95Ms": 48, "p99Ms": 90, "latencyMet": null}
+          ]
+        }
+      }
+    ]
+  }
+}

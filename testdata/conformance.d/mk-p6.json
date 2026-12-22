@@ -1,0 +1,253 @@
+{
+  "groupRelationship": {
+    "cases": [
+      {
+        "name": "one subject is a GET on the group's subject route",
+        "call": {
+          "op": "groupSubject",
+          "group": "store-9",
+          "subject": "u1"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/groups/store-9/subjects/u1"
+        },
+        "response": {
+          "groupId": "store-9",
+          "subject": "u1",
+          "known": true,
+          "access": {
+            "allowed": true
+          },
+          "events30d": 4
+        }
+      },
+      {
+        "name": "a batch is a POST of the subjects, answered in request order",
+        "call": {
+          "op": "groupSubjects",
+          "group": "store-9",
+          "subjects": [
+            "u1",
+            "u2"
+          ]
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/groups/store-9/subjects/lookup",
+          "body": {
+            "subjects": [
+              "u1",
+              "u2"
+            ]
+          }
+        },
+        "response": {
+          "groupId": "store-9",
+          "results": [
+            {
+              "subject": "u1",
+              "known": true
+            },
+            {
+              "subject": "u2",
+              "known": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "101 subjects is refused before any request",
+        "call": {
+          "op": "groupSubjects",
+          "group": "store-9",
+          "subjects": [
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x"
+          ]
+        },
+        "error": true
+      },
+      {
+        "name": "traits are a PUT of {traits}",
+        "call": {
+          "op": "setGroupSubjectTraits",
+          "group": "store-9",
+          "subject": "u1",
+          "traits": {
+            "tier": "gold"
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/groups/store-9/subjects/u1",
+          "body": {
+            "traits": {
+              "tier": "gold"
+            }
+          }
+        },
+        "response": {
+          "known": true
+        }
+      },
+      {
+        "name": "minting posts the group, scopes and ttl",
+        "call": {
+          "op": "mintGroupToken",
+          "group": "store-9",
+          "scopes": [
+            "group:relationship"
+          ],
+          "ttlSeconds": 600
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/group-tokens",
+          "body": {
+            "group": "store-9",
+            "scopes": [
+              "group:relationship"
+            ],
+            "ttlSeconds": 600
+          }
+        },
+        "response": {
+          "token": "g1.x.y",
+          "group": "store-9",
+          "scopes": [
+            "group:relationship"
+          ],
+          "expiresAt": "2026-12-19T10:00:00Z"
+        }
+      },
+      {
+        "name": "a policy that is off answers 409 group_tokens_disabled",
+        "call": {
+          "op": "mintGroupToken",
+          "group": "store-9",
+          "scopes": [
+            "group:read"
+          ]
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/group-tokens",
+          "body": {
+            "group": "store-9",
+            "scopes": [
+              "group:read"
+            ]
+          }
+        },
+        "status": 409,
+        "error": {
+          "status": 409,
+          "code": "group_tokens_disabled"
+        },
+        "response": {
+          "error": "group_tokens_disabled"
+        }
+      }
+    ]
+  }
+}

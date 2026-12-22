@@ -1,0 +1,42 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "sensitive terms reads the public list, pinned to a version",
+        "call": {"op": "sensitiveTerms.get", "version": 2},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/consent/sensitive-terms", "query": {"version": "2"}},
+            "status": 200,
+            "response": {"version": 2, "updatedAt": "2026-12-19", "categories": {}}
+          }
+        ],
+        "result": {"version": 2, "updatedAt": "2026-12-19", "categories": {}}
+      },
+      {
+        "name": "sensitive terms for a version that is not current is a 404",
+        "call": {"op": "sensitiveTerms.get", "version": 1},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/consent/sensitive-terms", "query": {"version": "1"}},
+            "status": 404,
+            "response": {"error": "unknown_version", "message": "only version 2 is served; omit ?version for the current list"}
+          }
+        ],
+        "error": {"status": 404, "code": "unknown_version"}
+      },
+      {
+        "name": "schema settings put sends the item fields",
+        "call": {"op": "schemaSettings.put", "eventName": "listing_view", "subjectMatter": {"title": "item"}},
+        "exchanges": [
+          {
+            "request": {"method": "PUT", "path": "/api/v1/schemas/settings", "body": {"eventName": "listing_view", "subjectMatter": {"title": "item"}}},
+            "status": 200,
+            "response": {"eventName": "listing_view", "compatibility": "major", "sensitive": {}, "subjectMatter": {"title": "item"}}
+          }
+        ],
+        "result": {"eventName": "listing_view", "compatibility": "major", "sensitive": {}, "subjectMatter": {"title": "item"}}
+      }
+    ]
+  }
+}

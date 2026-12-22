@@ -1,8 +1,8 @@
 // The browser section of the one SDK conformance file (MOB-5): sdk/conformance.json.
 // The public mirror copies it to testdata/conformance.json and repoints this import (overlay.py).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
-import { checkStepCase, type Recorded, type StepCase } from "../../../conformance-kit/src/compare";
+import suite from "../../testdata/conformance.json" with { type: "json" };
+import { checkStepCase, type Recorded, type StepCase } from "./kit-compare";
 import { cmpGate } from "../../src/consent/gate";
 import { createClient } from "../../src/core/client";
 import { type BivrothaError, failed } from "../../src/core/errors";

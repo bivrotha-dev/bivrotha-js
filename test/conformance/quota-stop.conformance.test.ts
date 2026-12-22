@@ -1,6 +1,6 @@
 // The browser cases of the `quotaStop` section of sdk/conformance.d/op-p7.json (OP-45, OP-46).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import fragment from "../../../conformance.d/op-p7.json" with { type: "json" };
+import fragment from "../../testdata/conformance.d/op-p7.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, SdkError } from "../../src/core/types";
 import { queued } from "../support/queue-keys";

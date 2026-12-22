@@ -1,0 +1,109 @@
+{
+  "pushRegistration": {
+    "note": "Push token registration on the person's profile (IN-31), mobile SDKs. `steps` run in order: {do: 'setPushToken', token, provider, options?} (provider apns, fcm or expo; options deviceId, platform, appId, subscribed), {do: 'setPushSubscribed', subscribed} (switches the token last registered), {do: 'trackPushOpened', payload} (the notification, its response or its data). `expect.events` are the events the edge receives, as [eventName, attributes] for the attributes provider, token, relay, device_id, platform, app_id, subscribed, message_id, journey_id, step and contact.*. The token event is the reserved $push_token: provider is apns, fcm or relay (expo is sent as relay with relay expo); it is not a behavioural event, the engine keeps it in push_tokens.",
+    "sdks": ["react-native", "swift", "kotlin", "flutter"],
+    "cases": [
+      {
+        "name": "an expo token is registered as a relay token",
+        "consent": "granted",
+        "steps": [{ "do": "setPushToken", "token": "tok-x", "provider": "expo" }],
+        "expect": {
+          "events": [
+            ["$push_token", { "provider": "relay", "token": "tok-x", "relay": "expo" }],
+            ["identify", { "contact.push_token_present": true }]
+          ]
+        }
+      },
+      {
+        "name": "device details travel with the token",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "setPushToken",
+            "token": "tok-1",
+            "provider": "fcm",
+            "options": { "deviceId": "dev-1", "platform": "android", "appId": "com.example.app" }
+          }
+        ],
+        "expect": {
+          "events": [
+            [
+              "$push_token",
+              { "provider": "fcm", "token": "tok-1", "device_id": "dev-1", "platform": "android", "app_id": "com.example.app" }
+            ],
+            ["identify", { "contact.push_token_present": true }]
+          ]
+        }
+      },
+      {
+        "name": "setPushSubscribed switches the registered token off and on",
+        "consent": "granted",
+        "steps": [
+          { "do": "setPushToken", "token": "tok-1", "provider": "apns" },
+          { "do": "setPushSubscribed", "subscribed": false },
+          { "do": "setPushSubscribed", "subscribed": true }
+        ],
+        "expect": {
+          "events": [
+            ["$push_token", { "provider": "apns", "token": "tok-1" }],
+            ["identify", { "contact.push_token_present": true }],
+            ["$push_token", { "provider": "apns", "token": "tok-1", "subscribed": false }],
+            ["identify", { "contact.push_token_present": false }],
+            ["$push_token", { "provider": "apns", "token": "tok-1", "subscribed": true }],
+            ["identify", { "contact.push_token_present": true }]
+          ]
+        }
+      },
+      {
+        "name": "setPushSubscribed before any token sends nothing",
+        "consent": "granted",
+        "steps": [{ "do": "setPushSubscribed", "subscribed": false }],
+        "expect": { "events": [] }
+      },
+      {
+        "name": "a null token switches the token last registered off",
+        "consent": "granted",
+        "steps": [
+          { "do": "setPushToken", "token": "tok-1", "provider": "fcm" },
+          { "do": "setPushToken", "token": null, "provider": "fcm" }
+        ],
+        "expect": {
+          "events": [
+            ["$push_token", { "provider": "fcm", "token": "tok-1" }],
+            ["identify", { "contact.push_token_present": true }],
+            ["$push_token", { "provider": "fcm", "token": "tok-1", "subscribed": false }],
+            ["identify", { "contact.push_token_present": false }]
+          ]
+        }
+      },
+      {
+        "name": "opening a notification reports push_opened with the ids Bivrotha attached",
+        "consent": "granted",
+        "steps": [
+          {
+            "do": "trackPushOpened",
+            "payload": {
+              "request": { "content": { "data": { "bivrotha_message_id": "m-1", "journey_id": "j-1", "step": "nudge", "deep_link": "/sale" } } }
+            }
+          }
+        ],
+        "expect": { "events": [["push_opened", { "message_id": "m-1", "journey_id": "j-1", "step": "nudge" }]] }
+      },
+      {
+        "name": "a notification Bivrotha did not send reports nothing",
+        "consent": "granted",
+        "steps": [{ "do": "trackPushOpened", "payload": { "data": { "other": "x" } } }],
+        "expect": { "events": [] }
+      },
+      {
+        "name": "nothing is sent before consent",
+        "consent": "unknown",
+        "steps": [
+          { "do": "setPushToken", "token": "tok-1", "provider": "apns" },
+          { "do": "trackPushOpened", "payload": { "data": { "bivrotha_message_id": "m-1" } } }
+        ],
+        "expect": { "events": [] }
+      }
+    ]
+  }
+}

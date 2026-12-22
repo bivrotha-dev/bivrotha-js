@@ -1,0 +1,82 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "a sold pair resolves to an item of the same group: productKey selectable, reason.level product",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "bought_together",
+            "itemId": "A2",
+            "limit": 5,
+            "fields": [
+              "title",
+              "productKey"
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "bought_together",
+            "itemId": "A2",
+            "limit": 5,
+            "fields": [
+              "title",
+              "productKey"
+            ]
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "bought_together",
+          "personalized": false,
+          "signalLevel": "product",
+          "items": [
+            {
+              "id": "B2",
+              "itemId": "B2",
+              "score": 0.6,
+              "title": "Style 2, size 42",
+              "productKey": "style-2",
+              "reason": {
+                "code": "bought_together",
+                "text": "People who bought A2 also bought this",
+                "itemId": "A2",
+                "level": "product"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "bought_together",
+          "personalized": false,
+          "signalLevel": "product",
+          "items": [
+            {
+              "id": "B2",
+              "itemId": "B2",
+              "score": 0.6,
+              "title": "Style 2, size 42",
+              "productKey": "style-2",
+              "reason": {
+                "code": "bought_together",
+                "text": "People who bought A2 also bought this",
+                "itemId": "A2",
+                "level": "product"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

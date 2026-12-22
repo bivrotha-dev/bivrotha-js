@@ -1,0 +1,216 @@
+{
+  "recommendBatch": {
+    "note": "recommendBatch(body) POSTs /v1/recommend/batch with the body as given (RC-48): the person stated once, one to ten rails in `requests`. `results` has one entry per rail, in order: the rail's recommend answer, or {error, message, fields} for a rail refused alone. `result` is the language-neutral view every SDK asserts: per rail the item ids in order (`ids`) and, when the answer carries them, `fallback`, `toppedUp` and `available`, or `{error}` with the code. Browser and mobile SDKs add the subject themselves and a default limit; the cases state both. Same case shape as `recommend`.",
+    "cases": [
+      {
+        "name": "rails answer in order, a failed rail does not fail the call, topUp is reported",
+        "call": {
+          "op": "recommendBatch",
+          "body": {
+            "subject": "anon-1",
+            "dedupe": true,
+            "requests": [
+              {
+                "slot": "hero",
+                "limit": 2
+              },
+              {
+                "slot": "more",
+                "limit": 3,
+                "fallbacks": [
+                  "popular",
+                  "newest"
+                ],
+                "topUp": true
+              },
+              {
+                "slot": "gone",
+                "limit": 2
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend/batch",
+          "body": {
+            "subject": "anon-1",
+            "dedupe": true,
+            "requests": [
+              {
+                "slot": "hero",
+                "limit": 2
+              },
+              {
+                "slot": "more",
+                "limit": 3,
+                "fallbacks": [
+                  "popular",
+                  "newest"
+                ],
+                "topUp": true
+              },
+              {
+                "slot": "gone",
+                "limit": 2
+              }
+            ]
+          }
+        },
+        "response": {
+          "personalized": false,
+          "results": [
+            {
+              "recId": "rec_1",
+              "slot": "hero",
+              "catalog": "shop",
+              "strategy": "popular",
+              "personalized": false,
+              "items": [
+                {
+                  "id": "sku-1",
+                  "itemId": "sku-1",
+                  "score": 0.5,
+                  "relevance": 0.5,
+                  "reason": {
+                    "code": "popular",
+                    "text": "popular"
+                  }
+                },
+                {
+                  "id": "sku-2",
+                  "itemId": "sku-2",
+                  "score": 0.5,
+                  "relevance": 0.5,
+                  "reason": {
+                    "code": "popular",
+                    "text": "popular"
+                  }
+                }
+              ]
+            },
+            {
+              "recId": "rec_2",
+              "slot": "more",
+              "catalog": "shop",
+              "strategy": "popular",
+              "personalized": false,
+              "toppedUp": 1,
+              "items": [
+                {
+                  "id": "sku-3",
+                  "itemId": "sku-3",
+                  "score": 0.5,
+                  "relevance": 0.5,
+                  "reason": {
+                    "code": "popular",
+                    "text": "popular"
+                  }
+                },
+                {
+                  "id": "sku-4",
+                  "itemId": "sku-4",
+                  "score": 0.5,
+                  "relevance": 0.5,
+                  "reason": {
+                    "code": "newest",
+                    "text": "newest"
+                  },
+                  "fallback": true
+                }
+              ]
+            },
+            {
+              "error": "unknown_slot",
+              "message": "slot \"gone\" does not exist",
+              "fields": [
+                {
+                  "path": "requests[2].slot",
+                  "rule": "unknown_slot"
+                }
+              ]
+            }
+          ]
+        },
+        "result": {
+          "personalized": false,
+          "rails": [
+            {
+              "ids": [
+                "sku-1",
+                "sku-2"
+              ]
+            },
+            {
+              "ids": [
+                "sku-3",
+                "sku-4"
+              ],
+              "toppedUp": 1
+            },
+            {
+              "error": "unknown_slot"
+            }
+          ]
+        }
+      },
+      {
+        "name": "minItems with no fallbacks answers below_min and says how many were found",
+        "call": {
+          "op": "recommendBatch",
+          "body": {
+            "subject": "anon-1",
+            "requests": [
+              {
+                "slot": "hero",
+                "limit": 4,
+                "minItems": 3,
+                "fallbacks": []
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend/batch",
+          "body": {
+            "subject": "anon-1",
+            "requests": [
+              {
+                "slot": "hero",
+                "limit": 4,
+                "minItems": 3,
+                "fallbacks": []
+              }
+            ]
+          }
+        },
+        "response": {
+          "personalized": false,
+          "results": [
+            {
+              "recId": "rec_3",
+              "slot": "hero",
+              "catalog": "shop",
+              "strategy": "popular",
+              "fallback": "below_min",
+              "available": 2,
+              "personalized": false,
+              "items": []
+            }
+          ]
+        },
+        "result": {
+          "personalized": false,
+          "rails": [
+            {
+              "ids": [],
+              "fallback": "below_min",
+              "available": 2
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

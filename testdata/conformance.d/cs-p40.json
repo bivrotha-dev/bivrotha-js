@@ -1,0 +1,72 @@
+{
+  "visitorTokens": {
+    "note": "Browser and app SDKs that hold a visitor token (CS-79). `retry`: the token is read through a function (or set again by a callback) and every call is answered by `exchanges` in order; `tokens` are the values the app hands out, one per read. A 403 whose error is visitor_token_invalid or visitor_token_revoked is retried once when the app now has a different token; any other answer stands. `reset`: reset() posts the revoke for the OLD anonymous id with the old token, once, without waiting for it, and only when a token is set and consent is granted.",
+    "retry": [
+      {
+        "name": "a revoked token is replaced and the call retried once",
+        "tokens": ["old", "new"],
+        "exchanges": [
+          {"status": 403, "response": {"error": "visitor_token_revoked"}},
+          {"status": 200, "response": {"features": []}}
+        ],
+        "expect": {"sentTokens": ["old", "new"], "outcome": "ok"}
+      },
+      {
+        "name": "an expired token is replaced and the call retried once",
+        "tokens": ["old", "new"],
+        "exchanges": [
+          {"status": 403, "response": {"error": "visitor_token_invalid"}},
+          {"status": 200, "response": {"features": []}}
+        ],
+        "expect": {"sentTokens": ["old", "new"], "outcome": "ok"}
+      },
+      {
+        "name": "the same token again is not retried",
+        "tokens": ["old", "old"],
+        "exchanges": [{"status": 403, "response": {"error": "visitor_token_revoked"}}],
+        "expect": {"sentTokens": ["old"], "outcome": "error"}
+      },
+      {
+        "name": "another 403 is not retried",
+        "tokens": ["old", "new"],
+        "exchanges": [{"status": 403, "response": {"error": "server_only"}}],
+        "expect": {"sentTokens": ["old"], "outcome": "error"}
+      },
+      {
+        "name": "only one retry, even if the fresh token is refused too",
+        "tokens": ["old", "new", "newer"],
+        "exchanges": [
+          {"status": 403, "response": {"error": "visitor_token_revoked"}},
+          {"status": 403, "response": {"error": "visitor_token_revoked"}}
+        ],
+        "expect": {"sentTokens": ["old", "new"], "outcome": "error"}
+      },
+      {
+        "name": "no token, no retry",
+        "tokens": [],
+        "exchanges": [{"status": 403, "response": {"error": "visitor_token_required"}}],
+        "expect": {"sentTokens": [], "outcome": "error"}
+      }
+    ],
+    "reset": [
+      {
+        "name": "reset revokes the old anonymous id's tokens",
+        "token": "tok",
+        "consent": "granted",
+        "expect": {"method": "POST", "path": "/v1/visitor-tokens/revoke", "token": "tok", "subject": "old-anonymous-id"}
+      },
+      {
+        "name": "reset without a token sends nothing",
+        "token": null,
+        "consent": "granted",
+        "expect": null
+      },
+      {
+        "name": "reset before consent sends nothing",
+        "token": "tok",
+        "consent": "unknown",
+        "expect": null
+      }
+    ]
+  }
+}

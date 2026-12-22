@@ -1,0 +1,113 @@
+{
+  "riskFlag": {
+    "note": "The attributes of a risk flag event (MK-102), built by riskFlagAttrs in the browser, Node and React Native SDKs: the key, then the reason; a set also keeps the reference, a corroboration the confirming event id (sent as corroborated_by_event_id) and `all`; `throws` is a TypeError (a key is lower-case letters, digits and _, starting with a letter, 64 at most). The event names are risk_flag_set, risk_flag_corroborated and risk_flag_cleared. The same cases are in each SDK's risk flag tests.",
+    "sdks": [
+      "js",
+      "node",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "a key alone",
+        "call": {
+          "action": "set",
+          "key": "third_party_fulfilment"
+        },
+        "attrs": {
+          "key": "third_party_fulfilment"
+        }
+      },
+      {
+        "name": "a set keeps the reason and the reference",
+        "call": {
+          "action": "set",
+          "key": "k",
+          "input": {
+            "reason": "address_mismatch",
+            "ref": "case_9"
+          }
+        },
+        "attrs": {
+          "key": "k",
+          "reason": "address_mismatch",
+          "ref": "case_9"
+        }
+      },
+      {
+        "name": "a clear leaves the reference out",
+        "call": {
+          "action": "clear",
+          "key": "k",
+          "input": {
+            "ref": "case_9"
+          }
+        },
+        "attrs": {
+          "key": "k"
+        }
+      },
+      {
+        "name": "a corroboration keeps the confirming event and all",
+        "call": {
+          "action": "corroborate",
+          "key": "k",
+          "input": {
+            "corroboratedByEventId": "ev_1",
+            "all": true
+          }
+        },
+        "attrs": {
+          "key": "k",
+          "corroborated_by_event_id": "ev_1",
+          "all": true
+        }
+      },
+      {
+        "name": "a set leaves the confirming event and all out",
+        "call": {
+          "action": "set",
+          "key": "k",
+          "input": {
+            "all": true,
+            "corroboratedByEventId": "ev_1"
+          }
+        },
+        "attrs": {
+          "key": "k"
+        }
+      },
+      {
+        "name": "an upper-case key is refused",
+        "call": {
+          "action": "set",
+          "key": "Bad Key"
+        },
+        "throws": true
+      },
+      {
+        "name": "an empty key is refused",
+        "call": {
+          "action": "set",
+          "key": ""
+        },
+        "throws": true
+      },
+      {
+        "name": "a key of 65 characters is refused",
+        "call": {
+          "action": "set",
+          "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "throws": true
+      },
+      {
+        "name": "a key that starts with a digit is refused",
+        "call": {
+          "action": "set",
+          "key": "1abc"
+        },
+        "throws": true
+      }
+    ]
+  }
+}

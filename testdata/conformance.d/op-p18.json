@@ -1,0 +1,151 @@
+{
+  "readDeadline": {
+    "note": "Edge read deadlines (OP-63), node, browser (js) and react-native. Each case makes one read (`op`: features, recommend or lookalike; `timeoutMs` null = not given) against a fake edge that answers 200 with `response.headers` and `response.body`. `expect.timeoutQuery` is the timeoutMs query parameter of the one request (null = absent), `timeoutBody` the timeoutMs field of its body (null = absent: recommend sends it in the body, everything else in the query), `fallback` the result's `fallback` (null = none) and `serverTiming` its parsed Server-Timing {edgeMs, engineMs} (null = none). `rejects`: a timeoutMs outside 20..3000 fails before any request is made.",
+    "cases": [
+      {
+        "name": "features: a deadline answer says fallback deadline and carries the timing",
+        "op": "features",
+        "timeoutMs": 150,
+        "response": {
+          "headers": {
+            "server-timing": "edge;dur=3.2, engine;dur=11.8",
+            "x-bivrotha-fallback": "deadline"
+          },
+          "body": {
+            "features": [],
+            "fallback": "deadline",
+            "personalized": false
+          }
+        },
+        "expect": {
+          "timeoutQuery": "150",
+          "timeoutBody": null,
+          "fallback": "deadline",
+          "serverTiming": {
+            "edgeMs": 3.2,
+            "engineMs": 11.8
+          }
+        }
+      },
+      {
+        "name": "features: an answer in time has the timing and no fallback",
+        "op": "features",
+        "timeoutMs": 150,
+        "response": {
+          "headers": {
+            "server-timing": "edge;dur=3.2, engine;dur=11.8"
+          },
+          "body": {
+            "features": [
+              {
+                "key": "a",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "expect": {
+          "timeoutQuery": "150",
+          "timeoutBody": null,
+          "fallback": null,
+          "serverTiming": {
+            "edgeMs": 3.2,
+            "engineMs": 11.8
+          }
+        }
+      },
+      {
+        "name": "features: without timeoutMs the query has none and nothing is invented",
+        "op": "features",
+        "response": {
+          "headers": {},
+          "body": {
+            "features": []
+          }
+        },
+        "expect": {
+          "timeoutQuery": null,
+          "timeoutBody": null,
+          "fallback": null,
+          "serverTiming": null
+        }
+      },
+      {
+        "name": "recommend: timeoutMs rides in the body, never the query",
+        "op": "recommend",
+        "timeoutMs": 120,
+        "response": {
+          "headers": {
+            "server-timing": "edge;dur=3.2, engine;dur=11.8",
+            "x-bivrotha-fallback": "deadline"
+          },
+          "body": {
+            "recId": "r1",
+            "items": [],
+            "fallback": "deadline",
+            "personalized": false
+          }
+        },
+        "expect": {
+          "timeoutQuery": null,
+          "timeoutBody": 120,
+          "fallback": "deadline",
+          "serverTiming": {
+            "edgeMs": 3.2,
+            "engineMs": 11.8
+          }
+        }
+      },
+      {
+        "name": "lookalike: timeoutMs rides in the query, never the body",
+        "op": "lookalike",
+        "timeoutMs": 100,
+        "response": {
+          "headers": {
+            "server-timing": "edge;dur=3.2, engine;dur=11.8",
+            "x-bivrotha-fallback": "deadline"
+          },
+          "body": {
+            "status": "deadline",
+            "scope": "site",
+            "fallback": "deadline",
+            "personalized": false
+          }
+        },
+        "expect": {
+          "timeoutQuery": "100",
+          "timeoutBody": null,
+          "fallback": "deadline",
+          "serverTiming": {
+            "edgeMs": 3.2,
+            "engineMs": 11.8
+          }
+        }
+      },
+      {
+        "name": "a timeoutMs under 20 is refused before any request",
+        "op": "features",
+        "timeoutMs": 19,
+        "response": {
+          "headers": {},
+          "body": {}
+        },
+        "expect": {
+          "rejects": true
+        }
+      },
+      {
+        "name": "a timeoutMs over 3000 is refused before any request",
+        "op": "recommend",
+        "timeoutMs": 3001,
+        "response": {
+          "headers": {},
+          "body": {}
+        },
+        "expect": {
+          "rejects": true
+        }
+      }
+    ]
+  }
+}

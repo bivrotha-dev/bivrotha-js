@@ -1,0 +1,349 @@
+{
+  "versions": {
+    "note": "Configuration history (GET /api/v1/versions/{kind}/{name}[/{n}], POST /api/v1/versions/{kind}/{name}/{n}/revert, POST /api/v1/audit/{seq}/revert): server SDKs (node Admin; the others are filled by the wave-close integration). Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` {status, code} describes the typed error raised. `name` is sent percent-encoded as one path segment. A request lists the `headers` the SDK must send (x-config-approval from `approval`, x-confirm-environment from `confirmEnvironment`). Ops: versions.list {kind, name, limit?, cursor?}, versions.get {kind, name, version, diff?}, versions.revert {kind, name, version, approval?, confirmEnvironment?}, audit.revert {seq, approval?, confirmEnvironment?}.",
+    "cases": [
+      {
+        "name": "versions list sends the name as one path segment",
+        "call": {
+          "op": "versions.list",
+          "kind": "flags",
+          "name": "p1/checkout",
+          "limit": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/versions/flags/p1%2Fcheckout",
+              "query": {
+                "limit": "2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "version": 3,
+                  "actor": "alice",
+                  "at": "2026-12-19T10:03:00.000Z",
+                  "requestId": "r3",
+                  "deleted": false,
+                  "revertedTo": null,
+                  "changedFields": [
+                    "rolloutPct"
+                  ]
+                },
+                {
+                  "version": 2,
+                  "actor": "bob",
+                  "at": "2026-12-19T10:02:00.000Z",
+                  "requestId": "r2",
+                  "deleted": false,
+                  "revertedTo": null,
+                  "changedFields": [
+                    "enabled"
+                  ]
+                }
+              ],
+              "total": 3,
+              "nextCursor": "c1"
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "version": 3,
+              "actor": "alice",
+              "at": "2026-12-19T10:03:00.000Z",
+              "requestId": "r3",
+              "deleted": false,
+              "revertedTo": null,
+              "changedFields": [
+                "rolloutPct"
+              ]
+            },
+            {
+              "version": 2,
+              "actor": "bob",
+              "at": "2026-12-19T10:02:00.000Z",
+              "requestId": "r2",
+              "deleted": false,
+              "revertedTo": null,
+              "changedFields": [
+                "enabled"
+              ]
+            }
+          ],
+          "total": 3,
+          "nextCursor": "c1"
+        }
+      },
+      {
+        "name": "versions get with a diff",
+        "call": {
+          "op": "versions.get",
+          "kind": "flags",
+          "name": "p1/checkout",
+          "version": 3,
+          "diff": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/versions/flags/p1%2Fcheckout/3",
+              "query": {
+                "diff": "2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": 3,
+              "actor": "alice",
+              "at": "2026-12-19T10:03:00.000Z",
+              "requestId": "r3",
+              "deleted": false,
+              "revertedTo": null,
+              "changedFields": [
+                "rolloutPct"
+              ],
+              "kind": "flags",
+              "name": "p1/checkout",
+              "value": {
+                "key": "checkout",
+                "enabled": true,
+                "rolloutPct": 30
+              },
+              "diff": {
+                "against": 2,
+                "fields": {
+                  "rolloutPct": {
+                    "from": 20,
+                    "to": 30
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "result": {
+          "version": 3,
+          "actor": "alice",
+          "at": "2026-12-19T10:03:00.000Z",
+          "requestId": "r3",
+          "deleted": false,
+          "revertedTo": null,
+          "changedFields": [
+            "rolloutPct"
+          ],
+          "kind": "flags",
+          "name": "p1/checkout",
+          "value": {
+            "key": "checkout",
+            "enabled": true,
+            "rolloutPct": 30
+          },
+          "diff": {
+            "against": 2,
+            "fields": {
+              "rolloutPct": {
+                "from": 20,
+                "to": 30
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "versions revert posts to the revert route",
+        "call": {
+          "op": "versions.revert",
+          "kind": "flags",
+          "name": "p1/checkout",
+          "version": 2,
+          "confirmEnvironment": "prod"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/versions/flags/p1%2Fcheckout/2/revert",
+              "headers": {
+                "x-confirm-environment": "prod"
+              }
+            },
+            "status": 200,
+            "response": {
+              "kind": "flags",
+              "name": "p1/checkout",
+              "version": 4,
+              "revertedTo": 2,
+              "changed": true,
+              "value": {
+                "key": "checkout",
+                "enabled": true,
+                "rolloutPct": 20
+              }
+            }
+          }
+        ],
+        "result": {
+          "kind": "flags",
+          "name": "p1/checkout",
+          "version": 4,
+          "revertedTo": 2,
+          "changed": true,
+          "value": {
+            "key": "checkout",
+            "enabled": true,
+            "rolloutPct": 20
+          }
+        }
+      },
+      {
+        "name": "versions revert sends the approval id",
+        "call": {
+          "op": "versions.revert",
+          "kind": "destinations",
+          "name": "d1",
+          "version": 1,
+          "approval": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/versions/destinations/d1/1/revert",
+              "headers": {
+                "x-config-approval": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              }
+            },
+            "status": 200,
+            "response": {
+              "kind": "destinations",
+              "name": "d1",
+              "version": 4,
+              "revertedTo": 1,
+              "changed": true,
+              "value": {
+                "key": "checkout",
+                "enabled": true,
+                "rolloutPct": 20
+              }
+            }
+          }
+        ],
+        "result": {
+          "kind": "destinations",
+          "name": "d1",
+          "version": 4,
+          "revertedTo": 1,
+          "changed": true,
+          "value": {
+            "key": "checkout",
+            "enabled": true,
+            "rolloutPct": 20
+          }
+        }
+      },
+      {
+        "name": "versions revert of a gated kind without an approval is a typed 409",
+        "call": {
+          "op": "versions.revert",
+          "kind": "destinations",
+          "name": "d1",
+          "version": 1
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/versions/destinations/d1/1/revert"
+            },
+            "status": 409,
+            "response": {
+              "error": "approval_required",
+              "message": "destinations \"d1\" is sensitive: request an approval",
+              "fields": [],
+              "requestId": "r9",
+              "kind": "destinations",
+              "name": "d1",
+              "op": "update"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "approval_required"
+        }
+      },
+      {
+        "name": "audit revert posts to the entry",
+        "call": {
+          "op": "audit.revert",
+          "seq": 12
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/audit/12/revert"
+            },
+            "status": 200,
+            "response": {
+              "kind": "flags",
+              "name": "p1/checkout",
+              "version": 4,
+              "revertedTo": 2,
+              "changed": true,
+              "value": {
+                "key": "checkout",
+                "enabled": true,
+                "rolloutPct": 20
+              }
+            }
+          }
+        ],
+        "result": {
+          "kind": "flags",
+          "name": "p1/checkout",
+          "version": 4,
+          "revertedTo": 2,
+          "changed": true,
+          "value": {
+            "key": "checkout",
+            "enabled": true,
+            "rolloutPct": 20
+          }
+        }
+      },
+      {
+        "name": "audit revert of an entry that created the resource is not_revertible",
+        "call": {
+          "op": "audit.revert",
+          "seq": 3
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/audit/3/revert"
+            },
+            "status": 409,
+            "response": {
+              "error": "not_revertible",
+              "message": "this entry created the resource: there is no earlier version",
+              "fields": [],
+              "requestId": "r8"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "not_revertible"
+        }
+      }
+    ]
+  }
+}

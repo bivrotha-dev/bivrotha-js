@@ -1,0 +1,209 @@
+{
+  "networkTransparency": {
+    "cases": [
+      {
+        "name": "ledger reads the window and the property",
+        "call": {
+          "op": "network.ledger",
+          "from": "2026-12-19",
+          "to": "2026-12-19",
+          "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/network/ledger",
+              "query": {
+                "from": "2026-12-19",
+                "to": "2026-12-19",
+                "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+              }
+            },
+            "status": 200,
+            "response": {
+              "from": "2026-12-19",
+              "to": "2026-12-19",
+              "items": [
+                {
+                  "day": "2026-12-19",
+                  "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40",
+                  "subjectsContributing": 1,
+                  "interestsWritten": [
+                    {
+                      "node": "commerce.fashion",
+                      "events": 3,
+                      "subjects": null
+                    }
+                  ],
+                  "nicheSeeded": 0,
+                  "signalsWritten": 3,
+                  "withheld": {
+                    "mode": 0,
+                    "eventOptDown": 0,
+                    "memberPolicy": 0,
+                    "consent": 2,
+                    "gpc": 0,
+                    "blockedEvent": 0,
+                    "blockedBranch": 0,
+                    "unmapped": 0,
+                    "cap": 0,
+                    "sensitiveItem": 0,
+                    "context": 0,
+                    "noProfile": 0,
+                    "sharedDevice": 0
+                  }
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "day": "2026-12-19",
+            "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40",
+            "subjectsContributing": 1,
+            "interestsWritten": [
+              {
+                "node": "commerce.fashion",
+                "events": 3,
+                "subjects": null
+              }
+            ],
+            "nicheSeeded": 0,
+            "signalsWritten": 3,
+            "withheld": {
+              "mode": 0,
+              "eventOptDown": 0,
+              "memberPolicy": 0,
+              "consent": 2,
+              "gpc": 0,
+              "blockedEvent": 0,
+              "blockedBranch": 0,
+              "unmapped": 0,
+              "cap": 0,
+              "sensitiveItem": 0,
+              "context": 0,
+              "noProfile": 0,
+              "sharedDevice": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "contributions asks for one person",
+        "call": {
+          "op": "network.contributions",
+          "subject": "u_1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/network/contributions",
+              "query": {
+                "subject": "u_1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "subject": "u_1",
+              "contributions": [
+                {
+                  "node": "commerce.fashion",
+                  "weight": 0.8,
+                  "at": "2026-12-19T10:00:00.000Z",
+                  "eventId": "ev_1",
+                  "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40",
+                  "purposes": [
+                    "personalization_network",
+                    "network_contribution"
+                  ]
+                }
+              ],
+              "lookalikePool": false
+            }
+          }
+        ],
+        "result": {
+          "subject": "u_1",
+          "contributions": [
+            {
+              "node": "commerce.fashion",
+              "weight": 0.8,
+              "at": "2026-12-19T10:00:00.000Z",
+              "eventId": "ev_1",
+              "propertyId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40",
+              "purposes": [
+                "personalization_network",
+                "network_contribution"
+              ]
+            }
+          ],
+          "lookalikePool": false
+        }
+      },
+      {
+        "name": "privacy answers the parameters and the review status",
+        "call": {
+          "op": "network.privacy"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/network/privacy",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "kMin": 50,
+              "benchmarks": {
+                "mechanism": "laplace",
+                "sensitivity": 1,
+                "epsilonPerRelease": 0.5,
+                "releasesPerDayPerMetric": 2,
+                "epsilonPerMetricPerDay": 1,
+                "composition": "sequential"
+              },
+              "lookalikes": {
+                "epsilonPerQuery": 0.5,
+                "networkDailyEpsilon": 2,
+                "kMin": 50
+              },
+              "review": {
+                "status": "none",
+                "reviewedAt": null,
+                "reportUrl": null,
+                "note": "Not yet reviewed externally."
+              }
+            }
+          }
+        ],
+        "result": {
+          "kMin": 50,
+          "benchmarks": {
+            "mechanism": "laplace",
+            "sensitivity": 1,
+            "epsilonPerRelease": 0.5,
+            "releasesPerDayPerMetric": 2,
+            "epsilonPerMetricPerDay": 1,
+            "composition": "sequential"
+          },
+          "lookalikes": {
+            "epsilonPerQuery": 0.5,
+            "networkDailyEpsilon": 2,
+            "kMin": 50
+          },
+          "review": {
+            "status": "none",
+            "reviewedAt": null,
+            "reportUrl": null,
+            "note": "Not yet reviewed externally."
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "requests list sends every filter and answers the next cursor",
+        "call": {
+          "op": "requests.list",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "source": "edge",
+          "keyId": "k1",
+          "statusCode": "5xx",
+          "minDurationMs": 200,
+          "limit": 1000
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/requests",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                "source": "edge",
+                "keyId": "k1",
+                "statusCode": "5xx",
+                "minDurationMs": "200",
+                "limit": "1000"
+              }
+            },
+            "status": 200,
+            "response": {
+              "requests": [
+                {
+                  "requestId": "req_1",
+                  "method": "GET",
+                  "path": "/v1/lookup",
+                  "route": "/v1/lookup",
+                  "status": 503,
+                  "error": "Service Unavailable",
+                  "actor": "k1",
+                  "keyId": "k1",
+                  "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                  "traceId": null,
+                  "durationMs": 412,
+                  "at": "2026-12-19T10:00:00.000Z",
+                  "source": "edge"
+                }
+              ],
+              "nextCursor": "opaque"
+            }
+          }
+        ],
+        "result": {
+          "requests": [
+            {
+              "requestId": "req_1",
+              "method": "GET",
+              "path": "/v1/lookup",
+              "route": "/v1/lookup",
+              "status": 503,
+              "error": "Service Unavailable",
+              "actor": "k1",
+              "keyId": "k1",
+              "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "traceId": null,
+              "durationMs": 412,
+              "at": "2026-12-19T10:00:00.000Z",
+              "source": "edge"
+            }
+          ],
+          "nextCursor": "opaque"
+        }
+      },
+      {
+        "name": "requests stats joins groupBy with commas",
+        "call": {
+          "op": "requests.stats",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "bucket": "hour",
+          "groupBy": [
+            "route",
+            "status"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/requests/stats",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                "bucket": "hour",
+                "groupBy": "route,status"
+              }
+            },
+            "status": 200,
+            "response": {
+              "buckets": [
+                {
+                  "at": "2026-12-19T10:00:00.000Z",
+                  "route": "/v1/lookup",
+                  "status": 200,
+                  "count": 10,
+                  "errorCount": 0,
+                  "p50Ms": 18.5,
+                  "p95Ms": 92.3
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "buckets": [
+            {
+              "at": "2026-12-19T10:00:00.000Z",
+              "route": "/v1/lookup",
+              "status": 200,
+              "count": 10,
+              "errorCount": 0,
+              "p50Ms": 18.5,
+              "p95Ms": 92.3
+            }
+          ]
+        }
+      },
+      {
+        "name": "log drain create posts the config and secrets",
+        "call": {
+          "op": "logDrains.create",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "kind": "https",
+          "name": "to-intake",
+          "stream": "requests",
+          "config": {
+            "url": "https://logs.example.com/in"
+          },
+          "secrets": {
+            "token": "t"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/log-drains",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              },
+              "body": {
+                "kind": "https",
+                "name": "to-intake",
+                "stream": "requests",
+                "config": {
+                  "url": "https://logs.example.com/in"
+                },
+                "secrets": {
+                  "token": "t"
+                }
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "name": "to-intake",
+              "kind": "https",
+              "stream": "requests",
+              "config": {
+                "url": "https://logs.example.com/in"
+              },
+              "secretKeys": [
+                "token"
+              ],
+              "signingSecret": "a1b2c3",
+              "enabled": true,
+              "cursorAt": "2026-12-19T10:00:00.000Z",
+              "lastOkAt": null,
+              "lastError": null,
+              "failures": 0,
+              "disabledReason": null,
+              "createdAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+          "name": "to-intake",
+          "kind": "https",
+          "stream": "requests",
+          "config": {
+            "url": "https://logs.example.com/in"
+          },
+          "secretKeys": [
+            "token"
+          ],
+          "signingSecret": "a1b2c3",
+          "enabled": true,
+          "cursorAt": "2026-12-19T10:00:00.000Z",
+          "lastOkAt": null,
+          "lastError": null,
+          "failures": 0,
+          "disabledReason": null,
+          "createdAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "log drain test answers what the intake said",
+        "call": {
+          "op": "logDrains.test",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/log-drains/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23/test",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true,
+              "status": 202,
+              "error": null,
+              "at": "2026-12-19T10:00:05.000Z"
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "status": 202,
+          "error": null,
+          "at": "2026-12-19T10:00:05.000Z"
+        }
+      },
+      {
+        "name": "log drain update switches a drain on",
+        "call": {
+          "op": "logDrains.update",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+          "enabled": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/log-drains/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              },
+              "body": {
+                "enabled": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "name": "to-intake",
+              "kind": "https",
+              "stream": "requests",
+              "config": {
+                "url": "https://logs.example.com/in"
+              },
+              "secretKeys": [
+                "token"
+              ],
+              "signingSecret": "a1b2c3",
+              "enabled": true,
+              "cursorAt": "2026-12-19T10:00:00.000Z",
+              "lastOkAt": null,
+              "lastError": null,
+              "failures": 0,
+              "disabledReason": null,
+              "createdAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+          "name": "to-intake",
+          "kind": "https",
+          "stream": "requests",
+          "config": {
+            "url": "https://logs.example.com/in"
+          },
+          "secretKeys": [
+            "token"
+          ],
+          "signingSecret": "a1b2c3",
+          "enabled": true,
+          "cursorAt": "2026-12-19T10:00:00.000Z",
+          "lastOkAt": null,
+          "lastError": null,
+          "failures": 0,
+          "disabledReason": null,
+          "createdAt": "2026-12-19T10:00:00.000Z"
+        }
+      }
+    ]
+  }
+}

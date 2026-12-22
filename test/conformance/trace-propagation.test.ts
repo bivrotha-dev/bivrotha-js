@@ -1,6 +1,6 @@
 // The `trace-propagation` section of the one conformance file (OP-88): sdk/conformance.json.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import suite from "../../../conformance.json";
+import suite from "../../testdata/conformance.json";
 import { createClient } from "../../src/core/client";
 import type { ConsentGate } from "../../src/core/types";
 

@@ -1,0 +1,48 @@
+{
+  "groupEvents": {
+    "note": "Events about a group and no person (EV-92) and the group parent (EV-93), run by the server SDKs that implement them (node). `call` is the SDK call; `expect` is what the edge must see. A group event has the group as its whole subject: no anonymous id or account id stands beside it.",
+    "cases": [
+      {
+        "name": "trackGroup sends the group as the whole subject",
+        "call": {
+          "op": "trackGroup",
+          "groupId": "store:981",
+          "event": "stock_counted",
+          "attributes": {
+            "skus": 412
+          }
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/events",
+          "body": {
+            "eventName": "stock_counted",
+            "subject": {
+              "groupId": "store:981"
+            },
+            "attributes": {
+              "skus": 412
+            }
+          }
+        }
+      },
+      {
+        "name": "setGroup sends the parent, and null removes it",
+        "call": {
+          "op": "setGroup",
+          "groupId": "store:981",
+          "body": {
+            "parent": null
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/groups/store%3A981",
+          "body": {
+            "parent": null
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "ageBand": {
+    "note": "CS-62. A server SDK stores a person's age band with consent.set and sends a guardian's answer with it. Each case runs one call against a fake edge that answers 200 with {}; `expect` is matched against the one request the fake edge saw.",
+    "cases": [
+      {
+        "name": "consent.set with only ageBand stores it and sends no grant",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [],
+          "opts": {
+            "ageBand": "13_15"
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "ageBand": "13_15"
+          },
+          "bodyAbsent": [
+            "grant"
+          ]
+        }
+      },
+      {
+        "name": "consent.set with a guardian sends the band, the guardian and the grant",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [
+            "analytics"
+          ],
+          "opts": {
+            "ageBand": "13_15",
+            "guardian": {
+              "ref": "g-77",
+              "method": "email"
+            }
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "ageBand": "13_15",
+            "guardian": {
+              "ref": "g-77",
+              "method": "email"
+            },
+            "grant": [
+              "PURPOSE_ANALYTICS"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

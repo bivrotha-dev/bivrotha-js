@@ -1,0 +1,49 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "integration verify posts the org and the source and answers the envelope to sign",
+        "call": {"op": "integration.verify", "id": "formflow", "orgId": "o", "sourceKey": "acme"},
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST", "path": "/api/v1/integrations/formflow/verify",
+              "body": {"orgId": "o", "sourceKey": "acme"}
+            },
+            "status": 200,
+            "response": {
+              "integration": "formflow", "sourceKey": "acme",
+              "ingestUrl": "https://edge/v1/envelope/formflow/acme",
+              "signatureHeader": "X-Bivrotha-Signature", "method": "POST",
+              "eventType": "formflow.conformance.ping",
+              "signing": "X-Bivrotha-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\" keyed with the source's signing secret>",
+              "envelope": {"id": "conformance-1", "type": "formflow.conformance.ping", "product": "formflow", "data": {}},
+              "verified": false, "verifiedAt": null, "lastEventAt": null
+            }
+          }
+        ],
+        "result": {
+          "integration": "formflow", "sourceKey": "acme",
+          "ingestUrl": "https://edge/v1/envelope/formflow/acme",
+          "signatureHeader": "X-Bivrotha-Signature", "method": "POST",
+          "eventType": "formflow.conformance.ping",
+          "signing": "X-Bivrotha-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\" keyed with the source's signing secret>",
+          "envelope": {"id": "conformance-1", "type": "formflow.conformance.ping", "product": "formflow", "data": {}},
+          "verified": false, "verifiedAt": null, "lastEventAt": null
+        }
+      },
+      {
+        "name": "integration verify without a source sends only the org",
+        "call": {"op": "integration.verify", "id": "atlas", "orgId": "o"},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/integrations/atlas/verify", "body": {"orgId": "o"}},
+            "status": 200,
+            "response": {"integration": "atlas", "sourceKey": "main", "verified": true, "verifiedAt": "2026-12-19T10:00:00.000Z"}
+          }
+        ],
+        "result": {"integration": "atlas", "sourceKey": "main", "verified": true, "verifiedAt": "2026-12-19T10:00:00.000Z"}
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "exclude": {
+    "note": "excludeFrom (MK-104), server SDKs that implement the track option and events.exclude (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the call). `track` cases: one track call with `excludeFrom`; the request is POST /v1/events and `body` is what the envelope must carry (`absent` lists keys it must not carry). `events.exclude` cases: one PATCH; `exchange` is the request the SDK must send and the reply it gets, `result` the value it returns.",
+    "cases": [
+      {
+        "name": "track carries excludeFrom on the envelope",
+        "call": {
+          "op": "track",
+          "event": "item_viewed",
+          "subject": {"accountId": "u"},
+          "excludeFrom": ["popularity", "reputation"]
+        },
+        "path": "/v1/events",
+        "body": {"eventName": "item_viewed", "excludeFrom": ["popularity", "reputation"]}
+      },
+      {
+        "name": "track without excludeFrom sends no key",
+        "call": {"op": "track", "event": "item_viewed", "subject": {"accountId": "u"}},
+        "path": "/v1/events",
+        "absent": ["excludeFrom"]
+      },
+      {
+        "name": "track with an empty excludeFrom sends no key",
+        "call": {"op": "track", "event": "item_viewed", "subject": {"accountId": "u"}, "excludeFrom": []},
+        "path": "/v1/events",
+        "absent": ["excludeFrom"]
+      },
+      {
+        "name": "events.exclude PATCHes the id with the list",
+        "call": {"op": "events.exclude", "eventId": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": ["popularity"]},
+        "exchange": {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/events/01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21",
+            "query": {},
+            "body": {"excludeFrom": ["popularity"]}
+          },
+          "status": 200,
+          "response": {"id": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": ["popularity"], "changed": true, "requestId": "r1"}
+        },
+        "result": {"id": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": ["popularity"], "changed": true, "requestId": "r1"}
+      },
+      {
+        "name": "events.exclude with an empty list puts the event back",
+        "call": {"op": "events.exclude", "eventId": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": []},
+        "exchange": {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/events/01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21",
+            "query": {},
+            "body": {"excludeFrom": []}
+          },
+          "status": 200,
+          "response": {"id": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": [], "changed": true, "requestId": "r2"}
+        },
+        "result": {"id": "01938c1e-5d2a-7a57-9a43-1c6f0e8d7b21", "excludeFrom": [], "changed": true, "requestId": "r2"}
+      }
+    ]
+  }
+}

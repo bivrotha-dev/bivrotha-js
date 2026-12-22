@@ -1,0 +1,182 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "queued offline for 45 days: still sent, the edge takes 30 to 395 days on its backfill lane",
+        "requires": [
+          "timer"
+        ],
+        "sdks": [
+          "js",
+          "react-native"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 3888000000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "queueEmpty": true,
+          "batchSentAt": true,
+          "sentAfterOccurredMs": 3888000000
+        }
+      },
+      {
+        "name": "queued offline for 400 days: dropped, the edge refuses it as max_age",
+        "requires": [
+          "timer"
+        ],
+        "sdks": [
+          "js",
+          "react-native"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 34560000000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [],
+          "queueEmpty": true
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "cases": [
+      {
+        "name": "queued offline for 45 days: still sent, the edge takes 30 to 395 days on its backfill lane",
+        "requires": [
+          "timer"
+        ],
+        "sdks": [
+          "js",
+          "react-native"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 3888000000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "queueEmpty": true,
+          "batchSentAt": true,
+          "sentAfterOccurredMs": 3888000000
+        }
+      },
+      {
+        "name": "queued offline for 400 days: dropped, the edge refuses it as max_age",
+        "requires": [
+          "timer"
+        ],
+        "sdks": [
+          "js",
+          "react-native"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "offline"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "advance",
+            "ms": 34560000000
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "advance",
+            "ms": 120000
+          }
+        ],
+        "expect": {
+          "sent": [],
+          "queueEmpty": true
+        }
+      }
+    ]
+  }
+}

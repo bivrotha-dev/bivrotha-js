@@ -1,0 +1,66 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "score with explain sends explain true",
+        "call": {
+          "op": "lookalikeScore",
+          "seed": "best_customers",
+          "options": {
+            "subject": {
+              "accountId": "u_9"
+            },
+            "explain": true
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike/score",
+          "body": {
+            "seed": "best_customers",
+            "subject": {
+              "accountId": "u_9"
+            },
+            "explain": true
+          }
+        },
+        "response": {
+          "status": "ok",
+          "score": 0.83,
+          "percentile": 94,
+          "explain": [
+            {
+              "dimension": "affinity",
+              "contribution": 0.4
+            }
+          ],
+          "explainValues": [
+            {
+              "dimension": "context.utm_source",
+              "value": "tiktok",
+              "neighbourShare": 0.62
+            }
+          ]
+        },
+        "result": {
+          "status": "ok",
+          "score": 0.83,
+          "percentile": 94,
+          "explain": [
+            {
+              "dimension": "affinity",
+              "contribution": 0.4
+            }
+          ],
+          "explainValues": [
+            {
+              "dimension": "context.utm_source",
+              "value": "tiktok",
+              "neighbourShare": 0.62
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

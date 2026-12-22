@@ -1,0 +1,132 @@
+{
+  "destinationJobs": {
+    "note": "Destination jobs (IN-13, IN-14), server SDKs that implement destinations.syncBinding / destinations.job / destinations.replays (node today). Each case: `call` -> the one `exchange` (request method, path, query as a flat object; status, response); `result` equals the returned value. Ops: destinations.syncBinding {id, bindingId}, destinations.job {id, jobId}, destinations.replays {id}.",
+    "cases": [
+      {
+        "name": "destinations.syncBinding starts a sync job",
+        "call": {
+          "op": "destinations.syncBinding",
+          "id": "d1",
+          "bindingId": "b1"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/bindings/b1/sync",
+            "query": {}
+          },
+          "status": 202,
+          "response": {
+            "jobId": "j1",
+            "bindingId": "b1",
+            "total": 3
+          }
+        },
+        "result": {
+          "jobId": "j1",
+          "bindingId": "b1",
+          "total": 3
+        }
+      },
+      {
+        "name": "destinations.job reads one job",
+        "call": {
+          "op": "destinations.job",
+          "id": "d1",
+          "jobId": "j1"
+        },
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/destinations/d1/jobs/j1",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "jobId": "j1",
+            "kind": "sync",
+            "status": "running",
+            "bindingId": "b1",
+            "total": 3,
+            "enqueued": 3,
+            "sent": 1,
+            "failed": 0,
+            "retrying": 0,
+            "skipped": 1,
+            "startedAt": "2026-12-19T12:00:00.000Z",
+            "createdAt": "2026-12-19T12:00:00.000Z",
+            "finishedAt": null
+          }
+        },
+        "result": {
+          "jobId": "j1",
+          "kind": "sync",
+          "status": "running",
+          "bindingId": "b1",
+          "total": 3,
+          "enqueued": 3,
+          "sent": 1,
+          "failed": 0,
+          "retrying": 0,
+          "skipped": 1,
+          "startedAt": "2026-12-19T12:00:00.000Z",
+          "createdAt": "2026-12-19T12:00:00.000Z",
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "destinations.replays lists the replays",
+        "call": {
+          "op": "destinations.replays",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "GET",
+            "path": "/api/v1/destinations/d1/replays",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "replays": [
+              {
+                "jobId": "j1",
+                "kind": "replay",
+                "status": "running",
+                "total": null,
+                "enqueued": 3,
+                "sent": 1,
+                "failed": 0,
+                "retrying": 0,
+                "skipped": 1,
+                "startedAt": "2026-12-19T12:00:00.000Z",
+                "createdAt": "2026-12-19T12:00:00.000Z",
+                "finishedAt": null,
+                "replayId": "j1"
+              }
+            ]
+          }
+        },
+        "result": {
+          "replays": [
+            {
+              "jobId": "j1",
+              "kind": "replay",
+              "status": "running",
+              "total": null,
+              "enqueued": 3,
+              "sent": 1,
+              "failed": 0,
+              "retrying": 0,
+              "skipped": 1,
+              "startedAt": "2026-12-19T12:00:00.000Z",
+              "createdAt": "2026-12-19T12:00:00.000Z",
+              "finishedAt": null,
+              "replayId": "j1"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

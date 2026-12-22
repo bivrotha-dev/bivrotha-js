@@ -1,0 +1,61 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a promote dry run posts the target and answers the plan with its digest",
+        "call": {
+          "op": "properties.promote",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "to": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/promote",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              },
+              "body": {
+                "to": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f22",
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "changes": [
+                {
+                  "op": "update",
+                  "kind": "flags",
+                  "name": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/checkout",
+                  "fields": [
+                    "enabled"
+                  ]
+                }
+              ],
+              "planDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "applied": false,
+              "kept": []
+            }
+          }
+        ],
+        "result": {
+          "changes": [
+            {
+              "op": "update",
+              "kind": "flags",
+              "name": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/checkout",
+              "fields": [
+                "enabled"
+              ]
+            }
+          ],
+          "planDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "kept": []
+        }
+      }
+    ]
+  }
+}

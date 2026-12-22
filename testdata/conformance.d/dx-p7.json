@@ -1,0 +1,76 @@
+{
+  "flushReceipts": {
+    "note": "flush() receipts (DX-33), every SDK that keeps a queue. Each case tracks `events` events with the consent given, calls flush and waits for the answer. `answer` is what the edge replies (`headers` names are lower case); `body.events[i]` is the receipt of the i-th tracked event. `expect.statuses` is the status of each result receipt in tracking order, `expect.accepted`, `expect.quarantined` and `expect.rejected` are the counters of the result, `expect.requestIds` its request ids (the answer's X-Request-Id), `expect.sent` the count of receipts, `expect.pending` the events still queued and `expect.reason` the result's reason (null = none). `expect.reasons` lists the receipt reasons in tracking order (null = none). A permanent 4xx marks every event of its batch `rejected` with the body's `error` as the reason.",
+    "cases": [
+      {
+        "name": "browser: a 202 with one accepted and one quarantined event is reflected per event",
+        "scope": "browser",
+        "consent": "granted",
+        "events": 2,
+        "answer": {
+          "status": 202,
+          "headers": { "x-request-id": "req-1" },
+          "body": {
+            "accepted": 1,
+            "quarantined": 1,
+            "events": [
+              { "index": 0, "id": "a", "status": "accepted" },
+              { "index": 1, "id": "b", "status": "quarantined", "reason": "bot:headless" }
+            ]
+          }
+        },
+        "expect": {
+          "statuses": ["accepted", "quarantined"],
+          "reasons": [null, "bot:headless"],
+          "accepted": 1,
+          "quarantined": 1,
+          "rejected": 0,
+          "requestIds": ["req-1"],
+          "sent": 2,
+          "pending": 0,
+          "reason": null
+        }
+      },
+      {
+        "name": "browser: a permanent 400 rejects every event of the batch with the body's error",
+        "scope": "browser",
+        "consent": "granted",
+        "events": 2,
+        "answer": {
+          "status": 400,
+          "headers": {},
+          "body": { "error": "bad_batch", "requestId": "req-2" }
+        },
+        "expect": {
+          "statuses": ["rejected", "rejected"],
+          "reasons": ["bad_batch", "bad_batch"],
+          "accepted": 0,
+          "quarantined": 0,
+          "rejected": 2,
+          "requestIds": ["req-2"],
+          "sent": 2,
+          "pending": 0,
+          "reason": null
+        }
+      },
+      {
+        "name": "browser: without consent nothing is sent and the reason says so",
+        "scope": "browser",
+        "consent": "unknown",
+        "events": 1,
+        "answer": { "status": 202, "headers": {}, "body": { "accepted": 1, "events": [] } },
+        "expect": {
+          "statuses": [],
+          "reasons": [],
+          "accepted": 0,
+          "quarantined": 0,
+          "rejected": 0,
+          "requestIds": [],
+          "sent": 0,
+          "pending": 1,
+          "reason": "no_consent"
+        }
+      }
+    ]
+  }
+}

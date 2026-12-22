@@ -1,0 +1,31 @@
+{
+  "pushReachable": {
+    "note": "setPushToken marks the install reachable by push (AJ-9): the trait contact.push_token_present is true after a token and false after null, and nothing is sent without consent. `calls` are the setPushToken arguments in order; `expect.events` the events the edge receives, as [eventName, attributes] (the token event carries the token the journeys send to).",
+    "sdks": ["react-native"],
+    "cases": [
+      {
+        "name": "a token sends the token event and marks the install reachable",
+        "consent": "granted",
+        "calls": [["tok-1", "fcm"]],
+        "expect": {
+          "events": [
+            ["$push_token", { "provider": "fcm", "token": "tok-1" }],
+            ["identify", { "contact.push_token_present": true }]
+          ]
+        }
+      },
+      {
+        "name": "null clears the reachability and sends no token",
+        "consent": "granted",
+        "calls": [[null, "fcm"]],
+        "expect": { "events": [["identify", { "contact.push_token_present": false }]] }
+      },
+      {
+        "name": "nothing is sent before consent",
+        "consent": "unknown",
+        "calls": [["tok-1", "apns"]],
+        "expect": { "events": [] }
+      }
+    ]
+  }
+}
