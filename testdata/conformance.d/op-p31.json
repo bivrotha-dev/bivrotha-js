@@ -1,0 +1,38 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "audit stream replay sends afterSeq",
+        "call": {
+          "op": "logDrains.replay",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+          "afterSeq": 0
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/log-drains/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23/replay",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+              },
+              "body": {
+                "afterSeq": 0
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+              "afterSeq": 0
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e23",
+          "afterSeq": 0
+        }
+      }
+    ]
+  }
+}

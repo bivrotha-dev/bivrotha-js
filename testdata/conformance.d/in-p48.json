@@ -1,0 +1,259 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "networkAgreement reads the signatures and the current version",
+        "call": {
+          "op": "legal.networkAgreement"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/legal/network-agreement",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "currentVersion": "2026-12-20",
+              "signed": false,
+              "graceUntil": null,
+              "signatures": []
+            }
+          }
+        ],
+        "result": {
+          "currentVersion": "2026-12-20",
+          "signed": false,
+          "graceUntil": null,
+          "signatures": []
+        }
+      },
+      {
+        "name": "signNetworkAgreement sends the version",
+        "call": {
+          "op": "legal.signNetworkAgreement",
+          "version": "2026-12-20"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/legal/network-agreement",
+              "query": {},
+              "body": {
+                "version": "2026-12-20"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": "2026-12-20",
+              "signerName": "",
+              "signerTitle": "",
+              "company": "",
+              "signedBy": "u1",
+              "signedAt": "2026-12-20T10:00:00Z",
+              "auditSeq": 7,
+              "auditHash": "ab12"
+            }
+          }
+        ],
+        "result": {
+          "version": "2026-12-20",
+          "signerName": "",
+          "signerTitle": "",
+          "company": "",
+          "signedBy": "u1",
+          "signedAt": "2026-12-20T10:00:00Z",
+          "auditSeq": 7,
+          "auditHash": "ab12"
+        }
+      },
+      {
+        "name": "signing an old version is agreement_version_mismatch",
+        "call": {
+          "op": "legal.signNetworkAgreement",
+          "version": "2020-01-01"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/legal/network-agreement",
+              "query": {},
+              "body": {
+                "version": "2020-01-01"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "agreement_version_mismatch",
+              "message": "current version is 2026-12-20",
+              "requestId": "r1",
+              "docs": "https://docs.bivrotha.com/api/errors#agreement_version_mismatch"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "agreement_version_mismatch"
+        }
+      },
+      {
+        "name": "network report then reports round trip",
+        "call": {
+          "op": "network.report",
+          "subject": {
+            "domain": "shop.example"
+          },
+          "reason": "scraping"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/network/reports",
+              "query": {},
+              "body": {
+                "subject": {
+                  "domain": "shop.example"
+                },
+                "reason": "scraping"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "11111111-1111-4111-8111-111111111111",
+              "status": "received"
+            }
+          }
+        ],
+        "result": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "status": "received"
+        }
+      },
+      {
+        "name": "network reports lists the org's own reports",
+        "call": {
+          "op": "network.reports"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/network/reports",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "subject": {
+                    "domain": "shop.example"
+                  },
+                  "reason": "scraping",
+                  "details": "",
+                  "status": "received",
+                  "outcome": "",
+                  "createdAt": "2026-12-20T10:00:00Z",
+                  "updatedAt": "2026-12-20T10:00:00Z"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "11111111-1111-4111-8111-111111111111",
+              "subject": {
+                "domain": "shop.example"
+              },
+              "reason": "scraping",
+              "details": "",
+              "status": "received",
+              "outcome": "",
+              "createdAt": "2026-12-20T10:00:00Z",
+              "updatedAt": "2026-12-20T10:00:00Z"
+            }
+          ]
+        }
+      },
+      {
+        "name": "a property in network mode before signing is agreement_required",
+        "call": {
+          "op": "properties.create",
+          "sharingMode": "network",
+          "nicheNode": "commerce",
+          "orgId": "o1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties",
+              "query": {},
+              "body": {
+                "sharingMode": "network",
+                "nicheNode": "commerce",
+                "orgId": "o1"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "agreement_required",
+              "message": "Sharing in network mode needs the Network Participation Agreement",
+              "requestId": "r1",
+              "docs": "https://docs.bivrotha.com/api/errors#agreement_required"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "agreement_required"
+        }
+      },
+      {
+        "name": "saving an audience that reads network interests as exportable is network_derived_not_exportable",
+        "call": {
+          "op": "audiences.update",
+          "id": "a1",
+          "body": {
+            "name": "a",
+            "definition": {
+              "all": []
+            }
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/audiences/a1",
+              "query": {},
+              "body": {
+                "name": "a",
+                "definition": {
+                  "all": []
+                }
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "network_derived_not_exportable",
+              "message": "audiences that read network interests cannot be exported",
+              "requestId": "r1",
+              "docs": "https://docs.bivrotha.com/api/errors#network_derived_not_exportable"
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "network_derived_not_exportable"
+        }
+      }
+    ]
+  }
+}

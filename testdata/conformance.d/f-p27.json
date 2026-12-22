@@ -1,0 +1,68 @@
+{
+  "trace": {
+    "note": "W3C trace context (DX-107), every SDK that sends events. Each case tracks one event with the trace context the app supplies and says what the event sent to the edge carries as its top-level `traceparent` field (null = the field is absent). `traceparent` is the app's value: the `traceparent` option of the track call in the server SDKs (node `track(name, props, subject, { traceparent })`, py `track(..., traceparent=)`, go `TrackOptions.Traceparent`), the `traceparent` client option, a function returning it, in the browser and mobile SDKs; null = none supplied. `requestHeader` (server SDKs with request middleware) is the value of the incoming request's `traceparent` header, read by the middleware (node `nextRequest`, express, fastify) and attached to every event tracked for that request; a per-event `traceparent` wins over it. A value that is not valid W3C trace context (version 00 style: `^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`, version ff, an all-zero trace id or parent id) is never sent, and a throwing option sends none; the event itself is still sent.",
+    "cases": [
+      {
+        "name": "a valid traceparent is sent on the event",
+        "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "expect": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}
+      },
+      {
+        "name": "a traceparent with flags 00 (not sampled) is sent as it is",
+        "traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00",
+        "expect": {"traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00"}
+      },
+      {
+        "name": "no traceparent: the field is absent",
+        "traceparent": null,
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "junk is not sent",
+        "traceparent": "junk",
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "upper case hex is not sent",
+        "traceparent": "00-4BF92F3577B34DA6A3CE929D0E0E4736-00F067AA0BA902B7-01",
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "an all-zero trace id is not sent",
+        "traceparent": "00-00000000000000000000000000000000-00f067aa0ba902b7-01",
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "an all-zero parent id is not sent",
+        "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01",
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "version ff is not sent",
+        "traceparent": "ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "the incoming request's traceparent rides on the event",
+        "sdks": ["node", "py", "go", "ruby", "php", "java", "dotnet", "rust"],
+        "traceparent": null,
+        "requestHeader": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "expect": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}
+      },
+      {
+        "name": "a per-event traceparent wins over the request's",
+        "sdks": ["node", "py", "go", "ruby", "php", "java", "dotnet", "rust"],
+        "traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00",
+        "requestHeader": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "expect": {"traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00"}
+      },
+      {
+        "name": "an invalid request header is ignored",
+        "sdks": ["node", "py", "go", "ruby", "php", "java", "dotnet", "rust"],
+        "traceparent": null,
+        "requestHeader": "junk",
+        "expect": {"traceparent": null}
+      }
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "fixtures": {
+    "note": "Test profiles (PF-123), server SDKs. Each case: `call` -> exactly one request (`method`, `path`, `body`) answered with `response`, and the SDK returns `response` unchanged. `op` is fixtures.put {input}, fixtures.get {subject?, limit?, cursor?} or fixtures.delete {subject} or {all: true}. Query values are URL-encoded.",
+    "cases": [
+      {
+        "name": "put one test profile",
+        "call": {
+          "op": "fixtures.put",
+          "input": {
+            "subject": "account:u1",
+            "profile": {
+              "preset": "buyer",
+              "traits": {
+                "plan": "pro"
+              }
+            }
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/fixtures",
+          "body": {
+            "subject": "account:u1",
+            "profile": {
+              "preset": "buyer",
+              "traits": {
+                "plan": "pro"
+              }
+            }
+          }
+        },
+        "response": {
+          "written": 1,
+          "subjects": [
+            "account:u1"
+          ]
+        }
+      },
+      {
+        "name": "put many test profiles in one call",
+        "call": {
+          "op": "fixtures.put",
+          "input": {
+            "fixtures": [
+              {
+                "subject": "account:u1",
+                "profile": {
+                  "preset": "cold"
+                }
+              },
+              {
+                "subject": "account:u2",
+                "profile": {
+                  "preset": "heavy"
+                }
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/fixtures",
+          "body": {
+            "fixtures": [
+              {
+                "subject": "account:u1",
+                "profile": {
+                  "preset": "cold"
+                }
+              },
+              {
+                "subject": "account:u2",
+                "profile": {
+                  "preset": "heavy"
+                }
+              }
+            ]
+          }
+        },
+        "response": {
+          "written": 2,
+          "subjects": [
+            "account:u1",
+            "account:u2"
+          ]
+        }
+      },
+      {
+        "name": "list a page of test profiles",
+        "call": {
+          "op": "fixtures.get",
+          "limit": 5,
+          "cursor": "abc"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/fixtures?limit=5&cursor=abc"
+        },
+        "response": {
+          "fixtures": [
+            {
+              "subject": "account:u1",
+              "updatedAt": "2026-12-19T10:00:00Z",
+              "bytes": 2210
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      {
+        "name": "read one test profile",
+        "call": {
+          "op": "fixtures.get",
+          "subject": "account:u1"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/fixtures?subject=account%3Au1"
+        },
+        "response": {
+          "subject": "account:u1",
+          "updatedAt": "2026-12-19T10:00:00Z",
+          "bytes": 2210,
+          "profile": {
+            "preset": "buyer",
+            "traits": {
+              "plan": "pro"
+            }
+          }
+        }
+      },
+      {
+        "name": "remove one test profile",
+        "call": {
+          "op": "fixtures.delete",
+          "subject": "account:u1"
+        },
+        "request": {
+          "method": "DELETE",
+          "path": "/v1/profiles/fixtures?subject=account%3Au1"
+        },
+        "response": {
+          "deleted": 1
+        }
+      },
+      {
+        "name": "remove every test profile of the property",
+        "call": {
+          "op": "fixtures.delete",
+          "all": true
+        },
+        "request": {
+          "method": "DELETE",
+          "path": "/v1/profiles/fixtures?all=1"
+        },
+        "response": {
+          "deleted": 12
+        }
+      }
+    ]
+  }
+}

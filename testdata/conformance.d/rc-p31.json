@@ -1,0 +1,94 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "landing item and the session events saved, filtered and followed_owner pass through unchanged",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "landingItemId": "sku1",
+            "localHour": 20,
+            "events": [
+              {
+                "type": "saved",
+                "itemId": "sku1"
+              },
+              {
+                "type": "filtered",
+                "category": "apparel.dresses",
+                "size": "M",
+                "priceMin": 40,
+                "priceMax": 80
+              },
+              {
+                "type": "followed_owner",
+                "owner": "shop_9"
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "landingItemId": "sku1",
+              "localHour": 20,
+              "events": [
+                {
+                  "type": "saved",
+                  "itemId": "sku1"
+                },
+                {
+                  "type": "filtered",
+                  "category": "apparel.dresses",
+                  "size": "M",
+                  "priceMin": 40,
+                  "priceMax": 80
+                },
+                {
+                  "type": "followed_owner",
+                  "owner": "shop_9"
+                }
+              ]
+            }
+          }
+        },
+        "response": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 120,
+          "nEff": 96.5,
+          "confidence": 0.55,
+          "contextUsed": {
+            "referrer": false,
+            "utm": false,
+            "device": false,
+            "geo": false,
+            "landing": "item",
+            "events": 3
+          }
+        },
+        "result": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v1",
+          "horizonDays": 30,
+          "support": 120,
+          "nEff": 96.5,
+          "confidence": 0.55,
+          "contextUsed": {
+            "referrer": false,
+            "utm": false,
+            "device": false,
+            "geo": false,
+            "landing": "item",
+            "events": 3
+          }
+        }
+      }
+    ]
+  }
+}

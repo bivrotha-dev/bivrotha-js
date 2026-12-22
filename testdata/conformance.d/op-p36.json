@@ -1,0 +1,205 @@
+{
+  "teams": {
+    "note": "OP-27. Teams are a management-API resource: list/create (`teams`), people in a team (`teams.members`), roles a team grants (`teams.grants`). Same case shape as `management`; runners that do not implement a `teams.*` op skip the case.",
+    "cases": [
+      {
+        "name": "teams.list returns the teams of the organization",
+        "call": {
+          "op": "teams.list",
+          "orgId": "o1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/teams",
+              "query": {
+                "orgId": "o1"
+              }
+            },
+            "status": 200,
+            "response": [
+              {
+                "id": "5b1c2a3e-0000-4000-8000-000000000001",
+                "name": "Growth",
+                "description": "",
+                "source": "manual",
+                "members": 0,
+                "grants": 0
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "id": "5b1c2a3e-0000-4000-8000-000000000001",
+            "name": "Growth",
+            "description": "",
+            "source": "manual",
+            "members": 0,
+            "grants": 0
+          }
+        ]
+      },
+      {
+        "name": "teams.create sends name and description",
+        "call": {
+          "op": "teams.create",
+          "orgId": "o1",
+          "name": "Growth",
+          "description": ""
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/teams",
+              "body": {
+                "orgId": "o1",
+                "name": "Growth",
+                "description": ""
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "5b1c2a3e-0000-4000-8000-000000000001",
+              "name": "Growth",
+              "description": "",
+              "source": "manual",
+              "members": 0,
+              "grants": 0
+            }
+          }
+        ],
+        "result": {
+          "id": "5b1c2a3e-0000-4000-8000-000000000001",
+          "name": "Growth",
+          "description": "",
+          "source": "manual",
+          "members": 0,
+          "grants": 0
+        }
+      },
+      {
+        "name": "teams.members.add puts a person in a team",
+        "call": {
+          "op": "teams.members.add",
+          "orgId": "o1",
+          "team": "5b1c2a3e-0000-4000-8000-000000000001",
+          "userId": "5b1c2a3e-0000-4000-8000-0000000000aa"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/teams/5b1c2a3e-0000-4000-8000-000000000001/members",
+              "body": {
+                "orgId": "o1",
+                "userId": "5b1c2a3e-0000-4000-8000-0000000000aa"
+              }
+            },
+            "status": 201,
+            "response": {
+              "ok": true
+            }
+          }
+        ],
+        "result": {
+          "ok": true
+        }
+      },
+      {
+        "name": "teams.members.remove takes a person out of a team",
+        "call": {
+          "op": "teams.members.remove",
+          "orgId": "o1",
+          "team": "5b1c2a3e-0000-4000-8000-000000000001",
+          "userId": "5b1c2a3e-0000-4000-8000-0000000000aa"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/teams/5b1c2a3e-0000-4000-8000-000000000001/members/5b1c2a3e-0000-4000-8000-0000000000aa",
+              "query": {
+                "orgId": "o1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true
+            }
+          }
+        ],
+        "result": {
+          "ok": true
+        }
+      },
+      {
+        "name": "teams.grants.add gives the team a role",
+        "call": {
+          "op": "teams.grants.add",
+          "orgId": "o1",
+          "team": "5b1c2a3e-0000-4000-8000-000000000001",
+          "role": "developer",
+          "environment": "dev"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/teams/5b1c2a3e-0000-4000-8000-000000000001/grants",
+              "body": {
+                "orgId": "o1",
+                "role": "developer",
+                "environment": "dev"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "5b1c2a3e-0000-4000-8000-0000000000bb",
+              "role": "developer",
+              "propertyId": null,
+              "environment": "dev",
+              "source": "manual"
+            }
+          }
+        ],
+        "result": {
+          "id": "5b1c2a3e-0000-4000-8000-0000000000bb",
+          "role": "developer",
+          "propertyId": null,
+          "environment": "dev",
+          "source": "manual"
+        }
+      },
+      {
+        "name": "teams.grants.remove withdraws a role",
+        "call": {
+          "op": "teams.grants.remove",
+          "orgId": "o1",
+          "team": "5b1c2a3e-0000-4000-8000-000000000001",
+          "grantId": "5b1c2a3e-0000-4000-8000-0000000000bb"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/teams/5b1c2a3e-0000-4000-8000-000000000001/grants/5b1c2a3e-0000-4000-8000-0000000000bb",
+              "query": {
+                "orgId": "o1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true
+            }
+          }
+        ],
+        "result": {
+          "ok": true
+        }
+      }
+    ]
+  }
+}

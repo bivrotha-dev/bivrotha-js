@@ -1,6 +1,6 @@
 // The profileSections section of sdk/conformance.json (PF-1, PF-2): include and keys of a profile read.
 import { expect, it } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { applyProfileOptions, type ProfileDocumentOptions } from "../../src/core/profile-options";
 
 type Case = {

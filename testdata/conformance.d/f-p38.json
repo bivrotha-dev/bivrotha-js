@@ -1,0 +1,208 @@
+{
+  "groupPreferences": {
+    "note": "Group-scoped preferences, topics and pause (MK-12, MK-89), browser and mobile SDKs. Each case: `call` -> exactly one request (`method`, `path`, `query`, `body`) answered with `response`, and the SDK returns `response` unchanged. `op` is preferences.set {values, group?, consent?}, preferences.get {group?}, preferences.clear {group?}, preferences.setTopic {topic, channel, on}, preferences.pause {until}, preferences.resume {} or preferences.topics {}. The subject is the anonymous id `anon_1`; `k` (the property key) is always sent. `group` is sent as the `group` query parameter, `consent` inside the body beside `values`. A topic switch is the `topics` preference: {values: {topics: {<topic>: {<channel>: on}}}}; pause writes `paused_until` as an RFC 3339 instant; resume writes null.",
+    "cases": [
+      {
+        "name": "group opt-in with consent record",
+        "call": {
+          "op": "preferences.set",
+          "values": {
+            "channel_email": true
+          },
+          "group": "store_42",
+          "consent": {
+            "source": "checkout",
+            "note": "ticked at checkout"
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk",
+            "group": "store_42"
+          },
+          "body": {
+            "values": {
+              "channel_email": true
+            },
+            "consent": {
+              "source": "checkout",
+              "note": "ticked at checkout"
+            }
+          }
+        },
+        "response": {
+          "subject": "anon_1",
+          "group": "store_42",
+          "changed": 1,
+          "receiptId": "rc_1"
+        },
+        "result": {
+          "subject": "anon_1",
+          "group": "store_42",
+          "changed": 1,
+          "receiptId": "rc_1"
+        }
+      },
+      {
+        "name": "read one group",
+        "call": {
+          "op": "preferences.get",
+          "group": "store_42"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk",
+            "group": "store_42"
+          },
+          "body": null
+        },
+        "response": {
+          "subject": "anon_1",
+          "group": "store_42",
+          "preferences": {}
+        },
+        "result": {
+          "subject": "anon_1",
+          "group": "store_42",
+          "preferences": {}
+        }
+      },
+      {
+        "name": "topic off for one channel",
+        "call": {
+          "op": "preferences.setTopic",
+          "topic": "promotions",
+          "channel": "sms",
+          "on": false
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk"
+          },
+          "body": {
+            "values": {
+              "topics": {
+                "promotions": {
+                  "sms": false
+                }
+              }
+            }
+          }
+        },
+        "response": {
+          "subject": "anon_1",
+          "changed": 1
+        },
+        "result": {
+          "subject": "anon_1",
+          "changed": 1
+        }
+      },
+      {
+        "name": "pause until an instant",
+        "call": {
+          "op": "preferences.pause",
+          "until": "2027-01-10T00:00:00.000Z"
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk"
+          },
+          "body": {
+            "values": {
+              "paused_until": "2027-01-10T00:00:00.000Z"
+            }
+          }
+        },
+        "response": {
+          "subject": "anon_1",
+          "changed": 1
+        },
+        "result": {
+          "subject": "anon_1",
+          "changed": 1
+        }
+      },
+      {
+        "name": "resume clears the pause",
+        "call": {
+          "op": "preferences.resume"
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": {
+            "k": "pk"
+          },
+          "body": {
+            "values": {
+              "paused_until": null
+            }
+          }
+        },
+        "response": {
+          "subject": "anon_1",
+          "changed": 1
+        },
+        "result": {
+          "subject": "anon_1",
+          "changed": 1
+        }
+      },
+      {
+        "name": "topics registry",
+        "call": {
+          "op": "preferences.topics"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/v1/preferences/topics",
+          "query": {
+            "k": "pk"
+          },
+          "body": null
+        },
+        "response": {
+          "topics": [
+            {
+              "key": "promotions",
+              "label": "Promotions",
+              "description": "",
+              "defaults": {
+                "email": true
+              },
+              "required": false
+            }
+          ],
+          "channels": [
+            "email"
+          ]
+        },
+        "result": {
+          "topics": [
+            {
+              "key": "promotions",
+              "label": "Promotions",
+              "description": "",
+              "defaults": {
+                "email": true
+              },
+              "required": false
+            }
+          ],
+          "channels": [
+            "email"
+          ]
+        }
+      }
+    ]
+  }
+}

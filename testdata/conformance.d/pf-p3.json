@@ -1,0 +1,27 @@
+{
+  "profileSections": {
+    "note": "The profile document sections an SDK that models them accepts in `include` and `keys` (PF-1, PF-2): browser and server SDKs of sdk/js and sdk/node. Each case: `call` {include?, keys?} -> `query` {include?, keys?} as comma lists, or `error` (a substring of the message) when the SDK refuses before the call. `aspects` and `affinities` are sections that are returned only when named; `aspect.<glob>` and `affinity.<glob>` select them by key.",
+    "cases": [
+      {
+        "name": "aspects are asked for by name",
+        "call": { "include": ["aspects"] },
+        "query": { "include": "aspects" }
+      },
+      {
+        "name": "affinities are asked for by name",
+        "call": { "include": ["affinities", "traits"] },
+        "query": { "include": "affinities,traits" }
+      },
+      {
+        "name": "aspect values narrowed by a key glob",
+        "call": { "keys": ["aspect.apparel.*", "affinity.apparel.*"] },
+        "query": { "keys": "aspect.apparel.*,affinity.apparel.*" }
+      },
+      {
+        "name": "a section the document does not have is refused",
+        "call": { "include": ["aspect_values"] },
+        "error": "unknown section"
+      }
+    ]
+  }
+}

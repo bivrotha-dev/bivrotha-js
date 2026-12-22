@@ -1,0 +1,44 @@
+{
+  "inAppRecommendations": {
+    "note": "An in-app message of a journey send that carried recommend answers lists them as `recommendations`, by data key: {recId, strategy, slot?} (MK-88). The SDK passes the map through unchanged so a click can be reported with its recId (recommendation_clicked); a message of any other send has none. `answer` is the edge's message list; `returns` is the `recommendations` of each listed message, in order (null when absent). Run by the SDK's own tests (js, react-native).",
+    "sdks": ["js", "react-native"],
+    "cases": [
+      {
+        "name": "a message lists the recId, strategy and slot of each recommend answer",
+        "answer": {
+          "messages": [
+            {
+              "id": "m1",
+              "journeyId": "j",
+              "step": "s",
+              "template": "banner",
+              "createdAt": "t",
+              "data": { "picks": [{ "id": "sku-1" }] },
+              "recommendations": { "picks": { "recId": "rec_7", "strategy": "similar_items", "slot": "hero" } }
+            }
+          ]
+        },
+        "returns": [{ "picks": { "recId": "rec_7", "strategy": "similar_items", "slot": "hero" } }]
+      },
+      {
+        "name": "a message of a send with no recommend answer has none",
+        "answer": {
+          "messages": [
+            { "id": "m2", "journeyId": "j", "step": "s", "template": "banner", "createdAt": "t" }
+          ]
+        },
+        "returns": [null]
+      }
+    ]
+  },
+  "contextTimezone": {
+    "note": "Every event carries the device's IANA time zone as context.timezone (MK-27), so the edge can store it as location.timezone and quiet hours can follow the person's own clock. The SDK reads it from the platform (Intl) and never invents one. `expect.timezone` is `device`: the zone the platform reports. Run by the SDK's own tests (js, react-native).",
+    "sdks": ["js", "react-native"],
+    "cases": [
+      {
+        "name": "a tracked event carries the device time zone",
+        "expect": { "timezone": "device" }
+      }
+    ]
+  }
+}

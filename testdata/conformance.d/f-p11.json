@@ -1,0 +1,45 @@
+{
+  "parties": {
+    "note": "MK-63. A server SDK sends the other people an event is about as `parties` ({role, subject}); the event stays one event. Each case runs one `track` against a fake edge that answers 200 with {}; `expect` is matched against the one event the fake edge saw (an event goes alone or as the one item of a batch). A browser or mobile SDK holds a public key, which the edge refuses parties for, so none of them sends them.",
+    "cases": [
+      {
+        "name": "track with parties sends one event with each party's subject under its role",
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": { "order_id": "o1" },
+          "subject": { "accountId": "s1" },
+          "opts": {
+            "parties": [
+              { "role": "seller", "subject": { "accountId": "s1" } },
+              { "role": "buyer", "subject": { "accountId": "b1", "anonymousId": "anon-b1" } }
+            ]
+          }
+        },
+        "expect": {
+          "subject": { "accountId": "s1" },
+          "parties": [
+            { "role": "seller", "subject": { "accountId": "s1" } },
+            { "role": "buyer", "subject": { "propertyIdScoped": "anon-b1", "accountId": "b1" } }
+          ]
+        }
+      },
+      {
+        "name": "track without parties sends none",
+        "call": { "op": "track", "event": "page_view", "props": {}, "subject": { "accountId": "a1" }, "opts": {} },
+        "expect": { "subject": { "accountId": "a1" }, "partiesAbsent": true }
+      },
+      {
+        "name": "a malformed role or a party with no subject is refused before anything is sent",
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": { "accountId": "s1" },
+          "opts": { "parties": [{ "role": "Seller", "subject": { "accountId": "s1" } }] }
+        },
+        "expect": { "throws": "party role" }
+      }
+    ]
+  }
+}

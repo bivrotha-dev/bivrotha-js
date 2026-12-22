@@ -1,0 +1,308 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "market.activate sends the destination",
+        "call": {
+          "op": "market.activate",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1",
+          "destinationId": "00000000-0000-4000-8000-0000000000d1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/licenses/00000000-0000-4000-8000-0000000000a1/activate",
+              "query": {},
+              "body": {
+                "destinationId": "00000000-0000-4000-8000-0000000000d1"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "00000000-0000-4000-8000-0000000000f1",
+              "licenseId": "00000000-0000-4000-8000-0000000000a1",
+              "kind": "audience_sync",
+              "targetRef": "00000000-0000-4000-8000-0000000000d1",
+              "units": 0,
+              "status": "active",
+              "lastSyncedAt": null,
+              "createdAt": "2026-12-20T10:00:00Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1",
+          "kind": "audience_sync",
+          "targetRef": "00000000-0000-4000-8000-0000000000d1",
+          "units": 0,
+          "status": "active",
+          "lastSyncedAt": null,
+          "createdAt": "2026-12-20T10:00:00Z"
+        }
+      },
+      {
+        "name": "market.exportLicense sends the warehouse export",
+        "call": {
+          "op": "market.exportLicense",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1",
+          "exportId": "00000000-0000-4000-8000-0000000000e1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/licenses/00000000-0000-4000-8000-0000000000a1/exports",
+              "query": {},
+              "body": {
+                "exportId": "00000000-0000-4000-8000-0000000000e1"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "00000000-0000-4000-8000-0000000000f1",
+              "licenseId": "00000000-0000-4000-8000-0000000000a1",
+              "kind": "export",
+              "targetRef": "00000000-0000-4000-8000-0000000000e1",
+              "units": 0,
+              "status": "active",
+              "lastSyncedAt": null,
+              "createdAt": "2026-12-20T10:00:00Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1",
+          "kind": "export",
+          "targetRef": "00000000-0000-4000-8000-0000000000e1",
+          "units": 0,
+          "status": "active",
+          "lastSyncedAt": null,
+          "createdAt": "2026-12-20T10:00:00Z"
+        }
+      },
+      {
+        "name": "market.insight reads the gated aggregates",
+        "call": {
+          "op": "market.insight",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/licenses/00000000-0000-4000-8000-0000000000a1/insight",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "licenseId": "00000000-0000-4000-8000-0000000000a1",
+              "audienceId": "00000000-0000-4000-8000-0000000000b1",
+              "minCohort": 50,
+              "size": null,
+              "lastChangedAt": null,
+              "history": null
+            }
+          }
+        ],
+        "result": {
+          "licenseId": "00000000-0000-4000-8000-0000000000a1",
+          "audienceId": "00000000-0000-4000-8000-0000000000b1",
+          "minCohort": 50,
+          "size": null,
+          "lastChangedAt": null,
+          "history": null
+        }
+      },
+      {
+        "name": "market.deliveries lists how a license is delivered",
+        "call": {
+          "op": "market.deliveries",
+          "licenseId": "00000000-0000-4000-8000-0000000000a1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/licenses/00000000-0000-4000-8000-0000000000a1/deliveries",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-0000000000f1",
+                  "licenseId": "00000000-0000-4000-8000-0000000000a1",
+                  "kind": "audience_sync",
+                  "targetRef": "00000000-0000-4000-8000-0000000000d1",
+                  "units": 60,
+                  "status": "active",
+                  "lastSyncedAt": null,
+                  "createdAt": "2026-12-20T10:00:00Z"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "00000000-0000-4000-8000-0000000000f1",
+              "licenseId": "00000000-0000-4000-8000-0000000000a1",
+              "kind": "audience_sync",
+              "targetRef": "00000000-0000-4000-8000-0000000000d1",
+              "units": 60,
+              "status": "active",
+              "lastSyncedAt": null,
+              "createdAt": "2026-12-20T10:00:00Z"
+            }
+          ]
+        }
+      },
+      {
+        "name": "market.listingLicenses is the provider view",
+        "call": {
+          "op": "market.listingLicenses",
+          "listingId": "00000000-0000-4000-8000-0000000000b1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/listings/00000000-0000-4000-8000-0000000000b1/licenses",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "listingId": "00000000-0000-4000-8000-0000000000b1",
+                  "buyerOrgId": "00000000-0000-4000-8000-0000000000d1",
+                  "buyerName": "Buyer",
+                  "status": "active",
+                  "expiresAt": "2027-12-20T10:00:00Z",
+                  "priceCents": 10000,
+                  "units": 60,
+                  "createdAt": "2026-12-20T10:00:00Z"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "listingId": "00000000-0000-4000-8000-0000000000b1",
+              "buyerOrgId": "00000000-0000-4000-8000-0000000000d1",
+              "buyerName": "Buyer",
+              "status": "active",
+              "expiresAt": "2027-12-20T10:00:00Z",
+              "priceCents": 10000,
+              "units": 60,
+              "createdAt": "2026-12-20T10:00:00Z"
+            }
+          ]
+        }
+      },
+      {
+        "name": "market.ledger limits to a period",
+        "call": {
+          "op": "market.ledger",
+          "period": "2026-12"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/market/ledger",
+              "query": {
+                "period": "2026-12"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-0000000000c1",
+                  "listingId": "00000000-0000-4000-8000-0000000000b1",
+                  "licenseId": "00000000-0000-4000-8000-0000000000a1",
+                  "period": "2026-12",
+                  "kind": "sale",
+                  "chargeCents": 10000,
+                  "feeCents": 1000,
+                  "payoutCents": 9000,
+                  "createdAt": "2026-12-20T10:00:00Z",
+                  "settledAt": null,
+                  "invoiceRef": null
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "00000000-0000-4000-8000-0000000000c1",
+              "listingId": "00000000-0000-4000-8000-0000000000b1",
+              "licenseId": "00000000-0000-4000-8000-0000000000a1",
+              "period": "2026-12",
+              "kind": "sale",
+              "chargeCents": 10000,
+              "feeCents": 1000,
+              "payoutCents": 9000,
+              "createdAt": "2026-12-20T10:00:00Z",
+              "settledAt": null,
+              "invoiceRef": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "market.statements totals per month",
+        "call": {
+          "op": "market.statements"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/market/statements",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "period": "2026-12",
+                  "saleCents": 10000,
+                  "usageCents": 0,
+                  "chargeCents": 10000,
+                  "feeCents": 1000,
+                  "payoutCents": 9000,
+                  "rows": 1
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "period": "2026-12",
+              "saleCents": 10000,
+              "usageCents": 0,
+              "chargeCents": 10000,
+              "feeCents": 1000,
+              "payoutCents": 9000,
+              "rows": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

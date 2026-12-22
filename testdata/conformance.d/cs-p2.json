@@ -1,0 +1,183 @@
+{
+  "regionGpc": {
+    "note": "CS-3, CS-4. A server SDK sends the end user's stated location and GPC signal in the event context, stores GPC with consent.set, and puts country/subdivision on reads. Each case runs one call against a fake edge that answers 200 with {}; `expect` is matched against the one request the fake edge saw (`context` against the event's context, `contextAbsent` names context keys that must not be sent).",
+    "cases": [
+      {
+        "name": "event context carries country, subdivision and gpc",
+        "call": {
+          "op": "track",
+          "event": "purchase",
+          "subject": {
+            "anonymousId": "a1"
+          },
+          "context": {
+            "country": "CA",
+            "subdivision": "QC",
+            "gpc": true
+          }
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/events",
+          "context": {
+            "country": "CA",
+            "subdivision": "QC",
+            "gpc": true
+          }
+        }
+      },
+      {
+        "name": "a subdivision without a country is not sent",
+        "call": {
+          "op": "track",
+          "event": "purchase",
+          "subject": {
+            "anonymousId": "a1"
+          },
+          "context": {
+            "subdivision": "QC"
+          }
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/events",
+          "contextAbsent": [
+            "subdivision",
+            "country",
+            "gpc"
+          ]
+        }
+      },
+      {
+        "name": "consent.set with only gpc stores the signal and sends no grant",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [],
+          "opts": {
+            "gpc": true
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "gpc": true
+          },
+          "bodyAbsent": [
+            "grant"
+          ]
+        }
+      },
+      {
+        "name": "consent.set with gpc false clears it",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [],
+          "opts": {
+            "gpc": false
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "gpc": false
+          },
+          "bodyAbsent": [
+            "grant"
+          ]
+        }
+      },
+      {
+        "name": "consent.set with purposes and a region sends both",
+        "call": {
+          "op": "consent.set",
+          "subject": "a1",
+          "purposes": [
+            "analytics"
+          ],
+          "opts": {
+            "region": "CA-QC"
+          }
+        },
+        "expect": {
+          "method": "PUT",
+          "path": "/v1/consent/a1",
+          "body": {
+            "grant": [
+              "PURPOSE_ANALYTICS"
+            ],
+            "region": "CA-QC"
+          }
+        }
+      },
+      {
+        "name": "features read states the location",
+        "call": {
+          "op": "features",
+          "subject": "a1",
+          "patterns": [
+            "x.*"
+          ],
+          "opts": {
+            "purpose": "personalization",
+            "country": "DE",
+            "subdivision": "BY"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1/features",
+          "query": {
+            "country": "DE",
+            "subdivision": "BY",
+            "purpose": "personalization",
+            "keys": "x.*"
+          }
+        }
+      },
+      {
+        "name": "membership read states the location",
+        "call": {
+          "op": "segments.isMember",
+          "segment": "s1",
+          "subject": "a1",
+          "where": {
+            "country": "US"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/audiences/s1/members/a1",
+          "query": {
+            "country": "US"
+          }
+        }
+      },
+      {
+        "name": "recommend states the location in context",
+        "call": {
+          "op": "recommend",
+          "request": {
+            "subject": "a1",
+            "slot": "home",
+            "context": {
+              "country": "GB"
+            }
+          }
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "context": {
+              "country": "GB"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

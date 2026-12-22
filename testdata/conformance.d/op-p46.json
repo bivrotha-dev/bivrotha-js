@@ -1,0 +1,264 @@
+{
+  "restore": {
+    "note": "Undo for deleted events and configuration (GET /api/v1/events/deletions, POST /api/v1/events/restore, GET /api/v1/trash, GET|DELETE /api/v1/trash/{id}): server SDKs, the CLI and MCP. Same case format as `account-export`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` {status, code} describes the typed error raised. Ops: eventDeletions.list {limit?}, eventDeletions.restore {deletionId, dryRun?} (dryRun is sent in the body only when given), trash.list {kind?, limit?}, trash.get {id}, trash.clear {id}.",
+    "cases": [
+      {
+        "name": "list the deletions that can be undone",
+        "call": {
+          "op": "eventDeletions.list",
+          "limit": 5
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/events/deletions",
+              "query": {
+                "limit": "5"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "deletionId": "0192f0a0-0000-7000-8000-0000000000d1",
+                  "deletedAt": "2026-12-19T10:00:00.000Z",
+                  "restorableUntil": "2026-12-26T10:00:00.000Z",
+                  "events": 3,
+                  "subjects": 1,
+                  "selector": {
+                    "subject": "user_42"
+                  },
+                  "actor": "u1"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "deletionId": "0192f0a0-0000-7000-8000-0000000000d1",
+              "deletedAt": "2026-12-19T10:00:00.000Z",
+              "restorableUntil": "2026-12-26T10:00:00.000Z",
+              "events": 3,
+              "subjects": 1,
+              "selector": {
+                "subject": "user_42"
+              },
+              "actor": "u1"
+            }
+          ]
+        }
+      },
+      {
+        "name": "restore a deletion",
+        "call": {
+          "op": "eventDeletions.restore",
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000d1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/events/restore",
+              "body": {
+                "deletionId": "0192f0a0-0000-7000-8000-0000000000d1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": false,
+              "restored": 3,
+              "skipped": 0,
+              "subjects": 1
+            }
+          }
+        ],
+        "result": {
+          "dryRun": false,
+          "restored": 3,
+          "skipped": 0,
+          "subjects": 1
+        }
+      },
+      {
+        "name": "count what a restore would bring back",
+        "call": {
+          "op": "eventDeletions.restore",
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000d1",
+          "dryRun": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/events/restore",
+              "body": {
+                "deletionId": "0192f0a0-0000-7000-8000-0000000000d1",
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "dryRun": true,
+              "restored": 3,
+              "skipped": 0,
+              "subjects": 1
+            }
+          }
+        ],
+        "result": {
+          "dryRun": true,
+          "restored": 3,
+          "skipped": 0,
+          "subjects": 1
+        }
+      },
+      {
+        "name": "restoring an unknown deletion is not found",
+        "call": {
+          "op": "eventDeletions.restore",
+          "deletionId": "0192f0a0-0000-7000-8000-0000000000d1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/events/restore",
+              "body": {
+                "deletionId": "0192f0a0-0000-7000-8000-0000000000d1"
+              }
+            },
+            "status": 404,
+            "response": {
+              "error": "not_found",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 404,
+          "code": "not_found"
+        }
+      },
+      {
+        "name": "list the trash of one kind",
+        "call": {
+          "op": "trash.list",
+          "kind": "audiences"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/trash",
+              "query": {
+                "kind": "audiences"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+                  "kind": "audiences",
+                  "name": "lapsed-buyers",
+                  "deletedAt": "2026-12-19T10:00:00.000Z",
+                  "restorableUntil": "2026-12-26T10:00:00.000Z",
+                  "deletedBy": "u1"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "audiences",
+              "name": "lapsed-buyers",
+              "deletedAt": "2026-12-19T10:00:00.000Z",
+              "restorableUntil": "2026-12-26T10:00:00.000Z",
+              "deletedBy": "u1"
+            }
+          ]
+        }
+      },
+      {
+        "name": "read a trash entry as a config file item",
+        "call": {
+          "op": "trash.get",
+          "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/trash/5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "audiences",
+              "name": "lapsed-buyers",
+              "deletedAt": "2026-12-19T10:00:00.000Z",
+              "restorableUntil": "2026-12-26T10:00:00.000Z",
+              "deletedBy": "u1",
+              "body": {
+                "name": "lapsed-buyers",
+                "definition": {
+                  "type": "event",
+                  "event": "purchase"
+                }
+              }
+            }
+          }
+        ],
+        "result": {
+          "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+          "kind": "audiences",
+          "name": "lapsed-buyers",
+          "deletedAt": "2026-12-19T10:00:00.000Z",
+          "restorableUntil": "2026-12-26T10:00:00.000Z",
+          "deletedBy": "u1",
+          "body": {
+            "name": "lapsed-buyers",
+            "definition": {
+              "type": "event",
+              "event": "purchase"
+            }
+          }
+        }
+      },
+      {
+        "name": "clear a trash entry",
+        "call": {
+          "op": "trash.clear",
+          "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/trash/5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "audiences",
+              "name": "lapsed-buyers",
+              "cleared": true
+            }
+          }
+        ],
+        "result": {
+          "id": "5a6c1f3e-7b2a-4c4d-9e1f-2a3b4c5d6e7f",
+          "kind": "audiences",
+          "name": "lapsed-buyers",
+          "cleared": true
+        }
+      }
+    ]
+  }
+}

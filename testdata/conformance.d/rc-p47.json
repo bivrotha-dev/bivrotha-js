@@ -1,0 +1,44 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "an answer from the wide schema lk.v2 passes through with its schema unchanged",
+        "call": {
+          "op": "lookalike",
+          "context": {
+            "country": "DE",
+            "localHour": 20
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike",
+          "body": {
+            "context": {
+              "country": "DE",
+              "localHour": 20
+            }
+          }
+        },
+        "response": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v2",
+          "horizonDays": 30,
+          "support": 120,
+          "nEff": 96.5,
+          "confidence": 0.55
+        },
+        "result": {
+          "status": "ok",
+          "scope": "site",
+          "schema": "lk.v2",
+          "horizonDays": 30,
+          "support": 120,
+          "nEff": 96.5,
+          "confidence": 0.55
+        }
+      }
+    ]
+  }
+}

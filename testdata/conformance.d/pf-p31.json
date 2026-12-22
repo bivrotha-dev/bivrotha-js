@@ -1,0 +1,231 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects suggest posts the fields and answers ranked candidates with a value map",
+        "call": {
+          "op": "aspects.suggest",
+          "req": {
+            "fields": [
+              {
+                "name": "shipMode",
+                "sampleValues": [
+                  "self",
+                  "dropship"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/aspects/suggest",
+              "query": {},
+              "body": {
+                "fields": [
+                  {
+                    "name": "shipMode",
+                    "sampleValues": [
+                      "self",
+                      "dropship"
+                    ]
+                  }
+                ],
+                "limit": 1
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "field": "shipMode",
+                  "sourcePath": "/shipMode",
+                  "candidates": [
+                    {
+                      "aspect": "marketplace_seller.fulfilment_method",
+                      "label": "Fulfilment method",
+                      "domain": "marketplace_seller",
+                      "type": "enum",
+                      "values": [
+                        "self_ship",
+                        "dropship",
+                        "marketplace_fulfilment",
+          "third_party_logistics",
+          "local_pickup_only",
+          "digital_delivery"
+                      ],
+                      "unit": null,
+                      "confidence": 0.84,
+                      "reason": "name: ship, mode; values: self, dropship",
+                      "exact": false,
+                      "valueMap": {
+                        "self": "self_ship"
+                      },
+                      "unmappedValues": [],
+                      "sensitivity": "standard",
+                      "purposes": [
+                        "analytics",
+                        "personalization_site",
+                        "measurement"
+                      ],
+                      "explicitConsent": false,
+                      "enabled": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "field": "shipMode",
+              "sourcePath": "/shipMode",
+              "candidates": [
+                {
+                  "aspect": "marketplace_seller.fulfilment_method",
+                  "label": "Fulfilment method",
+                  "domain": "marketplace_seller",
+                  "type": "enum",
+                  "values": [
+                    "self_ship",
+                    "dropship",
+                    "marketplace_fulfilment",
+          "third_party_logistics",
+          "local_pickup_only",
+          "digital_delivery"
+                  ],
+                  "unit": null,
+                  "confidence": 0.84,
+                  "reason": "name: ship, mode; values: self, dropship",
+                  "exact": false,
+                  "valueMap": {
+                    "self": "self_ship"
+                  },
+                  "unmappedValues": [],
+                  "sensitivity": "standard",
+                  "purposes": [
+                    "analytics",
+                    "personalization_site",
+                    "measurement"
+                  ],
+                  "explicitConsent": false,
+                  "enabled": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "aspects setMapping stores one field-to-aspect mapping",
+        "call": {
+          "op": "aspects.setMapping",
+          "mapping": {
+            "event": "listing_created",
+            "sourcePath": "/shipMode",
+            "aspect": "marketplace_seller.fulfilment_method",
+            "valueMap": {
+              "self": "self_ship"
+            },
+            "unit": null
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/mappings",
+              "query": {},
+              "body": {
+                "event": "listing_created",
+                "sourcePath": "/shipMode",
+                "aspect": "marketplace_seller.fulfilment_method",
+                "valueMap": {
+                  "self": "self_ship"
+                },
+                "unit": null
+              }
+            },
+            "status": 200,
+            "response": {
+              "event": "listing_created",
+              "sourcePath": "/shipMode",
+              "aspect": "marketplace_seller.fulfilment_method",
+              "valueMap": {
+                "self": "self_ship"
+              },
+              "unit": null,
+              "updatedAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "event": "listing_created",
+          "sourcePath": "/shipMode",
+          "aspect": "marketplace_seller.fulfilment_method",
+          "valueMap": {
+            "self": "self_ship"
+          },
+          "unit": null,
+          "updatedAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "aspects setMapping with a value outside the aspect's enum is a typed 400",
+        "call": {
+          "op": "aspects.setMapping",
+          "mapping": {
+            "event": "listing_created",
+            "sourcePath": "/shipMode",
+            "aspect": "marketplace_seller.fulfilment_method",
+            "valueMap": {
+              "self": "nope"
+            },
+            "unit": null
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/mappings",
+              "query": {},
+              "body": {
+                "event": "listing_created",
+                "sourcePath": "/shipMode",
+                "aspect": "marketplace_seller.fulfilment_method",
+                "valueMap": {
+                  "self": "nope"
+                },
+                "unit": null
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "invalid_request",
+              "message": "Invalid request",
+              "fields": [
+                {
+                  "path": "body.valueMap",
+                  "rule": "enum",
+                  "message": "nope is not a value of marketplace_seller.fulfilment_method"
+                }
+              ],
+              "requestId": "r1",
+              "docs": "https://bivrotha.com/docs/errors"
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "invalid_request"
+        }
+      }
+    ]
+  }
+}

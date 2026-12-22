@@ -1,0 +1,209 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects changes with since, change and affected",
+        "call": {
+          "op": "aspects.changes",
+          "since": 1,
+          "change": "reclassified",
+          "affected": true,
+          "limit": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/changes",
+              "query": {
+                "since": "1",
+                "change": "reclassified",
+                "affected": "true",
+                "limit": "2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": 2,
+              "since": 1,
+              "items": [
+                {
+                  "version": 2,
+                  "releasedAt": "2026-12-19T12:00:00.000Z",
+                  "key": "marketplace_seller.monthly_gmv_sold",
+                  "change": "reclassified",
+                  "before": {
+                    "sensitivity": "standard"
+                  },
+                  "after": {
+                    "sensitivity": "sensitive"
+                  },
+                  "mergedInto": null,
+                  "affectsOrg": true
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "version": 2,
+          "since": 1,
+          "items": [
+            {
+              "version": 2,
+              "releasedAt": "2026-12-19T12:00:00.000Z",
+              "key": "marketplace_seller.monthly_gmv_sold",
+              "change": "reclassified",
+              "before": {
+                "sensitivity": "standard"
+              },
+              "after": {
+                "sensitivity": "sensitive"
+              },
+              "mergedInto": null,
+              "affectsOrg": true
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      {
+        "name": "aspects allChanges follows nextCursor until it is null",
+        "call": {
+          "op": "aspects.allChanges",
+          "since": 0
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/changes",
+              "query": {
+                "since": "0"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": 2,
+              "since": 0,
+              "items": [
+                {
+                  "version": 2,
+                  "releasedAt": "2026-12-19T12:00:00.000Z",
+                  "key": "marketplace_seller.monthly_gmv_sold",
+                  "change": "reclassified",
+                  "before": {
+                    "sensitivity": "standard"
+                  },
+                  "after": {
+                    "sensitivity": "sensitive"
+                  },
+                  "mergedInto": null,
+                  "affectsOrg": true
+                }
+              ],
+              "nextCursor": "c41"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/changes",
+              "query": {
+                "since": "0",
+                "cursor": "c41"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": 2,
+              "since": 0,
+              "items": [
+                {
+                  "version": 2,
+                  "releasedAt": "2026-12-19T12:00:00.000Z",
+                  "key": "resale_secondhand.old_gmv",
+                  "change": "merged",
+                  "before": {
+                    "label": "Old GMV",
+                    "type": "money",
+                    "sensitivity": "standard"
+                  },
+                  "after": null,
+                  "mergedInto": "marketplace_seller.monthly_gmv_sold",
+                  "affectsOrg": false
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "version": 2,
+            "releasedAt": "2026-12-19T12:00:00.000Z",
+            "key": "marketplace_seller.monthly_gmv_sold",
+            "change": "reclassified",
+            "before": {
+              "sensitivity": "standard"
+            },
+            "after": {
+              "sensitivity": "sensitive"
+            },
+            "mergedInto": null,
+            "affectsOrg": true
+          },
+          {
+            "version": 2,
+            "releasedAt": "2026-12-19T12:00:00.000Z",
+            "key": "resale_secondhand.old_gmv",
+            "change": "merged",
+            "before": {
+              "label": "Old GMV",
+              "type": "money",
+              "sensitivity": "standard"
+            },
+            "after": null,
+            "mergedInto": "marketplace_seller.monthly_gmv_sold",
+            "affectsOrg": false
+          }
+        ]
+      },
+      {
+        "name": "aspects changes with a since past the latest release is the typed error 422 since_in_future",
+        "call": {
+          "op": "aspects.changes",
+          "since": 9
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/changes",
+              "query": {
+                "since": "9"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "since_in_future",
+              "message": "since is release 9, but the latest release is 2",
+              "fields": [
+                {
+                  "path": "query.since",
+                  "rule": "max:2",
+                  "message": "latest release is 2"
+                }
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "since_in_future"
+        }
+      }
+    ]
+  }
+}

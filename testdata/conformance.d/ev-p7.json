@@ -1,0 +1,51 @@
+{
+  "writeProof": {
+    "note": "Write proof (EV-23), browser and mobile SDKs. A property with writeProof visitor_token asks every public-key write to carry a visitor token the customer's backend minted for the anonymous id. The SDK takes a `visitorTokenProvider(anonymousId)` and sends its token as `X-Bivrotha-Visitor` on the batch request (as `vt` in the query on transports that cannot set a header). It calls the provider when it has no token, when the token has expired, and once after an answer with the code visitor_token_required or visitor_token_invalid, then sends the same batch again once; events whose retry is refused stay queued. `provider` lists the tokens the provider returns, one per call; `responses` the answers of the edge in order (a number is an empty body with that status, an object adds the JSON `error` code); `expect.requests` is the number of batch requests, `expect.visitorHeaders` the X-Bivrotha-Visitor value of each (null: absent), `expect.providerCalls` the calls of the provider, `expect.providerArgIsAnonymousId` that it was called with the client's anonymous id, `expect.queued` the number of requests one further flush makes once the edge accepts everything (1: the batch was kept, 0: it is gone). `writes` (default 1) is how many events are tracked and flushed one after the other.",
+    "sdks": ["js", "react-native", "swift", "kotlin", "flutter", "unity"],
+    "cases": [
+      {
+        "name": "the provider's token is sent as X-Bivrotha-Visitor on a write",
+        "provider": ["v1.99999999999.a"],
+        "responses": [202],
+        "expect": { "requests": 1, "visitorHeaders": ["v1.99999999999.a"], "providerCalls": 1, "providerArgIsAnonymousId": true, "queued": 0 }
+      },
+      {
+        "name": "401 visitor_token_required: the provider is called again and the batch is sent once more",
+        "provider": ["v1.99999999999.a", "v1.99999999999.b"],
+        "responses": [{ "status": 401, "error": "visitor_token_required" }, 202],
+        "expect": { "requests": 2, "visitorHeaders": ["v1.99999999999.a", "v1.99999999999.b"], "providerCalls": 2, "queued": 0 }
+      },
+      {
+        "name": "403 visitor_token_invalid renews the token the same way",
+        "provider": ["v1.99999999999.a", "v1.99999999999.b"],
+        "responses": [{ "status": 403, "error": "visitor_token_invalid" }, 202],
+        "expect": { "requests": 2, "visitorHeaders": ["v1.99999999999.a", "v1.99999999999.b"], "providerCalls": 2, "queued": 0 }
+      },
+      {
+        "name": "a refusal after the retry is not retried again and the events stay queued",
+        "provider": ["v1.99999999999.a", "v1.99999999999.b", "v1.99999999999.c"],
+        "responses": [{ "status": 401, "error": "visitor_token_required" }, { "status": 401, "error": "visitor_token_required" }],
+        "expect": { "requests": 2, "visitorHeaders": ["v1.99999999999.a", "v1.99999999999.b"], "providerCalls": 2, "queued": 1 }
+      },
+      {
+        "name": "another refusal (400 invalid_envelope) does not call the provider again",
+        "provider": ["v1.99999999999.a", "v1.99999999999.b"],
+        "responses": [{ "status": 400, "error": "invalid_envelope" }],
+        "expect": { "requests": 1, "visitorHeaders": ["v1.99999999999.a"], "providerCalls": 1, "queued": 0 }
+      },
+      {
+        "name": "a token that has expired is asked for again before the next write",
+        "provider": ["v1.1.old", "v1.99999999999.new"],
+        "responses": [202, 202],
+        "writes": 2,
+        "expect": { "requests": 2, "visitorHeaders": ["v1.1.old", "v1.99999999999.new"], "providerCalls": 2, "queued": 0 }
+      },
+      {
+        "name": "without a provider no header is sent",
+        "provider": null,
+        "responses": [202],
+        "expect": { "requests": 1, "visitorHeaders": [null], "providerCalls": 0, "queued": 0 }
+      }
+    ]
+  }
+}

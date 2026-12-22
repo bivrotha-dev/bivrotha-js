@@ -1,0 +1,126 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "complements sends the strategy, the anchor and the weights",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "complements",
+            "itemId": "T1",
+            "limit": 4,
+            "rules": {
+              "complements": {
+                "weights": {
+                  "price": 0.3
+                }
+              }
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "complements",
+            "itemId": "T1",
+            "limit": 4,
+            "rules": {
+              "complements": {
+                "weights": {
+                  "price": 0.3
+                }
+              }
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_5",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "complements",
+          "requestedStrategy": "complements",
+          "personalized": false,
+          "items": [
+            {
+              "id": "B1",
+              "score": 0.9
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_5",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "complements",
+          "requestedStrategy": "complements",
+          "personalized": false,
+          "items": [
+            {
+              "id": "B1",
+              "score": 0.9
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "management": {
+    "cases": [
+      {
+        "name": "catalog complements get reads the manual map and the learned pairs",
+        "call": {"op": "catalogs.complements.get", "catalog": "shop"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/catalogs/complements", "query": {"catalog": "shop"}},
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "map": {"Tops": ["Bottoms", "Shoes"]},
+              "learned": {"Tops": [{"category": "Bottoms", "score": 0.8, "support": 41}]},
+              "updatedAt": "2026-12-20T09:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "catalog": "shop",
+          "map": {"Tops": ["Bottoms", "Shoes"]},
+          "learned": {"Tops": [{"category": "Bottoms", "score": 0.8, "support": 41}]},
+          "updatedAt": "2026-12-20T09:00:00.000Z"
+        }
+      },
+      {
+        "name": "catalog complements put writes the map in merge mode",
+        "call": {"op": "catalogs.complements.put", "catalog": "shop", "map": {"Tops": ["Bottoms", "Shoes"], "Hats": null}, "mode": "merge"},
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/complements",
+              "body": {"catalog": "shop", "map": {"Tops": ["Bottoms", "Shoes"], "Hats": null}, "mode": "merge"}
+            },
+            "status": 200,
+            "response": {"catalog": "shop", "categories": 1, "complements": 2, "deleted": 1}
+          }
+        ],
+        "result": {"catalog": "shop", "categories": 1, "complements": 2, "deleted": 1}
+      },
+      {
+        "name": "catalog complements delete names the catalog and the category",
+        "call": {"op": "catalogs.complements.delete", "catalog": "shop", "category": "Tops"},
+        "exchanges": [
+          {
+            "request": {"method": "DELETE", "path": "/api/v1/catalogs/complements", "query": {"catalog": "shop", "category": "Tops"}},
+            "status": 200,
+            "response": {"catalog": "shop", "deleted": 2}
+          }
+        ],
+        "result": {"catalog": "shop", "deleted": 2}
+      }
+    ]
+  }
+}

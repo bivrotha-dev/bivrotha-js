@@ -1,0 +1,255 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects custom put replaces the org's own aspect and answers origin org",
+        "call": {
+          "op": "aspects.custom.put",
+          "key": "x.marketplaces_connected",
+          "aspect": {
+            "label": "Marketplaces connected",
+            "type": "integer",
+            "description": "How many marketplaces the seller has connected"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/custom/x.marketplaces_connected",
+              "query": {},
+              "body": {
+                "label": "Marketplaces connected",
+                "type": "integer",
+                "description": "How many marketplaces the seller has connected"
+              }
+            },
+            "status": 200,
+            "response": {
+              "key": "x.marketplaces_connected",
+              "domain": "x",
+              "origin": "org",
+              "label": "Marketplaces connected",
+              "description": "How many marketplaces the seller has connected",
+              "type": "integer",
+              "values": null,
+              "valueOrigin": null,
+              "unit": null,
+              "cardinality": "one",
+              "pii": "none",
+              "sensitivity": "standard",
+              "category": null,
+              "explicitConsent": false,
+              "sources": [
+                "observed"
+              ],
+              "halfLifeDays": null,
+              "purposes": [
+                "analytics",
+                "personalization_site",
+                "measurement"
+              ],
+              "aliases": [],
+              "valueAliases": null,
+              "inferable": true,
+              "enabled": true,
+              "filledBy": {
+                "mode": "sent"
+              },
+              "relations": [],
+              "standard": null,
+              "override": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "updatedAt": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "key": "x.marketplaces_connected",
+          "domain": "x",
+          "origin": "org",
+          "label": "Marketplaces connected",
+          "description": "How many marketplaces the seller has connected",
+          "type": "integer",
+          "values": null,
+          "valueOrigin": null,
+          "unit": null,
+          "cardinality": "one",
+          "pii": "none",
+          "sensitivity": "standard",
+          "category": null,
+          "explicitConsent": false,
+          "sources": [
+            "observed"
+          ],
+          "halfLifeDays": null,
+          "purposes": [
+            "analytics",
+            "personalization_site",
+            "measurement"
+          ],
+          "aliases": [],
+          "valueAliases": null,
+          "inferable": true,
+          "enabled": true,
+          "filledBy": {
+            "mode": "sent"
+          },
+          "relations": [],
+          "standard": null,
+          "override": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "updatedAt": "2026-12-19T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "aspects custom put outside the x namespace is a typed 422 invalid_aspect",
+        "call": {
+          "op": "aspects.custom.put",
+          "key": "demographics.age_band",
+          "aspect": {
+            "label": "Marketplaces connected",
+            "type": "integer",
+            "description": "How many marketplaces the seller has connected"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/custom/demographics.age_band",
+              "query": {},
+              "body": {
+                "label": "Marketplaces connected",
+                "type": "integer",
+                "description": "How many marketplaces the seller has connected"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "invalid_aspect",
+              "message": "path.key: an org's own aspect is named x.<name> (a-z, 0-9, _; 64 at most)",
+              "fields": [
+                {
+                  "path": "path.key",
+                  "rule": "namespace",
+                  "message": "an org's own aspect is named x.<name> (a-z, 0-9, _; 64 at most)"
+                }
+              ],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "invalid_aspect"
+        }
+      },
+      {
+        "name": "aspects list with origin org keeps only the org's own aspects",
+        "call": {
+          "op": "aspects.list",
+          "origin": "org"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects",
+              "query": {
+                "origin": "org"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "key": "x.marketplaces_connected",
+                  "domain": "x",
+                  "origin": "org",
+                  "label": "Marketplaces connected",
+                  "description": "How many marketplaces the seller has connected",
+                  "type": "integer",
+                  "values": null,
+                  "valueOrigin": null,
+                  "unit": null,
+                  "cardinality": "one",
+                  "pii": "none",
+                  "sensitivity": "standard",
+                  "category": null,
+                  "explicitConsent": false,
+                  "sources": [
+                    "observed"
+                  ],
+                  "halfLifeDays": null,
+                  "purposes": [
+                    "analytics",
+                    "personalization_site",
+                    "measurement"
+                  ],
+                  "aliases": [],
+                  "valueAliases": null,
+                  "inferable": true,
+                  "enabled": true,
+                  "filledBy": {
+                    "mode": "sent"
+                  },
+                  "relations": [],
+                  "standard": null,
+                  "override": null,
+                  "createdAt": "2026-12-19T10:00:00.000Z",
+                  "updatedAt": "2026-12-19T10:00:00.000Z"
+                }
+              ],
+              "total": 1,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "key": "x.marketplaces_connected",
+              "domain": "x",
+              "origin": "org",
+              "label": "Marketplaces connected",
+              "description": "How many marketplaces the seller has connected",
+              "type": "integer",
+              "values": null,
+              "valueOrigin": null,
+              "unit": null,
+              "cardinality": "one",
+              "pii": "none",
+              "sensitivity": "standard",
+              "category": null,
+              "explicitConsent": false,
+              "sources": [
+                "observed"
+              ],
+              "halfLifeDays": null,
+              "purposes": [
+                "analytics",
+                "personalization_site",
+                "measurement"
+              ],
+              "aliases": [],
+              "valueAliases": null,
+              "inferable": true,
+              "enabled": true,
+              "filledBy": {
+                "mode": "sent"
+              },
+              "relations": [],
+              "standard": null,
+              "override": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "updatedAt": "2026-12-19T10:00:00.000Z"
+            }
+          ],
+          "total": 1,
+          "nextCursor": null
+        }
+      }
+    ]
+  }
+}

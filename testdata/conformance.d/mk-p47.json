@@ -1,0 +1,113 @@
+{
+  "catalogAvailability": {
+    "cases": [
+      {
+        "name": "setAvailability posts the items with the catalog and returns the counts",
+        "call": {
+          "op": "catalog.setAvailability",
+          "catalog": "shop",
+          "items": [
+            {
+              "id": "i1",
+              "available": false
+            },
+            {
+              "id": "i2",
+              "available": true,
+              "stock": 4,
+              "channel": "market-b"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/catalogs/availability",
+              "body": {
+                "catalog": "shop",
+                "items": [
+                  {
+                    "id": "i1",
+                    "available": false
+                  },
+                  {
+                    "id": "i2",
+                    "available": true,
+                    "stock": 4,
+                    "channel": "market-b"
+                  }
+                ]
+              }
+            },
+            "response": {
+              "updated": 2,
+              "unknown": [
+                "ghost"
+              ],
+              "appliedAt": "2026-12-20T10:00:00Z"
+            },
+            "status": 200
+          }
+        ],
+        "result": {
+          "catalog": "shop",
+          "updated": 2,
+          "unknown": [
+            "ghost"
+          ],
+          "appliedAt": "2026-12-20T10:00:00Z"
+        }
+      },
+      {
+        "name": "putSignals sends the counts to the management route",
+        "call": {
+          "op": "catalog.putSignals",
+          "catalog": "shop",
+          "signals": [
+            {
+              "id": "i1",
+              "channel": "market-b",
+              "views": 500,
+              "saves": 20,
+              "asOf": "2026-12-20T00:00:00Z",
+              "semantics": "daily"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items/signals",
+              "body": {
+                "catalog": "shop",
+                "signals": [
+                  {
+                    "id": "i1",
+                    "channel": "market-b",
+                    "views": 500,
+                    "saves": 20,
+                    "asOf": "2026-12-20T00:00:00Z",
+                    "semantics": "daily"
+                  }
+                ]
+              }
+            },
+            "response": {
+              "catalog": "shop",
+              "stored": 1,
+              "unknown": []
+            },
+            "status": 200
+          }
+        ],
+        "result": {
+          "catalog": "shop",
+          "stored": 1,
+          "unknown": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "flagUsage": {
+    "note": "Usage counters (AJ-75), run by the SDK's own tests. Each case serves the flag `checkout` (variants control and b, everyone gets control) `evaluations` times with the `consent` purposes granted, then lets the flush run (the timer after a minute, or the SDK's flush). `expect.requests` is the number of POST /v1/flags/usage the edge saw and `expect.counts` the counters of the first one: {key, variant, n}, no subject and no attribute. At most 500 counters a request; at most one request a minute.",
+    "cases": [
+      {
+        "name": "two evaluations of one variant are sent as one counter",
+        "sdks": ["js", "node", "react-native"],
+        "consent": ["analytics", "personalization"],
+        "evaluations": 2,
+        "expect": { "requests": 1, "counts": [{ "key": "checkout", "variant": "control", "n": 2 }] }
+      },
+      {
+        "name": "a browser or app sends nothing without the analytics purpose",
+        "sdks": ["js", "react-native"],
+        "consent": ["personalization"],
+        "evaluations": 2,
+        "expect": { "requests": 0, "counts": [] }
+      },
+      {
+        "name": "a server SDK started with usage false sends nothing",
+        "sdks": ["node"],
+        "options": { "usage": false },
+        "consent": ["analytics", "personalization"],
+        "evaluations": 2,
+        "expect": { "requests": 0, "counts": [] }
+      },
+      {
+        "name": "nothing is sent when nothing was evaluated",
+        "sdks": ["js", "node", "react-native"],
+        "consent": ["analytics", "personalization"],
+        "evaluations": 0,
+        "expect": { "requests": 0, "counts": [] }
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "ingest": {
+    "cases": [
+      {
+        "name": "import effects query: the run's default goes on the URL, an event's own is on the event",
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "import",
+          "effects": "all",
+          "events": [
+            {
+              "event": "a",
+              "subject": {
+                "accountId": "u_1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "path": "/v1/import",
+          "query": "effects=all",
+          "subject": {
+            "accountId": "u_1"
+          }
+        },
+        "response": {
+          "accepted": 1,
+          "quarantined": 0,
+          "duplicate": 0,
+          "test": 0,
+          "rejected": 0,
+          "valid": 0,
+          "anonymous": 0,
+          "sampled": 0,
+          "overBudget": 0,
+          "dryRun": false,
+          "warnings": [],
+          "events": [
+            {
+              "index": 0,
+              "status": "accepted",
+              "lane": "backfill",
+              "effects": "all"
+            }
+          ],
+          "requestId": "req_1"
+        },
+        "result": {
+          "accepted": 1,
+          "skipped": 0
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "profileReads": {
+    "note": "PF-9, PF-7, PF-113. Reads of the profile document by a server SDK. Each case is a list of `calls` made in order against a fake edge: `op` is `profile` (one read, `opts` as the SDK takes them) or `profiles` (a batch of `count` subjects named s0, s1, ...; the fake edge answers every subject of a request). `respond` is what the fake edge answers to that call (`status`, `headers`, `body`; a batch is answered with one unknown profile per subject sent). `expect` lists, per call and in order, what the fake edge saw and what the SDK returned: `headerAbsent`/`headers` of the request, `query` of the request, `chunks` (the number of subjects in each request of a batch), `result` (matched against what the SDK returned) and `resultLength`. An SDK that does not hold documents between reads may skip the 304 case; nothing else is optional.",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "a repeat read is conditional and a 304 returns the document kept from the first read",
+        "calls": [
+          { "op": "profile", "subject": "a", "respond": { "status": 200, "headers": { "etag": "W/\"t1\"" }, "body": { "known": true, "etag": "W/\"t1\"", "subject": "a" } } },
+          { "op": "profile", "subject": "a", "respond": { "status": 304 } }
+        ],
+        "expect": [
+          { "headerAbsent": ["if-none-match"], "result": { "known": true, "subject": "a" } },
+          { "headers": { "if-none-match": "W/\"t1\"" }, "result": { "known": true, "subject": "a" } }
+        ]
+      },
+      {
+        "name": "a read with fresh true is never conditional",
+        "calls": [
+          { "op": "profile", "subject": "a", "respond": { "status": 200, "headers": { "etag": "W/\"t1\"" }, "body": { "known": true, "subject": "a" } } },
+          { "op": "profile", "subject": "a", "opts": { "fresh": true }, "respond": { "status": 200, "headers": { "etag": "W/\"t2\"" }, "body": { "known": true, "subject": "a", "changed": true } } }
+        ],
+        "expect": [
+          { "headerAbsent": ["if-none-match"] },
+          { "headerAbsent": ["if-none-match"], "result": { "changed": true } }
+        ]
+      },
+      {
+        "name": "afterEvent and waitMs are sent, the read is never conditional, and consistent comes back",
+        "calls": [
+          { "op": "profile", "subject": "a", "respond": { "status": 200, "headers": { "etag": "W/\"t1\"" }, "body": { "known": true, "subject": "a" } } },
+          { "op": "profile", "subject": "a", "opts": { "afterEvent": "0190a1b2-0000-7000-8000-000000000001", "waitMs": 800 }, "respond": { "status": 200, "body": { "known": true, "subject": "a", "consistent": true, "consistency": { "afterEvent": "0190a1b2-0000-7000-8000-000000000001", "status": "processed", "waitedMs": 120 } } } }
+        ],
+        "expect": [
+          { "headerAbsent": ["if-none-match"] },
+          { "headerAbsent": ["if-none-match"], "query": { "afterEvent": "0190a1b2-0000-7000-8000-000000000001", "waitMs": "800" }, "result": { "consistent": true } }
+        ]
+      },
+      {
+        "name": "a batch of cheap sections is chunked at 1,000 subjects and keeps the order",
+        "calls": [
+          { "op": "profiles", "count": 2300, "opts": { "include": ["segments", "consent"] } }
+        ],
+        "expect": [
+          { "chunks": [1000, 1000, 300], "resultLength": 2300 }
+        ]
+      },
+      {
+        "name": "a batch of any other section is chunked at 100 subjects",
+        "calls": [
+          { "op": "profiles", "count": 250, "opts": { "include": ["interests"] } }
+        ],
+        "expect": [
+          { "chunks": [100, 100, 50], "resultLength": 250 }
+        ]
+      },
+      {
+        "name": "a batch with explain is chunked at 25 subjects",
+        "calls": [
+          { "op": "profiles", "count": 60, "opts": { "include": ["segments"], "explain": true } }
+        ],
+        "expect": [
+          { "chunks": [25, 25, 10], "resultLength": 60 }
+        ]
+      }
+    ]
+  }
+}

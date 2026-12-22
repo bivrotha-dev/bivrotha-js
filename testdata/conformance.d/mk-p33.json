@@ -1,0 +1,172 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert sends kind, authenticity, riskScore and the audience visibility as given",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "t",
+          "items": [
+            {
+              "id": "drop-9",
+              "title": "Sneaker drop",
+              "kind": "drop",
+              "authenticity": "verified",
+              "riskScore": 0.1,
+              "visibleTo": [
+                "6f1c2a3e-1111-4222-8333-444455556666"
+              ],
+              "visibleFrom": {
+                "*": "2027-01-02T00:00:00Z"
+              },
+              "availableFrom": "2027-01-01T00:00:00Z"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "t",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "drop-9",
+                    "title": "Sneaker drop",
+                    "kind": "drop",
+                    "authenticity": "verified",
+                    "riskScore": 0.1,
+                    "visibleTo": [
+                      "6f1c2a3e-1111-4222-8333-444455556666"
+                    ],
+                    "visibleFrom": {
+                      "*": "2027-01-02T00:00:00Z"
+                    },
+                    "availableFrom": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "t",
+              "upserted": 1,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1
+        }
+      }
+    ]
+  },
+  "recommend": {
+    "cases": [
+      {
+        "name": "upcoming with kinds, startsWithinHours and a comparison filter passes through and the answer carries kind and ownerStatus",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "upcoming",
+            "filters": {
+              "kinds": [
+                "drop"
+              ],
+              "startsWithinHours": 48,
+              "includeFlagged": false,
+              "attributes": {
+                "riskScore": {
+                  "lt": 0.5
+                }
+              }
+            },
+            "fields": [
+              "title",
+              "kind",
+              "availableFrom",
+              "ownerStatus"
+            ],
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "upcoming",
+            "filters": {
+              "kinds": [
+                "drop"
+              ],
+              "startsWithinHours": 48,
+              "includeFlagged": false,
+              "attributes": {
+                "riskScore": {
+                  "lt": 0.5
+                }
+              }
+            },
+            "fields": [
+              "title",
+              "kind",
+              "availableFrom",
+              "ownerStatus"
+            ],
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "upcoming",
+          "personalized": false,
+          "items": [
+            {
+              "id": "drop-9",
+              "itemId": "drop-9",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Sneaker drop",
+              "kind": "drop",
+              "availableFrom": "2027-01-01T00:00:00Z",
+              "ownerStatus": "active",
+              "reason": {
+                "code": "upcoming",
+                "text": "Opens soon"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "upcoming",
+          "personalized": false,
+          "items": [
+            {
+              "id": "drop-9",
+              "itemId": "drop-9",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Sneaker drop",
+              "kind": "drop",
+              "availableFrom": "2027-01-01T00:00:00Z",
+              "ownerStatus": "active",
+              "reason": {
+                "code": "upcoming",
+                "text": "Opens soon"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

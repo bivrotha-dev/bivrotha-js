@@ -1,0 +1,124 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects types lists the closed value types",
+        "call": { "op": "aspects.types" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/aspects/types" },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "type": "ratio",
+                  "description": "A share or probability, always 0..1.",
+                  "jsonSchema": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "example": 0.42
+                },
+                {
+                  "type": "map",
+                  "description": "An object whose keys have one type and whose values have one type.",
+                  "jsonSchema": { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} },
+                  "example": { "levi": "32" }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "type": "ratio",
+              "description": "A share or probability, always 0..1.",
+              "jsonSchema": { "type": "number", "minimum": 0, "maximum": 1 },
+              "example": 0.42
+            },
+            {
+              "type": "map",
+              "description": "An object whose keys have one type and whose values have one type.",
+              "jsonSchema": { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} },
+              "example": { "levi": "32" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "aspects list with a type filter",
+        "call": { "op": "aspects.list", "type": "map,object", "limit": 2 },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects",
+              "query": { "type": "map,object", "limit": "2" }
+            },
+            "status": 200,
+            "response": { "version": 2, "items": [], "total": 0, "nextCursor": null }
+          }
+        ],
+        "result": { "version": 2, "items": [], "total": 0, "nextCursor": null }
+      },
+      {
+        "name": "aspects get with depth, types and minWeight",
+        "call": {
+          "op": "aspects.get",
+          "key": "predictions_scores.churn_probability",
+          "depth": 2,
+          "types": "correlates_with,derived_from",
+          "minWeight": 0.4
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/predictions_scores.churn_probability",
+              "query": { "depth": "2", "types": "correlates_with,derived_from", "minWeight": "0.4" }
+            },
+            "status": 200,
+            "response": {
+              "key": "predictions_scores.churn_probability",
+              "type": "ratio",
+              "range": [0, 1],
+              "relations": {
+                "out": [{ "type": "correlates_with", "to": "lifecycle_rfm.churn_risk", "weight": 0.62, "origin": "hand", "rule": null }],
+                "in": []
+              },
+              "graph": { "nodes": [], "edges": [], "truncated": false }
+            }
+          }
+        ],
+        "result": {
+          "key": "predictions_scores.churn_probability",
+          "type": "ratio",
+          "range": [0, 1],
+          "relations": {
+            "out": [{ "type": "correlates_with", "to": "lifecycle_rfm.churn_risk", "weight": 0.62, "origin": "hand", "rule": null }],
+            "in": []
+          },
+          "graph": { "nodes": [], "edges": [], "truncated": false }
+        }
+      },
+      {
+        "name": "aspects get with a depth of 3 is the typed error 400 invalid_request",
+        "call": { "op": "aspects.get", "key": "predictions_scores.churn_probability", "depth": 3 },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/predictions_scores.churn_probability",
+              "query": { "depth": "3" }
+            },
+            "status": 400,
+            "response": {
+              "error": "invalid_request",
+              "message": "depth must be the integer 1 or 2",
+              "fields": [{ "path": "query.depth", "rule": "between:1,2", "message": "depth must be the integer 1 or 2" }]
+            }
+          }
+        ],
+        "error": { "status": 400, "code": "invalid_request" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a sandbox seed posts the property and the scenario and answers the job with its estimate",
+        "call": {
+          "op": "sandbox.seed",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "scenario": "marketplace",
+          "subjects": 500,
+          "days": 30
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/sandbox/seed",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              },
+              "body": {
+                "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+                "scenario": "marketplace",
+                "subjects": 500,
+                "days": 30
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0197e0a0-7b22-7c3e-9d2f-3b6a4c8e1f30",
+              "status": "queued",
+              "estimate": {
+                "events": 16526,
+                "subjects": 500
+              }
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0197e0a0-7b22-7c3e-9d2f-3b6a4c8e1f30",
+          "status": "queued",
+          "estimate": {
+            "events": 16526,
+            "subjects": 500
+          }
+        }
+      },
+      {
+        "name": "a sandbox clear deletes the seed of the property",
+        "call": {
+          "op": "sandbox.clear",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/sandbox/seed",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21"
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0197e0a0-7b22-7c3e-9d2f-3b6a4c8e1f31",
+              "status": "queued"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0197e0a0-7b22-7c3e-9d2f-3b6a4c8e1f31",
+          "status": "queued"
+        }
+      }
+    ]
+  }
+}

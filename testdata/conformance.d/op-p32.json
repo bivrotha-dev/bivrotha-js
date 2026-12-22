@@ -1,0 +1,37 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a member's tokens are listed as metadata and one is ended for the org",
+        "call": {"op": "members.tokens", "userId": "5b0f3d8e-2a4c-4f7e-9d1b-6c3a8e1f2b40", "orgId": "9c1d7a52-0e3b-4a68-b5f4-1d2e3c4b5a60", "revoke": "0c7e1a94-3b5d-4e82-a1f6-7d8c9b0a1e23"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/users/5b0f3d8e-2a4c-4f7e-9d1b-6c3a8e1f2b40/tokens", "query": {"orgId": "9c1d7a52-0e3b-4a68-b5f4-1d2e3c4b5a60"}},
+            "status": 200,
+            "response": [
+              {"id": "0c7e1a94-3b5d-4e82-a1f6-7d8c9b0a1e23", "name": "ci", "readOnly": false, "scopes": ["keys:write"], "agent": null, "createdAt": "2026-12-01T10:00:00Z", "expiresAt": "2027-03-01T10:00:00Z", "lastUsedAt": "2026-12-18T08:30:00Z", "lastUsedIp": "203.0.113.7"}
+            ]
+          },
+          {
+            "request": {"method": "DELETE", "path": "/api/v1/users/5b0f3d8e-2a4c-4f7e-9d1b-6c3a8e1f2b40/tokens/0c7e1a94-3b5d-4e82-a1f6-7d8c9b0a1e23", "query": {"orgId": "9c1d7a52-0e3b-4a68-b5f4-1d2e3c4b5a60"}},
+            "status": 204,
+            "response": null
+          }
+        ],
+        "result": null
+      },
+      {
+        "name": "removing a member answers the removal summary",
+        "call": {"op": "members.remove", "userId": "5b0f3d8e-2a4c-4f7e-9d1b-6c3a8e1f2b40", "orgId": "9c1d7a52-0e3b-4a68-b5f4-1d2e3c4b5a60"},
+        "exchanges": [
+          {
+            "request": {"method": "DELETE", "path": "/api/v1/users/5b0f3d8e-2a4c-4f7e-9d1b-6c3a8e1f2b40", "query": {"orgId": "9c1d7a52-0e3b-4a68-b5f4-1d2e3c4b5a60"}},
+            "status": 200,
+            "response": {"removed": true, "revokedTokens": 2, "revokedSessions": 1, "cancelledApprovals": 0, "reassigned": {"reports": 3, "dashboards": 1, "monitors": 0, "to": "7a2b4c6d-8e0f-4a1b-9c3d-5e7f9a1b3c5d"}, "shareLinksKept": 1}
+          }
+        ],
+        "result": {"removed": true, "revokedTokens": 2, "revokedSessions": 1, "cancelledApprovals": 0, "reassigned": {"reports": 3, "dashboards": 1, "monitors": 0, "to": "7a2b4c6d-8e0f-4a1b-9c3d-5e7f9a1b3c5d"}, "shareLinksKept": 1}
+      }
+    ]
+  }
+}

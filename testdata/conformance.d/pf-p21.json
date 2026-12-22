@@ -1,0 +1,40 @@
+{
+  "profileLimitWarning": {
+    "note": "Profile limit warnings (PF-112), every SDK that reads a receipt. `warnings` is the `warnings` array of a receipt; `expect` is what profileLimitsOf(warnings) returns, in order, each limit once. A warning counts only when its rule is `profile.limit_reached:<limit>`. `scope` is `browser` (sdk/js, sdk/react-native) or `server` (sdk/node).",
+    "cases": [
+      {
+        "name": "browser: a receipt warning at the traits cap names the limit",
+        "scope": "browser",
+        "warnings": [
+          { "path": "subject", "rule": "profile.limit_reached:traits_per_profile" },
+          { "path": "eventName", "rule": "unknown_field" }
+        ],
+        "expect": ["traits_per_profile"]
+      },
+      {
+        "name": "browser: the same limit twice is listed once",
+        "scope": "browser",
+        "warnings": [
+          { "path": "subject", "rule": "profile.limit_reached:groups_per_person" },
+          { "path": "subject", "rule": "profile.limit_reached:groups_per_person" }
+        ],
+        "expect": ["groups_per_person"]
+      },
+      {
+        "name": "server: a receipt warning at the traits cap names the limit",
+        "scope": "server",
+        "warnings": [
+          { "path": "subject", "rule": "profile.limit_reached:traits_per_profile" },
+          { "path": "eventName", "rule": "unknown_field" }
+        ],
+        "expect": ["traits_per_profile"]
+      },
+      {
+        "name": "server: a receipt without a profile warning lists nothing",
+        "scope": "server",
+        "warnings": [{ "path": "eventName", "rule": "unknown_field" }],
+        "expect": []
+      }
+    ]
+  }
+}

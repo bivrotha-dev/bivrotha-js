@@ -1,0 +1,30 @@
+{
+  "server": {
+    "cases": [
+      {
+        "name": "an item event keeps its catalog attribute",
+        "consent": ["analytics"],
+        "responses": [200],
+        "calls": [
+          {
+            "op": "track",
+            "event": "item_viewed",
+            "props": { "itemId": "42", "catalog": "shop" },
+            "subject": { "accountId": "u" },
+            "purpose": "analytics"
+          }
+        ],
+        "requests": 1,
+        "path": "/v1/events",
+        "live": true,
+        "uuidv7": true,
+        "body": {
+          "eventName": "item_viewed",
+          "subject": { "accountId": "u" },
+          "attributes": { "itemId": "42", "catalog": "shop" },
+          "purposes": ["PURPOSE_ANALYTICS"]
+        }
+      }
+    ]
+  }
+}

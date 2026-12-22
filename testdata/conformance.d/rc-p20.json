@@ -1,0 +1,263 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "recommend bulk create queues a run and answers id, status queued and total",
+        "call": {
+          "op": "recommend.bulk.create",
+          "request": {
+            "catalog": "shop",
+            "limit": 5
+          },
+          "subjects": [
+            "a",
+            "b",
+            "c"
+          ],
+          "skipNonPersonal": true,
+          "idempotencyKey": "wk-51"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/recommend/bulk",
+              "query": {},
+              "body": {
+                "request": {
+                  "catalog": "shop",
+                  "limit": 5
+                },
+                "subjects": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "skipNonPersonal": true,
+                "idempotencyKey": "wk-51"
+              }
+            },
+            "status": 202,
+            "response": {
+              "id": "run1",
+              "status": "queued",
+              "total": 3
+            }
+          }
+        ],
+        "result": {
+          "id": "run1",
+          "status": "queued",
+          "total": 3
+        }
+      },
+      {
+        "name": "recommend bulk get of a done run carries resultUrl, resultExpiresAt and the counts",
+        "call": {
+          "op": "recommend.bulk.get",
+          "id": "run1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/recommend/bulk/run1",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "id": "run1",
+              "status": "done",
+              "total": 3,
+              "done": 2,
+              "skipped": 1,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:01.000Z",
+              "finishedAt": "2026-12-19T10:00:09.000Z",
+              "resultUrl": "https://app/api/v1/recommend/bulk/run1/results?orgId=o1&exp=1798000000&sig=aa",
+              "resultExpiresAt": "2026-12-26T10:00:09.000Z",
+              "pushedAt": null,
+              "pushError": null
+            }
+          }
+        ],
+        "result": {
+          "id": "run1",
+          "status": "done",
+          "total": 3,
+          "done": 2,
+          "skipped": 1,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": "2026-12-19T10:00:01.000Z",
+          "finishedAt": "2026-12-19T10:00:09.000Z",
+          "resultUrl": "https://app/api/v1/recommend/bulk/run1/results?orgId=o1&exp=1798000000&sig=aa",
+          "resultExpiresAt": "2026-12-26T10:00:09.000Z",
+          "pushedAt": null,
+          "pushError": null
+        }
+      },
+      {
+        "name": "recommend bulk list pages the runs without a resultUrl",
+        "call": {
+          "op": "recommend.bulk.list",
+          "limit": 1
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/recommend/bulk",
+              "query": {
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "run1",
+                  "status": "queued",
+                  "total": 3,
+                  "done": 0,
+                  "skipped": 0,
+                  "error": null,
+                  "createdAt": "2026-12-19T10:00:00.000Z",
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "resultUrl": null,
+                  "resultExpiresAt": null,
+                  "pushedAt": null,
+                  "pushError": null
+                }
+              ],
+              "total": 2,
+              "nextCursor": "Yz1"
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "run1",
+              "status": "queued",
+              "total": 3,
+              "done": 0,
+              "skipped": 0,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null,
+              "resultUrl": null,
+              "resultExpiresAt": null,
+              "pushedAt": null,
+              "pushError": null
+            }
+          ],
+          "total": 2,
+          "nextCursor": "Yz1"
+        }
+      },
+      {
+        "name": "recommend bulk cancel stops a queued run",
+        "call": {
+          "op": "recommend.bulk.cancel",
+          "id": "run1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/recommend/bulk/run1",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "id": "run1",
+              "status": "cancelled",
+              "total": 3,
+              "done": 0,
+              "skipped": 0,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": "2026-12-19T10:00:02.000Z",
+              "resultUrl": null,
+              "resultExpiresAt": null,
+              "pushedAt": null,
+              "pushError": null
+            }
+          }
+        ],
+        "result": {
+          "id": "run1",
+          "status": "cancelled",
+          "total": 3,
+          "done": 0,
+          "skipped": 0,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": "2026-12-19T10:00:02.000Z",
+          "resultUrl": null,
+          "resultExpiresAt": null,
+          "pushedAt": null,
+          "pushError": null
+        }
+      },
+      {
+        "name": "recommend bulk download of a link with a bad or expired signature is a 403",
+        "call": {
+          "op": "recommend.bulk.download",
+          "id": "run1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/recommend/bulk/run1",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "id": "run1",
+              "status": "done",
+              "total": 3,
+              "done": 2,
+              "skipped": 1,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:01.000Z",
+              "finishedAt": "2026-12-19T10:00:09.000Z",
+              "resultUrl": "https://app/api/v1/recommend/bulk/run1/results?orgId=o1&exp=1798000000&sig=aa",
+              "resultExpiresAt": "2026-12-26T10:00:09.000Z",
+              "pushedAt": null,
+              "pushError": null
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/recommend/bulk/run1/results",
+              "query": {
+                "orgId": "o1",
+                "exp": "1798000000",
+                "sig": "aa"
+              }
+            },
+            "status": 403,
+            "response": {
+              "error": "forbidden",
+              "message": "this link is not valid or has expired; ask for a new one"
+            }
+          }
+        ],
+        "error": {
+          "status": 403,
+          "code": "http_403"
+        }
+      }
+    ]
+  }
+}

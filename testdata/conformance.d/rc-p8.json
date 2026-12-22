@@ -1,0 +1,184 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert sends groupId, images, the window and translations as given",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "t",
+          "items": [
+            {
+              "id": "shoe-42",
+              "title": "Trail shoe",
+              "groupId": "shoe",
+              "size": "42",
+              "image": "https://x.test/a.jpg",
+              "images": [
+                "https://x.test/a.jpg",
+                "https://x.test/b.jpg"
+              ],
+              "imageWidth": 800,
+              "imageHeight": 600,
+              "availableFrom": "2027-01-01T00:00:00Z",
+              "availableUntil": "2027-02-01T00:00:00Z",
+              "translations": {
+                "es": {
+                  "title": "Zapatilla de monte"
+                }
+              }
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "t",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "shoe-42",
+                    "title": "Trail shoe",
+                    "groupId": "shoe",
+                    "size": "42",
+                    "image": "https://x.test/a.jpg",
+                    "images": [
+                      "https://x.test/a.jpg",
+                      "https://x.test/b.jpg"
+                    ],
+                    "imageWidth": 800,
+                    "imageHeight": 600,
+                    "availableFrom": "2027-01-01T00:00:00Z",
+                    "availableUntil": "2027-02-01T00:00:00Z",
+                    "translations": {
+                      "es": {
+                        "title": "Zapatilla de monte"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "t",
+              "upserted": 1,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1
+        }
+      }
+    ]
+  },
+  "recommend": {
+    "cases": [
+      {
+        "name": "ending_soon with locale and rules.collapse passes through and the answer carries the item fields",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "ending_soon",
+            "locale": "es",
+            "rules": {
+              "collapse": "groupId"
+            },
+            "fields": [
+              "title",
+              "images",
+              "imageWidth",
+              "imageHeight",
+              "groupId",
+              "availableUntil"
+            ],
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "ending_soon",
+            "locale": "es",
+            "rules": {
+              "collapse": "groupId"
+            },
+            "fields": [
+              "title",
+              "images",
+              "imageWidth",
+              "imageHeight",
+              "groupId",
+              "availableUntil"
+            ],
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "ending_soon",
+          "personalized": false,
+          "items": [
+            {
+              "id": "shoe-42",
+              "itemId": "shoe-42",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Zapatilla de monte",
+              "locale": "es",
+              "images": [
+                "https://x.test/a.jpg",
+                "https://x.test/b.jpg"
+              ],
+              "imageWidth": 800,
+              "imageHeight": 600,
+              "groupId": "shoe",
+              "availableUntil": "2027-02-01T00:00:00Z",
+              "reason": {
+                "code": "ending_soon",
+                "text": "Ending soon"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "ending_soon",
+          "personalized": false,
+          "items": [
+            {
+              "id": "shoe-42",
+              "itemId": "shoe-42",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Zapatilla de monte",
+              "locale": "es",
+              "images": [
+                "https://x.test/a.jpg",
+                "https://x.test/b.jpg"
+              ],
+              "imageWidth": 800,
+              "imageHeight": 600,
+              "groupId": "shoe",
+              "availableUntil": "2027-02-01T00:00:00Z",
+              "reason": {
+                "code": "ending_soon",
+                "text": "Ending soon"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

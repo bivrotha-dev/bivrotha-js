@@ -1,0 +1,144 @@
+{
+  "listEnvelope": {
+    "note": "One list envelope for every list response (DX-87), server SDKs with a management client (node `admin.flags.list(propertyId)`; the other server SDKs when they add the symbol). Op list {path, query?}: the SDK's list call of /api/v1<path>. Each exchange has the `request` (method, path, query), the `accept` header the request must carry (the envelope media type first, plain JSON second) and the `status` and `response` of the fake management API. The SDK returns the items of every page: it follows `nextCursor` (sent back as the `cursor` query parameter, the other parameters kept) until it is null, and returns a bare array answer as it is (a server that predates the envelope). `result` is the list returned.",
+    "cases": [
+      {
+        "name": "list envelope: a list call asks for the envelope and returns its items",
+        "call": {
+          "op": "list",
+          "path": "/flags",
+          "query": {
+            "propertyId": "p1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/flags",
+              "query": {
+                "propertyId": "p1"
+              }
+            },
+            "accept": "application/vnd.bivrotha.list+json, application/json;q=0.9",
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "key": "a"
+                },
+                {
+                  "key": "b"
+                }
+              ],
+              "total": 2,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "key": "a"
+          },
+          {
+            "key": "b"
+          }
+        ]
+      },
+      {
+        "name": "list envelope: every page is read, following nextCursor",
+        "call": {
+          "op": "list",
+          "path": "/flags",
+          "query": {
+            "propertyId": "p1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/flags",
+              "query": {
+                "propertyId": "p1"
+              }
+            },
+            "accept": "application/vnd.bivrotha.list+json, application/json;q=0.9",
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "key": "a"
+                }
+              ],
+              "total": 2,
+              "nextCursor": "c1"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/flags",
+              "query": {
+                "propertyId": "p1",
+                "cursor": "c1"
+              }
+            },
+            "accept": "application/vnd.bivrotha.list+json, application/json;q=0.9",
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "key": "b"
+                }
+              ],
+              "total": 2,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "key": "a"
+          },
+          {
+            "key": "b"
+          }
+        ]
+      },
+      {
+        "name": "list envelope: a server that answers a bare array is read as before",
+        "call": {
+          "op": "list",
+          "path": "/flags",
+          "query": {
+            "propertyId": "p1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/flags",
+              "query": {
+                "propertyId": "p1"
+              }
+            },
+            "accept": "application/vnd.bivrotha.list+json, application/json;q=0.9",
+            "status": 200,
+            "response": [
+              {
+                "key": "a"
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "key": "a"
+          }
+        ]
+      }
+    ]
+  }
+}

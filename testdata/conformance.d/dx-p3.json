@@ -1,0 +1,48 @@
+{
+  "featureGlob": {
+    "note": "Feature-key globs (DX-5). One rule everywhere: `*` matches any run of characters, including `/`, `.` and `:`, and nothing else is special (`?` and `[` are ordinary characters). The edge (network/internal/edge globMatch) and every SDK-side matcher run these vectors: `matches` is whether `pattern` matches `key`. Feature keys are `events`, `sessions`, `intent`, `lifecycle` and `affinity:<taxonomy node>`.",
+    "cases": [
+      { "name": "affinity star matches a node", "pattern": "affinity:*", "key": "affinity:commerce.fashion", "matches": true },
+      { "name": "affinity star matches a node with a slash", "pattern": "affinity:*", "key": "affinity:a/b", "matches": true },
+      { "name": "affinity star matches the empty rest", "pattern": "affinity:*", "key": "affinity:", "matches": true },
+      { "name": "prefix star matches", "pattern": "aff*", "key": "affinity:commerce.fashion", "matches": true },
+      { "name": "dot is not the separator", "pattern": "affinity.*", "key": "affinity:commerce.fashion", "matches": false },
+      { "name": "the old interest prefix matches nothing", "pattern": "interest.*", "key": "affinity:commerce.fashion", "matches": false },
+      { "name": "exact key", "pattern": "intent", "key": "intent", "matches": true },
+      { "name": "exact key is not a prefix", "pattern": "intent", "key": "intents", "matches": false },
+      { "name": "star alone matches every key", "pattern": "*", "key": "lifecycle", "matches": true },
+      { "name": "star in the middle", "pattern": "*:commerce.*", "key": "affinity:commerce.fashion", "matches": true },
+      { "name": "two stars keep their order", "pattern": "a*b*c", "key": "acb", "matches": false },
+      { "name": "question mark is an ordinary character", "pattern": "a?c", "key": "abc", "matches": false },
+      { "name": "bracket is an ordinary character", "pattern": "[ab]", "key": "a", "matches": false }
+    ]
+  },
+  "credentialPrefix": {
+    "note": "Credential kind by prefix (DX-11): bvp_ public property key, bvk_ secret property key, bvpat_ management token. `client` is where the credential is given: `browser` = a client SDK's propertyKey (js, react, next, vue, svelte, widgets, gtm, react-native, swift, kotlin, flutter, unity), `server` = a server SDK's apiKey, `management` = an Admin/CLI/MCP/Terraform token. `throws` is the error code the SDK raises at construction; `warnings` is the number of warnings logged once at construction (default 0), and `warning` the text each contains. No message ever holds the key. Only the four management clients that take a bearer token exist: node Admin, the CLI, the MCP server and Terraform (the other SDKs have no management client; the Go SDK's admin client uses OAuth client credentials). Swift's initializer does not throw, so it reports `secret_key_in_client` from its first call instead. An OAuth access token (no bvpat_ prefix) is accepted by a management client without a warning.",
+    "cases": [
+      { "name": "client refuses a secret key", "client": "browser", "key": "bvk_x", "throws": "secret_key_in_client" },
+      { "name": "client refuses a management token", "client": "browser", "key": "bvpat_x", "throws": "secret_key_in_client" },
+      { "name": "client warns once about a foreign prefix and still initialises", "client": "browser", "key": "pk_live_x", "warnings": 1, "warning": "propertyKey should start with bvp_" },
+      { "name": "client accepts a public key", "client": "browser", "key": "bvp_x", "warnings": 0 },
+      { "name": "server warns once when given a public key", "client": "server", "key": "bvp_x", "warnings": 1, "warning": "expected a bvk_ secret key" },
+      { "name": "server accepts a secret key", "client": "server", "key": "bvk_x", "warnings": 0 },
+      { "name": "management refuses a secret key", "client": "management", "key": "bvk_x", "throws": "not_a_management_token" },
+      { "name": "management refuses a public key", "client": "management", "key": "bvp_x", "throws": "not_a_management_token" },
+      { "name": "management accepts a management token", "client": "management", "key": "bvpat_x", "warnings": 0 },
+      { "name": "management accepts an OAuth access token without a warning", "client": "management", "key": "eyJhbGciOi.x.y", "warnings": 0 }
+    ]
+  },
+  "cookies": {
+    "note": "Cookie names (DX-4). The browser SDK writes `bvr_aid` (anonymous id, with storage \"cookie\") and `bvr_consent` (init option consentCookie: granted purposes as short names, comma separated, e.g. `analytics,personalization`; removed when none is granted; `bvr_<name>_aid` / `bvr_<name>_consent` for a named instance). Server SDK request helpers (node middleware, py, go, ruby, php) read these two names by default, and the old names `bv_aid` / `bv_consent` only as a fallback when the option is not set and the new name is absent. Each case: the request `cookie` header and the `consent` (purposes in order) and `anonymousId` the helper derives with default options.",
+    "names": { "anonymousId": "bvr_aid", "consent": "bvr_consent", "legacyAnonymousId": "bv_aid", "legacyConsent": "bv_consent" },
+    "cases": [
+      { "name": "new names", "cookie": "bvr_consent=analytics; bvr_aid=a1", "consent": ["analytics"], "anonymousId": "a1" },
+      { "name": "several purposes, comma readable", "cookie": "bvr_aid=a1; bvr_consent=analytics,personalization", "consent": ["analytics", "personalization"], "anonymousId": "a1" },
+      { "name": "several purposes, comma encoded", "cookie": "bvr_aid=a1; bvr_consent=analytics%2Cpersonalization", "consent": ["analytics", "personalization"], "anonymousId": "a1" },
+      { "name": "old names still work", "cookie": "bv_consent=analytics; bv_aid=old", "consent": ["analytics"], "anonymousId": "old" },
+      { "name": "new names win over old", "cookie": "bv_consent=advertising; bv_aid=old; bvr_consent=analytics; bvr_aid=new", "consent": ["analytics"], "anonymousId": "new" },
+      { "name": "no cookie, no consent", "cookie": "", "consent": [], "anonymousId": null },
+      { "name": "unknown purposes are dropped", "cookie": "bvr_consent=analytics,bogus", "consent": ["analytics"], "anonymousId": null }
+    ]
+  }
+}

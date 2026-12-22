@@ -1,0 +1,65 @@
+{
+  "groupProfile": {
+    "note": "MK-4. A server SDK reads a group with getGroup; the answer carries the group's own `profile` block next to the member `rollup`. Each case runs one call against a fake edge that answers the given body; `expect` is matched against the one request the fake edge saw and the call's result.",
+    "cases": [
+      {
+        "name": "getGroup reads the group by id and purpose and returns its own profile",
+        "call": {
+          "op": "getGroup",
+          "group": "store a",
+          "purpose": "analytics"
+        },
+        "reply": {
+          "groupId": "store a",
+          "known": true,
+          "profile": {
+            "computed": {
+              "crossposts_30d": 3
+            },
+            "audiences": [
+              {
+                "id": "a1",
+                "name": "busy stores"
+              }
+            ],
+            "predictions": [],
+            "interests": []
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/groups/store%20a",
+          "query": {
+            "purpose": "analytics"
+          },
+          "result": {
+            "profile": {
+              "computed": {
+                "crossposts_30d": 3
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "a group with no state of its own answers a null profile",
+        "call": {
+          "op": "getGroup",
+          "group": "new"
+        },
+        "reply": {
+          "groupId": "new",
+          "known": false,
+          "profile": null
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/groups/new",
+          "result": {
+            "profile": null
+          }
+        }
+      }
+    ]
+  }
+}

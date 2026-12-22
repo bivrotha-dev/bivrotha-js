@@ -1,0 +1,72 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "reason.level and signalLevel come back, productKey on the item",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "viewed_together",
+            "itemId": "A1",
+            "limit": 5
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "viewed_together",
+            "itemId": "A1",
+            "limit": 5
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "viewed_together",
+          "personalized": false,
+          "signalLevel": "product",
+          "items": [
+            {
+              "id": "B2",
+              "itemId": "B2",
+              "score": 0.6,
+              "productKey": "sku-B",
+              "reason": {
+                "code": "viewed_together",
+                "text": "People who viewed A1 also viewed this",
+                "itemId": "A1",
+                "level": "product"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "viewed_together",
+          "personalized": false,
+          "signalLevel": "product",
+          "items": [
+            {
+              "id": "B2",
+              "itemId": "B2",
+              "score": 0.6,
+              "productKey": "sku-B",
+              "reason": {
+                "code": "viewed_together",
+                "text": "People who viewed A1 also viewed this",
+                "itemId": "A1",
+                "level": "product"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

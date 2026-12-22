@@ -1,0 +1,39 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "preview sends the items and answers the mapping with its reasons",
+        "call": {"op": "catalog.preview", "items": [{"id": "p1", "title": "Charizard holo", "category": "Trading Cards > Pokemon"}]},
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/catalogs/items/preview",
+              "body": {"items": [{"id": "p1", "title": "Charizard holo", "category": "Trading Cards > Pokemon"}]}
+            },
+            "status": 200,
+            "response": {"items": [{"id": "p1", "taxonomy": {"commerce.collectibles.trading_cards.collectible_card_games": 1}, "taxonomySource": "mapped", "unmapped": false, "matches": []}]}
+          }
+        ],
+        "result": {"items": [{"id": "p1", "taxonomy": {"commerce.collectibles.trading_cards.collectible_card_games": 1}, "taxonomySource": "mapped", "unmapped": false, "matches": []}]}
+      },
+      {
+        "name": "remap follows nextCursor until the catalog is done and adds the pages up",
+        "call": {"op": "catalog.remap", "catalog": "shop", "limit": 2},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/catalogs/remap", "body": {"catalog": "shop", "limit": 2}},
+            "status": 200,
+            "response": {"remapped": 2, "changed": 1, "nextCursor": "Yg"}
+          },
+          {
+            "request": {"method": "POST", "path": "/api/v1/catalogs/remap", "body": {"catalog": "shop", "limit": 2, "cursor": "Yg"}},
+            "status": 200,
+            "response": {"remapped": 1, "changed": 0, "nextCursor": null}
+          }
+        ],
+        "result": {"catalog": "shop", "remapped": 3, "changed": 1}
+      }
+    ]
+  }
+}

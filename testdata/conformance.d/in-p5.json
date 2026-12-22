@@ -1,0 +1,117 @@
+{
+  "destinationResume": {
+    "note": "IN-17. A server SDK resumes a paused destination (destinations.resume in node): POST /api/v1/destinations/{id}/resume with no body; the answer is the destination with its new health, returned as it is. The id is percent-encoded in the path.",
+    "cases": [
+      {
+        "name": "resume posts to the destination's resume route",
+        "call": {
+          "op": "destinations.resume",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/resume",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "id": "d1",
+            "name": "orders",
+            "enabled": true,
+            "health": {
+              "state": "ok",
+              "since": "2026-12-19T12:00:00.000Z",
+              "consecutiveFailures": 0,
+              "lastError": "",
+              "lastErrorStatus": null,
+              "lastErrorAt": null,
+              "paused": false,
+              "pausedAt": null,
+              "pauseReason": null,
+              "pausedUntil": null,
+              "failingAfter": 20,
+              "pauseAfter": 200,
+              "degradedRate": 0.05
+            }
+          }
+        },
+        "result": {
+          "id": "d1",
+          "name": "orders",
+          "enabled": true,
+          "health": {
+            "state": "ok",
+            "since": "2026-12-19T12:00:00.000Z",
+            "consecutiveFailures": 0,
+            "lastError": "",
+            "lastErrorStatus": null,
+            "lastErrorAt": null,
+            "paused": false,
+            "pausedAt": null,
+            "pauseReason": null,
+            "pausedUntil": null,
+            "failingAfter": 20,
+            "pauseAfter": 200,
+            "degradedRate": 0.05
+          }
+        }
+      },
+      {
+        "name": "the id is percent-encoded",
+        "call": {
+          "op": "destinations.resume",
+          "id": "a b"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/a%20b/resume",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "id": "d1",
+            "name": "orders",
+            "enabled": true,
+            "health": {
+              "state": "ok",
+              "since": "2026-12-19T12:00:00.000Z",
+              "consecutiveFailures": 0,
+              "lastError": "",
+              "lastErrorStatus": null,
+              "lastErrorAt": null,
+              "paused": false,
+              "pausedAt": null,
+              "pauseReason": null,
+              "pausedUntil": null,
+              "failingAfter": 20,
+              "pauseAfter": 200,
+              "degradedRate": 0.05
+            }
+          }
+        },
+        "result": {
+          "id": "d1",
+          "name": "orders",
+          "enabled": true,
+          "health": {
+            "state": "ok",
+            "since": "2026-12-19T12:00:00.000Z",
+            "consecutiveFailures": 0,
+            "lastError": "",
+            "lastErrorStatus": null,
+            "lastErrorAt": null,
+            "paused": false,
+            "pausedAt": null,
+            "pauseReason": null,
+            "pausedUntil": null,
+            "failingAfter": 20,
+            "pauseAfter": 200,
+            "degradedRate": 0.05
+          }
+        }
+      }
+    ]
+  }
+}

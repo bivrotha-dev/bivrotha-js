@@ -1,7 +1,7 @@
 // The visitorTokens section of sdk/conformance.json (CS-79): the retry on a refused token and the
 // revoke that reset() sends.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
 import type { ConsentStatus } from "../../src/core/types";

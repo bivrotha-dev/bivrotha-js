@@ -1,0 +1,72 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "alert kinds list reads the public catalog without a body",
+        "call": {
+          "op": "alertKinds.list"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/observability/alert-kinds",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "kinds": [
+                {
+                  "kind": "key_unused",
+                  "severity": "info",
+                  "scope": "org",
+                  "category": "security",
+                  "description": "An API key has not been used for the threshold's number of days.",
+                  "configurable": true,
+                  "enabledForExistingOrgs": false,
+                  "defaultRule": {
+                    "threshold": 30,
+                    "windowMinutes": null,
+                    "thresholdMeaning": "days without use",
+                    "severity": "info"
+                  },
+                  "payloadExample": {
+                    "source": "bivrotha",
+                    "status": "firing",
+                    "kind": "key_unused",
+                    "property_id": null
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "kinds": [
+            {
+              "kind": "key_unused",
+              "severity": "info",
+              "scope": "org",
+              "category": "security",
+              "description": "An API key has not been used for the threshold's number of days.",
+              "configurable": true,
+              "enabledForExistingOrgs": false,
+              "defaultRule": {
+                "threshold": 30,
+                "windowMinutes": null,
+                "thresholdMeaning": "days without use",
+                "severity": "info"
+              },
+              "payloadExample": {
+                "source": "bivrotha",
+                "status": "firing",
+                "kind": "key_unused",
+                "property_id": null
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

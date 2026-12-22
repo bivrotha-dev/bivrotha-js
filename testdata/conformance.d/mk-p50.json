@@ -1,0 +1,84 @@
+{
+  "firstPartyHandoff": {
+    "note": "First-party handoff (MK-80), one person across the properties of one organisation. `subject` is the anonymous id while analytics is granted (null = no consent). `call.op` handoffUrl(url, audienceProperty) returns the url string (the url with `bv_h=<token>` set, or as given); redeemFromUrl(url) returns {linked, sourcePropertyId?} or null. `answer` is what a fake edge answers; `expect.request` is the one request it saw (null = none; `body` is a subset match). The kind is first_party and no TCF purposes are sent.",
+    "sdks": ["js", "react-native"],
+    "cases": [
+      {
+        "name": "url: asks for a first_party token for the audience property and adds it",
+        "subject": "anon_1",
+        "call": { "op": "handoffUrl", "url": "https://shop.example.com/cart?x=1#top", "audienceProperty": "prop-b" },
+        "answer": { "status": 200, "body": { "token": "fp_1", "expires_at": "2026-12-19T10:01:00Z" } },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/issue",
+            "body": { "kind": "first_party", "subject": "anon_1", "audienceProperty": "prop-b" }
+          },
+          "result": "https://shop.example.com/cart?x=1&bv_h=fp_1#top"
+        }
+      },
+      {
+        "name": "url: a property of another organisation leaves the url as it was",
+        "subject": "anon_1",
+        "call": { "op": "handoffUrl", "url": "https://shop.example.com/cart", "audienceProperty": "other" },
+        "answer": { "status": 403, "body": { "error": "not_same_org" } },
+        "expect": {
+          "request": { "method": "POST", "path": "/v1/handoff/issue" },
+          "result": "https://shop.example.com/cart"
+        }
+      },
+      {
+        "name": "url: without consent (no subject) nothing is sent",
+        "subject": null,
+        "call": { "op": "handoffUrl", "url": "https://shop.example.com/cart", "audienceProperty": "prop-b" },
+        "answer": { "status": 200, "body": { "token": "fp_1" } },
+        "expect": { "request": null, "result": "https://shop.example.com/cart" }
+      },
+      {
+        "name": "redeem: sends the token and this property's anonymous id",
+        "subject": "anon_2",
+        "call": { "op": "redeemFromUrl", "url": "https://shop.example.com/p?a=1&bv_h=fp_1" },
+        "answer": { "status": 200, "body": { "linked": true, "sourcePropertyId": "prop-a" } },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/redeem",
+            "body": { "token": "fp_1", "subject": "anon_2" }
+          },
+          "result": { "linked": true, "sourcePropertyId": "prop-a" }
+        }
+      },
+      {
+        "name": "redeem: no personalization consent here answers linked false",
+        "subject": "anon_2",
+        "call": { "op": "redeemFromUrl", "url": "https://shop.example.com/p?bv_h=fp_1" },
+        "answer": { "status": 200, "body": { "linked": false, "reason": "no_personalization_consent", "sourcePropertyId": "prop-a" } },
+        "expect": {
+          "request": { "method": "POST", "path": "/v1/handoff/redeem" },
+          "result": { "linked": false, "sourcePropertyId": "prop-a" }
+        }
+      },
+      {
+        "name": "redeem: a replayed token answers null",
+        "subject": "anon_2",
+        "call": { "op": "redeemFromUrl", "url": "https://shop.example.com/p?bv_h=fp_1" },
+        "answer": { "status": 409, "body": { "error": "replay" } },
+        "expect": { "request": { "method": "POST", "path": "/v1/handoff/redeem" }, "result": null }
+      },
+      {
+        "name": "redeem: a url with no token sends nothing",
+        "subject": "anon_2",
+        "call": { "op": "redeemFromUrl", "url": "https://shop.example.com/p?a=1" },
+        "answer": { "status": 200, "body": { "linked": true } },
+        "expect": { "request": null, "result": null }
+      },
+      {
+        "name": "redeem: without consent nothing is sent",
+        "subject": null,
+        "call": { "op": "redeemFromUrl", "url": "https://shop.example.com/p?bv_h=fp_1" },
+        "answer": { "status": 200, "body": { "linked": true } },
+        "expect": { "request": null, "result": null }
+      }
+    ]
+  }
+}

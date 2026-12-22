@@ -1,0 +1,36 @@
+{
+  "revenueStreamCodegen": {
+    "note": "Generated event types say which revenue stream a tagged money field counts toward (EV-51). `schema` is the JSON Schema of one event registered as `sale_recorded`; `expect.comments` is how many `Counts as revenue` doc comments the generated map holds and `expect.contains` text it holds. Only the SDKs that generate event types (sdk/js, sdk/node) run it; no client call is involved.",
+    "sdks": ["js", "node"],
+    "cases": [
+      {
+        "name": "a tagged money field names its stream in its doc comment",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "order_id": { "type": "string" },
+            "total": {
+              "type": "object",
+              "properties": { "amount": { "type": "string" }, "currency": { "type": "string" } },
+              "x-bv-revenue": { "stream": "gmv" }
+            }
+          }
+        },
+        "expect": { "comments": 1, "contains": "Counts as revenue in the stream gmv." }
+      },
+      {
+        "name": "an untagged money field says nothing",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "object",
+              "properties": { "amount": { "type": "string" }, "currency": { "type": "string" } }
+            }
+          }
+        },
+        "expect": { "comments": 0 }
+      }
+    ]
+  }
+}

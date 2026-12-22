@@ -1,0 +1,302 @@
+{
+  "pulls": {
+    "note": "Pull sources (GET|POST /api/v1/sources/pulls, GET|PATCH|DELETE /api/v1/sources/pulls/{id}, POST /api/v1/sources/pulls/{id}/run, GET /api/v1/sources/pulls/{id}/runs): server SDKs, the CLI and MCP. Ops: pulls.create {propertyId, kind, connector?, name, scheduleMinutes, since?, secret, config?, purposes?}, pulls.list {limit?, cursor?}, pulls.get {id}, pulls.update {id, name?, scheduleMinutes?, secret?, config?, purposes?, enabled?}, pulls.delete {id}, pulls.run {id}, pulls.runs {id, limit?, cursor?}.",
+    "cases": [
+      {
+        "name": "create a pull source for a vendor",
+        "call": {
+          "op": "pulls.create",
+          "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "kind": "vendor_api",
+          "connector": "acme",
+          "name": "acme-history",
+          "scheduleMinutes": 60,
+          "since": "2026-11-25T00:00:00.000Z",
+          "secret": "rk_live_example"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/sources/pulls",
+              "body": {
+                "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "kind": "vendor_api",
+                "connector": "acme",
+                "name": "acme-history",
+                "scheduleMinutes": 60,
+                "since": "2026-11-25T00:00:00.000Z",
+                "secret": "rk_live_example"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10",
+              "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+              "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+              "kind": "vendor_api",
+              "connector": "acme",
+              "name": "acme-history",
+              "config": {
+                "since": "2026-11-25T00:00:00.000Z"
+              },
+              "purposes": [
+                "PURPOSE_ANALYTICS"
+              ],
+              "scheduleMinutes": 60,
+              "status": "pending",
+              "enabled": true,
+              "nextRunAt": "2026-12-20T10:00:00.000Z",
+              "lastRunAt": null,
+              "lastError": null,
+              "failures": 0,
+              "rowsTotal": 0,
+              "createdAt": "2026-12-20T10:00:00.000Z",
+              "lastRun": null
+            }
+          }
+        ],
+        "result": {
+          "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10",
+          "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+          "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "kind": "vendor_api",
+          "connector": "acme",
+          "name": "acme-history",
+          "config": {
+            "since": "2026-11-25T00:00:00.000Z"
+          },
+          "purposes": [
+            "PURPOSE_ANALYTICS"
+          ],
+          "scheduleMinutes": 60,
+          "status": "pending",
+          "enabled": true,
+          "nextRunAt": "2026-12-20T10:00:00.000Z",
+          "lastRunAt": null,
+          "lastError": null,
+          "failures": 0,
+          "rowsTotal": 0,
+          "createdAt": "2026-12-20T10:00:00.000Z",
+          "lastRun": null
+        }
+      },
+      {
+        "name": "a secret key is refused",
+        "call": {
+          "op": "pulls.create",
+          "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "kind": "vendor_api",
+          "connector": "acme",
+          "name": "acme-history",
+          "scheduleMinutes": 60,
+          "since": "2026-11-25T00:00:00.000Z",
+          "secret": "sk_live_example"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/sources/pulls",
+              "body": {
+                "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "kind": "vendor_api",
+                "connector": "acme",
+                "name": "acme-history",
+                "scheduleMinutes": 60,
+                "since": "2026-11-25T00:00:00.000Z",
+                "secret": "sk_live_example"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "restricted_key_required",
+              "message": "a pull reads with a restricted, read-only key (rk_...); a secret key is refused",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "restricted_key_required"
+        }
+      },
+      {
+        "name": "list pull sources",
+        "call": {
+          "op": "pulls.list"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/sources/pulls"
+            },
+            "status": 200,
+            "response": [
+              {
+                "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10",
+                "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+                "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "kind": "vendor_api",
+                "connector": "acme",
+                "name": "acme-history",
+                "config": {
+                  "since": "2026-11-25T00:00:00.000Z"
+                },
+                "purposes": [
+                  "PURPOSE_ANALYTICS"
+                ],
+                "scheduleMinutes": 60,
+                "status": "pending",
+                "enabled": true,
+                "nextRunAt": "2026-12-20T10:00:00.000Z",
+                "lastRunAt": null,
+                "lastError": null,
+                "failures": 0,
+                "rowsTotal": 0,
+                "createdAt": "2026-12-20T10:00:00.000Z",
+                "lastRun": null
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10",
+            "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+            "propertyId": "b1c2d3e4-0000-4000-8000-000000000001",
+            "kind": "vendor_api",
+            "connector": "acme",
+            "name": "acme-history",
+            "config": {
+              "since": "2026-11-25T00:00:00.000Z"
+            },
+            "purposes": [
+              "PURPOSE_ANALYTICS"
+            ],
+            "scheduleMinutes": 60,
+            "status": "pending",
+            "enabled": true,
+            "nextRunAt": "2026-12-20T10:00:00.000Z",
+            "lastRunAt": null,
+            "lastError": null,
+            "failures": 0,
+            "rowsTotal": 0,
+            "createdAt": "2026-12-20T10:00:00.000Z",
+            "lastRun": null
+          }
+        ]
+      },
+      {
+        "name": "run a pull source now",
+        "call": {
+          "op": "pulls.run",
+          "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/sources/pulls/5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10/run"
+            },
+            "status": 202,
+            "response": {
+              "jobId": "c1f4a9d2-3b7e-4d10-8a55-2e6f9c0b7a31",
+              "status": "queued",
+              "createdAt": "2026-12-20T10:05:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "c1f4a9d2-3b7e-4d10-8a55-2e6f9c0b7a31",
+          "status": "queued",
+          "createdAt": "2026-12-20T10:05:00.000Z"
+        }
+      },
+      {
+        "name": "a run already open is refused",
+        "call": {
+          "op": "pulls.run",
+          "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/sources/pulls/5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10/run"
+            },
+            "status": 409,
+            "response": {
+              "error": "conflict",
+              "message": "a run of this source is queued or running",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "conflict"
+        }
+      },
+      {
+        "name": "runs of a pull source",
+        "call": {
+          "op": "pulls.runs",
+          "id": "5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10",
+          "limit": 5
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/sources/pulls/5b0c2f1e-6a41-4c8d-9f3a-7d2e1b9a8c10/runs",
+              "query": {
+                "limit": "5"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "jobId": "c1f4a9d2-3b7e-4d10-8a55-2e6f9c0b7a31",
+                  "trigger": "schedule",
+                  "status": "succeeded",
+                  "fetched": 412,
+                  "accepted": 412,
+                  "duplicates": 0,
+                  "rejected": 0,
+                  "stopped": null,
+                  "error": null,
+                  "createdAt": "2026-12-20T10:00:00.000Z",
+                  "finishedAt": "2026-12-20T10:00:30.000Z"
+                }
+              ],
+              "total": 1,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "jobId": "c1f4a9d2-3b7e-4d10-8a55-2e6f9c0b7a31",
+              "trigger": "schedule",
+              "status": "succeeded",
+              "fetched": 412,
+              "accepted": 412,
+              "duplicates": 0,
+              "rejected": 0,
+              "stopped": null,
+              "error": null,
+              "createdAt": "2026-12-20T10:00:00.000Z",
+              "finishedAt": "2026-12-20T10:00:30.000Z"
+            }
+          ],
+          "total": 1,
+          "nextCursor": null
+        }
+      }
+    ]
+  }
+}

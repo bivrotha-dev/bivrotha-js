@@ -1,0 +1,31 @@
+{
+  "consentMessage": {
+    "note": "CS-23. The string a signed consent write signs (and a CMP receipt, proto/testdata/consent_receipt_at.json): receiptId, subject and noticeVersion lines, then g:<purpose> or d:<purpose> per purpose sorted by name, then t:<issuedAtMs>. Purposes are lower-cased as sent. A server SDK that signs consent.set must produce `message` for these inputs.",
+    "cases": [
+      {
+        "name": "grant and deny sort by purpose name and end with the issue time",
+        "input": {
+          "receiptId": "r2",
+          "subject": "s1",
+          "noticeVersion": "v1",
+          "grant": ["analytics"],
+          "deny": ["advertising"],
+          "issuedAtMs": 1700000000123
+        },
+        "message": "r2\ns1\nv1\nd:advertising\ng:analytics\nt:1700000000123\n"
+      },
+      {
+        "name": "names are lower-cased and a later deny of the same name wins",
+        "input": {
+          "receiptId": "r3",
+          "subject": "u 1",
+          "noticeVersion": "api",
+          "grant": ["Analytics", "personalization"],
+          "deny": ["analytics"],
+          "issuedAtMs": 1700000000000
+        },
+        "message": "r3\nu 1\napi\nd:analytics\ng:personalization\nt:1700000000000\n"
+      }
+    ]
+  }
+}

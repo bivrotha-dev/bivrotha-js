@@ -1,0 +1,38 @@
+{
+  "typedContext": {
+    "cases": [
+      {
+        "name": "?community= of the landing URL is sent as context.campaign.community",
+        "sdks": [
+          "js"
+        ],
+        "landing": "/?community=discord:5550001",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "context": {
+            "campaign": {
+              "community": "discord:5550001"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

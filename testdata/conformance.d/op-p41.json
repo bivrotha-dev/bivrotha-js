@@ -1,0 +1,232 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a move request posts the target org and answers the pending move",
+        "call": {
+          "op": "properties.move",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+          "history": "none"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/move",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              },
+              "body": {
+                "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+                "history": "none"
+              }
+            },
+            "status": 202,
+            "response": {
+              "moveId": "0197e0a0-0000-7000-8000-0000000000aa",
+              "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+              "fromOrgId": "0197e0a0-0000-7000-8000-000000000001",
+              "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+              "status": "pending_target_approval",
+              "history": "none",
+              "deleteSource": false,
+              "requestedBy": "u1",
+              "acceptedBy": null,
+              "reason": null,
+              "jobId": null,
+              "carried": {},
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "decidedAt": null
+            }
+          }
+        ],
+        "result": {
+          "moveId": "0197e0a0-0000-7000-8000-0000000000aa",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "fromOrgId": "0197e0a0-0000-7000-8000-000000000001",
+          "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+          "status": "pending_target_approval",
+          "history": "none",
+          "deleteSource": false,
+          "requestedBy": "u1",
+          "acceptedBy": null,
+          "reason": null,
+          "jobId": null,
+          "carried": {},
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "decidedAt": null
+        }
+      },
+      {
+        "name": "the target's owner accepts the move by its id",
+        "call": {
+          "op": "moves.accept",
+          "moveId": "0197e0a0-0000-7000-8000-0000000000aa",
+          "orgId": "0197e0a0-0000-7000-8000-000000000002"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/moves/0197e0a0-0000-7000-8000-0000000000aa/accept",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000002"
+              }
+            },
+            "status": 200,
+            "response": {
+              "moveId": "0197e0a0-0000-7000-8000-0000000000aa",
+              "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+              "fromOrgId": "0197e0a0-0000-7000-8000-000000000001",
+              "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+              "status": "done",
+              "history": "none",
+              "deleteSource": false,
+              "requestedBy": "u1",
+              "acceptedBy": "u2",
+              "reason": null,
+              "jobId": null,
+              "carried": {
+                "api_keys": 2
+              },
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "decidedAt": "2026-12-19T10:05:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "moveId": "0197e0a0-0000-7000-8000-0000000000aa",
+          "propertyId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "fromOrgId": "0197e0a0-0000-7000-8000-000000000001",
+          "toOrgId": "0197e0a0-0000-7000-8000-000000000002",
+          "status": "done",
+          "history": "none",
+          "deleteSource": false,
+          "requestedBy": "u1",
+          "acceptedBy": "u2",
+          "reason": null,
+          "jobId": null,
+          "carried": {
+            "api_keys": 2
+          },
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "decidedAt": "2026-12-19T10:05:00.000Z"
+        }
+      },
+      {
+        "name": "a region move to a region with no cell is a typed 409 region_not_live",
+        "call": {
+          "op": "properties.regionMove",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "toRegion": "apac"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/region-move",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              },
+              "body": {
+                "toRegion": "apac"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "region_not_live",
+              "message": "The apac region has no running cell yet (live: us, eu). GET /api/v1/status shows regions[].live; ask again once it is live.",
+              "fields": [],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "region_not_live"
+        }
+      },
+      {
+        "name": "the org migration dry run names the target and reports a property already there as not moving",
+        "call": {
+          "op": "orgs.regionMigrationReport",
+          "to": "eu",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/orgs/0197e0a0-0000-7000-8000-000000000001/region-migration",
+              "query": {
+                "to": "eu"
+              }
+            },
+            "status": 200,
+            "response": {
+              "from": "us",
+              "to": "eu",
+              "cellLive": true,
+              "properties": [
+                {
+                  "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+                  "name": "web",
+                  "dataRegion": null,
+                  "events": 1200,
+                  "wouldMove": true
+                },
+                {
+                  "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f22",
+                  "name": "app",
+                  "dataRegion": "eu",
+                  "events": 40,
+                  "wouldMove": false
+                }
+              ],
+              "totals": {
+                "events": 1240,
+                "profiles": 300,
+                "consentReceipts": 900,
+                "auditRows": 50,
+                "bytesEstimate": 1000000
+              },
+              "blockers": []
+            }
+          }
+        ],
+        "result": {
+          "from": "us",
+          "to": "eu",
+          "cellLive": true,
+          "properties": [
+            {
+              "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+              "name": "web",
+              "dataRegion": null,
+              "events": 1200,
+              "wouldMove": true
+            },
+            {
+              "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f22",
+              "name": "app",
+              "dataRegion": "eu",
+              "events": 40,
+              "wouldMove": false
+            }
+          ],
+          "totals": {
+            "events": 1240,
+            "profiles": 300,
+            "consentReceipts": 900,
+            "auditRows": 50,
+            "bytesEstimate": 1000000
+          },
+          "blockers": []
+        }
+      }
+    ]
+  }
+}

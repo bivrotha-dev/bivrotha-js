@@ -1,0 +1,58 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "patch marks an item sold and sends the status as given",
+        "call": {
+          "op": "catalog.patch",
+          "catalog": "shop",
+          "items": [
+            {
+              "id": "a",
+              "status": "sold",
+              "soldAt": "2026-12-19T10:00:00Z"
+            },
+            {
+              "id": "b",
+              "status": "active",
+              "stock": 4
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "items": [
+                  {
+                    "id": "a",
+                    "status": "sold",
+                    "soldAt": "2026-12-19T10:00:00Z"
+                  },
+                  {
+                    "id": "b",
+                    "status": "active",
+                    "stock": 4
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "updated": 2,
+              "notFound": []
+            }
+          }
+        ],
+        "result": {
+          "updated": 2,
+          "notFound": []
+        }
+      }
+    ]
+  }
+}

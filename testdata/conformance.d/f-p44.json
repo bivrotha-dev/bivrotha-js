@@ -1,0 +1,70 @@
+{
+  "refundEvent": {
+    "note": "EV-105, EV-106. A server SDK builds the `refund` event with refund(input, subject, {refundId}). Each case runs one call against a fake edge that answers 200 with {}; `expect.attributes` is matched against the attributes of the one event the fake edge saw, `attributesAbsent` names attributes it must not carry. refund_of is the order id; amount is positive (the edge turns it into negative revenue); with no amount everything the purchase has left is refunded. `refundId` derives the event id with eventIdFrom('refund', orderId, refundId), so the same refund sent twice is one event. A bad order id, kind or amount is a TypeError and nothing is sent (`throws`).",
+    "cases": [
+      {
+        "name": "a refund names the order and a positive amount in upper-case currency",
+        "call": {
+          "op": "refund",
+          "input": { "orderId": "o7", "amount": { "amount": "5.00", "currency": "eur" }, "reason": "damaged", "kind": "return" }
+        },
+        "expect": {
+          "eventName": "refund",
+          "attributes": { "refund_of": "o7", "amount": { "amount": "5.00", "currency": "EUR" }, "reason": "damaged", "kind": "return" }
+        }
+      },
+      {
+        "name": "no amount refunds everything the purchase has left",
+        "call": { "op": "refund", "input": { "orderId": "o8", "kind": "cancellation" } },
+        "expect": {
+          "eventName": "refund",
+          "attributes": { "refund_of": "o8", "kind": "cancellation" },
+          "attributesAbsent": ["amount", "revenue"]
+        }
+      },
+      {
+        "name": "lines carry their item, quantity and amount",
+        "call": {
+          "op": "refund",
+          "input": {
+            "orderId": "o9",
+            "items": [
+              { "item_id": "sku-1", "quantity": 2, "amount": { "amount": "4.50", "currency": "USD" } },
+              { "item_id": "sku-2" }
+            ]
+          }
+        },
+        "expect": {
+          "eventName": "refund",
+          "attributes": {
+            "refund_of": "o9",
+            "items": [
+              { "item_id": "sku-1", "quantity": 2, "amount": { "amount": "4.50", "currency": "USD" } },
+              { "item_id": "sku-2" }
+            ]
+          }
+        }
+      },
+      {
+        "name": "a refundId gives the event a deterministic id, the same on every send",
+        "call": { "op": "refund", "input": { "orderId": "o7" }, "refundId": "r-1" },
+        "expect": { "eventName": "refund", "eventId": "4b618c84-fb42-5a63-b008-c121233459cf", "attributes": { "refund_of": "o7" } }
+      },
+      {
+        "name": "a negative amount is refused",
+        "call": { "op": "refund", "input": { "orderId": "o7", "amount": { "amount": "-5.00", "currency": "EUR" } } },
+        "throws": "TypeError"
+      },
+      {
+        "name": "an unknown kind is refused",
+        "call": { "op": "refund", "input": { "orderId": "o7", "kind": "gift" } },
+        "throws": "TypeError"
+      },
+      {
+        "name": "an empty order id is refused",
+        "call": { "op": "refund", "input": { "orderId": "" } },
+        "throws": "TypeError"
+      }
+    ]
+  }
+}

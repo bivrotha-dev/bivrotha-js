@@ -1,0 +1,111 @@
+{
+  "receiptConsent": {
+    "note": "CS-7. The receipt of an event (and of its dry run) and the fate of a stored event carry `consent`, the decision the consent step made: where the event was judged, the policy row, the basis, the purposes kept and removed. A server SDK hands it to the caller as the edge sent it. Each case runs one call against a fake edge that answers with `response`; `result` is what the call must resolve to (matched as a subset).",
+    "cases": [
+      {
+        "name": "a dry run returns the receipt's consent block",
+        "call": {
+          "op": "events.dryRun",
+          "event": "purchase",
+          "subject": {
+            "anonymousId": "a1"
+          }
+        },
+        "response": {
+          "events": [
+            {
+              "index": 0,
+              "status": "anonymous",
+              "consent": {
+                "basis": "none",
+                "mode": "opt_in",
+                "country": "CA",
+                "subdivision": "QC",
+                "locationSource": "context_country",
+                "policyRegion": "CA-QC",
+                "policyScope": "org",
+                "gpc": false,
+                "dnt": false,
+                "kept": [],
+                "removed": [
+                  {
+                    "purpose": "analytics",
+                    "reason": "opt_in_region"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/events",
+          "query": {
+            "dryRun": "1"
+          }
+        },
+        "result": {
+          "status": "anonymous",
+          "consent": {
+            "policyRegion": "CA-QC",
+            "mode": "opt_in",
+            "kept": []
+          }
+        }
+      },
+      {
+        "name": "an event's fate returns the same consent block",
+        "call": {
+          "op": "events.get",
+          "id": "evt_1"
+        },
+        "response": {
+          "event": {
+            "id": "evt_1",
+            "status": "processed",
+            "consent": {
+              "basis": "region_default",
+              "mode": "opt_out",
+              "country": "US",
+              "locationSource": "request_ip",
+              "policyRegion": "US",
+              "policyScope": "builtin",
+              "gpc": true,
+              "dnt": false,
+              "kept": [
+                {
+                  "purpose": "analytics",
+                  "basis": "region_default"
+                }
+              ],
+              "removed": [
+                {
+                  "purpose": "advertising",
+                  "reason": "gpc"
+                }
+              ]
+            }
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/events/evt_1"
+        },
+        "result": {
+          "event": {
+            "consent": {
+              "policyRegion": "US",
+              "gpc": true,
+              "removed": [
+                {
+                  "purpose": "advertising",
+                  "reason": "gpc"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "account-import": {
+    "note": "Account import (POST|GET /api/v1/account/imports, GET|DELETE /api/v1/account/imports/{id}): server SDKs, the CLI and MCP. Same case format as `account-export`. Ops: accountImport.create {connectionId?, prefix?, manifestUrl?, partUrls?, mode?}, accountImport.list {limit?}, accountImport.get {id}, accountImport.cancel {id}, accountImport.wait {id, timeoutMs?, intervalMs?}. accountImport.wait calls GET /api/v1/account/imports/{id} again every intervalMs (default 5000) until status is done, failed or cancelled and returns that import whatever its status; when timeoutMs (default 3600000) passes first it raises an error with status 0 and code job_wait_timeout and the import keeps running.",
+    "cases": [
+      {
+        "name": "create an import from a bucket",
+        "call": {
+          "op": "accountImport.create",
+          "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "mode": {
+            "scope": "all"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/account/imports",
+              "body": {
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                "mode": {
+                  "scope": "all"
+                }
+              }
+            },
+            "status": 202,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "queued",
+              "scope": "all",
+              "source": {
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              },
+              "manifest": {},
+              "counts": {},
+              "needsCredentials": [],
+              "skipped": [],
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "queued",
+          "scope": "all",
+          "source": {
+            "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+            "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+          },
+          "manifest": {},
+          "counts": {},
+          "needsCredentials": [],
+          "skipped": [],
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "create an import into an organisation that has properties is refused",
+        "call": {
+          "op": "accountImport.create",
+          "manifestUrl": "https://files.example.com/bk/manifest.json"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/account/imports",
+              "body": {
+                "manifestUrl": "https://files.example.com/bk/manifest.json"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "org_not_empty",
+              "message": "The org still has resources that block deleting it; remove them first.",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "org_not_empty"
+        }
+      },
+      {
+        "name": "list imports",
+        "call": {
+          "op": "accountImport.list",
+          "limit": 5
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/account/imports",
+              "query": {
+                "limit": "5"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                  "status": "done",
+                  "scope": "all",
+                  "source": {
+                    "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                    "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+                  },
+                  "manifest": {
+                    "format": "bivrotha.account-export.v2",
+                    "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+                    "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                    "schemaVersion": 1339,
+                    "tables": 3
+                  },
+                  "counts": {
+                    "properties": 1,
+                    "segments": 4
+                  },
+                  "needsCredentials": [
+                    {
+                      "table": "api_keys",
+                      "columns": [
+                        "key_hash"
+                      ],
+                      "rows": 2
+                    }
+                  ],
+                  "skipped": [
+                    {
+                      "table": "organizations",
+                      "reason": "the target organisation already exists"
+                    }
+                  ],
+                  "progress": {},
+                  "error": null,
+                  "createdBy": "u1",
+                  "createdAt": "2026-12-19T10:00:00.000Z",
+                  "startedAt": "2026-12-19T10:00:05.000Z",
+                  "finishedAt": "2026-12-19T10:01:00.000Z"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "scope": "all",
+              "source": {
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              },
+              "manifest": {
+                "format": "bivrotha.account-export.v2",
+                "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+                "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                "schemaVersion": 1339,
+                "tables": 3
+              },
+              "counts": {
+                "properties": 1,
+                "segments": 4
+              },
+              "needsCredentials": [
+                {
+                  "table": "api_keys",
+                  "columns": [
+                    "key_hash"
+                  ],
+                  "rows": 2
+                }
+              ],
+              "skipped": [
+                {
+                  "table": "organizations",
+                  "reason": "the target organisation already exists"
+                }
+              ],
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z"
+            }
+          ]
+        }
+      },
+      {
+        "name": "get a done import lists what to create again",
+        "call": {
+          "op": "accountImport.get",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/account/imports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "scope": "all",
+              "source": {
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              },
+              "manifest": {
+                "format": "bivrotha.account-export.v2",
+                "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+                "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                "schemaVersion": 1339,
+                "tables": 3
+              },
+              "counts": {
+                "properties": 1,
+                "segments": 4
+              },
+              "needsCredentials": [
+                {
+                  "table": "api_keys",
+                  "columns": [
+                    "key_hash"
+                  ],
+                  "rows": 2
+                }
+              ],
+              "skipped": [
+                {
+                  "table": "organizations",
+                  "reason": "the target organisation already exists"
+                }
+              ],
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "done",
+          "scope": "all",
+          "source": {
+            "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+            "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+          },
+          "manifest": {
+            "format": "bivrotha.account-export.v2",
+            "orgId": "a2b1c0d9-0000-4000-8000-000000000002",
+            "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+            "schemaVersion": 1339,
+            "tables": 3
+          },
+          "counts": {
+            "properties": 1,
+            "segments": 4
+          },
+          "needsCredentials": [
+            {
+              "table": "api_keys",
+              "columns": [
+                "key_hash"
+              ],
+              "rows": 2
+            }
+          ],
+          "skipped": [
+            {
+              "table": "organizations",
+              "reason": "the target organisation already exists"
+            }
+          ],
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": "2026-12-19T10:00:05.000Z",
+          "finishedAt": "2026-12-19T10:01:00.000Z"
+        }
+      },
+      {
+        "name": "cancel an import",
+        "call": {
+          "op": "accountImport.cancel",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/account/imports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "cancelled",
+              "scope": "all",
+              "source": {
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              },
+              "manifest": {},
+              "counts": {},
+              "needsCredentials": [],
+              "skipped": [],
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "cancelled",
+          "scope": "all",
+          "source": {
+            "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+            "prefix": "bk/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+          },
+          "manifest": {},
+          "counts": {},
+          "needsCredentials": [],
+          "skipped": [],
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "cancel an import that has ended is a conflict",
+        "call": {
+          "op": "accountImport.cancel",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/account/imports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 409,
+            "response": {
+              "error": "conflict",
+              "message": "the import has already ended",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "conflict"
+        }
+      }
+    ]
+  }
+}

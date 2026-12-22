@@ -1,0 +1,210 @@
+{
+  "itemVariants": {
+    "note": "Item experiments (MK-37), SDKs with local flag evaluation (js, node; the others follow). The variant of a catalog item is the flag's variant weights and rollout hashed on the item id with the item bucket: FNV-1a 64 over salt, flag and item id (each followed by 0xff) with the splitmix64 finaliser (h ^= h >> 30; h *= 0xbf58476d1ce4e5b9; h ^= h >> 27; h *= 0x94d049bb133111eb; h ^= h >> 31), top 53 bits over 2^53. `bucket` vectors give the number to 12 digits. Each case's `variants` maps item id to the variant `variantForItem(flag, item)` must answer; targeting rules, audience, environments and the schedule of the flag do not apply to items.",
+    "bucket": [
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1001",
+        "value": "0.434845881241"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1002",
+        "value": "0.396594126968"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1003",
+        "value": "0.465270933564"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1004",
+        "value": "0.945994963910"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1005",
+        "value": "0.615927537859"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku-1006",
+        "value": "0.289770636373"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "item-0",
+        "value": "0.362856021230"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "item-1",
+        "value": "0.894430097225"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "sku/42",
+        "value": "0.065577483616"
+      },
+      {
+        "salt": "variant",
+        "flag": "title_style",
+        "item": "\u00fcn\u00ef",
+        "value": "0.825129586013"
+      }
+    ],
+    "cases": [
+      {
+        "name": "three_way",
+        "flag": {
+          "key": "title_style",
+          "enabled": true,
+          "default_variant": "control",
+          "variants": [
+            {
+              "key": "control",
+              "weight": 50
+            },
+            {
+              "key": "short",
+              "weight": 25
+            },
+            {
+              "key": "long",
+              "weight": 25
+            }
+          ]
+        },
+        "variants": {
+          "sku-1001": "control",
+          "sku-1002": "control",
+          "sku-1003": "control",
+          "sku-1004": "long",
+          "sku-1005": "short",
+          "sku-1006": "control",
+          "item-0": "control",
+          "item-1": "long",
+          "sku/42": "control",
+          "\u00fcn\u00ef": "long"
+        }
+      },
+      {
+        "name": "half",
+        "flag": {
+          "key": "title_style",
+          "enabled": true,
+          "default_variant": "control",
+          "rollout_pct": 50,
+          "variants": [
+            {
+              "key": "control",
+              "weight": 1
+            },
+            {
+              "key": "short",
+              "weight": 1
+            }
+          ]
+        },
+        "variants": {
+          "sku-1001": "control",
+          "sku-1002": "control",
+          "sku-1003": "control",
+          "sku-1004": "control",
+          "sku-1005": "short",
+          "sku-1006": "control",
+          "item-0": "control",
+          "item-1": "short",
+          "sku/42": "control",
+          "\u00fcn\u00ef": "control"
+        }
+      },
+      {
+        "name": "off",
+        "flag": {
+          "key": "title_style",
+          "enabled": false,
+          "default_variant": "control",
+          "variants": [
+            {
+              "key": "control",
+              "weight": 1
+            },
+            {
+              "key": "short",
+              "weight": 1
+            }
+          ]
+        },
+        "variants": {
+          "sku-1001": "control",
+          "sku-1002": "control",
+          "sku-1003": "control",
+          "sku-1004": "control",
+          "sku-1005": "control",
+          "sku-1006": "control",
+          "item-0": "control",
+          "item-1": "control",
+          "sku/42": "control",
+          "\u00fcn\u00ef": "control"
+        }
+      },
+      {
+        "name": "targeted: rules, audience and environments do not apply to items",
+        "flag": {
+          "key": "title_style",
+          "enabled": true,
+          "default_variant": "control",
+          "audience": "vip",
+          "environments": [
+            "staging"
+          ],
+          "rules": [
+            {
+              "conditions": [
+                {
+                  "attr": "subject",
+                  "op": "eq",
+                  "value": "sku-1001"
+                }
+              ],
+              "variant": "short"
+            }
+          ],
+          "variants": [
+            {
+              "key": "control",
+              "weight": 1
+            },
+            {
+              "key": "short",
+              "weight": 1
+            }
+          ]
+        },
+        "variants": {
+          "sku-1001": "control",
+          "sku-1002": "control",
+          "sku-1003": "control",
+          "sku-1004": "short",
+          "sku-1005": "short",
+          "sku-1006": "control",
+          "item-0": "control",
+          "item-1": "short",
+          "sku/42": "control",
+          "\u00fcn\u00ef": "short"
+        }
+      }
+    ]
+  }
+}

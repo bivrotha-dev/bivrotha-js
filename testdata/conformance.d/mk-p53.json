@@ -1,0 +1,38 @@
+{
+  "suggestionFeedback": {
+    "note": "suggestions.shown, accepted, edited, rejected and converted (MK-93) send the suggestion_* events with snake_case attributes and never a text: `calls` are [method, props] in order; `expect.events` the events the edge receives, as [eventName, attributes].",
+    "sdks": ["js", "node", "react-native"],
+    "cases": [
+      {
+        "name": "shown and accepted carry the id, feature, model, variant and flag key",
+        "consent": "granted",
+        "calls": [
+          ["shown", { "suggestionId": "s1", "feature": "listing_draft", "model": "m-a", "variant": "treatment", "flagKey": "draft-prompt" }],
+          ["accepted", { "suggestionId": "s1", "feature": "listing_draft" }]
+        ],
+        "expect": {
+          "events": [
+            ["suggestion_shown", { "suggestion_id": "s1", "feature": "listing_draft", "model": "m-a", "variant": "treatment", "flag_key": "draft-prompt" }],
+            ["suggestion_accepted", { "suggestion_id": "s1", "feature": "listing_draft" }]
+          ]
+        }
+      },
+      {
+        "name": "edited names the fields and the distance, rejected the reason, converted the revenue",
+        "consent": "granted",
+        "calls": [
+          ["edited", { "suggestionId": "s2", "feature": "reply", "fields": ["title", "price"], "editDistance": 14 }],
+          ["rejected", { "suggestionId": "s3", "feature": "reply", "reason": "tone" }],
+          ["converted", { "suggestionId": "s2", "feature": "reply", "revenue": { "amount": "40.00", "currency": "USD" } }]
+        ],
+        "expect": {
+          "events": [
+            ["suggestion_edited", { "suggestion_id": "s2", "feature": "reply", "fields": ["title", "price"], "edit_distance": 14 }],
+            ["suggestion_rejected", { "suggestion_id": "s3", "feature": "reply", "reason": "tone" }],
+            ["suggestion_converted", { "suggestion_id": "s2", "feature": "reply", "revenue": { "amount": "40.00", "currency": "USD" } }]
+          ]
+        }
+      }
+    ]
+  }
+}

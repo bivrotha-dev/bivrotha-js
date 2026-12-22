@@ -1,0 +1,198 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "preferences.setBatch answers a result per row and one bad row does not stop the others",
+        "call": {
+          "op": "preferences.setBatch",
+          "rows": [
+            {
+              "subject": "account:1",
+              "values": {
+                "size": [
+                  "M"
+                ]
+              },
+              "setAt": "2025-03-01T10:00:00Z",
+              "actor": "import:legacy"
+            },
+            {
+              "subject": "account:2",
+              "values": {
+                "nope": 1
+              }
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/profiles/preferences/batch",
+              "body": {
+                "rows": [
+                  {
+                    "subject": "account:1",
+                    "values": {
+                      "size": [
+                        "M"
+                      ]
+                    },
+                    "setAt": "2025-03-01T10:00:00Z",
+                    "actor": "import:legacy"
+                  },
+                  {
+                    "subject": "account:2",
+                    "values": {
+                      "nope": 1
+                    }
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "results": [
+                {
+                  "index": 0,
+                  "subject": "account:1",
+                  "status": "ok",
+                  "changed": 1,
+                  "skipped": []
+                },
+                {
+                  "index": 1,
+                  "subject": "account:2",
+                  "status": "error",
+                  "changed": 0,
+                  "skipped": [],
+                  "error": {
+                    "code": "invalid_preferences",
+                    "message": "1 preference value(s) rejected",
+                    "fields": [
+                      {
+                        "path": "values.nope",
+                        "rule": "unknown key: use a standard key or define it first (PUT /api/v1/preferences/definitions)"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "written": 1,
+              "failed": 1,
+              "ok": false
+            }
+          }
+        ],
+        "result": {
+          "results": [
+            {
+              "index": 0,
+              "subject": "account:1",
+              "status": "ok",
+              "changed": 1,
+              "skipped": []
+            },
+            {
+              "index": 1,
+              "subject": "account:2",
+              "status": "error",
+              "changed": 0,
+              "skipped": [],
+              "error": {
+                "code": "invalid_preferences",
+                "message": "1 preference value(s) rejected",
+                "fields": [
+                  {
+                    "path": "values.nope",
+                    "rule": "unknown key: use a standard key or define it first (PUT /api/v1/preferences/definitions)"
+                  }
+                ]
+              }
+            }
+          ],
+          "written": 1,
+          "failed": 1,
+          "ok": false
+        }
+      },
+      {
+        "name": "preferences.setBatch keeps a stored value that is newer than setAt",
+        "call": {
+          "op": "preferences.setBatch",
+          "rows": [
+            {
+              "subject": "account:1",
+              "values": {
+                "size": [
+                  "S"
+                ]
+              },
+              "setAt": "2024-01-01T00:00:00Z"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/profiles/preferences/batch",
+              "body": {
+                "rows": [
+                  {
+                    "subject": "account:1",
+                    "values": {
+                      "size": [
+                        "S"
+                      ]
+                    },
+                    "setAt": "2024-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "results": [
+                {
+                  "index": 0,
+                  "subject": "account:1",
+                  "status": "ok",
+                  "changed": 0,
+                  "skipped": [
+                    {
+                      "key": "size",
+                      "reason": "newer_value"
+                    }
+                  ]
+                }
+              ],
+              "written": 1,
+              "failed": 0,
+              "ok": true
+            }
+          }
+        ],
+        "result": {
+          "results": [
+            {
+              "index": 0,
+              "subject": "account:1",
+              "status": "ok",
+              "changed": 0,
+              "skipped": [
+                {
+                  "key": "size",
+                  "reason": "newer_value"
+                }
+              ]
+            }
+          ],
+          "written": 1,
+          "failed": 0,
+          "ok": true
+        }
+      }
+    ]
+  }
+}

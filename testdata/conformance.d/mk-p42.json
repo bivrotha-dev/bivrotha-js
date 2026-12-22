@@ -1,0 +1,61 @@
+{
+  "externalSubjects": {
+    "note": "A person known only by an id of another system (MK-65), run by the server SDKs that implement it (node). `call` is the SDK call; `expect` is what the edge must see. The subject is the external object alone: no anonymous id or account id stands beside it.",
+    "cases": [
+      {
+        "name": "track sends the external subject with its scope and nothing beside it",
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {
+            "order_id": "o1"
+          },
+          "subject": {
+            "external": {
+              "namespace": "mkt_buyer",
+              "id": "bob77",
+              "scope": "group:store-981"
+            }
+          }
+        },
+        "expect": {
+          "method": "POST",
+          "path": "/v1/events",
+          "body": {
+            "eventName": "order_completed",
+            "subject": {
+              "external": {
+                "namespace": "mkt_buyer",
+                "id": "bob77",
+                "scope": "group:store-981"
+              }
+            },
+            "attributes": {
+              "order_id": "o1"
+            }
+          },
+          "subjectKeysAbsent": [
+            "accountId",
+            "propertyIdScoped"
+          ]
+        }
+      },
+      {
+        "name": "an external subject with an account id is refused before it is sent",
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": {
+            "accountId": "u1",
+            "external": {
+              "namespace": "mkt_buyer",
+              "id": "bob77"
+            }
+          }
+        },
+        "throws": "stands alone"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "flagFreshness": {
+    "note": "How old a flag document may get before an evaluation revalidates it (AJ-Q9, flagsMaxAgeMs). Run by the SDK's own tests. `steps` run in order against a fake clock and a recording edge: `evaluate` reads the flag (returning what the held document says and, when the document is older than the max age, starting one background revalidation with the ETag); `advance` moves the clock; `serverKill` makes the edge serve the flag disabled from the next response; `settle` lets the background request finish. `expect.variants` lists the variant each `evaluate` returned, `expect.fetches` the requests the edge saw and `expect.conditional` how many of them carried If-None-Match. Default max age 30000 ms (at least 5000, 0 = never).",
+    "cases": [
+      {
+        "name": "a document older than the max age is revalidated on the next evaluation",
+        "sdks": ["js", "react-native", "swift", "kotlin", "flutter"],
+        "steps": [
+          { "do": "evaluate" },
+          { "do": "advance", "ms": 31000 },
+          { "do": "serverKill" },
+          { "do": "evaluate" },
+          { "do": "settle" },
+          { "do": "evaluate" }
+        ],
+        "expect": { "variants": ["on", "on", "off"], "fetches": 2, "conditional": 1 }
+      },
+      {
+        "name": "a document younger than the max age is not revalidated",
+        "sdks": ["js", "react-native", "swift", "kotlin", "flutter"],
+        "steps": [
+          { "do": "evaluate" },
+          { "do": "advance", "ms": 29000 },
+          { "do": "serverKill" },
+          { "do": "evaluate" },
+          { "do": "settle" },
+          { "do": "evaluate" }
+        ],
+        "expect": { "variants": ["on", "on", "on"], "fetches": 1, "conditional": 0 }
+      },
+      {
+        "name": "flagsMaxAgeMs 0 never revalidates",
+        "sdks": ["js", "react-native", "swift", "kotlin", "flutter"],
+        "options": { "flagsMaxAgeMs": 0 },
+        "steps": [
+          { "do": "evaluate" },
+          { "do": "advance", "ms": 3600000 },
+          { "do": "serverKill" },
+          { "do": "evaluate" },
+          { "do": "settle" },
+          { "do": "evaluate" }
+        ],
+        "expect": { "variants": ["on", "on", "on"], "fetches": 1, "conditional": 0 }
+      },
+      {
+        "name": "an idle instance makes no request",
+        "sdks": ["js", "react-native", "swift", "kotlin", "flutter"],
+        "steps": [{ "do": "advance", "ms": 3600000 }, { "do": "settle" }],
+        "expect": { "variants": [], "fetches": 0, "conditional": 0 }
+      },
+      {
+        "name": "a value under 5000 ms is raised to 5000",
+        "sdks": ["js", "react-native", "swift", "kotlin", "flutter"],
+        "options": { "flagsMaxAgeMs": 100 },
+        "steps": [
+          { "do": "evaluate" },
+          { "do": "advance", "ms": 3000 },
+          { "do": "evaluate" },
+          { "do": "settle" },
+          { "do": "advance", "ms": 3000 },
+          { "do": "evaluate" },
+          { "do": "settle" }
+        ],
+        "expect": { "variants": ["on", "on", "on"], "fetches": 2, "conditional": 1 }
+      }
+    ]
+  },
+  "flagLevel3": {
+    "note": "Flags SDK level 3 (AJ-70, AJ-73). The evaluation vectors are the `v4` section of sdk/flags-v2-vectors.json (bucket_by group:<kind> with ctx.groups, semver_gte, semver_lt, semver_eq, before, after); every SDK that evaluates flags locally runs them next to the v2 and v3 vectors. The cases here pin the behaviour around the evaluator. `flags` are the served flags; `expect.variant` is what a call returns, `expect.exposures` the number of `$exposure` events sent and `expect.logs` how many times the SDK logged that it met a flag it is too old for.",
+    "cases": [
+      {
+        "name": "a flag whose min_sdk is above the SDK's level serves its default and logs once",
+        "flags": [
+          { "key": "newer", "min_sdk": 99, "enabled": true, "default_variant": "off", "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "calls": 3,
+        "flag": "newer",
+        "expect": { "variant": "off", "exposures": 0, "logs": 1 }
+      },
+      {
+        "name": "a group flag records the group on its exposure, once per group",
+        "flags": [
+          { "key": "inventory_v2", "bucket_by": "group:store", "enabled": true, "default_variant": "control", "variants": [{ "key": "control", "weight": 50 }, { "key": "b", "weight": 50 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "groups": { "store": "s_9" },
+        "calls": 3,
+        "flag": "inventory_v2",
+        "expect": { "variant": "b", "exposures": 1, "exposureAttributes": { "group_kind": "store", "group_id": "s_9" } }
+      },
+      {
+        "name": "a group flag without a group of its kind serves the default and records nothing",
+        "flags": [
+          { "key": "inventory_v2", "bucket_by": "group:store", "enabled": true, "default_variant": "control", "variants": [{ "key": "control", "weight": 50 }, { "key": "b", "weight": 50 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "groups": { "team": "s_9" },
+        "calls": 2,
+        "flag": "inventory_v2",
+        "expect": { "variant": "control", "exposures": 0 }
+      }
+    ]
+  }
+}

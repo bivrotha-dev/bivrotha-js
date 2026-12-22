@@ -1,0 +1,35 @@
+{
+  "inAppOutcomes": {
+    "note": "In-app message outcomes and the unread count (AJ-54). `call` is the SDK call; `request` is what the edge must see (method, path with the subject 'a1', and the JSON body when there is one); `answer` is what the edge replies; `returns` is what the call returns. A call with no ids makes no request. Run by the SDK's own tests (js, react-native).",
+    "sdks": ["js", "react-native"],
+    "cases": [
+      {
+        "name": "count asks for the unread count and returns it",
+        "call": { "method": "count" },
+        "request": { "method": "GET", "path": "/v1/profiles/a1/messages/count" },
+        "answer": { "subject": "a1", "unread": 3 },
+        "returns": 3
+      },
+      {
+        "name": "a clicked outcome is posted with its word and the ids",
+        "call": { "method": "track", "ids": ["m1", "m2"], "outcome": "clicked" },
+        "request": { "method": "POST", "path": "/v1/profiles/a1/messages/read", "body": { "ids": ["m1", "m2"], "outcome": "clicked" } },
+        "answer": { "read": 2 },
+        "returns": 2
+      },
+      {
+        "name": "shown is an outcome too (the message stays unread on the edge)",
+        "call": { "method": "track", "ids": ["m1"], "outcome": "shown" },
+        "request": { "method": "POST", "path": "/v1/profiles/a1/messages/read", "body": { "ids": ["m1"], "outcome": "shown" } },
+        "answer": { "read": 1 },
+        "returns": 1
+      },
+      {
+        "name": "tracking no ids makes no request",
+        "call": { "method": "track", "ids": [], "outcome": "dismissed" },
+        "request": null,
+        "returns": 0
+      }
+    ]
+  }
+}

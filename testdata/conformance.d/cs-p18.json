@@ -1,0 +1,321 @@
+{
+  "evidence": {
+    "note": "DSR evidence (bivrotha.dsr-evidence.v2): verifyDsrEvidence(envelope, jwks) checks the Ed25519 signature over the exact bytes of `signed` (base64url) with the key `kid` of `jwks`, then that `body` equals the parsed `signed`. Each case applies `change` to a copy of `envelope` (`signedChar`: flip the character at that index of `signed`; `body`: replace those keys of `body`; `format`: replace format) and optionally uses an empty key set (`keys: none`). `expect.reason` is the exact text of a failure: `signature mismatch`, `body differs from the signed bytes`, `unknown key`, `unsupported format`. The envelope and key were made with a throwaway key for this file only.",
+    "envelope": {
+      "format": "bivrotha.dsr-evidence.v2",
+      "kid": "ev_05d1afae9d1466cf",
+      "alg": "ed25519",
+      "signed": "eyJldmlkZW5jZSI6eyJyZXF1ZXN0X2lkIjoiMDE5N2UwYTAtNWExMS03YzNlLTlkMmYtM2I2YTRjOGUxZjIwIiwidGVuYW50IjoiMDE5N2UwYTAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwia2luZCI6ImRlbGV0ZSIsImNoYW5uZWwiOiJhcGkiLCJqdXJpc2RpY3Rpb24iOiJnZHByIiwiZGVhZGxpbmVfcnVsZSI6eyJkYXlzIjozMCwiZnJvbSI6InJlY2VpdmVkIn0sInJlY2VpdmVkX21zIjoxNzY2MTM4NDAwMDAwLCJjb21wbGV0ZWRfbXMiOjE3NjYxNDIwMDAwMDAsIndpdGhpbl9kZWFkbGluZSI6dHJ1ZSwidGFyZ2V0cyI6WyJwcm9maWxlIiwiZXZlbnRzIl0sInRvbWJzdG9uZSI6eyJyZXF1ZXN0X2lkIjoiMDE5N2UwYTAtNWExMS03YzNlLTlkMmYtM2I2YTRjOGUxZjIwIiwiY3JlYXRlZF9tcyI6MTc2NjE0MjAwMDAwMH0sInN1YmplY3RfaGFzaCI6InN1YmpfMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3In0sImF1ZGl0X2hlYWQiOnsic2VxIjo0MSwiaGFzaCI6IjlmMmMifX0",
+      "signature": "LzaAKMxP-mnHwPgxEKufanuiA0giM_eSgK9cDzbQ81Yc5s7mLTSok1j6eKkJX2peIAmBl-6iSBHeK2FFrmeZCw",
+      "body": {
+        "evidence": {
+          "request_id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20",
+          "tenant": "0197e0a0-0000-7000-8000-000000000001",
+          "kind": "delete",
+          "channel": "api",
+          "jurisdiction": "gdpr",
+          "deadline_rule": {
+            "days": 30,
+            "from": "received"
+          },
+          "received_ms": 1766138400000,
+          "completed_ms": 1766142000000,
+          "within_deadline": true,
+          "targets": [
+            "profile",
+            "events"
+          ],
+          "tombstone": {
+            "request_id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20",
+            "created_ms": 1766142000000
+          },
+          "subject_hash": "subj_0123456789abcdef01234567"
+        },
+        "audit_head": {
+          "seq": 41,
+          "hash": "9f2c"
+        }
+      }
+    },
+    "jwks": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "kid": "ev_05d1afae9d1466cf",
+          "x": "jL-gFKY-4YZaC3q_G1dzzL1TF1W6IUsNhOElg6I-DKQ",
+          "use": "sig",
+          "status": "active",
+          "notBefore": null,
+          "retiredAt": null
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "the untouched envelope verifies",
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "one changed character of signed is a signature mismatch",
+        "change": {
+          "signedChar": 20
+        },
+        "expect": {
+          "ok": false,
+          "reason": "signature mismatch"
+        }
+      },
+      {
+        "name": "a body that differs from the signed bytes is refused",
+        "change": {
+          "body": {
+            "audit_head": {
+              "seq": 1,
+              "hash": "x"
+            }
+          }
+        },
+        "expect": {
+          "ok": false,
+          "reason": "body differs from the signed bytes"
+        }
+      },
+      {
+        "name": "a key id that is not in the key set is refused",
+        "keys": "none",
+        "expect": {
+          "ok": false,
+          "reason": "unknown key"
+        }
+      },
+      {
+        "name": "another format is refused",
+        "change": {
+          "format": "bivrotha.dsr-evidence.v1"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "unsupported format"
+        }
+      }
+    ]
+  },
+  "management": {
+    "cases": [
+      {
+        "name": "dsr export link posts the format and ttl",
+        "call": {
+          "op": "dsr.exportLink",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20",
+          "format": "ndjson",
+          "ttlSeconds": 600,
+          "orgId": "0197e0a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20/export",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "format": "ndjson",
+                "ttlSeconds": 600
+              }
+            },
+            "status": 201,
+            "response": {
+              "url": "https://app/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20/export/download?orgId=0197e0a0-0000-7000-8000-000000000001&format=ndjson&exp=1766142600&sig=abc",
+              "summaryUrl": "https://app/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20/export/download?orgId=0197e0a0-0000-7000-8000-000000000001&format=html&exp=1766142600&sig=def",
+              "expiresAt": "2026-12-19T10:10:00.000Z",
+              "format": "bivrotha.subject-export.v2"
+            }
+          }
+        ],
+        "result": {
+          "url": "https://app/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20/export/download?orgId=0197e0a0-0000-7000-8000-000000000001&format=ndjson&exp=1766142600&sig=abc",
+          "summaryUrl": "https://app/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f20/export/download?orgId=0197e0a0-0000-7000-8000-000000000001&format=html&exp=1766142600&sig=def",
+          "expiresAt": "2026-12-19T10:10:00.000Z",
+          "format": "bivrotha.subject-export.v2"
+        }
+      },
+      {
+        "name": "dsr export of a request that is not an access request is a typed 409",
+        "call": {
+          "op": "dsr.exportLink",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21/export",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "not_exportable",
+              "message": "only access and portability requests have an export",
+              "fields": [],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "not_exportable"
+        }
+      },
+      {
+        "name": "dsr bulk posts the subjects and answers 202 with the job",
+        "call": {
+          "op": "dsr.bulk",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "kind": "delete",
+          "subjects": [
+            "account:1",
+            "email:a@b.co"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/bulk",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "kind": "delete",
+                "subjects": [
+                  "account:1",
+                  "email:a@b.co"
+                ]
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+              "total": 2,
+              "status": "queued"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+          "total": 2,
+          "status": "queued"
+        }
+      },
+      {
+        "name": "dsr bulk of a kind that is not bulk is a typed 400",
+        "call": {
+          "op": "dsr.bulk",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "kind": "access",
+          "subjects": [
+            "account:1"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/bulk",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "kind": "access",
+                "subjects": [
+                  "account:1"
+                ]
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "kind_not_bulk",
+              "message": "access needs per-person output",
+              "fields": [
+                {
+                  "path": "body.kind",
+                  "rule": "kind_not_bulk"
+                }
+              ],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "kind_not_bulk"
+        }
+      },
+      {
+        "name": "dsr bulkStatus sends the cursor and limit",
+        "call": {
+          "op": "dsr.bulkStatus",
+          "jobId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+          "cursor": "0",
+          "limit": 1
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/dsr/bulk/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+              "query": {
+                "cursor": "0",
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "jobId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+              "kind": "delete",
+              "status": "completed_with_errors",
+              "total": 2,
+              "filed": 1,
+              "failed": 1,
+              "completedCases": 1,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "finishedAt": "2026-12-19T10:00:09.000Z",
+              "results": [
+                {
+                  "index": 1,
+                  "subjectHash": "subj_0123456789abcdef01234567",
+                  "caseId": null,
+                  "status": "failed",
+                  "error": "no_data_held"
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f30",
+          "kind": "delete",
+          "status": "completed_with_errors",
+          "total": 2,
+          "filed": 1,
+          "failed": 1,
+          "completedCases": 1,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "finishedAt": "2026-12-19T10:00:09.000Z",
+          "results": [
+            {
+              "index": 1,
+              "subjectHash": "subj_0123456789abcdef01234567",
+              "caseId": null,
+              "status": "failed",
+              "error": "no_data_held"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    ]
+  }
+}

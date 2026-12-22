@@ -1,0 +1,147 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects coverage lists what the org holds, small groups withheld",
+        "call": {
+          "op": "aspects.coverage",
+          "domain": "demographics,parenting",
+          "held": true,
+          "minProfiles": 0
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/coverage",
+              "query": {
+                "domain": "demographics,parenting",
+                "held": "true",
+                "minProfiles": "0"
+              }
+            },
+            "status": 200,
+            "response": {
+              "computedAt": "2026-12-20T06:00:00.000Z",
+              "profilesTotal": 4210,
+              "kMin": 10,
+              "items": [
+                {
+                  "aspect": "demographics.age_band",
+                  "label": "Age band",
+                  "domain": "demographics",
+                  "sensitivity": "standard",
+                  "profiles": 12,
+                  "share": 0.0029,
+                  "bySource": {
+                    "declared": 12,
+                    "observed": 0,
+                    "inferred": 0
+                  },
+                  "medianConfidence": 1,
+                  "dropped30d": {
+                    "consent": 3,
+                    "explicitConsent": 0,
+                    "type": 1,
+                    "disabled": 0
+                  },
+                  "suppressed": false
+                },
+                {
+                  "aspect": "parenting.child_ages",
+                  "label": "Child ages",
+                  "domain": "parenting",
+                  "sensitivity": "standard",
+                  "profiles": null,
+                  "share": null,
+                  "bySource": null,
+                  "medianConfidence": null,
+                  "dropped30d": {
+                    "consent": 0,
+                    "explicitConsent": 0,
+                    "type": 2,
+                    "disabled": 0
+                  },
+                  "suppressed": true
+                }
+              ],
+              "total": 2,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "computedAt": "2026-12-20T06:00:00.000Z",
+          "profilesTotal": 4210,
+          "kMin": 10,
+          "items": [
+            {
+              "aspect": "demographics.age_band",
+              "label": "Age band",
+              "domain": "demographics",
+              "sensitivity": "standard",
+              "profiles": 12,
+              "share": 0.0029,
+              "bySource": {
+                "declared": 12,
+                "observed": 0,
+                "inferred": 0
+              },
+              "medianConfidence": 1,
+              "dropped30d": {
+                "consent": 3,
+                "explicitConsent": 0,
+                "type": 1,
+                "disabled": 0
+              },
+              "suppressed": false
+            },
+            {
+              "aspect": "parenting.child_ages",
+              "label": "Child ages",
+              "domain": "parenting",
+              "sensitivity": "standard",
+              "profiles": null,
+              "share": null,
+              "bySource": null,
+              "medianConfidence": null,
+              "dropped30d": {
+                "consent": 0,
+                "explicitConsent": 0,
+                "type": 2,
+                "disabled": 0
+              },
+              "suppressed": true
+            }
+          ],
+          "total": 2,
+          "nextCursor": null
+        }
+      },
+      {
+        "name": "aspects refreshCoverage queues a run",
+        "call": {
+          "op": "aspects.refreshCoverage"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/aspects/coverage/refresh",
+              "query": {}
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0b6f4c1e-5d2a-4a77-9c3e-2f1d8a6b7c90",
+              "status": "queued"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0b6f4c1e-5d2a-4a77-9c3e-2f1d8a6b7c90",
+          "status": "queued"
+        }
+      }
+    ]
+  }
+}

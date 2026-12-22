@@ -1,0 +1,48 @@
+{
+  "cmpCategoryMap": {
+    "note": "Banner category map (cmp-category-map), browser SDK. cmpGate(cmp, {map, nativeFirst?}) asks the CMP for the mapped banner categories instead of the purpose name. `cmp` is the answer of each name the CMP knows (has(name) -> boolean; a name not listed answers undefined). A purpose with several categories needs every one granted; any denied gives denied; any unanswered gives unknown. With `nativeFirst` a boolean answer for the purpose name itself wins. `expect` is the gate's status for `purpose`.",
+    "cases": [
+      {
+        "name": "a granted category grants the purpose mapped to it",
+        "sdks": ["js"],
+        "cmp": { "statistics": true },
+        "map": { "analytics": "statistics" },
+        "purpose": "analytics",
+        "expect": "granted"
+      },
+      {
+        "name": "a denied category denies the purpose",
+        "sdks": ["js"],
+        "cmp": { "statistics": false },
+        "map": { "analytics": "statistics" },
+        "purpose": "analytics",
+        "expect": "denied"
+      },
+      {
+        "name": "an unanswered category leaves the purpose unknown",
+        "sdks": ["js"],
+        "cmp": {},
+        "map": { "analytics": "statistics" },
+        "purpose": "analytics",
+        "expect": "unknown"
+      },
+      {
+        "name": "every category of a list must be granted",
+        "sdks": ["js"],
+        "cmp": { "statistics": true, "marketing": false },
+        "map": { "analytics": ["statistics", "marketing"] },
+        "purpose": "analytics",
+        "expect": "denied"
+      },
+      {
+        "name": "nativeFirst keeps a CMP that already speaks purpose names working",
+        "sdks": ["js"],
+        "cmp": { "analytics": true, "statistics": false },
+        "map": { "analytics": "statistics" },
+        "nativeFirst": true,
+        "purpose": "analytics",
+        "expect": "granted"
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "eventIdFrom": {
+    "note": "Deterministic event ids (EV-18), every SDK. eventIdFrom(namespace, ...parts) is a UUIDv5 whose namespace is UUIDv5(DNS namespace 6ba7b810-9dad-11d1-80b4-00c04fd430c8, namespace) and whose name is the parts joined with U+001F, as UTF-8. Each case: call eventIdFrom with `namespace` and `parts` and compare with `expected` (lower case, hyphenated). The runner of each SDK has no network: it only checks the function.",
+    "cases": [
+      {
+        "name": "ASCII parts",
+        "namespace": "orders",
+        "parts": [
+          "shop-1",
+          "o-1"
+        ],
+        "expected": "d72073ef-d70a-5982-b204-85f530e3f834"
+      },
+      {
+        "name": "an empty part is a part",
+        "namespace": "orders",
+        "parts": [
+          "shop-1",
+          ""
+        ],
+        "expected": "ca842ec4-c978-52ab-b819-a9923b6c46d5"
+      },
+      {
+        "name": "unicode is UTF-8",
+        "namespace": "orders",
+        "parts": [
+          "café",
+          "注文-1"
+        ],
+        "expected": "5b5bb42b-4c1c-5da6-a212-569e1b94d51d"
+      },
+      {
+        "name": "many parts",
+        "namespace": "orders",
+        "parts": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g"
+        ],
+        "expected": "43fa19a3-4ecc-538f-8fc1-558bd8b10148"
+      },
+      {
+        "name": "a long part (1000 characters)",
+        "namespace": "orders",
+        "parts": [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        "expected": "239ad3a2-4a76-5a67-8d4e-9d99eac07181"
+      }
+    ]
+  }
+}

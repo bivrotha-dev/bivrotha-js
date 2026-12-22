@@ -1,0 +1,360 @@
+{
+  "batch": {
+    "note": "Atomic and dry-run batches (DX-88), server SDKs (node `admin.batch(requests, { atomic, dryRun })`; the other server SDKs when they add the symbol). Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` is the typed error raised. Op batch {requests, atomic?, dryRun?, stopOnError?}: one POST /api/v1/batch whose body holds `requests` and only the flags that are set (true); a flag that is not set is not sent, and dryRun is a body field, never the query parameter. The answer is returned as it is, also when ok is false (a failed atomic batch is a 200 with committed false and rolledBack on the requests that had succeeded). A 409 batch_not_atomic raises the SDK's error with the code and `routes`, the requests that cannot take part.",
+    "cases": [
+      {
+        "name": "an atomic batch sends atomic and returns committed",
+        "call": {
+          "op": "batch",
+          "requests": [
+            {
+              "id": "flag",
+              "method": "PUT",
+              "path": "/flags/a",
+              "body": {
+                "key": "a"
+              }
+            },
+            {
+              "id": "cfg",
+              "method": "PUT",
+              "path": "/sdk-config",
+              "body": {}
+            }
+          ],
+          "atomic": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/batch",
+              "body": {
+                "requests": [
+                  {
+                    "id": "flag",
+                    "method": "PUT",
+                    "path": "/flags/a",
+                    "body": {
+                      "key": "a"
+                    }
+                  },
+                  {
+                    "id": "cfg",
+                    "method": "PUT",
+                    "path": "/sdk-config",
+                    "body": {}
+                  }
+                ],
+                "atomic": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true,
+              "atomic": true,
+              "committed": true,
+              "results": [
+                {
+                  "id": "flag",
+                  "status": 200,
+                  "body": {
+                    "key": "a"
+                  }
+                },
+                {
+                  "id": "cfg",
+                  "status": 200,
+                  "body": {}
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "atomic": true,
+          "committed": true,
+          "results": [
+            {
+              "id": "flag",
+              "status": 200,
+              "body": {
+                "key": "a"
+              }
+            },
+            {
+              "id": "cfg",
+              "status": 200,
+              "body": {}
+            }
+          ]
+        }
+      },
+      {
+        "name": "a failed atomic batch is returned as it is, the earlier requests rolled back",
+        "call": {
+          "op": "batch",
+          "requests": [
+            {
+              "id": "flag",
+              "method": "PUT",
+              "path": "/flags/a",
+              "body": {
+                "key": "a"
+              }
+            },
+            {
+              "id": "cfg",
+              "method": "PUT",
+              "path": "/sdk-config",
+              "body": {}
+            }
+          ],
+          "atomic": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/batch",
+              "body": {
+                "requests": [
+                  {
+                    "id": "flag",
+                    "method": "PUT",
+                    "path": "/flags/a",
+                    "body": {
+                      "key": "a"
+                    }
+                  },
+                  {
+                    "id": "cfg",
+                    "method": "PUT",
+                    "path": "/sdk-config",
+                    "body": {}
+                  }
+                ],
+                "atomic": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": false,
+              "atomic": true,
+              "committed": false,
+              "results": [
+                {
+                  "id": "flag",
+                  "status": 200,
+                  "body": {
+                    "key": "a"
+                  },
+                  "rolledBack": true
+                },
+                {
+                  "id": "cfg",
+                  "status": 400,
+                  "body": {
+                    "error": "invalid_request"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "ok": false,
+          "atomic": true,
+          "committed": false,
+          "results": [
+            {
+              "id": "flag",
+              "status": 200,
+              "body": {
+                "key": "a"
+              },
+              "rolledBack": true
+            },
+            {
+              "id": "cfg",
+              "status": 400,
+              "body": {
+                "error": "invalid_request"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "a dry-run batch sends dryRun in the body, not in the query",
+        "call": {
+          "op": "batch",
+          "requests": [
+            {
+              "id": "flag",
+              "method": "PUT",
+              "path": "/flags/a",
+              "body": {
+                "key": "a"
+              }
+            },
+            {
+              "id": "cfg",
+              "method": "PUT",
+              "path": "/sdk-config",
+              "body": {}
+            }
+          ],
+          "dryRun": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/batch",
+              "body": {
+                "requests": [
+                  {
+                    "id": "flag",
+                    "method": "PUT",
+                    "path": "/flags/a",
+                    "body": {
+                      "key": "a"
+                    }
+                  },
+                  {
+                    "id": "cfg",
+                    "method": "PUT",
+                    "path": "/sdk-config",
+                    "body": {}
+                  }
+                ],
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true,
+              "dryRun": true,
+              "committed": false,
+              "results": []
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "dryRun": true,
+          "committed": false,
+          "results": []
+        }
+      },
+      {
+        "name": "a batch without flags sends neither",
+        "call": {
+          "op": "batch",
+          "requests": [
+            {
+              "id": "flag",
+              "method": "PUT",
+              "path": "/flags/a",
+              "body": {
+                "key": "a"
+              }
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/batch",
+              "body": {
+                "requests": [
+                  {
+                    "id": "flag",
+                    "method": "PUT",
+                    "path": "/flags/a",
+                    "body": {
+                      "key": "a"
+                    }
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "ok": true,
+              "results": []
+            }
+          }
+        ],
+        "result": {
+          "ok": true,
+          "results": []
+        }
+      },
+      {
+        "name": "batch_not_atomic is an error that names the requests",
+        "call": {
+          "op": "batch",
+          "requests": [
+            {
+              "id": "schema",
+              "method": "PUT",
+              "path": "/schemas",
+              "body": {}
+            }
+          ],
+          "atomic": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/batch",
+              "body": {
+                "requests": [
+                  {
+                    "id": "schema",
+                    "method": "PUT",
+                    "path": "/schemas",
+                    "body": {}
+                  }
+                ],
+                "atomic": true
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "batch_not_atomic",
+              "message": "1 request(s) cannot be part of an atomic batch; nothing was changed",
+              "fields": [],
+              "routes": [
+                {
+                  "id": "schema",
+                  "method": "PUT",
+                  "path": "/schemas"
+                }
+              ],
+              "requestId": "req-12345678",
+              "docs": "https://bivrotha.com/docs/api/errors#batch_not_atomic",
+              "retryable": false
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "batch_not_atomic",
+          "routes": [
+            {
+              "id": "schema",
+              "method": "PUT",
+              "path": "/schemas"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

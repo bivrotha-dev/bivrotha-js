@@ -1,0 +1,72 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "billing changePlan sends the interval and the add-on packs with the plan",
+        "call": {"op": "billing.changePlan", "plan": "growth", "interval": "year", "addons": {"events_5m": 1}},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing", "body": {"plan": "growth", "interval": "year", "addons": {"events_5m": 1}}},
+            "status": 200,
+            "response": {"ok": true}
+          }
+        ],
+        "result": {"ok": true}
+      },
+      {
+        "name": "billing changePlan starts the trial with trial true",
+        "call": {"op": "billing.changePlan", "plan": "business", "trial": true},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing", "body": {"plan": "business", "trial": true}},
+            "status": 200,
+            "response": {"ok": true}
+          }
+        ],
+        "result": {"ok": true}
+      },
+      {
+        "name": "billing changePlan with a second trial is a 409 error",
+        "call": {"op": "billing.changePlan", "plan": "growth", "trial": true},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing", "body": {"plan": "growth", "trial": true}},
+            "status": 409,
+            "response": {"error": "trial_already_used", "message": "This org has used its trial."}
+          }
+        ],
+        "error": {"status": 409, "code": "trial_already_used"}
+      },
+      {
+        "name": "billing estimate prices the volumes as the POST body",
+        "call": {"op": "billing.estimate", "events": 8000000, "lookups": 500000},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/billing/estimate", "body": {"events": 8000000, "lookups": 500000}},
+            "status": 200,
+            "response": {
+              "plans": [
+                {
+                  "id": "growth", "name": "Growth", "monthlyUsd": 99, "totalUsd": 159,
+                  "lines": [{"meter": "base", "quantity": 1, "included": null, "billable": 1, "amountUsd": 99}],
+                  "fits": true, "exceeded": []
+                }
+              ],
+              "cheapest": "growth"
+            }
+          }
+        ],
+        "result": {
+          "plans": [
+            {
+              "id": "growth", "name": "Growth", "monthlyUsd": 99, "totalUsd": 159,
+              "lines": [{"meter": "base", "quantity": 1, "included": null, "billable": 1, "amountUsd": 99}],
+              "fits": true, "exceeded": []
+            }
+          ],
+          "cheapest": "growth"
+        }
+      }
+    ]
+  }
+}

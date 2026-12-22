@@ -1,0 +1,175 @@
+{
+  "edgeLimits": {
+    "note": "The edge's limits document (EV-39), server SDKs that expose limits() (node today). Each case: `call` {op: limits} -> the `exchanges` in order: each `request` (method, path) is answered with `status` and `response`; then `result` is matched against the returned document (every key of `result` equals the same key of the document), or, with `error`, the call rejects with an error whose fields match `error`. The request carries the client's own credential, and the document is read once per client. flushAt above 100 is kept to serverBatch.maxEvents (100 when the document has no serverBatch). Limits and idempotency on the edge host (DX-89), server SDKs. `quota` cases: the Bivrotha-Quota-Limit, -Remaining and -Reset headers of any edge answer read into client.limits.quota {limit, remaining, resetAt}; any header missing or not a number gives no quota; client.limits.rateLimit holds the RateLimit-* state as before. `pause` cases: a run of several requests (aliasBatch with `pairs` pairs, 1000 per request; importEvents with `events` events, 1000 per request) answers its first request with `headers` and the SDK sleeps `sleeps` milliseconds (RateLimit-Reset seconds, at most 60) before the next request: [] when RateLimit-Remaining is not 0; a header-less answer after the wait does not make it wait again. `idempotencyKey` cases: the named call sends the Idempotency-Key header (a fresh value per call, the same on every retry of that call) on the `path` it goes to.",
+    "cases": [
+      {
+        "name": "the three quota headers parse into client.limits.quota",
+        "kind": "quota",
+        "headers": {
+          "Bivrotha-Quota-Limit": "1000000",
+          "Bivrotha-Quota-Remaining": "412345",
+          "Bivrotha-Quota-Reset": "2027-01-01T00:00:00Z"
+        },
+        "expect": {
+          "limit": 1000000,
+          "remaining": 412345,
+          "resetAt": "2027-01-01T00:00:00Z"
+        }
+      },
+      {
+        "name": "a spent quota reports remaining 0",
+        "kind": "quota",
+        "headers": {
+          "Bivrotha-Quota-Limit": "50000",
+          "Bivrotha-Quota-Remaining": "0",
+          "Bivrotha-Quota-Reset": "2027-01-01T00:00:00Z"
+        },
+        "expect": {
+          "limit": 50000,
+          "remaining": 0,
+          "resetAt": "2027-01-01T00:00:00Z"
+        }
+      },
+      {
+        "name": "a missing quota header gives no quota",
+        "kind": "quota",
+        "headers": {
+          "Bivrotha-Quota-Limit": "50000",
+          "Bivrotha-Quota-Remaining": "10"
+        },
+        "expect": null
+      },
+      {
+        "name": "a quota header that is not a number gives no quota",
+        "kind": "quota",
+        "headers": {
+          "Bivrotha-Quota-Limit": "many",
+          "Bivrotha-Quota-Remaining": "10",
+          "Bivrotha-Quota-Reset": "2027-01-01T00:00:00Z"
+        },
+        "expect": null
+      },
+      {
+        "name": "alias batches pause until the bucket is full when none is left",
+        "kind": "pause",
+        "call": {
+          "op": "aliasBatch",
+          "pairs": 1001
+        },
+        "headers": {
+          "RateLimit-Limit": "400",
+          "RateLimit-Remaining": "0",
+          "RateLimit-Reset": "2",
+          "RateLimit-Policy": "400;w=2;name=\"property\""
+        },
+        "requests": 2,
+        "sleeps": [
+          2000
+        ]
+      },
+      {
+        "name": "import chunks pause until the bucket is full when none is left",
+        "kind": "pause",
+        "call": {
+          "op": "importEvents",
+          "events": 1001
+        },
+        "headers": {
+          "RateLimit-Limit": "400",
+          "RateLimit-Remaining": "0",
+          "RateLimit-Reset": "3",
+          "RateLimit-Policy": "400;w=3;name=\"import_property\""
+        },
+        "requests": 2,
+        "sleeps": [
+          3000
+        ]
+      },
+      {
+        "name": "the pause is at most a minute",
+        "kind": "pause",
+        "call": {
+          "op": "aliasBatch",
+          "pairs": 1001
+        },
+        "headers": {
+          "RateLimit-Limit": "400",
+          "RateLimit-Remaining": "0",
+          "RateLimit-Reset": "600",
+          "RateLimit-Policy": "400;w=600;name=\"property\""
+        },
+        "requests": 2,
+        "sleeps": [
+          60000
+        ]
+      },
+      {
+        "name": "no pause while requests are left",
+        "kind": "pause",
+        "call": {
+          "op": "aliasBatch",
+          "pairs": 1001
+        },
+        "headers": {
+          "RateLimit-Limit": "400",
+          "RateLimit-Remaining": "17",
+          "RateLimit-Reset": "1",
+          "RateLimit-Policy": "400;w=2;name=\"property\""
+        },
+        "requests": 2,
+        "sleeps": []
+      },
+      {
+        "name": "no pause when the edge sent no rate-limit headers",
+        "kind": "pause",
+        "call": {
+          "op": "aliasBatch",
+          "pairs": 1001
+        },
+        "headers": {},
+        "requests": 2,
+        "sleeps": []
+      },
+      {
+        "name": "alias sends an Idempotency-Key",
+        "kind": "idempotencyKey",
+        "call": {
+          "op": "alias"
+        },
+        "path": "/v1/alias"
+      },
+      {
+        "name": "alias batch sends an Idempotency-Key",
+        "kind": "idempotencyKey",
+        "call": {
+          "op": "aliasBatch"
+        },
+        "path": "/v1/alias/batch"
+      },
+      {
+        "name": "visitor token mint sends an Idempotency-Key",
+        "kind": "idempotencyKey",
+        "call": {
+          "op": "visitorToken"
+        },
+        "path": "/v1/visitor-tokens"
+      },
+      {
+        "name": "consent revoke sends an Idempotency-Key",
+        "kind": "idempotencyKey",
+        "call": {
+          "op": "consentRevoke"
+        },
+        "path": "/v1/consent/revoke"
+      },
+      {
+        "name": "import sends an Idempotency-Key",
+        "kind": "idempotencyKey",
+        "call": {
+          "op": "importEvents"
+        },
+        "path": "/v1/import"
+      }
+    ]
+  }
+}
