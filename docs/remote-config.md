@@ -26,7 +26,7 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
   "sampling": { "default": 1, "events": { "click": 0.25 } },
   "redact": ["email", "address.*", "card.number"],
   "batch": { "size": 50, "intervalMs": 5000 },
-  "endpoint": "https://eu.edge.bivrotha.com",
+  "endpoint": "https://edge.bivrotha.com",
   "autocapture": { "click": true, "deny": [".account"] },
   "plugins": ["errors", "ecommerce"],
   "purposes": { "recommendation_*": "personalization" },
