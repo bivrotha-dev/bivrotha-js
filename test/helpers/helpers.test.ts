@@ -98,7 +98,7 @@ describe("link captures", () => {
     click("m");
     stop();
     click("o");
-    expect(t.mock.calls).toEqual([["outbound_click", { host: "other.test", path: "/p" }]]);
+    expect(t.mock.calls).toEqual([["outbound_click", { target_host: "other.test", path: "/p" }]]);
   });
   it("downloads reports a listed extension", () => {
     document.body.innerHTML = `<a id="d" href="/files/Report.PDF?k=1">x</a><a id="n" href="/page">y</a><div data-bv-no-capture><a id="s" href="/a.pdf">z</a></div>`;
@@ -108,7 +108,7 @@ describe("link captures", () => {
     click("n");
     click("s");
     expect(t.mock.calls).toEqual([
-      ["file_download", { file: "Report.PDF", ext: "pdf", path: "/files/Report.PDF" }],
+      ["download", { file_id: "Report.PDF", file_type: "pdf", path: "/files/Report.PDF" }],
     ]);
   });
   it("elementViews fires once when an element is on screen", () => {

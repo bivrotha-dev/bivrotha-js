@@ -20,7 +20,7 @@ const onClick = (rules: CaptureRules, fn: (a: HTMLAnchorElement, u: URL) => void
   return () => document.removeEventListener("click", h, { capture: true });
 };
 
-/** `outbound_click` {host, path} for a link to another host. `internalHosts` (besides this page's) count as inside. */
+/** `outbound_click` {target_host, path} for a link to another host. `internalHosts` (besides this page's) count as inside. */
 export function outboundLinks(
   track: TrackFn,
   o: CaptureRules & { internalHosts?: string[] } = {},
@@ -32,7 +32,7 @@ export function outboundLinks(
       o.internalHosts?.includes(u.host)
     )
       return;
-    track("outbound_click", { host: u.host, path: u.pathname });
+    track("outbound_click", { target_host: u.host, path: u.pathname });
   });
 }
 
@@ -53,13 +53,13 @@ const FILES = [
   "mp4",
   "txt",
 ];
-/** `file_download` {file, ext, path} for a link to one of `extensions` (default: common document, archive and media types). */
+/** `download` {file_id, file_type, path} for a link to one of `extensions` (default: common document, archive and media types). */
 export function downloads(track: TrackFn, o: CaptureRules & { extensions?: string[] } = {}): Stop {
   const exts = o.extensions ?? FILES;
   return onClick(o, (_, u) => {
     const file = u.pathname.split("/").pop() ?? "";
     const ext = file.includes(".") ? (file.split(".").pop() ?? "").toLowerCase() : "";
-    if (ext && exts.includes(ext)) track("file_download", { file, ext, path: u.pathname });
+    if (ext && exts.includes(ext)) track("download", { file_id: file, file_type: ext, path: u.pathname });
   });
 }
 

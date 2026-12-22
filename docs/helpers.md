@@ -40,8 +40,8 @@ payment fields, and return a function that stops them.
 
 ```ts
 const stops = [
-  outboundLinks(bv.track, { internalHosts: ["shop.example.com"] }), // outbound_click { host, path }
-  downloads(bv.track), // file_download { file, ext, path }
+  outboundLinks(bv.track, { internalHosts: ["shop.example.com"] }), // outbound_click { target_host, path }
+  downloads(bv.track), // download { file_id, file_type, path }
   elementViews(bv.track), // element_view { name }, for [data-bv-view="pricing"]
 ];
 ```
