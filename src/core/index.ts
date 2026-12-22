@@ -70,7 +70,7 @@ export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = (o?: FlushOptions) => need().flush(o);
 /**
  * A read of the client's state for support and tests (queue, last send, last error, consent).
- * @since unreleased
+ * @since 0.5.0
  */
 export const diagnostics = () => need().diagnostics();
 export const reset = () => need().reset();

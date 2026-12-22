@@ -444,12 +444,12 @@ export interface FlagsCtx {
 
 /**
  * How often the usage counters are sent at most (AJ-75).
- * @since unreleased
+ * @since 0.5.0
  */
 export const FLAGS_USAGE_FLUSH_MS = 60_000;
 /**
  * The most counters one usage request carries.
- * @since unreleased
+ * @since 0.5.0
  */
 export const FLAGS_USAGE_MAX_ROWS = 500;
 

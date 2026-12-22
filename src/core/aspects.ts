@@ -14896,7 +14896,7 @@ export type AspectKey =
 /**
  * A `size` value: the system it is in, the value as text and the optional scale, width and length.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface AspectSize {
   system?: "us" | "uk" | "eu" | "fr" | "it" | "de" | "jp" | "cn" | "kr" | "au" | "br" | "mx" | "alpha" | "cm" | "in" | "mondopoint";

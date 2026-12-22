@@ -68,7 +68,7 @@ export interface SnippetOptions {
    * (default `"bivrotha"`; list it in `trusted-types`). Its `createScriptURL` accepts only the
    * pinned `cdn` prefix, so a page cannot be made to load another script through it. `false`
    * creates none: the page's own default policy then decides.
-   * @since unreleased
+   * @since 0.5.0
    */
   trustedTypesPolicy?: string | false;
 }

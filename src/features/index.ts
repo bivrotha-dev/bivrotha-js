@@ -248,7 +248,7 @@ export interface RecommendFilters {
  * times within `withinDays` days and never clicked. Needs the org's impression memory and the
  * visitor's consent; otherwise the answer's `warnings` has `fatigue_inactive`. A pinned item is never fatigued.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendFatigue {
   /** 1 to 50. */
@@ -265,7 +265,7 @@ export interface RecommendFatigue {
  * One diversity rule (RC-55): at most `max` items per value of `field` (a hard cap) and `minGap` items
  * between two of one value (best effort, so a list is never shortened by it). Send `max`, `minGap` or both.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendDiversity {
   field: string;
@@ -274,7 +274,7 @@ export interface RecommendDiversity {
   minGap?: number;
 }
 
-/** The rules of a recommend request (docs/recommendations.md, "Rules"). @since unreleased */
+/** The rules of a recommend request (docs/recommendations.md, "Rules"). @since 0.5.0 */
 export interface RecommendRules {
   pin?: string[];
   boost?: Array<RecommendRule | Record<string, unknown>>;
@@ -309,7 +309,7 @@ export interface RecommendRules {
  * `max` by relevance (ties: higher `bid`, then id) are placed. Placed items have `sponsored: true` and
  * `reason.code` `sponsored`: always show the label. A slot may store `positions`, `minRelevance` and `max`.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendSponsored {
   /** At most 200. The bid only breaks ties and is never returned. */
@@ -329,7 +329,7 @@ export interface RecommendSponsored {
  * `similarityIgnored`. `priceScale` (default 2) is the price ratio at which the price match reaches 0.
  * A slot may store it. `reason.matched` names the fields you weighted (and `mustMatch`) that matched.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendSimilarity {
   weights?: Record<string, number>;
@@ -337,7 +337,7 @@ export interface RecommendSimilarity {
   priceScale?: number;
 }
 
-/** What became of `sponsored` (RC-69). @since unreleased */
+/** What became of `sponsored` (RC-69). @since 0.5.0 */
 export interface RecommendSponsoredReport {
   requested: number;
   eligible: number;
@@ -412,9 +412,9 @@ export interface RecommendOpts {
   filters?: RecommendFilters | Record<string, unknown>;
   /** pin, boost, bury, diversity, `affinity`, `statedPreference`, `networkInterests` and `explore: {share}` (0 to 0.5: that share of the list is catalog items the strategy did not rank, flagged `exploration`). */
   rules?: RecommendRules | Record<string, unknown>;
-  /** Paid candidates placed at fixed positions among the organic items (RC-69). @since unreleased */
+  /** Paid candidates placed at fixed positions among the organic items (RC-69). @since 0.5.0 */
   sponsored?: RecommendSponsored;
-  /** Weights, required matches and price scale of `similar` (RC-61). @since unreleased */
+  /** Weights, required matches and price scale of `similar` (RC-61). @since 0.5.0 */
   similarity?: RecommendSimilarity;
   /**
    * Re-rank mode (needs `candidateIds` or `candidates`): blend your order with the personal ranking,
@@ -743,7 +743,7 @@ export interface RemovedItem {
  * What the slot's exposure rule did to an answer (RC-55): `capped` are the owners (or brands) held back
  * for their share of today's impressions, `explored` how many items the exploration positions added.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendExposure {
   field: "owner" | "brand";
@@ -1077,7 +1077,7 @@ export interface RecommendationClickedProps {
  * to `hidden_brands`; both stop it being recommended again. It needs no consent: it is the visitor's
  * own choice.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface RecommendationDismissedProps {
   recId: string;
