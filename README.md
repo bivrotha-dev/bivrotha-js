@@ -136,7 +136,7 @@ A property pinned to another region is refused with `421 wrong_region`. The clie
 queue is purged, `track` and `flush` do nothing, `client.status()` is `"wrong_region"`,
 `client.wrongRegion()` is `{ region, edgeRegion, endpoint }`, and `onError` gets one
 `{ kind: "wrong_region", region, endpoint }`. A new page of the same tab does not probe again for an
-hour. It never follows `endpoint`: set `region` and redeploy. Only `us` is live today, so a `wrong_region` answer is not expected yet ([known issue L1](../../docs/known-issues.md#l1)).
+hour. It never follows `endpoint`: set `region` and redeploy. Only `us` is live today, so a `wrong_region` answer is not expected yet ([known issue L1](https://bivrotha.com/docs/known-issues#l1)).
 
 ## Troubleshooting
 
