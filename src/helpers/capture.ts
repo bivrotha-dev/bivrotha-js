@@ -59,7 +59,8 @@ export function downloads(track: TrackFn, o: CaptureRules & { extensions?: strin
   return onClick(o, (_, u) => {
     const file = u.pathname.split("/").pop() ?? "";
     const ext = file.includes(".") ? (file.split(".").pop() ?? "").toLowerCase() : "";
-    if (ext && exts.includes(ext)) track("download", { file_id: file, file_type: ext, path: u.pathname });
+    if (ext && exts.includes(ext))
+      track("download", { file_id: file, file_type: ext, path: u.pathname });
   });
 }
 
