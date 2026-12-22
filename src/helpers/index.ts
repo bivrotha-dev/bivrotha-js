@@ -13,5 +13,11 @@ export {
   parseClickIds,
 } from "./clickids";
 export { type ConsentSource, loadWhenConsented } from "./consent";
-export { hashIdentifier, normalizeEmail, normalizePhone, type ScrubOptions, scrubPii } from "./identifiers";
+export {
+  hashIdentifier,
+  normalizeEmail,
+  normalizePhone,
+  type ScrubOptions,
+  scrubPii,
+} from "./identifiers";
 export { onView } from "./view";
