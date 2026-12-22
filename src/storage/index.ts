@@ -15,7 +15,7 @@ const KV = "kv";
  * A key-value store in IndexedDB (database `dbName`, object store `kv`), for a page or worker that
  * wants the id and queue out of localStorage. It is the plain adapter for custom use: with
  * `storage: "indexedDB"` the SDK keeps the identity in localStorage and only the queue here.
- * @since unreleased
+ * @since 0.5.0
  */
 export function indexedDbStore(dbName = DB): AsyncStore {
   let dbp: Promise<IDBDatabase> | undefined;
@@ -56,7 +56,7 @@ export function indexedDbStore(dbName = DB): AsyncStore {
 
 /**
  * The part of a WebExtensions `StorageArea` (`chrome.storage.local`, `browser.storage.local`) the adapter uses.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface StorageAreaLike {
   get(keys: string | string[] | null): Promise<Record<string, unknown>>;
@@ -66,7 +66,7 @@ export interface StorageAreaLike {
 
 /**
  * A WebExtensions storage area as an AsyncStore. Values are stored as strings.
- * @since unreleased
+ * @since 0.5.0
  */
 export function webExtensionStore(area: StorageAreaLike): AsyncStore {
   return {
@@ -84,7 +84,7 @@ export function webExtensionStore(area: StorageAreaLike): AsyncStore {
 
 /**
  * The `getItem`/`setItem`/`removeItem` shape (React Native's AsyncStorage, `localForage`, a hand-made store).
- * @since unreleased
+ * @since 0.5.0
  */
 export interface ItemStoreLike {
   getItem(key: string): Promise<string | null> | string | null;
@@ -96,7 +96,7 @@ export interface ItemStoreLike {
 
 /**
  * An object with `getItem`/`setItem`/`removeItem` as an AsyncStore.
- * @since unreleased
+ * @since 0.5.0
  */
 export function asyncStorageStore(obj: ItemStoreLike): AsyncStore {
   const keys = obj.getAllKeys?.bind(obj);

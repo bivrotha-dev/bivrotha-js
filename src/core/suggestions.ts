@@ -4,7 +4,7 @@
 /**
  * What every suggestion event names (MK-93): which suggestion, of which product surface, by which model.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface SuggestionProps {
   /** Your id for one generated suggestion; every event of it carries the same one. */
@@ -24,7 +24,7 @@ export interface SuggestionProps {
 /**
  * `suggestion_edited` (MK-93): which fields the person changed and how far the text moved. Never the text itself.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface SuggestionEditedProps extends SuggestionProps {
   /** The names of the fields that changed, for example `["title", "price"]`. */
@@ -36,7 +36,7 @@ export interface SuggestionEditedProps extends SuggestionProps {
 /**
  * The closed list of reasons for `suggestion_rejected` (MK-93).
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export type SuggestionRejectReason =
   | "wrong"
@@ -51,7 +51,7 @@ export type SuggestionRejectReason =
 /**
  * `suggestion_rejected` (MK-93).
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface SuggestionRejectedProps extends SuggestionProps {
   reason?: SuggestionRejectReason;
@@ -60,7 +60,7 @@ export interface SuggestionRejectedProps extends SuggestionProps {
 /**
  * `suggestion_converted` (MK-93): the outcome the suggestion led to, for example what the listing sold for.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface SuggestionConvertedProps extends SuggestionProps {
   revenue?: { amount: string; currency: string };
@@ -69,7 +69,7 @@ export interface SuggestionConvertedProps extends SuggestionProps {
 /**
  * The attributes of a suggestion event as the edge reads them (snake_case, no text of the suggestion).
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export function suggestionAttrs(
   p: SuggestionProps & {

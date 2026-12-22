@@ -80,13 +80,13 @@ declare module "./types" {
      * are retried with the next token; a property with `requireVerifiedAccount` refuses an `accountId`
      * sent without one. With it the `beacon` transport falls back to fetch once a token was obtained
      * (a beacon cannot carry the header).
-     * @since unreleased
+     * @since 0.5.0
      */
     identityToken?: () => string | Promise<string>;
   }
 }
 
-export const SDK_VERSION = "0.4.1";
+export const SDK_VERSION = "0.5.0";
 /** `provenance.sdk` of every event this SDK builds. */
 export const SDK_NAME = "bivrotha-js";
 export const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";

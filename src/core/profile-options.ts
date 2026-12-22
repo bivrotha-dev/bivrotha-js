@@ -109,20 +109,20 @@ export interface ProfileDocumentOptions {
   locale?: string;
   /**
    * With `explain: true`: also `reasonText` and `reasonKind` on each explained value, in this locale (PF-103).
-   * @since unreleased
+   * @since 0.5.0
    */
   explainLocale?: string;
   /**
    * With the interests section: drop network interests whose newest signal is older than this bucket.
    * A network interest carries `recency` (`7d`, `30d`, `90d` or `older`), never a time (PF-36).
-   * @since unreleased
+   * @since 0.5.0
    */
   networkRecency?: "7d" | "30d" | "90d";
   /**
    * Read one installed set of computed traits (MK-92), for example `"listing_priors"`: the `computed`
    * section and only the traits named `<set>_*`, a narrow read that costs one state row. The set
    * must be installed (`POST /computed-traits/sets/{name}`); an unknown set answers no traits.
-   * @since unreleased
+   * @since 0.5.0
    */
   set?: string;
   /**
@@ -134,7 +134,7 @@ export interface ProfileDocumentOptions {
    * Read each trait as one property holds it (EV-76): `"self"` for this property, or a property
    * id. A trait that property never wrote shows the org-wide value; each trait says which property
    * its value came from in `propertyId`.
-   * @since unreleased
+   * @since 0.5.0
    */
   property?: string;
   /**

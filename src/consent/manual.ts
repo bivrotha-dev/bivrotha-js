@@ -3,7 +3,7 @@ import type { ConsentGate } from "../core/types";
 
 /**
  * A gate the page sets itself: `set(purposes)` grants exactly those purposes and denies the rest.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface ManualGate extends ConsentGate {
   set(purposes: readonly Purpose[]): void;
@@ -13,7 +13,7 @@ export interface ManualGate extends ConsentGate {
  * The built-in gate of an instance created without a `consent` option (DX-44). Every purpose is
  * `unknown` (fail closed) until `set` is called; then the listed purposes are `granted` and every
  * other one `denied`, so `set([])` withdraws everything. `Instance.setConsent` calls it.
- * @since unreleased
+ * @since 0.5.0
  */
 export function manualGate(initial?: readonly Purpose[]): ManualGate {
   let held: ReadonlySet<Purpose> | undefined;

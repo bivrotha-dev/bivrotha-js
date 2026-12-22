@@ -13,7 +13,7 @@ import {
   type Instance,
 } from "../full";
 
-/** @since unreleased */
+/** @since 0.5.0 */
 export interface MemoryEdge {
   /** Every event received, in order, as the SDK built it (batch defaults merged back in). */
   readonly events: WireEvent[];
@@ -56,7 +56,7 @@ function unbatch(body: { events?: Record<string, unknown>[]; defaults?: Record<s
   });
 }
 
-/** An in-memory edge: records every event and request, answers the read routes. @since unreleased */
+/** An in-memory edge: records every event and request, answers the read routes. @since 0.5.0 */
 export function memoryEdge(): MemoryEdge {
   const failures: number[] = [];
   let minted = 0;
@@ -141,7 +141,7 @@ export function memoryEdge(): MemoryEdge {
   return edge;
 }
 
-/** @since unreleased */
+/** @since 0.5.0 */
 export interface TestInstance<E extends EventMap = EventMap> {
   instance: Instance<E>;
   edge: MemoryEdge;
@@ -164,7 +164,7 @@ let made = 0;
  * An instance wired to an in-memory edge: consent granted for every purpose (override with
  * `consent`), no remote config, memory storage, and events leave the queue at once. Call
  * `instance.destroy()` when the test ends. Needs a DOM environment.
- * @since unreleased
+ * @since 0.5.0
  */
 export function createTestInstance<E extends EventMap = EventMap>(
   o: Partial<FullOptions> = {},

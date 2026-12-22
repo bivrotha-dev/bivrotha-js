@@ -547,7 +547,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
    * `suggestionId`. Send what changed (`fields`, `editDistance`), never the text. Personalisation >
    * Suggestions reports acceptance, edit and reject rates per feature, model and variant.
    *
-   * @since unreleased
+   * @since 0.5.0
    */
   suggestions: {
     shown(p: SuggestionProps): void;
@@ -627,7 +627,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
 
 /**
  * `Diagnostics` of the client plus what only the full instance knows.
- * @since unreleased
+ * @since 0.5.0
  */
 export interface InstanceDiagnostics extends Diagnostics {
   /** Which lazy modules have loaded. */
@@ -1249,7 +1249,7 @@ export const refund = (r: RefundInput, options?: TrackOptions) =>
  * Records a touch of a declared touch type (MK-53): a `touch` event naming the type and the id of a
  * partner, a code or a creator link. Attribution credits it like a marketing touch for the type's
  * lookback. Throws a TypeError on a bad type or an id over 256 characters.
- * @since unreleased
+ * @since 0.5.0
  */
 export const touch = (type: string, id: string, input?: TouchInput, options?: TrackOptions) =>
   need().track("touch", touchAttrs(type, id, input), options);
@@ -1265,7 +1265,7 @@ export const setAnonymousId = (id: string) => need().setAnonymousId(id);
 export const flush = (o?: FlushOptions) => need().flush(o);
 /**
  * A read of the SDK's state: queue, last send, last error, consent, config, loaded modules. On `window.bv` as `bv.diagnostics()`.
- * @since unreleased
+ * @since 0.5.0
  */
 export const diagnostics = () => need().diagnostics();
 export const reset = () => need().reset();
@@ -1360,7 +1360,7 @@ export const recommendations = {
 /**
  * Feedback on generated suggestions (MK-93): shorthand for `suggestions`.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export const suggestions = {
   shown: (p: SuggestionProps) => need().suggestions.shown(p),

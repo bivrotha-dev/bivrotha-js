@@ -36,7 +36,7 @@ export { uuidv7 } from "./core/uuid";
 export { duration, type Quantity, quantity } from "./core/values";
 
 /** Same version as the package; a test keeps the two equal. */
-export const WORKER_VERSION = "0.4.1";
+export const WORKER_VERSION = "0.5.0";
 const DEFAULT_ENDPOINT = "https://edge.bivrotha.com";
 /** The name of the alarm the app registers so the queue is flushed while the worker is idle. */
 export const ALARM_NAME = "bivrotha-flush";
@@ -424,29 +424,29 @@ export function createWorkerClient(opts: WorkerOptions): WorkerClient {
  * `@bivrotha/sdk/storage` adapters), because a worker has no localStorage and is stopped often.
  * `queueStorage` may also be `"indexedDB"` (IndexedDB exists in workers).
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export interface WorkerInstanceOptions
   extends Omit<InitOptions, "consent" | "storage" | "queueStorage" | "transport" | "disabled"> {
-  /** @since unreleased */
+  /** @since 0.5.0 */
   consent: ConsentGate;
-  /** @since unreleased */
+  /** @since 0.5.0 */
   storage: Store | BvAsyncStore;
-  /** @since unreleased */
+  /** @since 0.5.0 */
   queueStorage?: "indexedDB" | Store | BvAsyncStore | false;
   /**
    * Segments passed to flag evaluation (audience targeting).
-   * @since unreleased
+   * @since 0.5.0
    */
   segments?: string[];
   /**
    * The edge adds this visitor's prediction scores and preferences to the flag document.
-   * @since unreleased
+   * @since 0.5.0
    */
   predictedTraits?: boolean;
   /**
    * How old the flag document may get before it is revalidated, in ms. Default 30000.
-   * @since unreleased
+   * @since 0.5.0
    */
   flagsMaxAgeMs?: number;
 }
@@ -462,7 +462,7 @@ export interface WorkerInstanceOptions
  * consent is granted and the store has been read (`await ready()`), so a worker that is stopped
  * loses nothing: the next one adopts the queue of the one that went.
  *
- * @since unreleased
+ * @since 0.5.0
  */
 export type WorkerInstance<E extends EventMap = RegisteredEvents> = Pick<
   Instance<E>,
@@ -490,7 +490,7 @@ export type WorkerInstance<E extends EventMap = RegisteredEvents> = Pick<
   | "destroy"
 > & { track: TrackFn<E> };
 
-/** @since unreleased */
+/** @since 0.5.0 */
 export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
   opts: WorkerInstanceOptions,
 ): WorkerInstance<E> {
