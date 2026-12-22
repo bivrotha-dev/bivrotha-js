@@ -173,6 +173,7 @@ describe("loaderSnippet", () => {
   });
 
   it("channel: reads the anonymous id from the cookie with storage: cookie", async () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the code under test reads document.cookie synchronously; the test DOM has no cookieStore
     document.cookie = "bvr_aid=aid-1; Path=/";
     const pct = rolloutBucket("aid-1") * 100 + 0.001;
     vi.stubGlobal(
@@ -184,6 +185,7 @@ describe("loaderSnippet", () => {
       await vi.waitFor(() => expect(loaded).toHaveLength(1));
       expect(loaded[0]?.integrity).toBe("sha384-c");
     } finally {
+      // biome-ignore lint/suspicious/noDocumentCookie: the code under test reads document.cookie synchronously; the test DOM has no cookieStore
       document.cookie = "bvr_aid=; Path=/; Max-Age=0";
     }
   });

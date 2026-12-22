@@ -930,6 +930,7 @@ describe("consent cookie (DX-4)", () => {
   const clearCookies = () => {
     for (const c of document.cookie.split("; ")) {
       const n = c.split("=")[0];
+      // biome-ignore lint/suspicious/noDocumentCookie: the code under test reads document.cookie synchronously; the test DOM has no cookieStore
       if (n) document.cookie = `${n}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
     }
   };

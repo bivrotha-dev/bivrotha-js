@@ -165,10 +165,12 @@ export function cookieStore(domain?: string, days = 365, raw = false): Store {
       return null;
     },
     set: (k, v) => {
+      // biome-ignore lint/suspicious/noDocumentCookie: the SDK needs a synchronous cookie; cookieStore is async
       document.cookie = `${k}=${enc(v)}${attrs(Math.round(days * 86400))}`;
     },
     remove: (k) => {
       // Expires beside Max-Age=0: some DOMs (happy-dom) keep an empty cookie for Max-Age=0 alone
+      // biome-ignore lint/suspicious/noDocumentCookie: the SDK needs a synchronous cookie; cookieStore is async
       document.cookie = `${k}=${attrs(0)}; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
     },
   };
