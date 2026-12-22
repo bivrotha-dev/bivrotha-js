@@ -107,6 +107,18 @@
     "./global": "./dist/bivrotha.global.js",
     "./manifest.json": "./dist/manifest.json",
     "./package.json": "./package.json",
+    "./vue/components": {
+      "types": "./dist/types/vue/components.d.ts",
+      "default": "./dist/vueComponents.js"
+    },
+    "./svelte/actions": {
+      "types": "./dist/types/svelte/actions.d.ts",
+      "default": "./dist/svelteActions.js"
+    },
+    "./helpers": {
+      "types": "./dist/types/helpers/index.d.ts",
+      "default": "./dist/helpers.js"
+    },
     "./testing": {
       "types": "./dist/types/testing/index.d.ts",
       "default": "./dist/testing.js"

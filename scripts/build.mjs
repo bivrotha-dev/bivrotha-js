@@ -70,6 +70,16 @@ await build({
 // The service-worker entry (`@bivrotha/sdk/worker`) is one self-contained file: a worker imports
 // no chunk, and nothing of the page SDK (no DOM code, no auto-capture) is in it.
 await build({ ...common, entryPoints: { worker: "src/worker.ts" }, outdir: "dist", format: "esm" });
+// The opt-in helpers: one self-contained file each (no shared chunk), so they add nothing to the chunks of
+// core and full: click ids, outbound/download/view capture, identifier hashing, PII scrub, bot check,
+// consent-gated script (helpers); ConsentGate, v-track-view, v-track-click for Vue (vueComponents);
+// trackView, trackClick, consentGranted for Svelte (svelteActions).
+const optIn = {
+  helpers: "src/helpers/index.ts",
+  vueComponents: "src/vue/components.ts",
+  svelteActions: "src/svelte/actions.ts",
+};
+await build({ ...common, entryPoints: optIn, outdir: "dist", format: "esm", splitting: false });
 await build({
   ...common,
   entryPoints: { "bivrotha.global": "src/global.ts" },
@@ -145,6 +155,7 @@ for (const e of Object.keys(entries)) {
 files["full.single.js"] = standalone("full.single.js");
 files["bivrotha.global.js"] = standalone("bivrotha.global.js");
 files["worker.js"] = standalone("worker.js");
+for (const e of Object.keys(optIn)) files[`${e}.js`] = standalone(`${e}.js`);
 files["bivrotha.core.global.js"] = standalone(
   "bivrotha.core.global.js",
   ["features", "flags", "slots", "overlay"].map(addonFile),
