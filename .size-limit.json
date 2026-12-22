@@ -27,6 +27,12 @@
     "gzip": true
   },
   {
+    "name": "helpers (opt-in subpath, not part of core or full)",
+    "path": "dist/helpers.js",
+    "limit": "3 KB",
+    "gzip": true
+  },
+  {
     "name": "storage adapters",
     "path": "dist/storage.js",
     "limit": "2 KB",

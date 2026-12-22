@@ -381,6 +381,8 @@ exported symbol has no release.
 | `RemoteConfig` | `sdkVersions` | unreleased |
 | `RemoteConfig` | `rightsPortal` | 0.3.0 |
 | `RemoteConfig` | `debuggerUrl` | unreleased |
+| `ScrubOptions` | `allow` | unreleased |
+| `ScrubOptions` | `deny` | unreleased |
 | `SendOptions` | `actor` | 0.4.1 |
 | `SlotConfig` | `enabled` | 0.2.0 |
 | `SlotConfig` | `type` | 0.3.0 |
