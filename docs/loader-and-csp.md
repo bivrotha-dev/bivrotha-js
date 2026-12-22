@@ -172,7 +172,7 @@ not allow the host, or a first-party proxy, to another host. To follow a remote 
 must be in both places: `allowedEndpoints` in `init` and `connect-src` in the policy.
 
 ```ts
-init({ propertyKey: "bvp_…", allowedEndpoints: ["https://edge.bivrotha.com", "https://edge-eu.bivrotha.com"] });
+init({ propertyKey: "bvp_…", allowedEndpoints: ["https://edge.bivrotha.com"] });
 ```
 
 Two error kinds reach `onError`: `endpoint` (the remote `endpoint` is outside `allowedEndpoints`; the
