@@ -21,6 +21,8 @@ type Vec = {
   kind?: "email" | "phone";
   input: unknown;
   defaultCallingCode?: string;
+  allow?: string[];
+  deny?: string[];
   expect: unknown;
 };
 const vectors = (suite as unknown as { identifierHelpers: { cases: Vec[] } }).identifierHelpers
@@ -36,7 +38,7 @@ describe("identifier helpers: shared vectors", () => {
             ? normalizePhone(c.input as string, c.defaultCallingCode)
             : c.fn === "hashIdentifier"
               ? await hashIdentifier(c.kind as "email", c.input as string, c.defaultCallingCode)
-              : scrubPii(c.input);
+              : scrubPii(c.input, { allow: c.allow, deny: c.deny });
       expect(got).toEqual(c.expect);
     });
   it("scrubPii does not change its input", () => {
