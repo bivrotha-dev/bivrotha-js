@@ -72,7 +72,7 @@ export interface MarketplaceSellerAspects {
   "marketplace_seller.traffic_source_external_share"?: number;
   /** Hosts live selling */
   "marketplace_seller.live_selling_usage"?: boolean;
-  /** Inventory source */
+  /** Reseller inventory source */
   "marketplace_seller.inventory_source"?: Array<"handmade" | "resale_secondhand" | "vintage" | "dropship" | "wholesale" | "own_brand_manufactured" | "print_on_demand" | "digital_goods" | "services" | "retail_arbitrage">;
   /** Handmade production capacity */
   "marketplace_seller.handmade_production_capacity"?: number;
