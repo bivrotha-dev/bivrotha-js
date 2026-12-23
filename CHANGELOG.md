@@ -4,6 +4,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [0.5.0] - 2026-12-22
 
+The deprecation-notice period and the release-candidate week were waived for this pre-1.0 release; see Migration.
+
 ### Added
 
 - Opt-in helpers, `import { ... } from "@bivrotha/sdk/helpers"` (own file, nothing added to core or full): `captureClickIds`/`getClickIds`/`parseClickIds` (gclid, fbclid, msclkid and the other ad click ids of the landing URL, first and last touch), `outboundLinks`, `downloads` and `elementViews` capture plugins, `onView`, `loadWhenConsented(client, purpose, src)`, `isBot`, `normalizeEmail`, `normalizePhone`, `hashIdentifier` (SHA-256 of the normalized value) and `scrubPii`.
