@@ -1,0 +1,166 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "filters.displayCurrency passes through; items answer displayPrice and displayCurrency, the answer fxAsOf",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "newest",
+            "limit": 3,
+            "filters": {
+              "displayCurrency": "USD",
+              "priceMax": 80
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "newest",
+            "limit": 3,
+            "filters": {
+              "displayCurrency": "USD",
+              "priceMax": 80
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "fxAsOf": "2026-12-19T15:00:00Z",
+          "items": [
+            {
+              "itemId": "sku-2",
+              "score": 0.9,
+              "relevance": 0.5,
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "id": "sku-2",
+              "reason": {
+                "code": "newest",
+                "text": "New"
+              },
+              "title": "Trail shoes",
+              "price": 69,
+              "currency": "EUR",
+              "displayPrice": 74.52,
+              "displayCurrency": "USD"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "fxAsOf": "2026-12-19T15:00:00Z",
+          "items": [
+            {
+              "itemId": "sku-2",
+              "score": 0.9,
+              "relevance": 0.5,
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "id": "sku-2",
+              "reason": {
+                "code": "newest",
+                "text": "New"
+              },
+              "title": "Trail shoes",
+              "price": 69,
+              "currency": "EUR",
+              "displayPrice": 74.52,
+              "displayCurrency": "USD"
+            }
+          ]
+        }
+      },
+      {
+        "name": "minDropPercent and withinDays pass through; items answer priceDroppedAt and dropPercent",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "price_dropped",
+            "limit": 3,
+            "filters": {
+              "minDropPercent": 10,
+              "withinDays": 60
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "price_dropped",
+            "limit": 3,
+            "filters": {
+              "minDropPercent": 10,
+              "withinDays": 60
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "price_dropped",
+          "personalized": false,
+          "items": [
+            {
+              "itemId": "sku-2",
+              "score": 0.9,
+              "relevance": 0.5,
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "id": "sku-2",
+              "reason": {
+                "code": "price_dropped",
+                "text": "Price dropped"
+              },
+              "title": "Jacket",
+              "price": 28,
+              "previousPrice": 40,
+              "currency": "USD",
+              "priceDroppedAt": "2026-12-19T08:59:00Z",
+              "dropPercent": 30
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "price_dropped",
+          "personalized": false,
+          "items": [
+            {
+              "itemId": "sku-2",
+              "score": 0.9,
+              "relevance": 0.5,
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "id": "sku-2",
+              "reason": {
+                "code": "price_dropped",
+                "text": "Price dropped"
+              },
+              "title": "Jacket",
+              "price": 28,
+              "previousPrice": 40,
+              "currency": "USD",
+              "priceDroppedAt": "2026-12-19T08:59:00Z",
+              "dropPercent": 30
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

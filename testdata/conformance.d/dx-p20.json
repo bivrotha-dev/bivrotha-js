@@ -1,0 +1,247 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "events carry provenance.sdk and sdkVersion",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "provenance": {
+            "sdk": "^bivrotha-[a-z]+(-[a-z]+)*$",
+            "sdkVersion": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+          }
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "cases": [
+      {
+        "name": "events carry provenance.sdk and sdkVersion",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "a"
+            ]
+          ],
+          "provenance": {
+            "sdk": "^bivrotha-[a-z]+(-[a-z]+)*$",
+            "sdkVersion": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+          }
+        }
+      }
+    ]
+  },
+  "server": {
+    "cases": [
+      {
+        "name": "events carry provenance.sdk and sdkVersion",
+        "consent": [
+          "analytics"
+        ],
+        "responses": [
+          200
+        ],
+        "calls": [
+          {
+            "op": "track",
+            "event": "purchase",
+            "props": {
+              "a": 1
+            },
+            "subject": {
+              "accountId": "u"
+            },
+            "purpose": "analytics"
+          }
+        ],
+        "requests": 1,
+        "path": "/v1/events",
+        "provenance": {
+          "sdk": "^bivrotha-[a-z]+(-[a-z]+)*$",
+          "sdkVersion": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+        }
+      }
+    ]
+  },
+  "sdkVersions": {
+    "note": "Version guidance (DX-56), every SDK that loads the remote config (browser, react-native, swift, kotlin, flutter, unity, node). A case answers GET /v1/sdk-config with `config` and loads the config `reloads` times. In `config` and `expect`, `$self` stands for the SDK's own provenance name (for example bivrotha-js) and `$own` for its own version, so a case does not change with a release. Then `sdkStatus()` must return {name: $self, version: $own, status, minSupported, recommended} as `expect.status` says, and the client must have logged exactly `expect.logs` lines in total, each containing one of `expect.codes`, the message of the entry when it has one and https://bivrotha.com/docs/sdk-stability. Codes: sdk_below_min_supported (a warning), sdk_update_recommended (an info line). One line per code per process, however often the config reloads. The SDK keeps sending in every case; only disabledSdkVersions stops it. A name with no entry, or a config without sdkVersions, is `ok` with null limits.",
+    "cases": [
+      {
+        "name": "below minSupported warns once with the code and the message",
+        "config": {
+          "sdkVersions": {
+            "$self": {
+              "minSupported": "999.0.0",
+              "recommended": "999.0.0",
+              "message": "Please update"
+            }
+          }
+        },
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "below_min_supported",
+            "minSupported": "999.0.0",
+            "recommended": "999.0.0"
+          },
+          "logs": 1,
+          "codes": [
+            "sdk_below_min_supported"
+          ]
+        }
+      },
+      {
+        "name": "below recommended logs one info line",
+        "config": {
+          "sdkVersions": {
+            "$self": {
+              "minSupported": "0.0.1",
+              "recommended": "999.0.0"
+            }
+          }
+        },
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "update_recommended",
+            "minSupported": "0.0.1",
+            "recommended": "999.0.0"
+          },
+          "logs": 1,
+          "codes": [
+            "sdk_update_recommended"
+          ]
+        }
+      },
+      {
+        "name": "at the recommended version is ok and silent",
+        "config": {
+          "sdkVersions": {
+            "$self": {
+              "minSupported": "0.0.1",
+              "recommended": "$own"
+            }
+          }
+        },
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "ok",
+            "minSupported": "0.0.1",
+            "recommended": "$own"
+          },
+          "logs": 0,
+          "codes": []
+        }
+      },
+      {
+        "name": "the warning is one per process however often the config reloads",
+        "config": {
+          "sdkVersions": {
+            "$self": {
+              "minSupported": "999.0.0"
+            }
+          }
+        },
+        "reloads": 3,
+        "expect": {
+          "status": {
+            "status": "below_min_supported",
+            "minSupported": "999.0.0",
+            "recommended": null
+          },
+          "logs": 1,
+          "codes": [
+            "sdk_below_min_supported"
+          ]
+        }
+      },
+      {
+        "name": "a config without sdkVersions is ok with null limits",
+        "config": {},
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "ok",
+            "minSupported": null,
+            "recommended": null
+          },
+          "logs": 0,
+          "codes": []
+        }
+      },
+      {
+        "name": "an entry for another SDK name does not apply",
+        "config": {
+          "sdkVersions": {
+            "bivrotha-other": {
+              "minSupported": "999.0.0"
+            }
+          }
+        },
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "ok",
+            "minSupported": null,
+            "recommended": null
+          },
+          "logs": 0,
+          "codes": []
+        }
+      },
+      {
+        "name": "only recommended set: below it logs the info line only",
+        "config": {
+          "sdkVersions": {
+            "$self": {
+              "recommended": "999.0.0"
+            }
+          }
+        },
+        "reloads": 1,
+        "expect": {
+          "status": {
+            "status": "update_recommended",
+            "minSupported": null,
+            "recommended": "999.0.0"
+          },
+          "logs": 1,
+          "codes": [
+            "sdk_update_recommended"
+          ]
+        }
+      }
+    ]
+  }
+}

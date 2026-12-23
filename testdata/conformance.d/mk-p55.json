@@ -1,0 +1,59 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "set the purposes of an aspect domain and opt a restricted one in",
+        "call": {
+          "op": "aspects.setDomain",
+          "domain": "risk_fraud",
+          "purposes": [
+            "security",
+            "analytics",
+            "personalization_site"
+          ],
+          "personalization": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/aspects/domains/risk_fraud/override",
+              "query": {},
+              "body": {
+                "purposes": [
+                  "security",
+                  "analytics",
+                  "personalization_site"
+                ],
+                "personalization": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "domain": "risk_fraud",
+              "disabled": false,
+              "purposes": [
+                "security",
+                "analytics",
+                "personalization_site"
+              ],
+              "personalization": true,
+              "updatedAt": "2026-12-20T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "domain": "risk_fraud",
+          "disabled": false,
+          "purposes": [
+            "security",
+            "analytics",
+            "personalization_site"
+          ],
+          "personalization": true,
+          "updatedAt": "2026-12-20T10:00:00.000Z"
+        }
+      }
+    ]
+  }
+}

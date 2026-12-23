@@ -1,0 +1,194 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "reset queues a job and sends the confirmation in the body",
+        "call": {
+          "op": "properties.reset",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "confirm": "Staging shop"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/reset",
+              "body": {
+                "confirm": "Staging shop"
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+              "kind": "property.reset"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+          "kind": "property.reset"
+        }
+      },
+      {
+        "name": "seed defaults to the v1 vocabulary",
+        "call": {
+          "op": "properties.seed",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "profiles": 5000,
+          "days": 30
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/seed",
+              "body": {
+                "vocabulary": "v1",
+                "profiles": 5000,
+                "days": 30
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+              "kind": "property.seed"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+          "kind": "property.seed"
+        }
+      },
+      {
+        "name": "seed status reads the latest job",
+        "call": {
+          "op": "properties.seedStatus",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/seed"
+            },
+            "status": 200,
+            "response": {
+              "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+              "state": "running",
+              "profilesDone": 1200,
+              "eventsDone": 0,
+              "profiles": 5000,
+              "days": 30,
+              "phase": "consent",
+              "error": null,
+              "startedAt": "2026-12-19T10:00:01.000Z",
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "jobId": "0193f0c2-9d11-7a20-8c33-1b5e7a9c0f01",
+          "state": "running",
+          "profilesDone": 1200,
+          "eventsDone": 0,
+          "profiles": 5000,
+          "days": 30,
+          "phase": "consent",
+          "error": null,
+          "startedAt": "2026-12-19T10:00:01.000Z",
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "delete keeps the property for 30 days",
+        "call": {
+          "op": "properties.delete",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "deletedAt": "2026-12-19T10:00:00.000Z",
+              "purgeAfter": "2027-01-18T10:00:00.000Z",
+              "restoreUntil": "2027-01-18T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "deletedAt": "2026-12-19T10:00:00.000Z",
+          "purgeAfter": "2027-01-18T10:00:00.000Z",
+          "restoreUntil": "2027-01-18T10:00:00.000Z"
+        }
+      },
+      {
+        "name": "purge now sends the confirmation header",
+        "call": {
+          "op": "properties.purge",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "query": {
+                "purge": "now"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "deletedAt": "2026-12-19T10:00:00.000Z",
+              "purgeAfter": "2027-01-18T10:00:00.000Z",
+              "restoreUntil": "2026-12-19T10:00:00.000Z",
+              "purged": true
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "deletedAt": "2026-12-19T10:00:00.000Z",
+          "purgeAfter": "2027-01-18T10:00:00.000Z",
+          "restoreUntil": "2026-12-19T10:00:00.000Z",
+          "purged": true
+        }
+      },
+      {
+        "name": "restore brings a deleted property back",
+        "call": {
+          "op": "properties.restore",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/restore"
+            },
+            "status": 200,
+            "response": {
+              "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "orgId": "0193f0c2-0000-7000-8000-000000000001",
+              "environment": "staging",
+              "sharingMode": "private"
+            }
+          }
+        ],
+        "result": {
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "orgId": "0193f0c2-0000-7000-8000-000000000001",
+          "environment": "staging",
+          "sharingMode": "private"
+        }
+      }
+    ]
+  }
+}

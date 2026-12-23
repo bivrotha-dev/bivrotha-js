@@ -1,0 +1,42 @@
+{
+  "statusHost": {
+    "note": "OP-68. With a status host (the `statusUrl` option or BIVROTHA_STATUS_URL) the public status reads of a management client go to that origin, which runs apart from the service: the request carries no authorization header and no orgId, and the returned document is parsed as it is. Each case: `call` {op, statusUrl, ...args} -> exactly one `request` (method, origin, path, query) answered with `response`; `absentHeaders` must not be on the request, `result` == response. Ops: status.summary, status.incidents {days?, kind?, component?, region?}.",
+    "cases": [
+      {
+        "name": "status summary is read from the status host with no token and no orgId",
+        "call": {"op": "status.summary", "statusUrl": "https://status.example.com"},
+        "request": {"method": "GET", "origin": "https://status.example.com", "path": "/api/v1/status", "query": {}},
+        "absentHeaders": ["authorization"],
+        "response": {
+          "status": "operational",
+          "components": [{"id": "lookup", "name": "Lookup", "status": "operational"}],
+          "incidents": [], "maintenance": []
+        },
+        "result": {
+          "status": "operational",
+          "components": [{"id": "lookup", "name": "Lookup", "status": "operational"}],
+          "incidents": [], "maintenance": []
+        }
+      },
+      {
+        "name": "status incidents are read from the status host with the filters in the query and no token",
+        "call": {"op": "status.incidents", "statusUrl": "https://status.example.com/", "days": 7, "kind": "maintenance", "component": "lookup"},
+        "request": {
+          "method": "GET", "origin": "https://status.example.com", "path": "/api/v1/status/incidents",
+          "query": {"days": "7", "kind": "maintenance", "component": "lookup"}
+        },
+        "absentHeaders": ["authorization"],
+        "response": {
+          "incidents": [
+            {"id": "m1", "kind": "maintenance", "title": "Lookup upgrade", "state": "scheduled", "components": ["lookup"]}
+          ]
+        },
+        "result": {
+          "incidents": [
+            {"id": "m1", "kind": "maintenance", "title": "Lookup upgrade", "state": "scheduled", "components": ["lookup"]}
+          ]
+        }
+      }
+    ]
+  }
+}

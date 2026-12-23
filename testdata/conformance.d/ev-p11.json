@@ -1,0 +1,30 @@
+{
+  "eventSeq": {
+    "note": "Sender sequence number (EV-26), server SDKs that take `seq` among the send options (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the option). Each case calls `op` (track, traits or identify) for `subject` with the send options `options`; the one request goes to `path` and its body contains `body` exactly where given. `absent` lists body fields that must not be there. `error` (a field path and rule) means nothing is sent and the call throws an error with that field.",
+    "cases": [
+      {
+        "name": "traits sends the seq the caller gave, as a number",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "plan": "pro" }, "options": { "seq": 2 } },
+        "path": "/v1/traits",
+        "body": { "seq": 2, "eventName": "traits" }
+      },
+      {
+        "name": "a seq beyond 2^53 is sent as its decimal string",
+        "call": { "op": "track", "event": "plan_changed", "subject": { "accountId": "u1" }, "props": {}, "options": { "seq": "9007199254740993" } },
+        "path": "/v1/events",
+        "body": { "seq": "9007199254740993" }
+      },
+      {
+        "name": "no seq is sent unless the caller gives one",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "plan": "pro" }, "options": {} },
+        "path": "/v1/traits",
+        "absent": ["seq"]
+      },
+      {
+        "name": "a negative seq is refused before sending",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "plan": "pro" }, "options": { "seq": -1 } },
+        "error": { "path": "seq", "rule": "min" }
+      }
+    ]
+  }
+}

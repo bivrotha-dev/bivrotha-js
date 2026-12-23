@@ -1,0 +1,386 @@
+{
+  "account-export": {
+    "note": "Account export (GET /api/v1/account/export/schema, POST|GET /api/v1/account/exports, GET|DELETE /api/v1/account/exports/{id}): server SDKs, the CLI and MCP. Same case format as `jobs`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` {status, code} describes the typed error raised. Ops: accountExport.schema {scope?, tables?}, accountExport.create {scope?, tables?, since?, connectionId?, prefix?, schedule?}, accountExport.list {limit?}, accountExport.get {id}, accountExport.cancel {id}, accountExport.wait {id, timeoutMs?, intervalMs?}. accountExport.wait calls GET /api/v1/account/exports/{id} again every intervalMs (default 5000) until status is done, failed, cancelled or expired and returns that export whatever its status; when timeoutMs (default 3600000) passes first it raises an error with status 0 and code job_wait_timeout and the export keeps running.",
+    "cases": [
+      {
+        "name": "export schema with scope and tables",
+        "call": {
+          "op": "accountExport.schema",
+          "scope": "config",
+          "tables": [
+            "properties",
+            "segments"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/account/export/schema",
+              "query": {
+                "scope": "config",
+                "tables": "properties,segments"
+              }
+            },
+            "status": 200,
+            "response": {
+              "format": "bivrotha.account-export.v1",
+              "tables": [
+                "properties",
+                "segments"
+              ],
+              "schemaVersion": 1276
+            }
+          }
+        ],
+        "result": {
+          "format": "bivrotha.account-export.v1",
+          "tables": [
+            "properties",
+            "segments"
+          ],
+          "schemaVersion": 1276
+        }
+      },
+      {
+        "name": "create an export to a bucket",
+        "call": {
+          "op": "accountExport.create",
+          "scope": "config",
+          "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "prefix": "backups"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/account/exports",
+              "body": {
+                "scope": "config",
+                "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+                "prefix": "backups"
+              }
+            },
+            "status": 202,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "queued",
+              "scope": "config",
+              "tables": [
+                "properties",
+                "segments"
+              ],
+              "since": null,
+              "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+              "prefix": "backups",
+              "schedule": null,
+              "scheduledFrom": null,
+              "parts": [],
+              "counts": {},
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null,
+              "expiresAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "queued",
+          "scope": "config",
+          "tables": [
+            "properties",
+            "segments"
+          ],
+          "since": null,
+          "connectionId": "b1c2d3e4-0000-4000-8000-000000000001",
+          "prefix": "backups",
+          "schedule": null,
+          "scheduledFrom": null,
+          "parts": [],
+          "counts": {},
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": null,
+          "expiresAt": null
+        }
+      },
+      {
+        "name": "list exports",
+        "call": {
+          "op": "accountExport.list",
+          "limit": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/account/exports",
+              "query": {
+                "limit": "2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                  "status": "done",
+                  "scope": "config",
+                  "tables": [
+                    "properties",
+                    "segments"
+                  ],
+                  "since": null,
+                  "connectionId": null,
+                  "prefix": "",
+                  "schedule": null,
+                  "scheduledFrom": null,
+                  "parts": [
+                    {
+                      "name": "properties-0001.ndjson.gz",
+                      "table": "properties",
+                      "rows": 3,
+                      "bytes": 412,
+                      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "url": "https://files.example/properties-0001?X-Amz-Expires=3600"
+                    }
+                  ],
+                  "counts": {
+                    "properties": 3,
+                    "segments": 0
+                  },
+                  "progress": {},
+                  "error": null,
+                  "createdBy": "u1",
+                  "createdAt": "2026-12-19T10:00:00.000Z",
+                  "startedAt": "2026-12-19T10:00:05.000Z",
+                  "finishedAt": "2026-12-19T10:01:00.000Z",
+                  "expiresAt": "2026-12-26T10:01:00.000Z"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "scope": "config",
+              "tables": [
+                "properties",
+                "segments"
+              ],
+              "since": null,
+              "connectionId": null,
+              "prefix": "",
+              "schedule": null,
+              "scheduledFrom": null,
+              "parts": [
+                {
+                  "name": "properties-0001.ndjson.gz",
+                  "table": "properties",
+                  "rows": 3,
+                  "bytes": 412,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "url": "https://files.example/properties-0001?X-Amz-Expires=3600"
+                }
+              ],
+              "counts": {
+                "properties": 3,
+                "segments": 0
+              },
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z",
+              "expiresAt": "2026-12-26T10:01:00.000Z"
+            }
+          ]
+        }
+      },
+      {
+        "name": "get one export with its download links",
+        "call": {
+          "op": "accountExport.get",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/account/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "scope": "config",
+              "tables": [
+                "properties",
+                "segments"
+              ],
+              "since": null,
+              "connectionId": null,
+              "prefix": "",
+              "schedule": null,
+              "scheduledFrom": null,
+              "parts": [
+                {
+                  "name": "properties-0001.ndjson.gz",
+                  "table": "properties",
+                  "rows": 3,
+                  "bytes": 412,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "url": "https://files.example/properties-0001?X-Amz-Expires=3600"
+                }
+              ],
+              "counts": {
+                "properties": 3,
+                "segments": 0
+              },
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z",
+              "expiresAt": "2026-12-26T10:01:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "done",
+          "scope": "config",
+          "tables": [
+            "properties",
+            "segments"
+          ],
+          "since": null,
+          "connectionId": null,
+          "prefix": "",
+          "schedule": null,
+          "scheduledFrom": null,
+          "parts": [
+            {
+              "name": "properties-0001.ndjson.gz",
+              "table": "properties",
+              "rows": 3,
+              "bytes": 412,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "url": "https://files.example/properties-0001?X-Amz-Expires=3600"
+            }
+          ],
+          "counts": {
+            "properties": 3,
+            "segments": 0
+          },
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": "2026-12-19T10:00:05.000Z",
+          "finishedAt": "2026-12-19T10:01:00.000Z",
+          "expiresAt": "2026-12-26T10:01:00.000Z"
+        }
+      },
+      {
+        "name": "cancel an export",
+        "call": {
+          "op": "accountExport.cancel",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/account/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "cancelled",
+              "scope": "config",
+              "tables": [
+                "properties",
+                "segments"
+              ],
+              "since": null,
+              "connectionId": null,
+              "prefix": "",
+              "schedule": null,
+              "scheduledFrom": null,
+              "parts": [],
+              "counts": {},
+              "progress": {},
+              "error": null,
+              "createdBy": "u1",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null,
+              "expiresAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "cancelled",
+          "scope": "config",
+          "tables": [
+            "properties",
+            "segments"
+          ],
+          "since": null,
+          "connectionId": null,
+          "prefix": "",
+          "schedule": null,
+          "scheduledFrom": null,
+          "parts": [],
+          "counts": {},
+          "progress": {},
+          "error": null,
+          "createdBy": "u1",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": null,
+          "expiresAt": null
+        }
+      },
+      {
+        "name": "cancel an export that has ended is a conflict",
+        "call": {
+          "op": "accountExport.cancel",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/account/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 409,
+            "response": {
+              "error": "conflict",
+              "message": "the export has already ended",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "conflict"
+        }
+      }
+    ]
+  }
+}

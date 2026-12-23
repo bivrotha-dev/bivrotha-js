@@ -1,6 +1,6 @@
 // The browser cases of the `profileLimitWarning` section of sdk/conformance.json (PF-112).
 import { expect, it } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { profileLimitsOf } from "../../src/profile-limits";
 
 type Case = {

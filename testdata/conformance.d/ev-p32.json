@@ -1,0 +1,67 @@
+{
+  "traitScopeBatch": {
+    "note": "Trait scope and bulk trait writes (EV-75, EV-76), server SDKs that take them (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the options). `op` is traits, identify, traitsBatch or profile. For traits and identify the one request goes to `path` and its body contains `body` exactly where given (`scope` is a top-level body field, sent only for property; org sends none); `absent` lists body fields that must not be there. traitsBatch sends `chunks` requests of at most 1000 rows to POST /v1/traits/batch, each row {subject, attributes, ...operators, scope}; `rows` is how many rows the call sends and `firstRow` what the first row of the first request is. profile sends GET /v1/profiles/{subject} with the query `query`; `error` is a substring of the RangeError thrown before anything is sent.",
+    "cases": [
+      {
+        "name": "traits with scope property sends scope next to the attributes",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "role": "seller" }, "options": { "scope": "property" } },
+        "path": "/v1/traits",
+        "body": { "attributes": { "role": "seller" }, "scope": "property" }
+      },
+      {
+        "name": "traits with scope org sends no scope",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "role": "seller" }, "options": { "scope": "org" } },
+        "path": "/v1/traits",
+        "absent": ["scope"]
+      },
+      {
+        "name": "identify takes the scope too, with operators",
+        "call": { "op": "identify", "subject": { "accountId": "u1" }, "props": { "role": "buyer" }, "options": { "scope": "property", "inc": { "logins": 1 } } },
+        "path": "/v1/identify",
+        "body": { "scope": "property", "$inc": { "logins": 1 } }
+      },
+      {
+        "name": "a scope other than org or property is refused before sending",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "a": 1 }, "options": { "scope": "tenant" } },
+        "error": "scope"
+      },
+      {
+        "name": "traitsBatch sends 1000 rows per request",
+        "call": { "op": "traitsBatch", "count": 2500, "row": { "subject": { "accountId": "u{i}" }, "traits": { "plan": "pro" } } },
+        "chunks": [1000, 1000, 500],
+        "firstRow": { "subject": { "accountId": "u0" }, "attributes": { "plan": "pro" } }
+      },
+      {
+        "name": "traitsBatch rows carry operators and scope",
+        "call": { "op": "traitsBatch", "count": 1, "row": { "subject": { "accountId": "u{i}" }, "traits": { "plan": "pro" }, "inc": { "logins": 1 }, "unset": ["trial"], "scope": "property", "occurredAt": "2026-12-01T00:00:00Z" } },
+        "chunks": [1],
+        "firstRow": { "subject": { "accountId": "u0" }, "attributes": { "plan": "pro" }, "$inc": { "logins": 1 }, "$unset": ["trial"], "scope": "property", "occurredAt": "2026-12-01T00:00:00Z" }
+      },
+      {
+        "name": "traitsBatch refuses a row without a subject before sending",
+        "call": { "op": "traitsBatch", "count": 1, "row": { "subject": {}, "traits": { "plan": "pro" } } },
+        "error": "subject"
+      },
+      {
+        "name": "profile with property self asks for the traits as this property holds them",
+        "call": { "op": "profile", "subject": "account:u1", "opts": { "include": ["traits"], "property": "self" } },
+        "query": { "property": "self", "include": "traits" }
+      },
+      {
+        "name": "profile with a property id passes it on",
+        "call": { "op": "profile", "subject": "account:u1", "opts": { "property": "0192b0f2-0000-7000-8000-0000000000aa" } },
+        "query": { "property": "0192b0f2-0000-7000-8000-0000000000aa" }
+      },
+      {
+        "name": "profile without property sends none",
+        "call": { "op": "profile", "subject": "account:u1", "opts": {} },
+        "queryAbsent": ["property"]
+      },
+      {
+        "name": "an empty property is refused before sending",
+        "call": { "op": "profile", "subject": "account:u1", "opts": { "property": " " } },
+        "error": "property"
+      }
+    ]
+  }
+}

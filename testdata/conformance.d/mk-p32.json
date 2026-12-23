@@ -1,0 +1,96 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "bundle_with sends cartItemIds and filters.minItems and the answer carries the bundle",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "bundle_with",
+            "itemId": "a1",
+            "cartItemIds": [
+              "a1",
+              "a2"
+            ],
+            "filters": {
+              "minItems": 3
+            },
+            "limit": 10
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "bundle_with",
+            "itemId": "a1",
+            "cartItemIds": [
+              "a1",
+              "a2"
+            ],
+            "filters": {
+              "minItems": 3
+            },
+            "limit": 10
+          }
+        },
+        "response": {
+          "recId": "rec_b1",
+          "catalog": "shop",
+          "strategy": "bundle_with",
+          "personalized": false,
+          "bundle": {
+            "owner": "seller-A",
+            "anchorCount": 2,
+            "minItems": 3,
+            "missing": 2,
+            "available": 1
+          },
+          "items": [
+            {
+              "id": "a3",
+              "itemId": "a3",
+              "score": 0.5,
+              "relevance": 0.24,
+              "reason": {
+                "code": "bundle_with",
+                "text": "More from this seller",
+                "owner": "seller-A"
+              },
+              "owner": "seller-A"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_b1",
+          "catalog": "shop",
+          "strategy": "bundle_with",
+          "personalized": false,
+          "bundle": {
+            "owner": "seller-A",
+            "anchorCount": 2,
+            "minItems": 3,
+            "missing": 2,
+            "available": 1
+          },
+          "items": [
+            {
+              "id": "a3",
+              "itemId": "a3",
+              "score": 0.5,
+              "relevance": 0.24,
+              "reason": {
+                "code": "bundle_with",
+                "text": "More from this seller",
+                "owner": "seller-A"
+              },
+              "owner": "seller-A"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

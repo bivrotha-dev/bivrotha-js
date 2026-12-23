@@ -1,0 +1,80 @@
+{
+  "typedContext": {
+    "note": "Typed context and the session id (EV-21, EV-22), browser and mobile SDKs. Steps are the `mobile` step language. `init` is what the case passes to the SDK; a case with `sdks` runs only in those SDKs (js, react-native). The SDK sends `context.sessionId` on every event (one id for a burst of events, the host's own id when it hands one in); a browser or desktop shell names its `surface` and `app`; an app sends the host's constants as `surface`, `app`, `os` and `device`. `expect.context` must be contained in the context of every sent event; `expect.sessionId` is `same` (every sent event shares one id) or the exact id.",
+    "cases": [
+      {
+        "name": "events carry one session id in context.sessionId",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "track", "name": "b" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a", "b"]], "sessionId": "same" }
+      },
+      {
+        "name": "the host app's own session id is sent as given",
+        "init": { "sessionId": "host-7" },
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]], "sessionId": "host-7" }
+      },
+      {
+        "name": "a browser client is surface web",
+        "sdks": ["js"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]], "context": { "surface": "web" } }
+      },
+      {
+        "name": "an extension names its surface and app",
+        "sdks": ["js"],
+        "init": { "surface": "extension", "app": { "name": "helper", "version": "1.4.0" } },
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": {
+          "sent": [["a"]],
+          "context": { "surface": "extension", "app": { "name": "helper", "version": "1.4.0" } }
+        }
+      },
+      {
+        "name": "an app sends the host's constants as surface, app, os and device",
+        "sdks": ["react-native"],
+        "init": {
+          "host": {
+            "os": "android",
+            "osVersion": "15",
+            "deviceModel": "Pixel 9",
+            "appName": "buyer",
+            "appVersion": "3.2.0",
+            "appBuild": "412",
+            "appNamespace": "com.example.buyer"
+          }
+        },
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": {
+          "sent": [["a"]],
+          "context": {
+            "surface": "app",
+            "app": { "name": "buyer", "version": "3.2.0", "build": "412", "namespace": "com.example.buyer" },
+            "os": { "name": "Android", "version": "15" },
+            "device": { "model": "Pixel 9", "type": "mobile" }
+          }
+        }
+      }
+    ]
+  }
+}

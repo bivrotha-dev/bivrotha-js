@@ -1,0 +1,197 @@
+{
+  "handoff": {
+    "note": "App handoff (IN-91). `subject` is the anonymous id while analytics is granted (null = no consent). `call.op` handoffToken returns the url string (the url with `_bvh=<token>` set, or as given), redeemHandoff returns the redeemed object or null. `answer` is what a fake edge answers; `expect.request` is the one request it saw (null = none; `body` is a subset match) and `expect.stored` the key-value store after the call. An app has no Origin: it sends X-Bivrotha-App and the token's audience is the url's origin.",
+    "sdks": [
+      "react-native",
+      "swift",
+      "kotlin",
+      "flutter"
+    ],
+    "cases": [
+      {
+        "name": "token: asks the edge for the url's origin and adds the token",
+        "subject": "anon_1",
+        "call": {
+          "op": "handoffToken",
+          "url": "https://shop.example.com/cart?x=1#top"
+        },
+        "answer": {
+          "status": 200,
+          "body": {
+            "token": "ho_1"
+          }
+        },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/issue",
+            "body": {
+              "subject": "anon_1",
+              "audience": "https://shop.example.com"
+            }
+          },
+          "result": "https://shop.example.com/cart?x=1&_bvh=ho_1#top"
+        }
+      },
+      {
+        "name": "token: a refusal leaves the url as it was",
+        "subject": "anon_1",
+        "call": {
+          "op": "handoffToken",
+          "url": "https://shop.example.com/cart"
+        },
+        "answer": {
+          "status": 403,
+          "body": {
+            "error": "consent_required"
+          }
+        },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/issue"
+          },
+          "result": "https://shop.example.com/cart"
+        }
+      },
+      {
+        "name": "token: without consent (no subject) nothing is sent",
+        "subject": null,
+        "call": {
+          "op": "handoffToken",
+          "url": "https://shop.example.com/cart"
+        },
+        "answer": {
+          "status": 200,
+          "body": {
+            "token": "ho_1"
+          }
+        },
+        "expect": {
+          "request": null,
+          "result": "https://shop.example.com/cart"
+        }
+      },
+      {
+        "name": "token: a url that is not http or https is returned as it is",
+        "subject": "anon_1",
+        "call": {
+          "op": "handoffToken",
+          "url": "mailto:a@example.com"
+        },
+        "answer": {
+          "status": 200,
+          "body": {
+            "token": "ho_1"
+          }
+        },
+        "expect": {
+          "request": null,
+          "result": "mailto:a@example.com"
+        }
+      },
+      {
+        "name": "redeem: sends the token and the subject and keeps the network id",
+        "subject": "anon_2",
+        "call": {
+          "op": "redeemHandoff",
+          "url": "https://app.example.com/open?_bvh=ho_1"
+        },
+        "answer": {
+          "status": 200,
+          "body": {
+            "network_id": "nid_1",
+            "same_org": true,
+            "source_property_id": "p1",
+            "subject": "anon_1"
+          }
+        },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/redeem",
+            "body": {
+              "token": "ho_1",
+              "subject": "anon_2"
+            }
+          },
+          "result": {
+            "networkId": "nid_1",
+            "sameOrg": true,
+            "sourcePropertyId": "p1",
+            "subject": "anon_1"
+          },
+          "stored": {
+            "bv_nid": "nid_1"
+          }
+        }
+      },
+      {
+        "name": "redeem: an answer from another org has no source property and no subject",
+        "subject": "anon_2",
+        "call": {
+          "op": "redeemHandoff",
+          "url": "https://app.example.com/open?_bvh=ho_2"
+        },
+        "answer": {
+          "status": 200,
+          "body": {
+            "network_id": "nid_2",
+            "same_org": false
+          }
+        },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/redeem"
+          },
+          "result": {
+            "networkId": "nid_2",
+            "sameOrg": false
+          },
+          "stored": {
+            "bv_nid": "nid_2"
+          }
+        }
+      },
+      {
+        "name": "redeem: a url without a token sends nothing",
+        "subject": "anon_2",
+        "call": {
+          "op": "redeemHandoff",
+          "url": "https://app.example.com/open"
+        },
+        "answer": {
+          "status": 200,
+          "body": {}
+        },
+        "expect": {
+          "request": null,
+          "result": null
+        }
+      },
+      {
+        "name": "redeem: a refusal gives null and stores nothing",
+        "subject": "anon_2",
+        "call": {
+          "op": "redeemHandoff",
+          "url": "https://app.example.com/open?_bvh=ho_3"
+        },
+        "answer": {
+          "status": 409,
+          "body": {
+            "error": "replay"
+          }
+        },
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/handoff/redeem"
+          },
+          "result": null,
+          "stored": {}
+        }
+      }
+    ]
+  }
+}

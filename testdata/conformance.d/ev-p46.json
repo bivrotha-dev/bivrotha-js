@@ -1,0 +1,751 @@
+{
+  "importRuns": {
+    "note": "Import runs (EV-96): the management calls imports.create, imports.get, imports.cancel, imports.resume and imports.rejected on /api/v1/imports, and the edge calls imports.sendRows (POST /v1/imports/{id}/rows, `offset` in the query, the file's text as the body with the run's content type) and imports.complete (POST /v1/imports/{id}/complete). Each case: `call` -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order; body when given) is answered with `status` and `response` (a string is the raw body, as for the NDJSON of imports.rejected). Then `result` equals the returned value, or `error` {status, code} describes the typed error raised. The management calls run in the Admin client of each server SDK and in the CLI and MCP tools once their clients are generated from the OpenAPI (INT-W33); the other runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the calls.",
+    "cases": [
+      {
+        "name": "create a url run with url and no mode",
+        "call": {
+          "op": "imports.create",
+          "body": {
+            "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+            "url": "https://files.example.com/orders.csv?sig=x",
+            "format": "csv",
+            "label": "orders 2025",
+            "mapping": {
+              "eventName": "order_completed",
+              "subjectColumn": "customer_id",
+              "timeColumn": "created_at",
+              "purposes": [
+                "analytics"
+              ],
+              "attributes": {
+                "total": "value"
+              }
+            }
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports",
+              "body": {
+                "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+                "url": "https://files.example.com/orders.csv?sig=x",
+                "format": "csv",
+                "label": "orders 2025",
+                "mapping": {
+                  "eventName": "order_completed",
+                  "subjectColumn": "customer_id",
+                  "timeColumn": "created_at",
+                  "purposes": [
+                    "analytics"
+                  ],
+                  "attributes": {
+                    "total": "value"
+                  }
+                }
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "url",
+              "status": "queued",
+              "label": "orders 2025",
+              "format": "csv",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 0,
+                "accepted": 0,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 0,
+                "anonymous": 0
+              },
+              "cursorRow": 0,
+              "timeRange": {
+                "from": null,
+                "to": null
+              },
+              "sourceUrl": "https://files.example.com/orders.csv",
+              "uploadUrl": null,
+              "rejectedUrl": null,
+              "rejectsTruncated": false,
+              "mapping": {
+                "eventName": "order_completed",
+                "subjectColumn": "customer_id",
+                "timeColumn": "created_at",
+                "purposes": [
+                  "analytics"
+                ],
+                "attributes": {
+                  "total": "value"
+                }
+              },
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "url",
+          "status": "queued",
+          "label": "orders 2025",
+          "format": "csv",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 0,
+            "accepted": 0,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 0,
+            "anonymous": 0
+          },
+          "cursorRow": 0,
+          "timeRange": {
+            "from": null,
+            "to": null
+          },
+          "sourceUrl": "https://files.example.com/orders.csv",
+          "uploadUrl": null,
+          "rejectedUrl": null,
+          "rejectsTruncated": false,
+          "mapping": {
+            "eventName": "order_completed",
+            "subjectColumn": "customer_id",
+            "timeColumn": "created_at",
+            "purposes": [
+              "analytics"
+            ],
+            "attributes": {
+              "total": "value"
+            }
+          },
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "create an upload run with upload true",
+        "call": {
+          "op": "imports.create",
+          "body": {
+            "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+            "upload": true,
+            "format": "ndjson"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports",
+              "body": {
+                "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+                "upload": true,
+                "format": "ndjson"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "upload",
+              "status": "running",
+              "label": "orders 2025",
+              "format": "ndjson",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 0,
+                "accepted": 0,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 0,
+                "anonymous": 0
+              },
+              "cursorRow": 0,
+              "timeRange": {
+                "from": null,
+                "to": null
+              },
+              "sourceUrl": null,
+              "uploadUrl": "https://edge.bivrotha.com/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rows",
+              "rejectedUrl": null,
+              "rejectsTruncated": false,
+              "mapping": null,
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "upload",
+          "status": "running",
+          "label": "orders 2025",
+          "format": "ndjson",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 0,
+            "accepted": 0,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 0,
+            "anonymous": 0
+          },
+          "cursorRow": 0,
+          "timeRange": {
+            "from": null,
+            "to": null
+          },
+          "sourceUrl": null,
+          "uploadUrl": "https://edge.bivrotha.com/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rows",
+          "rejectedUrl": null,
+          "rejectsTruncated": false,
+          "mapping": null,
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "create refuses a csv without a mapping",
+        "call": {
+          "op": "imports.create",
+          "body": {
+            "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+            "url": "https://files.example.com/orders.csv",
+            "format": "csv"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports",
+              "body": {
+                "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+                "url": "https://files.example.com/orders.csv",
+                "format": "csv"
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "invalid_request",
+              "fields": [
+                {
+                  "path": "mapping",
+                  "rule": "custom",
+                  "message": "required for csv"
+                }
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "invalid_request"
+        }
+      },
+      {
+        "name": "get a run",
+        "call": {
+          "op": "imports.get",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+            },
+            "status": 200,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "url",
+              "status": "running",
+              "label": "orders 2025",
+              "format": "csv",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 1000,
+                "accepted": 990,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 10,
+                "anonymous": 0
+              },
+              "cursorRow": 1000,
+              "timeRange": {
+                "from": null,
+                "to": null
+              },
+              "sourceUrl": "https://files.example.com/orders.csv",
+              "uploadUrl": null,
+              "rejectedUrl": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rejected",
+              "rejectsTruncated": false,
+              "mapping": {
+                "eventName": "order_completed",
+                "subjectColumn": "customer_id",
+                "timeColumn": "created_at",
+                "purposes": [
+                  "analytics"
+                ],
+                "attributes": {
+                  "total": "value"
+                }
+              },
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "url",
+          "status": "running",
+          "label": "orders 2025",
+          "format": "csv",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 1000,
+            "accepted": 990,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 10,
+            "anonymous": 0
+          },
+          "cursorRow": 1000,
+          "timeRange": {
+            "from": null,
+            "to": null
+          },
+          "sourceUrl": "https://files.example.com/orders.csv",
+          "uploadUrl": null,
+          "rejectedUrl": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rejected",
+          "rejectsTruncated": false,
+          "mapping": {
+            "eventName": "order_completed",
+            "subjectColumn": "customer_id",
+            "timeColumn": "created_at",
+            "purposes": [
+              "analytics"
+            ],
+            "attributes": {
+              "total": "value"
+            }
+          },
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "cancel a run",
+        "call": {
+          "op": "imports.cancel",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/cancel"
+            },
+            "status": 200,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "url",
+              "status": "cancelled",
+              "label": "orders 2025",
+              "format": "csv",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 0,
+                "accepted": 0,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 0,
+                "anonymous": 0
+              },
+              "cursorRow": 0,
+              "timeRange": {
+                "from": null,
+                "to": null
+              },
+              "sourceUrl": "https://files.example.com/orders.csv",
+              "uploadUrl": null,
+              "rejectedUrl": null,
+              "rejectsTruncated": false,
+              "mapping": {
+                "eventName": "order_completed",
+                "subjectColumn": "customer_id",
+                "timeColumn": "created_at",
+                "purposes": [
+                  "analytics"
+                ],
+                "attributes": {
+                  "total": "value"
+                }
+              },
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": null,
+              "finishedAt": "2026-12-19T12:05:00Z"
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "url",
+          "status": "cancelled",
+          "label": "orders 2025",
+          "format": "csv",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 0,
+            "accepted": 0,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 0,
+            "anonymous": 0
+          },
+          "cursorRow": 0,
+          "timeRange": {
+            "from": null,
+            "to": null
+          },
+          "sourceUrl": "https://files.example.com/orders.csv",
+          "uploadUrl": null,
+          "rejectedUrl": null,
+          "rejectsTruncated": false,
+          "mapping": {
+            "eventName": "order_completed",
+            "subjectColumn": "customer_id",
+            "timeColumn": "created_at",
+            "purposes": [
+              "analytics"
+            ],
+            "attributes": {
+              "total": "value"
+            }
+          },
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": null,
+          "finishedAt": "2026-12-19T12:05:00Z"
+        }
+      },
+      {
+        "name": "cancel a run that ended is a conflict",
+        "call": {
+          "op": "imports.cancel",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/cancel"
+            },
+            "status": 409,
+            "response": {
+              "error": "conflict",
+              "message": "the run has ended already"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "conflict"
+        }
+      },
+      {
+        "name": "resume a failed or cancelled run",
+        "call": {
+          "op": "imports.resume",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/resume"
+            },
+            "status": 200,
+            "response": {
+              "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+              "mode": "url",
+              "status": "queued",
+              "label": "orders 2025",
+              "format": "csv",
+              "effects": "profile_only",
+              "dryRun": false,
+              "rows": {
+                "read": 0,
+                "accepted": 0,
+                "duplicate": 0,
+                "quarantined": 0,
+                "rejected": 0,
+                "anonymous": 0
+              },
+              "cursorRow": 1000,
+              "timeRange": {
+                "from": null,
+                "to": null
+              },
+              "sourceUrl": "https://files.example.com/orders.csv",
+              "uploadUrl": null,
+              "rejectedUrl": null,
+              "rejectsTruncated": false,
+              "mapping": {
+                "eventName": "order_completed",
+                "subjectColumn": "customer_id",
+                "timeColumn": "created_at",
+                "purposes": [
+                  "analytics"
+                ],
+                "attributes": {
+                  "total": "value"
+                }
+              },
+              "error": null,
+              "createdAt": "2026-12-19T12:00:00Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "propertyId": "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9",
+          "mode": "url",
+          "status": "queued",
+          "label": "orders 2025",
+          "format": "csv",
+          "effects": "profile_only",
+          "dryRun": false,
+          "rows": {
+            "read": 0,
+            "accepted": 0,
+            "duplicate": 0,
+            "quarantined": 0,
+            "rejected": 0,
+            "anonymous": 0
+          },
+          "cursorRow": 1000,
+          "timeRange": {
+            "from": null,
+            "to": null
+          },
+          "sourceUrl": "https://files.example.com/orders.csv",
+          "uploadUrl": null,
+          "rejectedUrl": null,
+          "rejectsTruncated": false,
+          "mapping": {
+            "eventName": "order_completed",
+            "subjectColumn": "customer_id",
+            "timeColumn": "created_at",
+            "purposes": [
+              "analytics"
+            ],
+            "attributes": {
+              "total": "value"
+            }
+          },
+          "error": null,
+          "createdAt": "2026-12-19T12:00:00Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "resume a completed run is a conflict",
+        "call": {
+          "op": "imports.resume",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/resume"
+            },
+            "status": 409,
+            "response": {
+              "error": "conflict",
+              "message": "a completed run cannot be resumed; only a failed or cancelled one can"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "conflict"
+        }
+      },
+      {
+        "name": "download the rejected rows",
+        "call": {
+          "op": "imports.rejected",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rejected"
+            },
+            "status": 200,
+            "response": "{\"row\":42,\"code\":\"bad_row\",\"fields\":[],\"record\":{\"customer_id\":\"c_9\"}}\n"
+          }
+        ],
+        "result": "{\"row\":42,\"code\":\"bad_row\",\"fields\":[],\"record\":{\"customer_id\":\"c_9\"}}\n"
+      },
+      {
+        "name": "send a chunk with its offset to the edge",
+        "call": {
+          "op": "imports.sendRows",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "offset": 0,
+          "format": "ndjson",
+          "body": "{\"a\":1}\n{\"a\":2}\n"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rows",
+              "query": {
+                "offset": "0"
+              },
+              "body": "{\"a\":1}\n{\"a\":2}\n"
+            },
+            "status": 202,
+            "response": {
+              "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "read": 2,
+              "accepted": 2,
+              "duplicate": 0,
+              "quarantined": 0,
+              "rejected": 0,
+              "anonymous": 0,
+              "skipped": 0,
+              "dryRun": false,
+              "cursorRow": 2,
+              "events": [],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "result": {
+          "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "read": 2,
+          "accepted": 2,
+          "duplicate": 0,
+          "quarantined": 0,
+          "rejected": 0,
+          "anonymous": 0,
+          "skipped": 0,
+          "dryRun": false,
+          "cursorRow": 2,
+          "events": [],
+          "requestId": "r1"
+        }
+      },
+      {
+        "name": "a chunk past the cursor is a gap",
+        "call": {
+          "op": "imports.sendRows",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "offset": 5,
+          "format": "ndjson",
+          "body": "{\"a\":1}\n"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/rows",
+              "query": {
+                "offset": "5"
+              },
+              "body": "{\"a\":1}\n"
+            },
+            "status": 409,
+            "response": {
+              "error": "offset_gap",
+              "message": "the run has handled 2 rows",
+              "cursorRow": 2
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "offset_gap"
+        }
+      },
+      {
+        "name": "complete closes the run",
+        "call": {
+          "op": "imports.complete",
+          "id": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/imports/0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2/complete"
+            },
+            "status": 200,
+            "response": {
+              "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+              "status": "completed",
+              "dryRun": false,
+              "rows": {
+                "read": 2
+              },
+              "requestId": "r2"
+            }
+          }
+        ],
+        "result": {
+          "importId": "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2",
+          "status": "completed",
+          "dryRun": false,
+          "rows": {
+            "read": 2
+          },
+          "requestId": "r2"
+        }
+      }
+    ]
+  }
+}

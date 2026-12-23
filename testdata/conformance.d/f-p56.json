@@ -1,0 +1,32 @@
+{
+  "profileScope": {
+    "note": "PF-17. A profile read takes scope merged (the default, nothing sent) or property (only what the credential's property built). Each case runs one `profile` call against a fake edge that answers 200 with {}; `expect.query` is matched against the one request the fake edge saw and `queryAbsent` names query parameters that must not be sent. An invalid scope fails before any request (`error` is a substring of the message). `behavior` is a section like any other.",
+    "cases": [
+      {
+        "name": "scope property is sent as scope=property",
+        "call": { "op": "profile", "subject": "a1", "opts": { "scope": "property" } },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "query": { "scope": "property", "purpose": "personalization" } }
+      },
+      {
+        "name": "scope merged is sent as given",
+        "call": { "op": "profile", "subject": "a1", "opts": { "scope": "merged" } },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "query": { "scope": "merged" } }
+      },
+      {
+        "name": "no scope sends none, so the read is merged",
+        "call": { "op": "profile", "subject": "a1", "opts": {} },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "queryAbsent": ["scope"] }
+      },
+      {
+        "name": "the behavior section can be asked for with the scope",
+        "call": { "op": "profile", "subject": "a1", "opts": { "scope": "property", "include": ["behavior", "interests"] } },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "query": { "scope": "property", "include": "behavior,interests" } }
+      },
+      {
+        "name": "an unknown scope fails before the call",
+        "call": { "op": "profile", "subject": "a1", "opts": { "scope": "tenant" } },
+        "error": "scope is"
+      }
+    ]
+  }
+}

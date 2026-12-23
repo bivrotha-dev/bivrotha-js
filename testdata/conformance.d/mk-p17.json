@@ -1,0 +1,63 @@
+{
+  "adminFormulaScores": {
+    "note": "MK-23: the formula score calls of a Node-style Admin on a fake management API (orgId o1). `call.op` is list, put, values or remove; `exchanges` are the answers in order; `request` is the method, path and query or body of each.",
+    "cases": [
+      {
+        "name": "the list read names the org",
+        "call": { "op": "list" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/scores", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": { "items": [{ "name": "account_health", "profiles": 3 }], "nextCursor": null }
+          }
+        ],
+        "result": [{ "name": "account_health", "profiles": 3 }]
+      },
+      {
+        "name": "put sends the formula to the name's path with the orgId",
+        "call": {
+          "op": "put",
+          "name": "account_health",
+          "body": { "terms": [{ "id": "t1", "weight": 1, "input": { "type": "trait", "path": "plan" }, "transform": { "type": "present" } }], "bands": [{ "name": "low", "below": 0.5 }, { "name": "high" }] }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/scores/account_health",
+              "body": { "orgId": "o1", "terms": [{ "id": "t1", "weight": 1, "input": { "type": "trait", "path": "plan" }, "transform": { "type": "present" } }], "bands": [{ "name": "low", "below": 0.5 }, { "name": "high" }] }
+            },
+            "status": 200,
+            "response": { "name": "account_health" }
+          }
+        ],
+        "result": { "name": "account_health" }
+      },
+      {
+        "name": "values names the subject and the history limit",
+        "call": { "op": "values", "name": "account_health", "subject": "u1", "limit": 5 },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/scores/account_health/values", "query": { "orgId": "o1", "subject": "u1", "limit": "5" } },
+            "status": 200,
+            "response": { "status": "scored", "score": 0.55, "band": "at_risk", "terms": [{ "id": "t1", "contribution": 0.55 }] }
+          }
+        ],
+        "result": { "status": "scored", "score": 0.55, "band": "at_risk", "terms": [{ "id": "t1", "contribution": 0.55 }] }
+      },
+      {
+        "name": "remove sends a DELETE to the name's path",
+        "call": { "op": "remove", "name": "account_health" },
+        "exchanges": [
+          {
+            "request": { "method": "DELETE", "path": "/api/v1/scores/account_health", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": { "name": "account_health" }
+          }
+        ],
+        "result": { "name": "account_health" }
+      }
+    ]
+  }
+}

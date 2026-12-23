@@ -1,0 +1,154 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "explain and whyNot pass through untouched; the answer carries explain, whyNot and per-item explain",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "acct-1",
+            "slot": "home",
+            "explain": true,
+            "whyNot": ["sku-2", "ghost"]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "acct-1",
+            "slot": "home",
+            "explain": true,
+            "whyNot": ["sku-2", "ghost"]
+          }
+        },
+        "response": {
+          "recId": "rec_x36",
+          "catalog": "default",
+          "strategy": "popular",
+          "personalized": true,
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 1,
+              "relevance": 1,
+              "reason": { "code": "popular", "text": "Popular" },
+              "explain": {
+                "base": 1,
+                "final": 1,
+                "components": { "popularity": 1 }
+              }
+            }
+          ],
+          "explain": {
+            "stages": {
+              "head": 3,
+              "signal": 3,
+              "afterFilters": 2,
+              "scored": 2,
+              "afterDiversity": 1,
+              "returned": 1
+            },
+            "strategiesTried": ["popular"],
+            "consent": { "personalized": true }
+          },
+          "whyNot": [
+            { "id": "sku-2", "stage": "filtered", "detail": "in_stock" },
+            { "id": "ghost", "stage": "not_in_catalog" }
+          ]
+        },
+        "result": {
+          "recId": "rec_x36",
+          "catalog": "default",
+          "strategy": "popular",
+          "personalized": true,
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 1,
+              "relevance": 1,
+              "reason": { "code": "popular", "text": "Popular" },
+              "explain": {
+                "base": 1,
+                "final": 1,
+                "components": { "popularity": 1 }
+              }
+            }
+          ],
+          "explain": {
+            "stages": {
+              "head": 3,
+              "signal": 3,
+              "afterFilters": 2,
+              "scored": 2,
+              "afterDiversity": 1,
+              "returned": 1
+            },
+            "strategiesTried": ["popular"],
+            "consent": { "personalized": true }
+          },
+          "whyNot": [
+            { "id": "sku-2", "stage": "filtered", "detail": "in_stock" },
+            { "id": "ghost", "stage": "not_in_catalog" }
+          ]
+        }
+      },
+      {
+        "name": "a reason carries anchor, field and value",
+        "call": {
+          "op": "recommend",
+          "body": { "subject": "acct-1", "catalog": "shop", "strategy": "similar", "itemId": "sku-1", "locale": "de" }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": { "subject": "acct-1", "catalog": "shop", "strategy": "similar", "itemId": "sku-1", "locale": "de" }
+        },
+        "response": {
+          "recId": "rec_x37",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.9,
+              "relevance": 0.56,
+              "reason": {
+                "code": "similar",
+                "text": "Ähnlich wie Trail running shoe",
+                "itemId": "sku-1",
+                "anchor": { "id": "sku-1", "title": "Trail running shoe", "image": "https://cdn.example/sku-1.jpg" },
+                "matched": ["taxonomy", "category", "brand"]
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_x37",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.9,
+              "relevance": 0.56,
+              "reason": {
+                "code": "similar",
+                "text": "Ähnlich wie Trail running shoe",
+                "itemId": "sku-1",
+                "anchor": { "id": "sku-1", "title": "Trail running shoe", "image": "https://cdn.example/sku-1.jpg" },
+                "matched": ["taxonomy", "category", "brand"]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

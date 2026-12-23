@@ -1,0 +1,86 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "owner replace of one chunk sends owner and force in the body",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "mode": "replace",
+          "owner": "s9",
+          "force": true,
+          "items": [
+            {
+              "id": "a",
+              "owner": "s9"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "replace",
+                "items": [
+                  {
+                    "id": "a",
+                    "owner": "s9"
+                  }
+                ],
+                "owner": "s9",
+                "force": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "upserted": 1,
+              "deleted": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 1,
+          "deleted": 0
+        }
+      },
+      {
+        "name": "delete by filter with dryRun",
+        "call": {
+          "op": "catalog.delete",
+          "catalog": "shop",
+          "filter": {
+            "owner": "s9"
+          },
+          "dryRun": true
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "filter": {
+                  "owner": "s9"
+                },
+                "dryRun": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "wouldDelete": 3
+            }
+          }
+        ],
+        "result": {
+          "catalog": "shop",
+          "wouldDelete": 3
+        }
+      }
+    ]
+  }
+}

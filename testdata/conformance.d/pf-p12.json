@@ -1,0 +1,25 @@
+{
+  "groupRead": {
+    "note": "PF-26: getGroup forwards include (comma list), rollup=wait, cursor, limit, sort and search as the query of GET /v1/groups/{group}; an option that is not given is not sent. PF-24: setGroup returns the engine's warnings as they came.",
+    "cases": [
+      {
+        "name": "include and rollup=wait are sent as the query",
+        "call": { "op": "getGroup", "group": "store-1", "options": { "include": ["traits", "members"], "rollup": "wait", "limit": 50, "cursor": "c1" } },
+        "request": { "method": "GET", "path": "/v1/groups/store-1", "query": { "include": "traits,members", "rollup": "wait", "limit": "50", "cursor": "c1" } },
+        "response": { "groupId": "store-1", "known": true, "memberCount": 12000, "rollupStatus": "pending", "rollupAsOf": null }
+      },
+      {
+        "name": "nothing is sent for options that are not given",
+        "call": { "op": "getGroup", "group": "store-1", "options": {} },
+        "request": { "method": "GET", "path": "/v1/groups/store-1", "query": {} },
+        "response": { "groupId": "store-1", "known": true, "memberCount": 3 }
+      },
+      {
+        "name": "setGroup answers the warnings of a trait stored as free-form",
+        "call": { "op": "setGroup", "group": "store-1", "body": { "kind": "store", "traits": { "demographics.age_band": "25_34" } } },
+        "request": { "method": "PUT", "path": "/v1/groups/store-1", "body": { "kind": "store", "traits": { "demographics.age_band": "25_34" } } },
+        "response": { "groupId": "store-1", "ok": true, "warnings": [{ "path": "traits.demographics.age_band", "rule": "aspect_person_only" }] }
+      }
+    ]
+  }
+}

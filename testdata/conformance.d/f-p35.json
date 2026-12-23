@@ -1,0 +1,143 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "limits of an org: effective rate limits and resources with use",
+        "call": { "op": "limits.get", "orgId": "o1" },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/limits", "query": { "orgId": "o1" } },
+            "status": 200,
+            "response": {
+              "plan": "free",
+              "effective": {
+                "plan": "free",
+                "edge": { "propertyRps": 1000, "orgRps": 2000 },
+                "mgmtPerMin": 600,
+                "override": {
+                  "propertyRps": 1000,
+                  "orgRps": null,
+                  "mgmtPerMin": null,
+                  "reason": "load test",
+                  "expiresAt": null
+                }
+              },
+              "resources": [
+                { "kind": "properties_prod", "limit": 1, "used": 1 },
+                { "kind": "webhooks", "limit": null, "used": 3 }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "plan": "free",
+          "effective": {
+            "plan": "free",
+            "edge": { "propertyRps": 1000, "orgRps": 2000 },
+            "mgmtPerMin": 600,
+            "override": {
+              "propertyRps": 1000,
+              "orgRps": null,
+              "mgmtPerMin": null,
+              "reason": "load test",
+              "expiresAt": null
+            }
+          },
+          "resources": [
+            { "kind": "properties_prod", "limit": 1, "used": 1 },
+            { "kind": "webhooks", "limit": null, "used": 3 }
+          ]
+        }
+      },
+      {
+        "name": "ask for a higher rate limit",
+        "call": {
+          "op": "limits.requestIncrease",
+          "orgId": "o1",
+          "scope": "property",
+          "requested": 1000,
+          "reason": "launch day"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/limits/increase-requests",
+              "body": { "scope": "property", "requested": 1000, "reason": "launch day", "orgId": "o1" }
+            },
+            "status": 202,
+            "response": {
+              "id": "r1",
+              "orgId": "o1",
+              "scope": "property",
+              "requested": 1000,
+              "reason": "launch day",
+              "status": "open",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "decidedAt": null,
+              "decisionNote": null
+            }
+          }
+        ],
+        "result": {
+          "id": "r1",
+          "orgId": "o1",
+          "scope": "property",
+          "requested": 1000,
+          "reason": "launch day",
+          "status": "open",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "decidedAt": null,
+          "decisionNote": null
+        }
+      },
+      {
+        "name": "the requests of an org",
+        "call": { "op": "limits.increaseRequests", "orgId": "o1" },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/limits/increase-requests",
+              "query": { "orgId": "o1" }
+            },
+            "status": 200,
+            "response": []
+          }
+        ],
+        "result": []
+      },
+      {
+        "name": "a create past the plan's limit is a typed plan_limit_reached error",
+        "call": { "op": "properties.create", "orgId": "o1", "environment": "prod" },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/properties",
+              "body": { "environment": "prod", "orgId": "o1" }
+            },
+            "status": 402,
+            "response": {
+              "error": "plan_limit_reached",
+              "message": "The Free plan allows 1 production properties; upgrade the plan to add more.",
+              "resource": "properties_prod",
+              "limit": 1,
+              "used": 1,
+              "plan": "free",
+              "upgradeUrl": "https://app.example.test/billing"
+            }
+          }
+        ],
+        "error": {
+          "status": 402,
+          "code": "plan_limit_reached",
+          "resource": "properties_prod",
+          "limit": 1,
+          "used": 1,
+          "plan": "free"
+        }
+      }
+    ]
+  }
+}

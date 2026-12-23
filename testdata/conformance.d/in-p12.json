@@ -1,0 +1,92 @@
+{
+  "destinationPreview": {
+    "note": "Destination preview (IN-24), server SDKs that implement destinations.preview (node today). Each case: `call` -> the one `exchange` (request method, path, body; status, response); `result` equals the returned value. Op: destinations.preview {id, event?}.",
+    "cases": [
+      {
+        "name": "destinations.preview posts the sample event",
+        "call": {
+          "op": "destinations.preview",
+          "id": "d1",
+          "event": {
+            "name": "order_completed",
+            "attributes": {
+              "total": 5
+            }
+          }
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/preview",
+            "body": {
+              "event": {
+                "name": "order_completed",
+                "attributes": {
+                  "total": 5
+                }
+              }
+            }
+          },
+          "status": 200,
+          "response": {
+            "requests": [
+              {
+                "method": "POST",
+                "url": "https://hooks.example.com/in",
+                "headers": {
+                  "Authorization": "***"
+                },
+                "body": {
+                  "total": 5
+                }
+              }
+            ],
+            "warnings": [],
+            "skipped": null
+          }
+        },
+        "result": {
+          "requests": [
+            {
+              "method": "POST",
+              "url": "https://hooks.example.com/in",
+              "headers": {
+                "Authorization": "***"
+              },
+              "body": {
+                "total": 5
+              }
+            }
+          ],
+          "warnings": [],
+          "skipped": null
+        }
+      },
+      {
+        "name": "destinations.preview without an event sends an empty body",
+        "call": {
+          "op": "destinations.preview",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/preview",
+            "body": {}
+          },
+          "status": 200,
+          "response": {
+            "requests": [],
+            "warnings": [],
+            "skipped": "the event is not one of the destination's events"
+          }
+        },
+        "result": {
+          "requests": [],
+          "warnings": [],
+          "skipped": "the event is not one of the destination's events"
+        }
+      }
+    ]
+  }
+}

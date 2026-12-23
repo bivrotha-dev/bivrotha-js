@@ -1,7 +1,7 @@
 // MK-92, MK-93: the attributes the suggestion helpers send (sdk/conformance.d/mk-p53.json) and the
 // profile `set` option.
 import { describe, expect, it } from "vitest";
-import whole from "../../../conformance.json";
+import whole from "../../testdata/conformance.json";
 import { applyProfileOptions } from "../../src/core/profile-options";
 import { suggestionAttrs } from "../../src/core/suggestions";
 

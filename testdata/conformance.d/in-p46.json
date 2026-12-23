@@ -1,0 +1,113 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "mapping suggestions list the nodes an unmatched value looks like",
+        "call": {
+          "op": "mappings.suggestions",
+          "event": "product_view",
+          "sourcePath": "/category"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/mappings/suggestions",
+              "query": {
+                "event": "product_view",
+                "sourcePath": "/category"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "eventName": "product_view",
+                  "sourcePath": "/category",
+                  "value": "zzz",
+                  "events": 3,
+                  "suggestions": []
+                },
+                {
+                  "eventName": "product_view",
+                  "sourcePath": "/category",
+                  "value": "sneaker shoes",
+                  "events": 12,
+                  "suggestions": [
+                    {
+                      "taxonomyNodeId": "commerce.fashion.footwear.sneakers",
+                      "label": "Sneakers",
+                      "score": 0.612
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "eventName": "product_view",
+              "sourcePath": "/category",
+              "value": "zzz",
+              "events": 3,
+              "suggestions": []
+            },
+            {
+              "eventName": "product_view",
+              "sourcePath": "/category",
+              "value": "sneaker shoes",
+              "events": 12,
+              "suggestions": [
+                {
+                  "taxonomyNodeId": "commerce.fashion.footwear.sneakers",
+                  "label": "Sneakers",
+                  "score": 0.612
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "one taxonomy proposal answers its state and the reviewer's note",
+        "call": {
+          "op": "taxonomy.proposal",
+          "id": "commerce.fashion.footwear.clogs"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/taxonomy/proposals/commerce.fashion.footwear.clogs"
+            },
+            "status": 200,
+            "response": {
+              "id": "commerce.fashion.footwear.clogs",
+              "parent": "commerce.fashion.footwear",
+              "label": "Clogs",
+              "halfLifeDays": null,
+              "state": "rejected",
+              "createdAt": "2026-12-19T12:00:00.000Z",
+              "reviewedAt": "2026-12-21T09:30:00.000Z",
+              "reviewNote": "Covered by commerce.fashion.footwear",
+              "reviewTargetDays": 5
+            }
+          }
+        ],
+        "result": {
+          "id": "commerce.fashion.footwear.clogs",
+          "parent": "commerce.fashion.footwear",
+          "label": "Clogs",
+          "halfLifeDays": null,
+          "state": "rejected",
+          "createdAt": "2026-12-19T12:00:00.000Z",
+          "reviewedAt": "2026-12-21T09:30:00.000Z",
+          "reviewNote": "Covered by commerce.fashion.footwear",
+          "reviewTargetDays": 5
+        }
+      }
+    ]
+  }
+}

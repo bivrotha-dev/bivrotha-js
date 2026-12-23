@@ -1,0 +1,177 @@
+{
+  "receipts": {
+    "note": "Event receipts (EV-31, EV-34), server SDKs that implement events.list / events.iterate / events.fates (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the calls). Each case: `call` -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order; body when given) is answered with `status` and `response`. Then `result` equals the returned value (`events.iterate`: the events of every page in order, fetched until nextCursor is null; `events.fates`: the joined answer). Ops: events.list {opts}, events.iterate {opts}, events.fates {ids}.",
+    "cases": [
+      {
+        "name": "events.list sends the filters and returns the cursor",
+        "call": {
+          "op": "events.list",
+          "opts": {
+            "status": "quarantined",
+            "eventName": "purchase",
+            "reason": "schema:",
+            "source": "shop-web",
+            "limit": 25,
+            "cursor": "c1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/events",
+              "query": {
+                "status": "quarantined",
+                "eventName": "purchase",
+                "reason": "schema:",
+                "source": "shop-web",
+                "limit": "25",
+                "cursor": "c1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "events": [
+                {
+                  "id": "e1",
+                  "status": "quarantined"
+                }
+              ],
+              "nextCursor": "c2",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "result": {
+          "events": [
+            {
+              "id": "e1",
+              "status": "quarantined"
+            }
+          ],
+          "nextCursor": "c2",
+          "requestId": "r1"
+        }
+      },
+      {
+        "name": "events.iterate follows nextCursor until it is null",
+        "call": {
+          "op": "events.iterate",
+          "opts": {
+            "status": "stored",
+            "limit": 1
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/events",
+              "query": {
+                "status": "stored",
+                "limit": "1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "events": [
+                {
+                  "id": "a",
+                  "status": "stored"
+                }
+              ],
+              "nextCursor": "p2"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/events",
+              "query": {
+                "status": "stored",
+                "limit": "1",
+                "cursor": "p2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "events": [
+                {
+                  "id": "b",
+                  "status": "stored"
+                }
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": [
+          {
+            "id": "a",
+            "status": "stored"
+          },
+          {
+            "id": "b",
+            "status": "stored"
+          }
+        ]
+      },
+      {
+        "name": "events.fates posts the ids and returns found, unknown and client ids",
+        "call": {
+          "op": "events.fates",
+          "ids": [
+            "a",
+            "b"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events/fates",
+              "query": {},
+              "body": {
+                "ids": [
+                  "a",
+                  "b"
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "events": [
+                {
+                  "id": "a",
+                  "status": "stored"
+                }
+              ],
+              "unknown": [
+                "b"
+              ],
+              "clientIds": {
+                "a": "sent-a"
+              },
+              "requestId": "r2"
+            }
+          }
+        ],
+        "result": {
+          "events": [
+            {
+              "id": "a",
+              "status": "stored"
+            }
+          ],
+          "unknown": [
+            "b"
+          ],
+          "clientIds": {
+            "a": "sent-a"
+          },
+          "requestId": "r2"
+        }
+      }
+    ]
+  }
+}

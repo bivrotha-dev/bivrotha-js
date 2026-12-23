@@ -1,0 +1,49 @@
+{
+  "flagLevel4": {
+    "note": "Flags SDK level 4 (AJ-74): prerequisites and exclusion groups. The evaluation vectors are the `v5` section of sdk/flags-v2-vectors.json; every SDK that evaluates flags locally runs them next to the v2, v3 and v4 vectors, evaluating each case against the vector's whole flag list (a prerequisite names another flag of the document). The cases here pin the behaviour around the evaluator. `flags` are the served flags; `expect.variant` is what a call returns, `expect.exposures` the number of `$exposure` events sent (a prerequisite's own exposure is never sent).",
+    "cases": [
+      {
+        "name": "a flag whose prerequisite is met is assigned and records one exposure, none for the prerequisite",
+        "flags": [
+          { "key": "base", "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] },
+          { "key": "needs_base", "min_sdk": 4, "prerequisites": [{ "flag": "base", "variant": "on" }], "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "calls": 2,
+        "flag": "needs_base",
+        "expect": { "variant": "on", "exposures": 1 }
+      },
+      {
+        "name": "a prerequisite that serves another variant gives the default and records nothing",
+        "flags": [
+          { "key": "base", "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] },
+          { "key": "needs_base_off", "min_sdk": 4, "prerequisites": [{ "flag": "base", "variant": "off" }], "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "calls": 2,
+        "flag": "needs_base_off",
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "a flag whose exclusion range is practically empty gives the default and records nothing",
+        "flags": [
+          { "key": "layer_none", "min_sdk": 4, "exclusion": { "group": "checkout", "lo": 0, "hi": 0.000000001 }, "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "calls": 2,
+        "flag": "layer_none",
+        "expect": { "variant": "off", "exposures": 0 }
+      },
+      {
+        "name": "a flag inside its exclusion range is assigned and records one exposure",
+        "flags": [
+          { "key": "layer_all", "min_sdk": 4, "exclusion": { "group": "checkout", "lo": 0, "hi": 100 }, "enabled": true, "default_variant": "off", "rollout_pct": 100, "variants": [{ "key": "on", "weight": 1 }, { "key": "off", "weight": 0 }] }
+        ],
+        "consent": ["personalization", "analytics"],
+        "calls": 2,
+        "flag": "layer_all",
+        "expect": { "variant": "on", "exposures": 1 }
+      }
+    ]
+  }
+}

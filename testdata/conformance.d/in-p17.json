@@ -1,0 +1,180 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "connectors backfill starts a job with the window and the restricted key",
+        "call": {
+          "op": "connectors.backfill",
+          "connector": "stripe",
+          "sourceKey": "stripe-prod",
+          "body": {
+            "since": "2026-01-01",
+            "types": [
+              "invoice.paid"
+            ],
+            "apiToken": "rk_test_1"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/connectors/stripe/stripe-prod/backfill",
+              "body": {
+                "since": "2026-01-01",
+                "types": [
+                  "invoice.paid"
+                ],
+                "apiToken": "rk_test_1"
+              }
+            },
+            "status": 202,
+            "response": {
+              "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "name": "connectors backfill with a full secret key is a typed 422",
+        "call": {
+          "op": "connectors.backfill",
+          "connector": "stripe",
+          "sourceKey": "stripe-prod",
+          "body": {
+            "since": "2026-01-01",
+            "apiToken": "sk_live_x"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/connectors/stripe/stripe-prod/backfill",
+              "body": {
+                "since": "2026-01-01",
+                "apiToken": "sk_live_x"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "restricted_key_required",
+              "message": "the backfill reads with a restricted read-only key",
+              "fields": [],
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "restricted_key_required"
+        }
+      },
+      {
+        "name": "connectors backfillStatus reads the latest backfill of the source",
+        "call": {
+          "op": "connectors.backfillStatus",
+          "connector": "stripe",
+          "sourceKey": "stripe prod"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/connectors/stripe/stripe%20prod/backfill"
+            },
+            "status": 200,
+            "response": {
+              "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "since": "2026-01-01T00:00:00.000Z",
+              "until": null,
+              "types": [],
+              "fetched": 412,
+              "accepted": 412,
+              "duplicates": 0,
+              "skipped": 0,
+              "rejected": 0,
+              "cursor": null,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "done",
+          "since": "2026-01-01T00:00:00.000Z",
+          "until": null,
+          "types": [],
+          "fetched": 412,
+          "accepted": 412,
+          "duplicates": 0,
+          "skipped": 0,
+          "rejected": 0,
+          "cursor": null,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "finishedAt": "2026-12-19T10:01:00.000Z"
+        }
+      },
+      {
+        "name": "connectors backfillStatus names the job with jobId",
+        "call": {
+          "op": "connectors.backfillStatus",
+          "connector": "stripe",
+          "sourceKey": "stripe-prod",
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/connectors/stripe/stripe-prod/backfill",
+              "query": {
+                "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+              }
+            },
+            "status": 200,
+            "response": {
+              "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "status": "done",
+              "since": "2026-01-01T00:00:00.000Z",
+              "until": null,
+              "types": [],
+              "fetched": 412,
+              "accepted": 412,
+              "duplicates": 0,
+              "skipped": 0,
+              "rejected": 0,
+              "cursor": null,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "finishedAt": "2026-12-19T10:01:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "status": "done",
+          "since": "2026-01-01T00:00:00.000Z",
+          "until": null,
+          "types": [],
+          "fetched": 412,
+          "accepted": 412,
+          "duplicates": 0,
+          "skipped": 0,
+          "rejected": 0,
+          "cursor": null,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "finishedAt": "2026-12-19T10:01:00.000Z"
+        }
+      }
+    ]
+  }
+}

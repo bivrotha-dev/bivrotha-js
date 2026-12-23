@@ -1,0 +1,79 @@
+{
+  "transformationOps": {
+    "note": "Transformation failures, replay, stats and shadow runs (IN-60; GET /api/v1/transformations/{id}/failures, POST .../failures/replay, GET .../stats, GET|POST|DELETE .../versions/{version}/shadow): server SDKs (node Admin; the other server SDKs through INT-W4), the CLI and MCP. Same case format as `management`: `call` -> the `exchanges` in order, then `result` equals the returned value. Ops: transformations.failures {id, query?}, transformations.replayFailures {id, ids}, transformations.stats {id, query?}, transformations.shadowStart {id, version, minutes}, transformations.shadowGet {id, version}, transformations.shadowStop {id, version}.",
+    "cases": [
+      {
+        "name": "failures of one version, newest first",
+        "call": { "op": "transformations.failures", "id": "norm_email", "query": { "version": 2, "limit": 1 } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/transformations/norm_email/failures", "query": { "version": "2", "limit": "1" } },
+            "status": 200,
+            "response": { "items": [{ "id": "41", "eventId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f", "eventName": "signup", "version": 2, "error": "hash: not a valid email", "attributes": { "email": "nope" }, "createdAt": "2026-12-19T10:00:00Z" }], "total": 1, "nextCursor": null }
+          }
+        ],
+        "result": { "items": [{ "id": "41", "eventId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f", "eventName": "signup", "version": 2, "error": "hash: not a valid email", "attributes": { "email": "nope" }, "createdAt": "2026-12-19T10:00:00Z" }], "total": 1, "nextCursor": null }
+      },
+      {
+        "name": "replay sends the failure ids",
+        "call": { "op": "transformations.replayFailures", "id": "norm_email", "ids": ["41", "42"] },
+        "exchanges": [
+          {
+            "request": { "method": "POST", "path": "/api/v1/transformations/norm_email/failures/replay", "body": { "ids": ["41", "42"] } },
+            "status": 200,
+            "response": { "queued": 1, "notFound": ["42"], "notQueued": [] }
+          }
+        ],
+        "result": { "queued": 1, "notFound": ["42"], "notQueued": [] }
+      },
+      {
+        "name": "stats over the last hour",
+        "call": { "op": "transformations.stats", "id": "norm_email", "query": { "hours": 1 } },
+        "exchanges": [
+          {
+            "request": { "method": "GET", "path": "/api/v1/transformations/norm_email/stats", "query": { "hours": "1" } },
+            "status": 200,
+            "response": { "name": "norm_email", "hours": 1, "runs": 20, "failures": 1, "dropped": 0, "changed": 19, "failureRate": 0.05, "p50Micros": 8, "p95Micros": 32, "maxMicros": 40, "meanMicros": 11, "series": [] }
+          }
+        ],
+        "result": { "name": "norm_email", "hours": 1, "runs": 20, "failures": 1, "dropped": 0, "changed": 19, "failureRate": 0.05, "p50Micros": 8, "p95Micros": 32, "maxMicros": 40, "meanMicros": 11, "series": [] }
+      },
+      {
+        "name": "shadow start sends the minutes",
+        "call": { "op": "transformations.shadowStart", "id": "norm_email", "version": 2, "minutes": 10 },
+        "exchanges": [
+          {
+            "request": { "method": "POST", "path": "/api/v1/transformations/norm_email/versions/2/shadow", "body": { "minutes": 10 } },
+            "status": 200,
+            "response": { "name": "norm_email", "version": 2, "until": "2026-12-19T10:10:00Z", "running": true, "runs": 0, "failures": 0, "wouldDrop": 0, "changedVsActive": 0, "samples": [] }
+          }
+        ],
+        "result": { "name": "norm_email", "version": 2, "until": "2026-12-19T10:10:00Z", "running": true, "runs": 0, "failures": 0, "wouldDrop": 0, "changedVsActive": 0, "samples": [] }
+      },
+      {
+        "name": "shadow of the active version is refused",
+        "call": { "op": "transformations.shadowStart", "id": "norm_email", "version": 1, "minutes": 10 },
+        "exchanges": [
+          {
+            "request": { "method": "POST", "path": "/api/v1/transformations/norm_email/versions/1/shadow", "body": { "minutes": 10 } },
+            "status": 409,
+            "response": { "error": "version_active", "message": "the active version cannot be shadowed" }
+          }
+        ],
+        "error": { "status": 409, "code": "version_active" }
+      },
+      {
+        "name": "shadow stop",
+        "call": { "op": "transformations.shadowStop", "id": "norm_email", "version": 2 },
+        "exchanges": [
+          {
+            "request": { "method": "DELETE", "path": "/api/v1/transformations/norm_email/versions/2/shadow" },
+            "status": 200,
+            "response": { "name": "norm_email", "version": 2, "until": null, "running": false, "runs": 20, "failures": 0, "wouldDrop": 0, "changedVsActive": 20, "samples": [] }
+          }
+        ],
+        "result": { "name": "norm_email", "version": 2, "until": null, "running": false, "runs": 20, "failures": 0, "wouldDrop": 0, "changedVsActive": 20, "samples": [] }
+      }
+    ]
+  }
+}

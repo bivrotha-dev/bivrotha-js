@@ -1,0 +1,44 @@
+{
+  "identityToken": {
+    "note": "Identity proof (IN-71), browser and mobile SDKs. The app gives the SDK `identityToken()`: it returns the signed token (a JWT) of the person's identity provider, or an empty string when nobody is signed in. The SDK calls it before every batch send and sends the token as `X-Bivrotha-Identity`; it sends no header for an empty token. The edge checks the token against the property's identity issuers. A refusal with the code identity_token_invalid or identity_token_required keeps the events queued, so the next send (which asks for a fresh token) carries them; any other refusal behaves as before. `tokens` lists what the function returns, one per call; `responses` the answers of the edge in order (a number is an empty body with that status, an object adds the JSON `error` code); `writes` (default 1) is how many events are tracked and flushed one after the other. `expect.requests` is the number of batch requests, `expect.identityHeaders` the X-Bivrotha-Identity value of each (null: absent), `expect.tokenCalls` the calls of the function and `expect.queued` the number of requests one further flush makes once the edge accepts everything (1: the batch was kept, 0: it is gone).",
+    "cases": [
+      {
+        "name": "the token is sent as X-Bivrotha-Identity on a write",
+        "tokens": ["idp.jwt.a"],
+        "responses": [202],
+        "expect": { "requests": 1, "identityHeaders": ["idp.jwt.a"], "tokenCalls": 1, "queued": 0 }
+      },
+      {
+        "name": "the function is asked before every write",
+        "tokens": ["idp.jwt.a", "idp.jwt.b"],
+        "responses": [202, 202],
+        "writes": 2,
+        "expect": { "requests": 2, "identityHeaders": ["idp.jwt.a", "idp.jwt.b"], "tokenCalls": 2, "queued": 0 }
+      },
+      {
+        "name": "an empty token sends no header",
+        "tokens": [""],
+        "responses": [202],
+        "expect": { "requests": 1, "identityHeaders": [null], "tokenCalls": 1, "queued": 0 }
+      },
+      {
+        "name": "401 identity_token_invalid keeps the events queued",
+        "tokens": ["idp.jwt.old"],
+        "responses": [{ "status": 401, "error": "identity_token_invalid" }],
+        "expect": { "requests": 1, "identityHeaders": ["idp.jwt.old"], "tokenCalls": 1, "queued": 1 }
+      },
+      {
+        "name": "401 identity_token_required keeps the events queued",
+        "tokens": [""],
+        "responses": [{ "status": 401, "error": "identity_token_required" }],
+        "expect": { "requests": 1, "identityHeaders": [null], "tokenCalls": 1, "queued": 1 }
+      },
+      {
+        "name": "without the function no header is sent",
+        "tokens": null,
+        "responses": [202],
+        "expect": { "requests": 1, "identityHeaders": [null], "tokenCalls": 0, "queued": 0 }
+      }
+    ]
+  }
+}

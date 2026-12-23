@@ -1,0 +1,213 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "operator access list asks for the pending requests and returns the grants",
+        "call": {
+          "op": "operatorAccess.list",
+          "status": "pending"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/operator-access",
+              "query": {
+                "filter[status]": "pending"
+              }
+            },
+            "status": 200,
+            "response": [
+              {
+                "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+                "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+                "operator": "ops@example.com",
+                "reason": "Customer reports missing profiles after the import",
+                "ticket": "SUP-4812",
+                "scope": "read",
+                "minutes": 60,
+                "status": "pending",
+                "requestedAt": "2026-12-19T10:00:00.000Z",
+                "decidedBy": null,
+                "decidedAt": null,
+                "startsAt": null,
+                "expiresAt": null,
+                "breakGlass": false,
+                "secondApprover": null
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+            "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+            "operator": "ops@example.com",
+            "reason": "Customer reports missing profiles after the import",
+            "ticket": "SUP-4812",
+            "scope": "read",
+            "minutes": 60,
+            "status": "pending",
+            "requestedAt": "2026-12-19T10:00:00.000Z",
+            "decidedBy": null,
+            "decidedAt": null,
+            "startsAt": null,
+            "expiresAt": null,
+            "breakGlass": false,
+            "secondApprover": null
+          }
+        ]
+      },
+      {
+        "name": "operator access approve posts to the grant and returns it active",
+        "call": {
+          "op": "operatorAccess.approve",
+          "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/operator-access/0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21/approve"
+            },
+            "status": 200,
+            "response": {
+              "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+              "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+              "operator": "ops@example.com",
+              "reason": "Customer reports missing profiles after the import",
+              "ticket": "SUP-4812",
+              "scope": "read",
+              "minutes": 60,
+              "status": "active",
+              "requestedAt": "2026-12-19T10:00:00.000Z",
+              "decidedBy": "owner@example.com",
+              "decidedAt": "2026-12-19T10:05:00.000Z",
+              "startsAt": "2026-12-19T10:05:00.000Z",
+              "expiresAt": "2026-12-19T11:05:00.000Z",
+              "breakGlass": false,
+              "secondApprover": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+          "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+          "operator": "ops@example.com",
+          "reason": "Customer reports missing profiles after the import",
+          "ticket": "SUP-4812",
+          "scope": "read",
+          "minutes": 60,
+          "status": "active",
+          "requestedAt": "2026-12-19T10:00:00.000Z",
+          "decidedBy": "owner@example.com",
+          "decidedAt": "2026-12-19T10:05:00.000Z",
+          "startsAt": "2026-12-19T10:05:00.000Z",
+          "expiresAt": "2026-12-19T11:05:00.000Z",
+          "breakGlass": false,
+          "secondApprover": null
+        }
+      },
+      {
+        "name": "operator access deny posts to the grant and returns it denied",
+        "call": {
+          "op": "operatorAccess.deny",
+          "id": "5f1c8a52-9d31-4c8b-a1c2-3e7d9b4f6a10"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/operator-access/5f1c8a52-9d31-4c8b-a1c2-3e7d9b4f6a10/deny"
+            },
+            "status": 200,
+            "response": {
+              "id": "5f1c8a52-9d31-4c8b-a1c2-3e7d9b4f6a10",
+              "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+              "operator": "ops@example.com",
+              "reason": "Customer reports missing profiles after the import",
+              "ticket": "SUP-4812",
+              "scope": "read",
+              "minutes": 60,
+              "status": "denied",
+              "requestedAt": "2026-12-19T10:00:00.000Z",
+              "decidedBy": "owner@example.com",
+              "decidedAt": "2026-12-19T10:06:00.000Z",
+              "startsAt": null,
+              "expiresAt": null,
+              "breakGlass": false,
+              "secondApprover": null
+            }
+          }
+        ],
+        "result": {
+          "id": "5f1c8a52-9d31-4c8b-a1c2-3e7d9b4f6a10",
+          "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+          "operator": "ops@example.com",
+          "reason": "Customer reports missing profiles after the import",
+          "ticket": "SUP-4812",
+          "scope": "read",
+          "minutes": 60,
+          "status": "denied",
+          "requestedAt": "2026-12-19T10:00:00.000Z",
+          "decidedBy": "owner@example.com",
+          "decidedAt": "2026-12-19T10:06:00.000Z",
+          "startsAt": null,
+          "expiresAt": null,
+          "breakGlass": false,
+          "secondApprover": null
+        }
+      },
+      {
+        "name": "operator access revoke posts to the grant and returns it revoked",
+        "call": {
+          "op": "operatorAccess.revoke",
+          "id": "a3e4d7c1-2b58-4f96-8c10-7d5e2a9b1c33"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/operator-access/a3e4d7c1-2b58-4f96-8c10-7d5e2a9b1c33/revoke"
+            },
+            "status": 200,
+            "response": {
+              "id": "a3e4d7c1-2b58-4f96-8c10-7d5e2a9b1c33",
+              "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+              "operator": "ops@example.com",
+              "reason": "Customer reports missing profiles after the import",
+              "ticket": "SUP-4812",
+              "scope": "read",
+              "minutes": 60,
+              "status": "revoked",
+              "requestedAt": "2026-12-19T10:00:00.000Z",
+              "decidedBy": "owner@example.com",
+              "decidedAt": "2026-12-19T10:30:00.000Z",
+              "startsAt": "2026-12-19T10:05:00.000Z",
+              "expiresAt": "2026-12-19T11:05:00.000Z",
+              "breakGlass": false,
+              "secondApprover": null
+            }
+          }
+        ],
+        "result": {
+          "id": "a3e4d7c1-2b58-4f96-8c10-7d5e2a9b1c33",
+          "orgId": "7c1d2f64-3a9e-4b58-8e0d-6a1f5b9c2e40",
+          "operator": "ops@example.com",
+          "reason": "Customer reports missing profiles after the import",
+          "ticket": "SUP-4812",
+          "scope": "read",
+          "minutes": 60,
+          "status": "revoked",
+          "requestedAt": "2026-12-19T10:00:00.000Z",
+          "decidedBy": "owner@example.com",
+          "decidedAt": "2026-12-19T10:30:00.000Z",
+          "startsAt": "2026-12-19T10:05:00.000Z",
+          "expiresAt": "2026-12-19T11:05:00.000Z",
+          "breakGlass": false,
+          "secondApprover": null
+        }
+      }
+    ]
+  }
+}

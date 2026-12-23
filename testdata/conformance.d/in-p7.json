@@ -1,0 +1,109 @@
+{
+  "destinationOAuth": {
+    "note": "IN-18. A server SDK starts and ends the hosted connect flow of a destination's vendor account: destinations.oauthStart posts {redirectAfter?} to /api/v1/destinations/{id}/oauth/start and returns {authorizeUrl,state,expiresAt} as it is (the caller opens authorizeUrl in a browser); destinations.oauthDisconnect sends DELETE /api/v1/destinations/{id}/oauth with no body and returns {disconnected,revoked}. The id is percent-encoded in the path. No token is ever in an answer.",
+    "cases": [
+      {
+        "name": "start posts an empty body when no redirect is given",
+        "call": {
+          "op": "destinations.oauthStart",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/oauth/start",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+            "state": "s1",
+            "expiresAt": "2026-12-19T15:14:05.000Z"
+          }
+        },
+        "result": {
+          "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+          "state": "s1",
+          "expiresAt": "2026-12-19T15:14:05.000Z"
+        }
+      },
+      {
+        "name": "start sends redirectAfter",
+        "call": {
+          "op": "destinations.oauthStart",
+          "id": "d1",
+          "redirectAfter": "/integrations"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/d1/oauth/start",
+            "query": {},
+            "body": {
+              "redirectAfter": "/integrations"
+            }
+          },
+          "status": 200,
+          "response": {
+            "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+            "state": "s1",
+            "expiresAt": "2026-12-19T15:14:05.000Z"
+          }
+        },
+        "result": {
+          "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+          "state": "s1",
+          "expiresAt": "2026-12-19T15:14:05.000Z"
+        }
+      },
+      {
+        "name": "the id is percent-encoded",
+        "call": {
+          "op": "destinations.oauthStart",
+          "id": "a b"
+        },
+        "exchange": {
+          "request": {
+            "method": "POST",
+            "path": "/api/v1/destinations/a%20b/oauth/start",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+            "state": "s1",
+            "expiresAt": "2026-12-19T15:14:05.000Z"
+          }
+        },
+        "result": {
+          "authorizeUrl": "https://accounts.example.com/o/oauth2/v2/auth?state=s1&code_challenge_method=S256",
+          "state": "s1",
+          "expiresAt": "2026-12-19T15:14:05.000Z"
+        }
+      },
+      {
+        "name": "disconnect deletes the destination's oauth",
+        "call": {
+          "op": "destinations.oauthDisconnect",
+          "id": "d1"
+        },
+        "exchange": {
+          "request": {
+            "method": "DELETE",
+            "path": "/api/v1/destinations/d1/oauth",
+            "query": {}
+          },
+          "status": 200,
+          "response": {
+            "disconnected": true,
+            "revoked": true
+          }
+        },
+        "result": {
+          "disconnected": true,
+          "revoked": true
+        }
+      }
+    ]
+  }
+}

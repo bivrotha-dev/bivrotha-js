@@ -1,0 +1,209 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects question asks for an aspect with its wording, options and consent",
+        "call": {
+          "op": "aspects.question",
+          "keys": [
+            "marketplace_seller.fulfilment_method"
+          ],
+          "locale": "en"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/questions",
+              "query": {
+                "keys": "marketplace_seller.fulfilment_method",
+                "locale": "en"
+              }
+            },
+            "status": 200,
+            "response": {
+              "locale": "en",
+              "items": [
+                {
+                  "key": "marketplace_seller.fulfilment_method",
+                  "locale": "en",
+                  "question": "Seller fulfilment method: which one fits you?",
+                  "help": "How the marketplace seller fulfils orders, such as self-shipped, platform-fulfilled or dropship.",
+                  "input": "select",
+                  "options": [
+                    {
+                      "value": "self_ship",
+                      "label": "Self ship"
+                    },
+                    {
+                      "value": "marketplace_fulfilment",
+                      "label": "Marketplace fulfilment"
+                    },
+                    {
+                      "value": "third_party_logistics",
+                      "label": "Third party logistics"
+                    },
+                    {
+                      "value": "dropship",
+                      "label": "Dropship"
+                    },
+                    {
+                      "value": "local_pickup_only",
+                      "label": "Local pickup only"
+                    },
+                    {
+                      "value": "digital_delivery",
+                      "label": "Digital delivery"
+                    }
+                  ],
+                  "unit": null,
+                  "min": null,
+                  "max": null,
+                  "step": null,
+                  "multiple": false,
+                  "declarable": true,
+                  "consent": {
+                    "purposes": [
+                      "analytics",
+                      "personalization_site",
+                      "measurement"
+                    ],
+                    "requiresConsent": [],
+                    "explicit": null
+                  },
+                  "write": {
+                    "call": "trait",
+                    "key": "marketplace_seller.fulfilment_method"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "locale": "en",
+          "items": [
+            {
+              "key": "marketplace_seller.fulfilment_method",
+              "locale": "en",
+              "question": "Seller fulfilment method: which one fits you?",
+              "help": "How the marketplace seller fulfils orders, such as self-shipped, platform-fulfilled or dropship.",
+              "input": "select",
+              "options": [
+                {
+                  "value": "self_ship",
+                  "label": "Self ship"
+                },
+                {
+                  "value": "marketplace_fulfilment",
+                  "label": "Marketplace fulfilment"
+                },
+                {
+                  "value": "third_party_logistics",
+                  "label": "Third party logistics"
+                },
+                {
+                  "value": "dropship",
+                  "label": "Dropship"
+                },
+                {
+                  "value": "local_pickup_only",
+                  "label": "Local pickup only"
+                },
+                {
+                  "value": "digital_delivery",
+                  "label": "Digital delivery"
+                }
+              ],
+              "unit": null,
+              "min": null,
+              "max": null,
+              "step": null,
+              "multiple": false,
+              "declarable": true,
+              "consent": {
+                "purposes": [
+                  "analytics",
+                  "personalization_site",
+                  "measurement"
+                ],
+                "requiresConsent": [],
+                "explicit": null
+              },
+              "write": {
+                "call": "trait",
+                "key": "marketplace_seller.fulfilment_method"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "aspects proposals create files a proposal to change the standard map",
+        "call": {
+          "op": "aspects.proposals.create",
+          "proposal": {
+            "kind": "new_value",
+            "key": "marketplace_buyer.preferred_item_condition",
+            "values": [
+              "new_with_tags"
+            ],
+            "reason": "resale condition"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/aspects/proposals",
+              "query": {},
+              "body": {
+                "kind": "new_value",
+                "key": "marketplace_buyer.preferred_item_condition",
+                "values": [
+                  "new_with_tags"
+                ],
+                "reason": "resale condition"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+              "kind": "new_value",
+              "status": "pending",
+              "payload": {
+                "key": "marketplace_buyer.preferred_item_condition",
+                "values": [
+                  "new_with_tags"
+                ]
+              },
+              "reason": "resale condition",
+              "answer": null,
+              "resolvedKey": null,
+              "mapVersion": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "decidedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+          "kind": "new_value",
+          "status": "pending",
+          "payload": {
+            "key": "marketplace_buyer.preferred_item_condition",
+            "values": [
+              "new_with_tags"
+            ]
+          },
+          "reason": "resale condition",
+          "answer": null,
+          "resolvedKey": null,
+          "mapVersion": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "decidedAt": null
+        }
+      }
+    ]
+  }
+}

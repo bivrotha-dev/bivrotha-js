@@ -1,0 +1,43 @@
+{
+  "adminExternalScores": {
+    "note": "PF-96: the external score calls of a Node-style Admin on a fake management API (orgId o1). `call.op` is define, put or remove; `exchanges` are the answers in order; `request` is the method, path and query or body of each.",
+    "cases": [
+      {
+        "name": "define sends source external to the name's path",
+        "call": { "op": "define", "name": "listing_quality", "body": { "purpose": "analytics", "card": { "target": "listing quality" } } },
+        "exchanges": [
+          {
+            "request": { "method": "PUT", "path": "/api/v1/predictions/listing_quality", "body": { "orgId": "o1", "purpose": "analytics", "card": { "target": "listing quality" }, "source": "external" } },
+            "status": 200,
+            "response": { "name": "listing_quality" }
+          }
+        ],
+        "result": { "name": "listing_quality" }
+      },
+      {
+        "name": "put sends the rows and answers accepted and rejected",
+        "call": { "op": "put", "name": "listing_quality", "scores": [{ "subject": "u1", "score": 0.9 }, { "subject": "u2", "score": 0.2 }] },
+        "exchanges": [
+          {
+            "request": { "method": "PUT", "path": "/api/v1/predictions/listing_quality/scores", "body": { "orgId": "o1", "scores": [{ "subject": "u1", "score": 0.9 }, { "subject": "u2", "score": 0.2 }] } },
+            "status": 200,
+            "response": { "accepted": 1, "rejected": [{ "index": 1, "subject": "u2", "error": "no_consent" }] }
+          }
+        ],
+        "result": { "accepted": 1, "rejected": [{ "index": 1, "subject": "u2", "error": "no_consent" }] }
+      },
+      {
+        "name": "remove names the subject in the query",
+        "call": { "op": "remove", "name": "listing_quality", "subject": "u1" },
+        "exchanges": [
+          {
+            "request": { "method": "DELETE", "path": "/api/v1/predictions/listing_quality/scores", "query": { "orgId": "o1", "subject": "u1" } },
+            "status": 200,
+            "response": { "deleted": 1 }
+          }
+        ],
+        "result": { "deleted": 1 }
+      }
+    ]
+  }
+}

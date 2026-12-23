@@ -1,0 +1,77 @@
+{
+  "flagExposureEpoch": {
+    "note": "Exposure epoch (AJ-83), run by the SDK's own tests. The flag `checkout` (variants control and b, 50/50, no rule) is served twice to one subject, then the document is refreshed with `epoch` raised and it is served twice again. `expect.exposures` is the number of `$exposure` events sent after each step: the epoch is part of the exposure memory's key, so one exposure goes out before the bump and one after, never one per evaluation.",
+    "cases": [
+      {
+        "name": "a raised epoch sends the exposure again",
+        "sdks": [
+          "js",
+          "node",
+          "react-native",
+          "swift",
+          "kotlin",
+          "flutter",
+          "unity",
+          "py",
+          "go",
+          "ruby",
+          "php",
+          "java",
+          "dotnet",
+          "rust"
+        ],
+        "steps": [
+          {
+            "epoch": null,
+            "evaluations": 2
+          },
+          {
+            "epoch": 1,
+            "evaluations": 2
+          }
+        ],
+        "expect": {
+          "exposures": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "name": "the same epoch sends it once",
+        "sdks": [
+          "js",
+          "node",
+          "react-native",
+          "swift",
+          "kotlin",
+          "flutter",
+          "unity",
+          "py",
+          "go",
+          "ruby",
+          "php",
+          "java",
+          "dotnet",
+          "rust"
+        ],
+        "steps": [
+          {
+            "epoch": 1,
+            "evaluations": 2
+          },
+          {
+            "epoch": 1,
+            "evaluations": 2
+          }
+        ],
+        "expect": {
+          "exposures": [
+            1,
+            0
+          ]
+        }
+      }
+    ]
+  }
+}

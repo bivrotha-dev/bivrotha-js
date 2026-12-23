@@ -1,0 +1,42 @@
+{
+  "lookalike": {
+    "cases": [
+      {
+        "name": "score for a seed with an exclude group answers both similarities",
+        "call": {
+          "op": "lookalikeScore",
+          "seed": "buyers_not_returners",
+          "options": {
+            "subject": {
+              "accountId": "u_9"
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/lookalike/score",
+          "body": {
+            "seed": "buyers_not_returners",
+            "subject": {
+              "accountId": "u_9"
+            }
+          }
+        },
+        "response": {
+          "status": "ok",
+          "score": 0.31,
+          "percentile": 88,
+          "similarity": 0.72,
+          "excludeSimilarity": 0.41
+        },
+        "result": {
+          "status": "ok",
+          "score": 0.31,
+          "percentile": 88,
+          "similarity": 0.72,
+          "excludeSimilarity": 0.41
+        }
+      }
+    ]
+  }
+}

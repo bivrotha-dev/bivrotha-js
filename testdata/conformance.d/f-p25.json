@@ -1,0 +1,54 @@
+{
+  "deprecations": {
+    "note": "Deprecation warnings (DX-53), every SDK that warns (js, node; the CLI writes the same line to stderr). Each case calls warnDeprecated(code, symbol, since, removeIn, successor) `calls` times in a fresh process with the environment `env` and expects `writes` lines (the warning goes to console.warn, the client's logger.warn or stderr) of exactly `message`: `[bivrotha] <code>: <symbol> is deprecated since <since> and is removed in <removeIn>; use <successor>. https://bivrotha.com/docs/deprecation-policy#<code lower case>`. One code warns once per process; BIVROTHA_SILENCE_DEPRECATIONS=1 warns never.",
+    "cases": [
+      {
+        "name": "the standard line names the code, the versions, the successor and the policy anchor",
+        "code": "BV-DEP-0003",
+        "symbol": "bindAtlas",
+        "since": "0.2.0",
+        "removeIn": "0.6.0",
+        "successor": "bindAuth",
+        "env": {},
+        "calls": 1,
+        "writes": 1,
+        "message": "[bivrotha] BV-DEP-0003: bindAtlas is deprecated since 0.2.0 and is removed in 0.6.0; use bindAuth. https://bivrotha.com/docs/deprecation-policy#bv-dep-0003"
+      },
+      {
+        "name": "a code warns once per process, however often the symbol is used",
+        "code": "BV-DEP-0006",
+        "symbol": "maxRetries",
+        "since": "0.4.0",
+        "removeIn": "0.6.0",
+        "successor": "retry.maxRetries",
+        "env": {},
+        "calls": 5,
+        "writes": 1,
+        "message": "[bivrotha] BV-DEP-0006: maxRetries is deprecated since 0.4.0 and is removed in 0.6.0; use retry.maxRetries. https://bivrotha.com/docs/deprecation-policy#bv-dep-0006"
+      },
+      {
+        "name": "BIVROTHA_SILENCE_DEPRECATIONS=1 silences it",
+        "code": "BV-DEP-0004",
+        "symbol": "cookiemonGate",
+        "since": "0.2.0",
+        "removeIn": "0.6.0",
+        "successor": "cookieMunchGate",
+        "env": {"BIVROTHA_SILENCE_DEPRECATIONS": "1"},
+        "calls": 2,
+        "writes": 0
+      },
+      {
+        "name": "any other value does not silence it",
+        "code": "BV-DEP-0008",
+        "symbol": "net",
+        "since": "0.2.0",
+        "removeIn": "0.6.0",
+        "successor": "bivrotha (or bv)",
+        "env": {"BIVROTHA_SILENCE_DEPRECATIONS": "0"},
+        "calls": 1,
+        "writes": 1,
+        "message": "[bivrotha] BV-DEP-0008: net is deprecated since 0.2.0 and is removed in 0.6.0; use bivrotha (or bv). https://bivrotha.com/docs/deprecation-policy#bv-dep-0008"
+      }
+    ]
+  }
+}

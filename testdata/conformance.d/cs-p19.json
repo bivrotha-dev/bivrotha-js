@@ -1,0 +1,368 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "dsr create of a rectify request names what to correct",
+        "call": {
+          "op": "dsr.create",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "kind": "rectify",
+          "subject": "account:42",
+          "jurisdiction": "gdpr",
+          "rectify": {
+            "traits": {
+              "first_name": "Ana"
+            }
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "kind": "rectify",
+                "subject": "account:42",
+                "jurisdiction": "gdpr",
+                "rectify": {
+                  "traits": {
+                    "first_name": "Ana"
+                  }
+                }
+              }
+            },
+            "status": 201,
+            "response": {
+              "caseId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+              "requests": [
+                {
+                  "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+                  "kind": "rectify",
+                  "status": "received",
+                  "stage": "verified",
+                  "propertyId": null,
+                  "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+                  "jurisdiction": "gdpr",
+                  "createdAt": "2026-12-19T10:00:00.000Z",
+                  "dueAt": "2027-01-18T10:00:00.000Z",
+                  "originalDueAt": "2027-01-18T10:00:00.000Z",
+                  "extendedTo": null,
+                  "extensionReason": null,
+                  "deadlineRule": {
+                    "code": "gdpr",
+                    "days": 30,
+                    "extensionMaxDays": 60,
+                    "basis": "GDPR Art. 12(3)",
+                    "source": "table"
+                  },
+                  "decision": null,
+                  "completedAt": null
+                }
+              ],
+              "jurisdiction": "gdpr",
+              "resolved": true
+            }
+          }
+        ],
+        "result": {
+          "caseId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+          "requests": [
+            {
+              "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+              "kind": "rectify",
+              "status": "received",
+              "stage": "verified",
+              "propertyId": null,
+              "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+              "jurisdiction": "gdpr",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "dueAt": "2027-01-18T10:00:00.000Z",
+              "originalDueAt": "2027-01-18T10:00:00.000Z",
+              "extendedTo": null,
+              "extensionReason": null,
+              "deadlineRule": {
+                "code": "gdpr",
+                "days": 30,
+                "extensionMaxDays": 60,
+                "basis": "GDPR Art. 12(3)",
+                "source": "table"
+              },
+              "decision": null,
+              "completedAt": null
+            }
+          ],
+          "jurisdiction": "gdpr",
+          "resolved": true
+        }
+      },
+      {
+        "name": "dsr jurisdictions reads the table",
+        "call": {
+          "op": "dsr.jurisdictions",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/dsr/jurisdictions",
+              "query": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001"
+              }
+            },
+            "status": 200,
+            "response": {
+              "optOutDays": 15,
+              "jurisdictions": [
+                {
+                  "code": "gdpr",
+                  "name": "EU GDPR",
+                  "days": 30,
+                  "extensionMaxDays": 60,
+                  "basis": "GDPR Art. 12(3)",
+                  "aliases": []
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "optOutDays": 15,
+          "jurisdictions": [
+            {
+              "code": "gdpr",
+              "name": "EU GDPR",
+              "days": 30,
+              "extensionMaxDays": 60,
+              "basis": "GDPR Art. 12(3)",
+              "aliases": []
+            }
+          ]
+        }
+      },
+      {
+        "name": "dsr decide holds a request with a reason code",
+        "call": {
+          "op": "dsr.decide",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "decision": "hold",
+          "reasonCode": "other"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40/decision",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "decision": "hold",
+                "reasonCode": "other"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+              "kind": "rectify",
+              "status": "on_hold",
+              "stage": "verified",
+              "propertyId": null,
+              "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+              "jurisdiction": "gdpr",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "dueAt": "2027-01-18T10:00:00.000Z",
+              "originalDueAt": "2027-01-18T10:00:00.000Z",
+              "extendedTo": null,
+              "extensionReason": null,
+              "deadlineRule": {
+                "code": "gdpr",
+                "days": 30,
+                "extensionMaxDays": 60,
+                "basis": "GDPR Art. 12(3)",
+                "source": "table"
+              },
+              "decision": {
+                "decision": "hold",
+                "by": "user_1",
+                "at": "2026-12-19T10:05:00.000Z",
+                "reasonCode": "other",
+                "note": null,
+                "holdUntil": null,
+                "liftedAt": null
+              },
+              "completedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "kind": "rectify",
+          "status": "on_hold",
+          "stage": "verified",
+          "propertyId": null,
+          "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+          "jurisdiction": "gdpr",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "dueAt": "2027-01-18T10:00:00.000Z",
+          "originalDueAt": "2027-01-18T10:00:00.000Z",
+          "extendedTo": null,
+          "extensionReason": null,
+          "deadlineRule": {
+            "code": "gdpr",
+            "days": 30,
+            "extensionMaxDays": 60,
+            "basis": "GDPR Art. 12(3)",
+            "source": "table"
+          },
+          "decision": {
+            "decision": "hold",
+            "by": "user_1",
+            "at": "2026-12-19T10:05:00.000Z",
+            "reasonCode": "other",
+            "note": null,
+            "holdUntil": null,
+            "liftedAt": null
+          },
+          "completedAt": null
+        }
+      },
+      {
+        "name": "dsr decide of a finished request is a typed 409",
+        "call": {
+          "op": "dsr.decide",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "decision": "reject",
+          "reasonCode": "duplicate"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40/decision",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "decision": "reject",
+                "reasonCode": "duplicate"
+              }
+            },
+            "status": 409,
+            "response": {
+              "error": "request_closed",
+              "message": "request is finished",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "request_closed"
+        }
+      },
+      {
+        "name": "dsr extend moves the deadline and says why",
+        "call": {
+          "op": "dsr.extend",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "extendedTo": "2027-03-19T10:00:00.000Z",
+          "extensionReason": "complex request"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "extendedTo": "2027-03-19T10:00:00.000Z",
+                "extensionReason": "complex request"
+              }
+            },
+            "status": 200,
+            "response": {
+              "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+              "kind": "rectify",
+              "status": "received",
+              "stage": "verified",
+              "propertyId": null,
+              "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+              "jurisdiction": "gdpr",
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "dueAt": "2027-03-19T10:00:00.000Z",
+              "originalDueAt": "2027-01-18T10:00:00.000Z",
+              "extendedTo": "2027-03-19T10:00:00.000Z",
+              "extensionReason": "complex request",
+              "deadlineRule": {
+                "code": "gdpr",
+                "days": 30,
+                "extensionMaxDays": 60,
+                "basis": "GDPR Art. 12(3)",
+                "source": "table"
+              },
+              "decision": null,
+              "completedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "kind": "rectify",
+          "status": "received",
+          "stage": "verified",
+          "propertyId": null,
+          "parentId": "0197e0a0-5a10-7b1d-8c4e-2a5f3d7b9e40",
+          "jurisdiction": "gdpr",
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "dueAt": "2027-03-19T10:00:00.000Z",
+          "originalDueAt": "2027-01-18T10:00:00.000Z",
+          "extendedTo": "2027-03-19T10:00:00.000Z",
+          "extensionReason": "complex request",
+          "deadlineRule": {
+            "code": "gdpr",
+            "days": 30,
+            "extensionMaxDays": 60,
+            "basis": "GDPR Art. 12(3)",
+            "source": "table"
+          },
+          "decision": null,
+          "completedAt": null
+        }
+      },
+      {
+        "name": "dsr extend past the longest extension is a typed 400",
+        "call": {
+          "op": "dsr.extend",
+          "id": "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+          "orgId": "0197e0a0-0000-7000-8000-000000000001",
+          "extendedTo": "2028-01-01T00:00:00.000Z",
+          "extensionReason": "x"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/dsr/0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f40",
+              "body": {
+                "orgId": "0197e0a0-0000-7000-8000-000000000001",
+                "extendedTo": "2028-01-01T00:00:00.000Z",
+                "extensionReason": "x"
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "extension_too_long",
+              "message": "extension is longer than the rule allows",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "extension_too_long"
+        }
+      }
+    ]
+  }
+}

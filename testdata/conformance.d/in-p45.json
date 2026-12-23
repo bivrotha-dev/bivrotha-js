@@ -1,0 +1,249 @@
+{
+  "networkBenchmarks": {
+    "cases": [
+      {
+        "name": "get asks for the series window",
+        "call": {
+          "op": "benchmarks.get",
+          "series": true,
+          "from": "2026-12-13",
+          "to": "2026-12-19",
+          "interval": "day",
+          "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/network-insights/benchmarks",
+              "query": {
+                "series": "1",
+                "from": "2026-12-13",
+                "to": "2026-12-19",
+                "interval": "day",
+                "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+              }
+            },
+            "status": 200,
+            "response": {
+              "niche": "software.saas",
+              "cohort": "software",
+              "minCohort": 50,
+              "tier": "contributor",
+              "cohorts": [
+                {
+                  "niche": "software",
+                  "propertyIds": [
+                    "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d"
+                  ],
+                  "published": true,
+                  "sizeBand": "50+",
+                  "minCohort": 50
+                }
+              ],
+              "from": "2026-12-13",
+              "to": "2026-12-19",
+              "interval": "day",
+              "rows": [
+                {
+                  "metric": "conversion_rate",
+                  "cohort": "software",
+                  "cohortSize": 80,
+                  "quantiles": [
+                    {
+                      "p": 0.25,
+                      "value": 0.02
+                    },
+                    {
+                      "p": 0.5,
+                      "value": 0.04
+                    }
+                  ],
+                  "own": 0.05,
+                  "standing": 0.75,
+                  "series": [
+                    {
+                      "date": "2026-12-19",
+                      "own": 0.05,
+                      "standing": 0.75,
+                      "cohortSize": 80,
+                      "quantiles": [
+                        {
+                          "p": 0.25,
+                          "value": 0.02
+                        },
+                        {
+                          "p": 0.5,
+                          "value": 0.04
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "niche": "software.saas",
+          "cohort": "software",
+          "minCohort": 50,
+          "tier": "contributor",
+          "cohorts": [
+            {
+              "niche": "software",
+              "propertyIds": [
+                "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d"
+              ],
+              "published": true,
+              "sizeBand": "50+",
+              "minCohort": 50
+            }
+          ],
+          "from": "2026-12-13",
+          "to": "2026-12-19",
+          "interval": "day",
+          "rows": [
+            {
+              "metric": "conversion_rate",
+              "cohort": "software",
+              "cohortSize": 80,
+              "quantiles": [
+                {
+                  "p": 0.25,
+                  "value": 0.02
+                },
+                {
+                  "p": 0.5,
+                  "value": 0.04
+                }
+              ],
+              "own": 0.05,
+              "standing": 0.75,
+              "series": [
+                {
+                  "date": "2026-12-19",
+                  "own": 0.05,
+                  "standing": 0.75,
+                  "cohortSize": 80,
+                  "quantiles": [
+                    {
+                      "p": 0.25,
+                      "value": 0.02
+                    },
+                    {
+                      "p": 0.5,
+                      "value": 0.04
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "contribute sends the niche choice",
+        "call": {
+          "op": "benchmarks.contribute",
+          "enabled": true,
+          "perProperty": false,
+          "nichePropertyId": "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d",
+          "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/network-insights/contribute",
+              "query": {},
+              "body": {
+                "enabled": true,
+                "perProperty": false,
+                "nichePropertyId": "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d",
+                "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+              }
+            },
+            "status": 200,
+            "response": {
+              "contributing": true,
+              "perProperty": false,
+              "nichePropertyId": "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d"
+            }
+          }
+        ],
+        "result": {
+          "contributing": true,
+          "perProperty": false,
+          "nichePropertyId": "5b1f0c7e-2d34-4a8b-9c6d-1e2f3a4b5c6d"
+        }
+      },
+      {
+        "name": "proposeMetric answers pending",
+        "call": {
+          "op": "benchmarks.proposeMetric",
+          "name": "demo_rate",
+          "label": "Demo rate",
+          "definition": {
+            "kind": "rate",
+            "numeratorEvent": "demo_booked",
+            "denominatorEvent": null,
+            "windowDays": 30
+          },
+          "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/network-insights/metrics",
+              "query": {},
+              "body": {
+                "name": "demo_rate",
+                "label": "Demo rate",
+                "definition": {
+                  "kind": "rate",
+                  "numeratorEvent": "demo_booked",
+                  "denominatorEvent": null,
+                  "windowDays": 30
+                },
+                "orgId": "0d4e7c3a-9f2b-4c1d-8a53-7e6b2f1a9c40"
+              }
+            },
+            "status": 201,
+            "response": {
+              "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+              "name": "demo_rate",
+              "label": "Demo rate",
+              "definition": {
+                "kind": "rate",
+                "numeratorEvent": "demo_booked",
+                "denominatorEvent": null,
+                "windowDays": 30
+              },
+              "status": "pending",
+              "reviewerNote": "",
+              "createdAt": "2026-12-20T10:00:00Z",
+              "decidedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+          "name": "demo_rate",
+          "label": "Demo rate",
+          "definition": {
+            "kind": "rate",
+            "numeratorEvent": "demo_booked",
+            "denominatorEvent": null,
+            "windowDays": 30
+          },
+          "status": "pending",
+          "reviewerNote": "",
+          "createdAt": "2026-12-20T10:00:00Z",
+          "decidedAt": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "rules": {
+    "note": "Rule and reason registry (EV-35), server SDKs that implement rules(code?) (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the call). Each case: `call` -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order) is answered with `status` and `response`. Then `result` equals the returned value, or, when `error` is given, the call rejects with a BivrothaError holding that `status` and `code`. Ops: rules {code?}.",
+    "cases": [
+      {
+        "name": "rules() reads the whole registry",
+        "call": {
+          "op": "rules"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/rules",
+              "query": {}
+            },
+            "status": 200,
+            "response": {
+              "version": 1,
+              "rules": [
+                {
+                  "code": "schema:unknown_schema",
+                  "kind": "reason",
+                  "origin": "engine",
+                  "appliesTo": [
+                    "fate.reason"
+                  ],
+                  "statuses": [
+                    "quarantined"
+                  ],
+                  "retryable": false,
+                  "action": "fix_config",
+                  "fix": "Register a schema for this event name."
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "version": 1,
+          "rules": [
+            {
+              "code": "schema:unknown_schema",
+              "kind": "reason",
+              "origin": "engine",
+              "appliesTo": [
+                "fate.reason"
+              ],
+              "statuses": [
+                "quarantined"
+              ],
+              "retryable": false,
+              "action": "fix_config",
+              "fix": "Register a schema for this event name."
+            }
+          ]
+        }
+      },
+      {
+        "name": "rules(code) asks for one code, composite forms included",
+        "call": {
+          "op": "rules",
+          "code": "bot:ua:curl/"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/rules",
+              "query": {
+                "code": "bot:ua:curl/"
+              }
+            },
+            "status": 200,
+            "response": {
+              "version": 1,
+              "rules": [
+                {
+                  "code": "bot:ua:<token>",
+                  "kind": "reason",
+                  "origin": "edge",
+                  "appliesTo": [
+                    "receipt.reason",
+                    "fate.reason"
+                  ],
+                  "statuses": [
+                    "quarantined"
+                  ],
+                  "retryable": false,
+                  "action": "none",
+                  "fix": "Held as automated traffic.",
+                  "pattern": "^bot:ua:.+$"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "version": 1,
+          "rules": [
+            {
+              "code": "bot:ua:<token>",
+              "kind": "reason",
+              "origin": "edge",
+              "appliesTo": [
+                "receipt.reason",
+                "fate.reason"
+              ],
+              "statuses": [
+                "quarantined"
+              ],
+              "retryable": false,
+              "action": "none",
+              "fix": "Held as automated traffic.",
+              "pattern": "^bot:ua:.+$"
+            }
+          ]
+        }
+      },
+      {
+        "name": "rules(code) of an unknown code is a 404",
+        "call": {
+          "op": "rules",
+          "code": "nope"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/v1/rules",
+              "query": {
+                "code": "nope"
+              }
+            },
+            "status": 404,
+            "response": {
+              "error": "not_found",
+              "message": "no such code",
+              "requestId": "r1"
+            }
+          }
+        ],
+        "error": {
+          "status": 404,
+          "code": "not_found"
+        }
+      }
+    ]
+  }
+}

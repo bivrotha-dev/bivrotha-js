@@ -1,0 +1,164 @@
+{
+  "flagExposure": {
+    "note": "Exposure rules (AJ-71). `calls` run in order against the served `flags` with `consent` granted; each is a read (`flag`, `flags`/`all`) or `exposed`, with `exposure: false` where given. `expect.exposures` is the number of `$exposure` events sent after all calls; `expect.payload` is the attributes of the first one. Dedupe key: flag + variant + bucket id, per SDK instance (browser: page load; server: process), no time window.",
+    "sdks": [
+      "js",
+      "node",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "all() sends no exposure",
+        "flags": [
+          {
+            "key": "checkout_v2",
+            "enabled": true,
+            "default_variant": "control",
+            "variants": [
+              {
+                "key": "b",
+                "weight": 1
+              }
+            ]
+          }
+        ],
+        "consent": [
+          "analytics",
+          "personalization"
+        ],
+        "subject": "u1",
+        "calls": [
+          {
+            "op": "all"
+          }
+        ],
+        "expect": {
+          "exposures": 0
+        }
+      },
+      {
+        "name": "a read with exposure false sends none; exposed() sends one with the rule id; a second exposed() none",
+        "flags": [
+          {
+            "key": "checkout_v2",
+            "enabled": true,
+            "default_variant": "control",
+            "variants": [
+              {
+                "key": "b",
+                "weight": 1
+              }
+            ]
+          }
+        ],
+        "consent": [
+          "analytics",
+          "personalization"
+        ],
+        "subject": "u1",
+        "calls": [
+          {
+            "op": "flag",
+            "key": "checkout_v2",
+            "exposure": false
+          },
+          {
+            "op": "exposed",
+            "key": "checkout_v2"
+          },
+          {
+            "op": "exposed",
+            "key": "checkout_v2"
+          }
+        ],
+        "expect": {
+          "exposures": 1,
+          "payload": {
+            "flag": "checkout_v2",
+            "variant": "b",
+            "rule_id": "fallthrough"
+          }
+        }
+      },
+      {
+        "name": "a fixed-variant rule is not an assignment: exposed() sends nothing",
+        "flags": [
+          {
+            "key": "checkout_v2",
+            "enabled": true,
+            "default_variant": "control",
+            "variants": [
+              {
+                "key": "b",
+                "weight": 1
+              }
+            ],
+            "rules": [
+              {
+                "id": "everyone",
+                "conditions": [],
+                "variant": "b"
+              }
+            ]
+          }
+        ],
+        "consent": [
+          "analytics",
+          "personalization"
+        ],
+        "subject": "u1",
+        "calls": [
+          {
+            "op": "exposed",
+            "key": "checkout_v2"
+          }
+        ],
+        "expect": {
+          "exposures": 0
+        }
+      },
+      {
+        "name": "a rollout rule names itself in the exposure",
+        "flags": [
+          {
+            "key": "checkout_v2",
+            "enabled": true,
+            "default_variant": "control",
+            "variants": [
+              {
+                "key": "b",
+                "weight": 1
+              }
+            ],
+            "rules": [
+              {
+                "id": "everyone",
+                "conditions": [],
+                "rollout_pct": 100
+              }
+            ]
+          }
+        ],
+        "consent": [
+          "analytics",
+          "personalization"
+        ],
+        "subject": "u1",
+        "calls": [
+          {
+            "op": "flag",
+            "key": "checkout_v2"
+          }
+        ],
+        "expect": {
+          "exposures": 1,
+          "payload": {
+            "flag": "checkout_v2",
+            "variant": "b",
+            "rule_id": "everyone"
+          }
+        }
+      }
+    ]
+  }
+}

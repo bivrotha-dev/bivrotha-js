@@ -2,7 +2,7 @@
 // The browser client reads its own visitor, so the case's subject, method and path do not apply;
 // the query and the failure before the call do.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import whole from "../../../conformance.json";
+import whole from "../../testdata/conformance.json";
 import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
 

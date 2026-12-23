@@ -1,0 +1,29 @@
+{
+  "collaborationRuns": {
+    "note": "Clean-room runs (IN-90). `call` is the admin SDK call on collaboration 'c1'; `request` is what the management API must see (method, path, query); `answer` is what it replies; `returns` is what the call returns. A dry run is its own answer, not the generic rolled-back write. Run by the SDK's own tests (node).",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "a dry run asks ?dryRun=1 and returns what the run would do",
+        "call": { "method": "dryRun" },
+        "request": { "method": "POST", "path": "/api/v1/collaborations/c1/runs", "query": { "orgId": "o1", "dryRun": "1" } },
+        "answer": { "wouldRun": true, "blockedReason": null, "budget": { "limit": 10, "used": 0, "cost": 1, "remainingAfter": 9 }, "wouldSuppress": false, "kMin": 50 },
+        "returns": { "wouldRun": true, "blockedReason": null, "budget": { "limit": 10, "used": 0, "cost": 1, "remainingAfter": 9 }, "wouldSuppress": false, "kMin": 50 }
+      },
+      {
+        "name": "a sandbox run asks ?sandbox=1 and returns a sample run",
+        "call": { "method": "sandbox" },
+        "request": { "method": "POST", "path": "/api/v1/collaborations/c1/runs", "query": { "orgId": "o1", "sandbox": "1" } },
+        "answer": { "id": "r1", "collaborationId": "c1", "status": "ready", "overlapCount": 1000, "jointAudienceId": "ja_sample_run-1", "sample": true, "createdAt": "2026-12-19T00:00:00Z" },
+        "returns": { "id": "r1", "collaborationId": "c1", "status": "ready", "overlapCount": 1000, "jointAudienceId": "ja_sample_run-1", "sample": true, "createdAt": "2026-12-19T00:00:00Z" }
+      },
+      {
+        "name": "a run sends no query flag",
+        "call": { "method": "run" },
+        "request": { "method": "POST", "path": "/api/v1/collaborations/c1/runs", "query": { "orgId": "o1" } },
+        "answer": { "id": "r2", "collaborationId": "c1", "status": "ready", "overlapCount": 72, "jointAudienceId": "ja_run-2", "createdAt": "2026-12-19T00:00:00Z" },
+        "returns": { "id": "r2", "collaborationId": "c1", "status": "ready", "overlapCount": 72, "jointAudienceId": "ja_run-2", "createdAt": "2026-12-19T00:00:00Z" }
+      }
+    ]
+  }
+}

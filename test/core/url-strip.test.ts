@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fragment from "../../../conformance.d/ev-p26.json";
+import fragment from "../../testdata/conformance.d/ev-p26.json";
 import { scrubContext, stripUrlParams } from "../../src/core/url-strip";
 
 interface Case {

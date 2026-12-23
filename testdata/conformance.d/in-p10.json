@@ -1,0 +1,23 @@
+{
+  "subscriptions": {
+    "note": "Channel subscription calls (IN-21). `request` is what a client sends to POST /v1/subscriptions for the call; every SDK that has the feature (js, node, react-native) runs these next to its own tests. A browser or app client sends the visitor's own id and never `bounced`; a server client may name any subject.",
+    "sdks": ["js", "node", "react-native"],
+    "cases": [
+      {
+        "name": "an unsubscribe names the subject, the channel and the state",
+        "call": { "channel": "email", "state": "unsubscribed" },
+        "request": { "method": "POST", "path": "/v1/subscriptions", "body": { "subject": "<subject>", "channel": "email", "state": "unsubscribed" } }
+      },
+      {
+        "name": "a reason is sent when given and left out otherwise",
+        "call": { "channel": "sms", "state": "unsubscribed", "reason": "stop keyword" },
+        "request": { "method": "POST", "path": "/v1/subscriptions", "body": { "subject": "<subject>", "channel": "sms", "state": "unsubscribed", "reason": "stop keyword" } }
+      },
+      {
+        "name": "a resubscribe is the same call with state subscribed",
+        "call": { "channel": "push", "state": "subscribed" },
+        "request": { "method": "POST", "path": "/v1/subscriptions", "body": { "subject": "<subject>", "channel": "push", "state": "subscribed" } }
+      }
+    ]
+  }
+}

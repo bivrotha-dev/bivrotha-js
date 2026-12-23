@@ -1,0 +1,42 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "event sensitive terms reads the public list with the descriptor-field rule",
+        "call": {"op": "eventSensitiveTerms.get", "version": 3},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/events/sensitive-terms", "query": {"version": "3"}},
+            "status": 200,
+            "response": {"version": 3, "updatedAt": "2026-12-19", "descriptorFields": ["title", "name", "category", "description"]}
+          }
+        ],
+        "result": {"version": 3, "updatedAt": "2026-12-19", "descriptorFields": ["title", "name", "category", "description"]}
+      },
+      {
+        "name": "sensitivity check takes a batch of items and answers a verdict for each",
+        "call": {"op": "sensitivity.checkBatch", "propertyId": "p1", "items": [{"id": "i1", "title": "Toddler shoes"}]},
+        "exchanges": [
+          {
+            "request": {"method": "POST", "path": "/api/v1/events/sensitivity-check", "body": {"propertyId": "p1", "items": [{"id": "i1", "title": "Toddler shoes"}]}},
+            "status": 200,
+            "response": {"results": [{"index": 0, "id": "i1", "kind": "item", "verdict": "sensitive_item", "findings": []}], "summary": {"checked": 1, "sensitiveItem": 1}}
+          }
+        ],
+        "result": {"results": [{"index": 0, "id": "i1", "kind": "item", "verdict": "sensitive_item", "findings": []}], "summary": {"checked": 1, "sensitiveItem": 1}}
+      },
+      {
+        "name": "catalog sensitivity counts the items that hold a sensitive term",
+        "call": {"op": "catalogSensitivity.get", "catalog": "shop"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/catalogs/sensitivity", "query": {"catalog": "shop"}},
+            "status": 200,
+            "response": {"catalog": "shop", "items": 10, "sensitive": 2, "byCategory": {"children": 2}}
+          }
+        ],
+        "result": {"catalog": "shop", "items": 10, "sensitive": 2, "byCategory": {"children": 2}}
+      }
+    ]
+  }
+}

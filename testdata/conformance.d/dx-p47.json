@@ -1,0 +1,30 @@
+{
+  "durableQueue": {
+    "note": "Which failed batches a server SDK with a durable queue (DX-38) keeps and which it gives up on. A batch whose send failed after the retries goes to the configured queue store when the failure is transient (a network error, 408, 429, 5xx, or a body that says `retryable: true`) and is replayed later with the same eventIds, so the edge de-duplicates it like a retry. Any other failure (a 4xx the edge will never accept) is never stored, because it would fail again on every replay; the batch goes to `onDrop` with reason `send_failed`. `status` 0 is a network error. `fate` is `stored` or `dropped`. A key missing from `body` is not sent.",
+    "sdks": ["node"],
+    "cases": [
+      { "name": "a 503 is stored", "status": 503, "fate": "stored" },
+      { "name": "a 502 is stored", "status": 502, "fate": "stored" },
+      { "name": "a 429 rate limit is stored", "status": 429, "fate": "stored" },
+      { "name": "a 408 timeout is stored", "status": 408, "fate": "stored" },
+      { "name": "a network error is stored", "status": 0, "fate": "stored" },
+      { "name": "a 400 invalid envelope is dropped", "status": 400, "body": { "error": "invalid_envelope", "message": "bad" }, "fate": "dropped" },
+      { "name": "a 401 is dropped", "status": 401, "body": { "error": "unauthorized", "message": "bad key" }, "fate": "dropped" },
+      { "name": "a 422 is dropped", "status": 422, "body": { "error": "unprocessable", "message": "no" }, "fate": "dropped" },
+      { "name": "a 5xx the server calls not retryable is dropped", "status": 500, "body": { "error": "bad_request_shape", "message": "no", "retryable": false }, "fate": "dropped" }
+    ]
+  },
+  "testKit": {
+    "note": "The in-memory edge of the test kit (DX-40): every route of the surface's `routes` has a fixture, and a fixture answers with the same top-level keys as the live edge. `route` is the name in `routes`, `method` the HTTP method, `keys` the top-level keys the answer must carry. Run by node (`@bivrotha/node/testing`); a contract check runs the same file against the sandbox edge.",
+    "sdks": ["node"],
+    "cases": [
+      { "name": "recommend answers items", "route": "recommend", "method": "POST", "keys": ["items"] },
+      { "name": "an unset flag stream is still an event stream", "route": "flagsStream", "method": "GET", "keys": [] },
+      { "name": "features answers a list", "route": "profileFeatures", "method": "GET", "keys": ["features"] },
+      { "name": "messages names the subject", "route": "messages", "method": "GET", "keys": ["subject", "messages"] },
+      { "name": "preference history names the subject", "route": "preferenceHistory", "method": "GET", "keys": ["subject", "history"] },
+      { "name": "changes carry a cursor", "route": "profileChanges", "method": "GET", "keys": ["changes", "next"] },
+      { "name": "fates answers events and unknown ids", "route": "eventFates", "method": "POST", "keys": ["events", "unknown", "clientIds"] }
+    ]
+  }
+}

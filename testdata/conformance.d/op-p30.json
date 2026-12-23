@@ -1,0 +1,63 @@
+{
+  "trace-propagation": {
+    "note": "Trace propagation from the app's tracer (OP-88). `activeSpan` is the W3C traceparent of the OpenTelemetry span that is active when the event is tracked (null = no span, or no tracer loaded; the SDK reads it from the global the OpenTelemetry API registers and has no dependency on it). `propagateTrace` is the browser and mobile client option (`propagateTrace: true`); `traceparent` is the app's own value (the `traceparent` option / call option), which always wins. Server SDKs attach the active span's traceparent automatically and need no option; the browser and mobile SDKs attach it only with `propagateTrace: true` and send no trace id by default. `expect.traceparent` is the top-level `traceparent` field of the event sent to the edge (null = the field is absent). An invalid active span (all-zero ids, non-hex) is never sent.",
+    "cases": [
+      {
+        "name": "a server SDK attaches the active span without an option",
+        "sdks": ["node"],
+        "activeSpan": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "propagateTrace": null,
+        "traceparent": null,
+        "expect": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}
+      },
+      {
+        "name": "a server SDK with no active span sends none",
+        "sdks": ["node"],
+        "activeSpan": null,
+        "propagateTrace": null,
+        "traceparent": null,
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "a browser or mobile SDK sends no trace id by default",
+        "sdks": ["js", "react-native"],
+        "activeSpan": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "propagateTrace": null,
+        "traceparent": null,
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "propagateTrace attaches the active span",
+        "sdks": ["js", "react-native"],
+        "activeSpan": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "propagateTrace": true,
+        "traceparent": null,
+        "expect": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}
+      },
+      {
+        "name": "propagateTrace with no active span sends none",
+        "sdks": ["js", "react-native"],
+        "activeSpan": null,
+        "propagateTrace": true,
+        "traceparent": null,
+        "expect": {"traceparent": null}
+      },
+      {
+        "name": "the app's own traceparent wins over the active span",
+        "sdks": ["js", "react-native", "node"],
+        "activeSpan": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "propagateTrace": true,
+        "traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00",
+        "expect": {"traceparent": "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-00"}
+      },
+      {
+        "name": "an active span with an all-zero trace id is not sent",
+        "sdks": ["js", "react-native", "node"],
+        "activeSpan": "00-00000000000000000000000000000000-00f067aa0ba902b7-01",
+        "propagateTrace": true,
+        "traceparent": null,
+        "expect": {"traceparent": null}
+      }
+    ]
+  }
+}

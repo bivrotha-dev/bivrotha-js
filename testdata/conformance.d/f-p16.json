@@ -1,0 +1,220 @@
+{
+  "ingest": {
+    "note": "Subjects, purposes and receipts of the write routes (F-P16), server SDKs. @bivrotha/node runs it now; the other server SDKs run it once they have account-only subjects, purpose inherit, atomic and the nine counters. Each case builds a client with `consent` (null = none) and runs `call`: track {event, props, subject, purpose}, batch {events, atomic?} or import {events, atomic?} (each import event gets occurredAt = now). Exactly one request is sent, answered 202 with `response` (default {}). `request.path` is the path, `request.query` the raw query string (\"\" = none). `request.subject` is the subject of the event sent (the first event of a batch), compared exactly. `request.absent` lists keys the event must not have. `result` is what the call returns (subset).",
+    "cases": [
+      {
+        "name": "account-only subject",
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": {
+            "accountId": "u_1"
+          },
+          "purpose": "analytics"
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "",
+          "subject": {
+            "accountId": "u_1"
+          }
+        }
+      },
+      {
+        "name": "anonymous id and account id are both sent when both are known",
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": {
+            "anonymousId": "a_1",
+            "accountId": "u_1"
+          },
+          "purpose": "analytics"
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "",
+          "subject": {
+            "propertyIdScoped": "a_1",
+            "accountId": "u_1"
+          }
+        }
+      },
+      {
+        "name": "purpose inherit sends no purposes and needs no local consent",
+        "consent": null,
+        "call": {
+          "op": "track",
+          "event": "order_completed",
+          "props": {},
+          "subject": {
+            "accountId": "u_1"
+          },
+          "purpose": "inherit"
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "",
+          "subject": {
+            "accountId": "u_1"
+          },
+          "absent": [
+            "purposes"
+          ]
+        }
+      },
+      {
+        "name": "atomic batch",
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "batch",
+          "atomic": true,
+          "events": [
+            {
+              "event": "a",
+              "subject": {
+                "accountId": "u_1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "path": "/v1/batch",
+          "query": "atomic=1",
+          "subject": {
+            "accountId": "u_1"
+          }
+        }
+      },
+      {
+        "name": "receipt-counters",
+        "consent": [
+          "analytics"
+        ],
+        "call": {
+          "op": "import",
+          "events": [
+            {
+              "event": "a",
+              "subject": {
+                "accountId": "u_1"
+              }
+            },
+            {
+              "event": "b",
+              "subject": {
+                "accountId": "u_1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "path": "/v1/import",
+          "query": "",
+          "subject": {
+            "accountId": "u_1"
+          }
+        },
+        "response": {
+          "accepted": 1,
+          "quarantined": 0,
+          "duplicate": 0,
+          "test": 0,
+          "rejected": 1,
+          "valid": 0,
+          "anonymous": 0,
+          "sampled": 0,
+          "overBudget": 0,
+          "dryRun": false,
+          "warnings": [],
+          "events": [
+            {
+              "index": 0,
+              "status": "accepted",
+              "purposes": [
+                "analytics"
+              ],
+              "purposesSource": "claimed"
+            },
+            {
+              "index": 1,
+              "status": "rejected",
+              "reason": "schema_rejected",
+              "fields": [
+                {
+                  "path": "events[1].attributes.order_id",
+                  "rule": "required"
+                }
+              ]
+            }
+          ],
+          "requestId": "req_1"
+        },
+        "result": {
+          "accepted": 1,
+          "quarantined": 0,
+          "duplicate": 0,
+          "test": 0,
+          "rejected": 1,
+          "valid": 0,
+          "anonymous": 0,
+          "sampled": 0,
+          "overBudget": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "toolInputs": {
+    "note": "MCP tools whose arguments are the body of an edge route (F-P16, EV-12). `schema` names the request schema in the edge OpenAPI (components.schemas); `properties` and `required` are that schema's property names and required list (the edge's tests fail when they differ from the spec). The tool's inputSchema, without the arguments in `extra` (which the tool uses itself and does not send in the body), must have exactly `properties`, and must require everything in `required`.",
+    "cases": [
+      {
+        "name": "alias_identity takes an AliasRequest",
+        "tool": "alias_identity",
+        "schema": "AliasRequest",
+        "properties": [
+          "anonymousId",
+          "accountId"
+        ],
+        "required": [
+          "anonymousId",
+          "accountId"
+        ],
+        "extra": [
+          "confirm"
+        ]
+      },
+      {
+        "name": "put_group takes a GroupWrite",
+        "tool": "put_group",
+        "schema": "GroupWrite",
+        "properties": [
+          "kind",
+          "traits",
+          "members",
+          "addMembers",
+          "removeMembers",
+          "parent",
+          "observedAt",
+          "source"
+        ],
+        "required": [],
+        "extra": [
+          "orgId",
+          "group",
+          "confirm"
+        ]
+      }
+    ]
+  }
+}
