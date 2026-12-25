@@ -92,7 +92,6 @@ describe("test mode (DX-94, DX-Q7)", () => {
       consent: () => ({}),
       config: () => ({}),
       getAnonymousId: () => "a",
-      flags: async () => ({}),
       profile: async () => ({}),
       test: true,
     });

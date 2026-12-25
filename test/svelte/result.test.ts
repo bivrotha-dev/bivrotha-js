@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Instance } from "../../src/full";
 import {
-  flagResultStore,
-  flagValueStore,
   messagesStore,
   preferencesStore,
   type Result,
@@ -84,14 +82,14 @@ describe("resultStore", () => {
   it("re-reads on a consent change and on its live event, and stops listening after the last unsubscribe", async () => {
     const b = bus();
     const load = vi.fn(async () => 1);
-    const s = resultStore(b, load, 0, "flags");
+    const s = resultStore(b, load, 0, "profile");
     const off = s.subscribe(() => {});
     await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     b.emit("consent");
-    b.emit("flags");
+    b.emit("profile");
     await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(3));
     off();
-    expect(b.count("consent") + b.count("flags")).toBe(0);
+    expect(b.count("consent") + b.count("profile")).toBe(0);
   });
 
   it("pending() starts the first read once and returns its promise", async () => {
@@ -107,33 +105,6 @@ describe("resultStore", () => {
 });
 
 describe("result stores over an instance", () => {
-  it("flagValueStore reads a typed JSON value; no consent means the fallback, ready, no request", async () => {
-    const b = bus();
-    const flagValue = vi.fn(async () => ({ steps: 5 }));
-    const on = asInstance({ ...b, consent: () => ({ personalization: "granted" }), flagValue });
-    const s = flagValueStore(on, "cfg", { steps: 3 });
-    const off = s.subscribe(() => {});
-    await vi.waitFor(() => expect(s.get().status).toBe("ready"));
-    expect(s.get().data).toEqual({ steps: 5 });
-    off();
-
-    const flag = vi.fn(async () => "b");
-    const denied = asInstance({
-      ...b,
-      consent: () => ({ personalization: "denied" }),
-      flag,
-      flagValue,
-    });
-    const d = flagResultStore(denied, "hero", "control");
-    await d.refresh();
-    expect(d.get()).toEqual({ data: "control", status: "ready" });
-    const v = flagValueStore(denied, "cfg", 1);
-    await v.refresh();
-    expect(v.get()).toEqual({ data: 1, status: "ready" });
-    expect(flag).not.toHaveBeenCalled();
-    expect(flagValue).toHaveBeenCalledTimes(1);
-  });
-
   it("messagesStore.markRead writes then refreshes", async () => {
     let unread = [{ id: "a" }, { id: "b" }];
     const list = vi.fn(async () => unread);

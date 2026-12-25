@@ -24,7 +24,6 @@ import type {
 import { uuidv7 } from "./core/uuid";
 import { createFeatures } from "./features/index";
 import { createPreferencesExt } from "./features/preferences-ext";
-import { createFlags, type FlagsCtx } from "./flags/index";
 import type { Instance } from "./full";
 
 export { type StaticGate, staticGate } from "./consent/gate";
@@ -434,27 +433,12 @@ export interface WorkerInstanceOptions
   storage: Store | BvAsyncStore;
   /** @since 0.5.0 */
   queueStorage?: "indexedDB" | Store | BvAsyncStore | false;
-  /**
-   * Segments passed to flag evaluation (audience targeting).
-   * @since 0.5.0
-   */
-  segments?: string[];
-  /**
-   * The edge adds this visitor's prediction scores and preferences to the flag document.
-   * @since 0.5.0
-   */
-  predictedTraits?: boolean;
-  /**
-   * How old the flag document may get before it is revalidated, in ms. Default 30000.
-   * @since 0.5.0
-   */
-  flagsMaxAgeMs?: number;
 }
 
 /**
  * The browser SDK for a runtime with fetch and no page.
  * A web worker, a service worker, an
- * extension's background worker. Same events, consent rules, remote config, flags and reads as the
+ * extension's background worker. Same events, consent rules, remote config and reads as the
  * page SDK; no auto-capture, slots, overlay or plugins, no listeners, no beacon, no page URL or
  * referrer in `context` (supply what you want with the `context` option). `flush()` drains the
  * queue in order and returns `{ sent, pending }` among the usual receipts; it leaves no timer, so
@@ -476,9 +460,6 @@ export type WorkerInstance<E extends EventMap = RegisteredEvents> = Pick<
   | "ready"
   | "consent"
   | "config"
-  | "flag"
-  | "flagValue"
-  | "flags"
   | "features"
   | "recommend"
   | "lookalike"
@@ -513,14 +494,6 @@ export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
   // static: a worker bundle has no lazy chunks
   const feats = createFeatures(ctx());
   const prefs = createPreferencesExt(ctx());
-  const flagsApi = createFlags({
-    ...ctx(),
-    track: (n: string, a: Record<string, unknown>) => c.track(n, a as Attrs),
-    predictedTraits: opts.predictedTraits,
-    flagsMaxAgeMs: () => c.config().flagsMaxAgeMs ?? opts.flagsMaxAgeMs,
-    warn: (m: string) => c.log.warn(m),
-    cache: c.flagCache,
-  } as FlagsCtx);
   return {
     track: ((n: string, a?: Attrs, o?: Parameters<typeof c.track>[2]) =>
       c.track(n, a, o)) as unknown as TrackFn<E>,
@@ -530,18 +503,10 @@ export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
     trait: c.trait,
     getAnonymousId: c.getAnonymousId,
     setAnonymousId: c.setAnonymousId,
-    reset() {
-      c.reset();
-      flagsApi.reset(); // the subject changed: new document, new exposures
-    },
+    reset: c.reset,
     ready: c.ready,
     consent: c.consent,
     config: c.config,
-    flag: ((key: string, o?: Parameters<typeof flagsApi.variant>[1]) =>
-      flagsApi.variant(key, o)) as WorkerInstance<E>["flag"],
-    flagValue: ((key: string, fallback: unknown, o?: Parameters<typeof flagsApi.value>[2]) =>
-      flagsApi.value(key, fallback, o)) as WorkerInstance<E>["flagValue"],
-    flags: () => flagsApi.all(opts.segments),
     features: (p, o) => feats.features(p, o),
     recommend: (o) => feats.recommend(o),
     lookalike: (x, o) => feats.lookalike(x, o),

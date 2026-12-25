@@ -56,19 +56,8 @@ describe("createTestInstance (DX-35)", () => {
     t.instance.destroy();
   });
 
-  it("serves flags and profile features, and failNext fails the next request", async () => {
+  it("failNext fails the next request", async () => {
     const t = createTestInstance();
-    t.edge.flags = [
-      {
-        key: "hero",
-        enabled: true,
-        default_variant: "control",
-        variants: [{ key: "b", weight: 1 }],
-        rollout_pct: 100,
-      },
-    ] as never;
-    expect(await t.instance.flag("hero")).toBe("b");
-    await t.instance.flush({ wait: "delivered" }); // the exposure event
     t.edge.reset();
     t.edge.failNext(400);
     t.instance.track("a");

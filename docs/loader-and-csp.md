@@ -47,7 +47,6 @@ it, as a separate file next to it:
 
 | Call | Loads |
 | --- | --- |
-| `bv.flag`, `bv.flagValue`, the `onFlagsChange` init option (live flags, polling and the stream) | `bivrotha.flags.global.js` |
 | `bv.features`, `bv.profile`, `bv.recommend`, `bv.lookalike`, `bv.messages`, `bv.preferences`, the `onProfileChange` init option | `bivrotha.features.global.js` |
 | `bv.fillSlots`, and `slots` on init | `bivrotha.slots.global.js`, plus the features file when a slot asks for recommendations or messages |
 | `?bv_debug=1` | `bivrotha.overlay.global.js` |
@@ -78,7 +77,7 @@ the gzip budgets of `.size-limit.json`:
 | core (with its lazy chunks; the first download is held to 7 KB by the build) | `dist/core.js` | 28 KB |
 | full (with lazy chunks) | `dist/full.js`, `dist/chunks/*.js` | 58 KB |
 | features (lazy) | `dist/features.js` | 6 KB |
-| worker (service workers, with the DOM-less client, flags and reads) | `dist/worker.js` | 35 KB |
+| worker (service workers, with the DOM-less client and reads) | `dist/worker.js` | 35 KB |
 | helpers (opt-in subpath, not part of core or full) | `dist/helpers.js` | 3 KB |
 | storage adapters | `dist/storage.js` | 2 KB |
 | full, single file | `dist/full.single.js` | 46 KB |
@@ -98,7 +97,7 @@ into `dist/chunks/`, so a page downloads more than that. For each entry the mani
 | Field | Meaning |
 | --- | --- |
 | `chunks` | the chunks the entry imports statically (relative to `dist/`, followed transitively): fetched together with it |
-| `lazyChunks` | the chunks reached only through `import()` (flags, features, slots, the debug overlay): fetched when that feature is first used |
+| `lazyChunks` | the chunks reached only through `import()` (features, slots, the debug overlay): fetched when that feature is first used |
 | `totalBytes`, `totalGzipBytes` | the entry plus `chunks`; each file is gzipped on its own, as the CDN serves it, and the sizes are summed. This is what the page downloads |
 | `totalWithLazyBytes`, `totalWithLazyGzipBytes` | the same with `lazyChunks` added: the most a page can download |
 
@@ -129,7 +128,7 @@ There are three ways to serve the SDK from your own origin. Pick one; each needs
 | Script-tag global | `dist/bivrotha.global.js` (or `bivrotha.core.global.js` with its add-on files), loaded with the loader snippet and its `cdn` option pointing at your folder | `'self'` (or your static host) and the snippet's hash or nonce | the same |
 
 `dist/full.js` imports its chunks by relative path, so copying only that file breaks the first
-lazy feature. `full.single.js` has the lazy modules (features, flags, slots, debug overlay) inlined
+lazy feature. `full.single.js` has the lazy modules (features, slots, debug overlay) inlined
 and loads nothing else: copy that one file, pin it with `files["full.single.js"].integrity` from
 `dist/manifest.json` if you preload it, and update the copy when you update the package. Its
 version is in the file name you choose, so a new release is a new URL and a cache never serves the
@@ -138,7 +137,7 @@ old one.
 ## Content-Security-Policy
 
 The script-tag build is one file and loads nothing else: `bivrotha.global.js` is a single IIFE with
-the lazy modules (features, flags, slots, the debug overlay) inlined, it contains no `import()` and
+the lazy modules (features, slots, the debug overlay) inlined, it contains no `import()` and
 no script injection, and the only URL in it is the default edge host. The `chunks/` files in `dist`
 belong to the npm (ESM) build and are loaded by your bundler, never from the CDN by the script tag.
 The only code that adds a script to the page is the inline loader snippet (and, in
@@ -148,7 +147,7 @@ The only code that adds a script to the page is the inline loader snippet (and, 
 | ------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `script-src`  | `https://cdn.jsdelivr.net`                                                        | the script-tag build (skip if you bundle the npm package)             |
 | `script-src`  | `'sha256-…'` of your inline snippet, or a `nonce` on its `<script>`               | the inline loader snippet                                             |
-| `connect-src` | `https://edge.bivrotha.com`                                                       | events (`/v1/batch`, by `fetch` and by `navigator.sendBeacon`), remote config, flags and their `EventSource` stream (`/v1/flags/stream`), features, recommendations |
+| `connect-src` | `https://edge.bivrotha.com`                                                       | events (`/v1/batch`, by `fetch` and by `navigator.sendBeacon`), remote config, features, recommendations |
 | `connect-src` | your regional or proxy host, e.g. a regional edge host or `https://t.example.com` | when `endpoint` / `proxy` / remote `endpoint` is set                  |
 | `connect-src` | the same `endpoint` host                                                          | release channel (`channel: true`): the snippet fetches `/v1/sdk-config` before it loads the SDK |
 | `img-src`     | `https://edge.bivrotha.com`                                                       | only with `transport: "image"` (`/v1/pixel`)                          |
@@ -237,7 +236,7 @@ export default { plugins: [bivrotha({ propertyKey: "bvp_…", mode: "snippet" })
 ## Debug overlay
 
 The overlay is **off by default**. It is a panel (in a shadow root, bottom right) showing the events
-sent (newest first), consent state, anonymous id, flag variants, profile features and the remote
+sent (newest first), consent state, anonymous id, profile features and the remote
 config. It reads only what the SDK already fetched under consent and sends nothing itself. The URL
 parameter alone never opens it. Four ways to enable it:
 

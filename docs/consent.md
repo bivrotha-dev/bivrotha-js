@@ -56,7 +56,7 @@ init({
 | **granted, then revoked**   | queue **discarded**; id, session and config cache deleted                          | cleared                         | one `consent.revoke` event (no stored id is kept) |
 
 Per purpose: an event mapped to `personalization` in the remote config (`purposes`) is sent only when that purpose is granted as well, and is dropped at send time otherwise.
-Flags, profile features and recommendations need `personalization`; without it they return the fallback, `{}` and `[]` and make no request.
+Profile features and recommendations need `personalization`; without it they return the fallback, `{}` and `[]` and make no request.
 
 ## Sharing the choice with your server
 

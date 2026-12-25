@@ -5,12 +5,11 @@ Entry points:
 | Import                                      | Contents                                                                                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@bivrotha/sdk`                             | everything below (default)                                                                                                                                    |
-| `@bivrotha/sdk/core`                        | collection only (`init`, `track`, `identify`, …): smallest bundle, no flags or recommendations                                                                |
+| `@bivrotha/sdk/core`                        | collection only (`init`, `track`, `identify`, …): smallest bundle, no recommendations                                                                |
 | `@bivrotha/sdk/consent`                     | consent adapters                                                                                                                                              |
 | `@bivrotha/sdk/storage`                     | storage adapters for `storage` / `queueStorage`: `indexedDbStore`, `webExtensionStore`, `asyncStorageStore`, `cookieStore`; types `Store`, `AsyncStore`       |
 | `@bivrotha/sdk/worker`                      | the SDK without a page, for web workers, service workers and extension background workers: `createWorkerInstance`, `staticGate`; see [workers.md](workers.md) |
 | `@bivrotha/sdk/plugins`                     | plugins                                                                                                                                                       |
-| `@bivrotha/sdk/flags`                       | `evaluate`, `bucket`, `createFlags` (pure flag evaluation, usable on a server)                                                                                |
 | `@bivrotha/sdk/loader`                      | `loaderSnippet`, `pickVersion`                                                                                                                                |
 | `@bivrotha/sdk/codegen`                     | `eventMapSource` (tracking plan to TypeScript)                                                                                                                |
 | `@bivrotha/sdk/vue`, `@bivrotha/sdk/svelte` | framework bindings, see [frameworks.md](frameworks.md)                                                                                                        |
@@ -58,10 +57,6 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `notInterested(ids)` / `hideBrand(brands)`                                                 | add to the stated `not_interested` / `hidden_brands` lists (also `preferences.notInterested` / `preferences.hideBrand`); recommendations exclude them                                                                                                                                                      |
 | `hideOwner(owners)` / `follow(kind, ids)` / `unfollow(kind, ids)`                          | `hidden_owners` (recommendations never show the owners' items), and `followed_owners`, `followed_brands` or `followed_categories` for `kind` `owner`, `brand` or `category` (also under `preferences.`); up to 5,000 each; `from_followed` and a rule with `preference` read the follow lists with consent |
 | `config()`                                                                                 | the default instance's remote config (e.g. `rightsPortal`)                                                                                                                                                                                                                                                 |
-| `flag(key, { fallback?, segments? })`                                                      | sticky variant; `fallback` (default `"control"`) without personalization consent. Emits `$exposure` once per flag                                                                                                                                                                                          |
-| `flagSync(key, { fallback?, segments? })`                                                  | `flag` without waiting: from the rule set in memory (`bootstrap.flags`, the copy kept from the last visit, or an earlier read), else the server's bootstrapped variant, else `fallback`; starts the load when none is held                                                                                 |
-| `flagValueSync(key, fallback, opts?)`                                                      | `flagValue` without waiting; `fallback` until a rule set is held                                                                                                                                                                                                                                           |
-| `flagsReady()`                                                                             | `true` once a rule set is held in memory                                                                                                                                                                                                                                                                   |
 | `featuresSync(patterns)`                                                                   | `features` without waiting: `bootstrap.features` and earlier answers; `{}` without personalization consent                                                                                                                                                                                                 |
 | `use(plugin)`                                                                              | registers a plugin                                                                                                                                                                                                                                                                                         |
 | `fillSlots(root?)`                                                                         | fills `[data-bv-slot]` elements now                                                                                                                                                                                                                                                                        |
@@ -88,8 +83,8 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `maxQueue`             | 500 (5000 with IndexedDB)                                  | events held per tab (memory and offline storage); oldest dropped first and `onError` gets kind `queue_overflow`; at most 20000                                                                                                                                                                                                                                                                                                                                                                      |
 | `retry`                | `{ maxRetries: 10, baseDelayMs: 1000, maxDelayMs: 60000 }` | exponential backoff with full jitter; a batch is dropped (and `onError` called) after `maxRetries` consecutive failures; `0` retries forever. 4xx other than 408/429 is never retried. After a 429, or an answer with `RateLimit-Remaining: 0`, no batch is sent until the `Retry-After` (or `RateLimit-Reset`) seconds have passed. A `429 quota_exceeded` is not retried: the queue is kept (within its size cap), nothing is sent until the body's `resetsAt`, and one console warning is logged |
 | `requestTimeoutMs`     | 10000                                                      | abort a send or config fetch after this                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init, and the flag stream is not opened (flags poll with `pollMs`). See "Wrapping every request"                                                                                                                                                            |
-| `disabled`             | `false`                                                    | `true` turns the SDK off: no storage, no network, no listeners, no overlay, no autocapture or plugins. Every call is a no-op and reads return their fallback (`flag` the fallback, `features` `{}`, `recommend` no items); `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests. See [testing](testing.md)                                                                                                                                                               |
+| `fetch`                | global `fetch`                                             | the fetch every request goes through (a test double, an instrumented fetch). When set nothing bypasses it: `transport: "beacon"`, the page-hide beacon and the revoke notice become `keepalive` fetches, `transport: "image"` throws at init. See "Wrapping every request"                                                                                                                                                            |
+| `disabled`             | `false`                                                    | `true` turns the SDK off: no storage, no network, no listeners, no overlay, no autocapture or plugins. Every call is a no-op and reads return their fallback (`features` `{}`, `recommend` no items); `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests. See [testing](testing.md)                                                                                                                                                               |
 | `test`                 | `false`                                                    | test mode: `/v1/batch` and `/v1/pixel` carry `test=1` (also the page-hide beacon, the pixel transport and the revoke notice) and every event is stamped `"test": true`. The edge answers `202` with receipt status `test` and keeps the events out of profiles, audiences, destinations and billing; reads return real data. Logs once at `info`. See [testing](testing.md)                                                                                                                         |
 | `onRequest`            | none                                                       | `(r: RequestInfo) => void`, before each request                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `onResponse`           | none                                                       | `(r: ResponseInfo) => void`, after each answer, once per attempt, for failures too (`status` 0 on a network error)                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -110,35 +105,23 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `remoteConfig`         | `true`                                                     | fetch the property's remote config after consent ([remote-config.md](remote-config.md))                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `autocapture`          | off                                                        | `true` or rules ([autocapture-and-plugins.md](autocapture-and-plugins.md))                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `plugins`              | `[]`                                                       | plugins to start                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `pollMs`               | 0                                                          | live flags and profile: poll interval (minimum 10000)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `stream`               | `false`                                                    | live flags over Server-Sent Events while a flag listener exists (remote `flagsStream` overrides)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `pollMs`               | 0                                                          | live profile: poll interval (minimum 10000)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `maxAccountsPerDevice` | 3                                                          | distinct accounts sharing one device's anonymous id; a further account gets a fresh id and is never linked. `0` = no cap                                                                                                                                                                                                                                                                                                                                                                            |
 | `profilePatterns`      | `["*"]`                                                    | features watched by `onProfileChange` and `profile()`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `predictedTraits`      | `false`                                                    | flags: fetch the document with `&subject=` so rules see the visitor's `predicted.<model>` scores (not CDN-cached)                                                                                                                                                                                                                                                                                                                                                                                   |
-| `segments`             | `[]`                                                       | segments passed to flag evaluation (audience targeting)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `slots`                | off                                                        | `true` or `{ lookup, render }` to fill `data-bv-slot` elements                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `debugOverlay`         | `false`                                                    | `true`: `?bv_debug=1` opens the overlay; `"signed"`: only a signed link (`?bv_debug=<token>`) does; `false`: never. Also opened by remote `debugOverlay: true` with `?bv_debug=1`, by a signed link and by `localStorage.bv_debug = "1"`. The URL alone never opens it ([loader-and-csp.md](loader-and-csp.md#debug-overlay))                                                                                                                                                                       |
 | `validate`             | `false`                                                    | `"warn"`: check each tracked event against `schemas` and log the field errors; the event is still sent ([Typed events](#checking-events-in-development))                                                                                                                                                                                                                                                                                                                                            |
 | `schemas`              | none                                                       | JSON Schemas by event name for `validate`, as `bivrotha generate --validators` writes them                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Local development: `endpoint: "http://127.0.0.1:8787"` points the SDK at `bivrotha dev` (the CLI's
-local edge). It accepts events and also serves the remote config (`/v1/sdk-config`), flags
-(`/v1/flags` and its stream), profiles, features, preferences, recommendations and lookalike answers
-from a fixtures file, so `init`, `flags.variant`, `recommend` and the other reads complete with no
+local edge). It accepts events and also serves the remote config (`/v1/sdk-config`), profiles, features, preferences, recommendations and lookalike answers
+from a fixtures file, so `init`, `features`, `recommend` and the other reads complete with no
 failed request and no network. See the `dev` section of the CLI README for the fixtures format.
 
 ### Bootstrap
 
-`bootstrap?: { flags?: Flag[] | FlagsDocument | Record<string, string>; features?: FeatureMap }`
-(DX-25). `flags` is the rule set (`GET /v1/flags` body, from `serverBootstrap()` of
-`@bivrotha/next/server` or `flagsDocument()` of the Node SDK), evaluated in the browser, or a
-`{ key: variant }` map served as it is until the live document arrives. A `FlagsDocument` may carry
-`variants` (the server's answers for this visitor), which `flagSync` serves in the first tick before
-the flags chunk has loaded. With `bootstrap.flags` the flags module (about 3 KB) is imported at
-`init` instead of on first use. The last document is kept under `bvr_flg` while personalization is
-granted and removed on revoke and `reset()`. Everything fails closed: without personalization
-consent `flagSync` returns the fallback. See
-[flags](https://bivrotha.com/docs/flags#no-flicker-bootstrap-and-synchronous-reads).
+`bootstrap?: { features?: FeatureMap }` (DX-25): what `features()`, `profile()` and `featuresSync()`
+answer until the first network answer. Served only while personalization is granted.
 
 ### Options by release
 
@@ -170,12 +153,6 @@ exported symbol has no release.
 | `FirstPartyHandoffOptions` | `appId` | 0.5.0 |
 | `FirstPartyHandoffOptions` | `fetch` | 0.5.0 |
 | `FirstPartyHandoffOptions` | `param` | 0.5.0 |
-| `FlagOptions` | `exposure` | 0.5.0 |
-| `FlagOptions` | `segments` | 0.3.0 |
-| `FlagOptions` | `traits` | 0.3.0 |
-| `FlagOptions` | `preferences` | 0.4.1 |
-| `FlagOptions` | `bucketId` | 0.4.1 |
-| `FlagOptions` | `groups` | 0.5.0 |
 | `FlushOptions` | `wait` | 0.5.0 |
 | `FlushOptions` | `timeoutMs` | 0.5.0 |
 | `FullOptions` | `groupToken` | 0.5.0 |
@@ -184,14 +161,8 @@ exported symbol has no release.
 | `FullOptions` | `proxy` | 0.2.0 |
 | `FullOptions` | `plugins` | 0.2.0 |
 | `FullOptions` | `pollMs` | 0.2.0 |
-| `FullOptions` | `stream` | 0.3.0 |
-| `FullOptions` | `flagsMaxAgeMs` | 0.5.0 |
 | `FullOptions` | `profilePatterns` | 0.2.0 |
 | `FullOptions` | `bootstrap` | 0.5.0 |
-| `FullOptions` | `segments` | 0.2.0 |
-| `FullOptions` | `predictedTraits` | 0.3.0 |
-| `FullOptions` | `subjectContext` | 0.4.1 |
-| `FullOptions` | `onFlagsChange` | 0.2.0 |
 | `FullOptions` | `onProfileChange` | 0.2.0 |
 | `FullOptions` | `slots` | 0.2.0 |
 | `FullOptions` | `debugOverlay` | 0.2.0 |
@@ -348,8 +319,6 @@ exported symbol has no release.
 | `RemoteConfig` | `slots` | 0.2.0 |
 | `RemoteConfig` | `maxAccountsPerDevice` | 0.3.0 |
 | `RemoteConfig` | `pollMs` | 0.2.0 |
-| `RemoteConfig` | `flagsStream` | 0.3.0 |
-| `RemoteConfig` | `flagsMaxAgeMs` | 0.5.0 |
 | `RemoteConfig` | `sdk` | 0.2.0 |
 | `RemoteConfig` | `sdkVersions` | 0.5.0 |
 | `RemoteConfig` | `rightsPortal` | 0.3.0 |
@@ -398,9 +367,6 @@ exported symbol has no release.
 | `WorkerInstanceOptions` | `consent` | 0.5.0 |
 | `WorkerInstanceOptions` | `storage` | 0.5.0 |
 | `WorkerInstanceOptions` | `queueStorage` | 0.5.0 |
-| `WorkerInstanceOptions` | `segments` | 0.5.0 |
-| `WorkerInstanceOptions` | `predictedTraits` | 0.5.0 |
-| `WorkerInstanceOptions` | `flagsMaxAgeMs` | 0.5.0 |
 | `WorkerOptions` | `key` | 0.4.1 |
 | `WorkerOptions` | `endpoint` | 0.4.1 |
 | `WorkerOptions` | `storage` | 0.4.1 |
@@ -425,17 +391,16 @@ exported symbol has no release.
 | Hook                       | Called with                                                       | Notes                                                                                                                                                                                                                                     |
 | -------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `beforeSend(event)`        | the wire event, after remote redaction                            | return the event (edited) to send it, `null` to drop it. A hook that throws drops the event and reports `onError({ kind: "hook" })`                                                                                                       |
-| `onError(err)`             | `{ kind, error, events?, requestId?, status?, code?, eventIds? }` | `kind` is `send`, `config`, `flags`, `hook`, …; a failed send (a permanent 4xx, or the drop after `maxRetries`) carries the HTTP `status`, the edge's `code`, the `requestId` to look up in the request log and the `eventIds` it dropped |
+| `onError(err)`             | `{ kind, error, events?, requestId?, status?, code?, eventIds? }` | `kind` is `send`, `config`, `features`, `hook`, …; a failed send (a permanent 4xx, or the drop after `maxRetries`) carries the HTTP `status`, the edge's `code`, the `requestId` to look up in the request log and the `eventIds` it dropped |
 | `onConsentChange(state)`   | `{ analytics, personalization }`                                  | after every gate change and once at start                                                                                                                                                                                                 |
-| `onFlagsChange(flags)`     | `{ [key]: variant }`                                              | when any variant changes (after consent, on each poll)                                                                                                                                                                                    |
 | `onProfileChange(profile)` | feature map                                                       | when watched features change                                                                                                                                                                                                              |
 | `ready()`                  | promise                                                           | remote config loaded or 3 s passed                                                                                                                                                                                                        |
 
-`instance.on("flags" | "profile" | "consent", fn)` subscribes the same events at runtime and returns the unsubscriber.
+`instance.on("profile" | "consent", fn)` subscribes the same events at runtime and returns the unsubscriber.
 
 ## Wrapping every request
 
-Every request the SDK makes (`batch`, `config`, `flags`, `features`, `recommend`, `lookalike`,
+Every request the SDK makes (`batch`, `config`, `features`, `recommend`, `lookalike`,
 `lookalikeScore`, `profile`, `preferences`, `messages` and `revoke`) goes through one internal path.
 Pass `fetch` to replace the global fetch and `onRequest` / `onResponse` to watch it:
 
@@ -466,7 +431,7 @@ request, so `GET /api/v1/requests?requestId=<id>&source=edge` finds a call you c
 
 A custom request header makes a cross-origin request that is otherwise simple wait for a preflight,
 and `sendBeacon` and an image pixel cannot set headers. So by default the id travels as the `rid`
-query parameter on writes, beacons and pixels, and a plain GET (flags, features, profile) carries no
+query parameter on writes, beacons and pixels, and a plain GET (features, profile) carries no
 id at all; its answer still has the edge's `X-Request-Id`. A request that already preflights (it has
 `If-None-Match` or a visitor token) carries the header. `requestIdHeader: true` sends the header on
 every fetch.
@@ -573,14 +538,6 @@ management API host; the default is `https://app.bivrotha.com`. Up to 0.4.0 the 
 variable or upgrade. A failed request prints the URL it called, the status, the error code and the
 request id. `--no-register` writes only the `Events` type.
 
-### Typed flags
-
-`bivrotha generate flags --live --property <id> --out src` writes `flags.ts`: the `FlagKey` union
-and each flag's variant keys and value type, merged into `Register["flags"]`. After that
-`flag("checkuot")` is a compile error, `flag("checkout")` resolves to that flag's variants, and
-`flagValue("checkout_limits", fallback)` takes and returns the flag's value type. `flagValue<T>()`
-with a type of your own stays available while no flags file is in the project.
-
 ### Checking events in development
 
 `validate: "warn"` checks each tracked event against its JSON Schema and logs one warning that
@@ -614,8 +571,7 @@ replaces the default instance, which frees its name).
 On the server, `import "@bivrotha/sdk"` resolves to a separate no-op build (`dist/server.js`, also
 `@bivrotha/sdk/server`) through the `node`, `react-server`, `worker`, `workerd` and `deno` export
 conditions; bundlers targeting the browser take the `browser` condition and get the full SDK. The
-no-op build exports the same API without the browser code: tracking does nothing, `flag` resolves
-to the fallback, `features` to `{}` and `recommend` to `[]`. The browser build also stays inert when
+no-op build exports the same API without the browser code: tracking does nothing, `features` to `{}` and `recommend` to `[]`. The browser build also stays inert when
 there is no `window`.
 
 ## Before a redirect
@@ -667,8 +623,8 @@ account id. For a support ticket: `copy(JSON.stringify(bv.diagnostics()))`.
 | `lastSend`                                      | `{ at, events, requestId?, accepted?, quarantined?, rejected? }` of the last answered batch                                       |
 | `lastError`                                     | `{ at, kind, message, status?, code?, requestId?, events? }` of the last failure, including a failed attempt that will be retried |
 | `config`                                        | `{ loaded, etag?, fetchedAt?, enabled }`; `enabled: false` is the kill switch                                                     |
-| `modules`                                       | which lazy modules loaded: `features`, `flags`, `slots`, `overlay` (instance only)                                                |
-| `plugins`, `stream`, `pollMs`                   | plugin names, the live flag stream is open, the polling interval (instance only)                                                  |
+| `modules`                                       | which lazy modules loaded: `features`, `slots`, `overlay` (instance only)                                                |
+| `plugins`, `pollMs`                   | plugin names, the polling interval (instance only)                                                  |
 
 The `?bv_debug=1` overlay shows the same Status block. A framework component reads it with
 `useBivrotha()?.diagnostics()`; there is nothing to subscribe to, so no `useDiagnostics()`.

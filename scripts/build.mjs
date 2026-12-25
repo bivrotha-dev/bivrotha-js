@@ -17,7 +17,6 @@ const entries = {
   features: "src/features/index.ts",
   consent: "src/consent/index.ts",
   integrations: "src/integrations/index.ts",
-  flags: "src/flags/index.ts",
   plugins: "src/plugins/index.ts",
   // storage-free embed mode for pages of other sites: no storage code is linked (MK-83)
   embed: "src/embed.ts",
@@ -47,7 +46,7 @@ const common = {
   sourcesContent: true,
 };
 mkdirSync("dist", { recursive: true });
-// splitting: shared code (and the lazy features / flags / slots / overlay modules) become chunks,
+// splitting: shared code (and the lazy features / slots / overlay modules) become chunks,
 // so `@bivrotha/sdk` and `@bivrotha/sdk/vue` share one copy of the SDK.
 const esm = await build({
   ...common,
@@ -88,7 +87,7 @@ await build({
 });
 // Script-tag core build: the lazy modules are separate IIFE add-ons, built first so their SRI
 // hashes can be embedded in the core file (src/lazy.global.ts loads them on first use).
-const addons = ["features", "flags", "slots", "overlay", "integrations"];
+const addons = ["features", "slots", "overlay", "integrations"];
 const addonFile = (n) => `bivrotha.${n}.global.js`;
 await build({
   ...common,
@@ -158,7 +157,7 @@ files["worker.js"] = standalone("worker.js");
 for (const e of Object.keys(optIn)) files[`${e}.js`] = standalone(`${e}.js`);
 files["bivrotha.core.global.js"] = standalone(
   "bivrotha.core.global.js",
-  ["features", "flags", "slots", "overlay"].map(addonFile),
+  ["features", "slots", "overlay"].map(addonFile),
 );
 for (const n of addons) files[addonFile(n)] = standalone(addonFile(n));
 // Every chunk too, so module-preload users can pin them with SRI.

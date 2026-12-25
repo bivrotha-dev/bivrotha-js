@@ -39,12 +39,8 @@ import type {
   Attrs,
   AutocaptureRules,
   ConsentStatus,
-  DeclaredFlagKey,
   Diagnostics,
   EventMap,
-  FlagKey,
-  FlagValue,
-  FlagVariant,
   FlushOptions,
   FlushResult,
   GroupContext,
@@ -58,7 +54,6 @@ import type {
   SendOptions,
   TrackFn,
   TrackOptions,
-  UndeclaredFlagKey,
 } from "./core/types";
 import { overlayRequested } from "./debug/index";
 import type {
@@ -113,11 +108,9 @@ import type {
 } from "./features/preferences-ext";
 import type { SavedSearch, SavedSearchInput } from "./features/searches-ext";
 import type { Wearer, WearerInput } from "./features/wearers-ext";
-import type { Flag, FlagOptions, FlagsCtx, FlagsDocument } from "./flags/index";
 import { type GroupClient, groupClient } from "./group";
 import {
   features as loadFeatures,
-  flags as loadFlags,
   overlay as loadOverlay,
   slots as loadSlots,
 } from "./lazy";
@@ -215,7 +208,6 @@ export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./core/touch";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export { duration, type Quantity, quantity } from "./core/values";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export {
   type AuthProvider,
   type AuthSession,
@@ -325,51 +317,19 @@ export interface FullOptions extends Omit<InitOptions, "endpoint"> {
   /** Opt-in modules (see `pageViewPlugin`, `errorPlugin`, `ecommercePlugin`, `replayLinkPlugin`). */
   plugins?: Plugin[];
   /**
-   * Live flags and profile: poll interval in ms (0 = off, the default; min 10000). Remote config
+   * Live profile: poll interval in ms (0 = off, the default; min 10000). Remote config
    * `pollMs` overrides. Change callbacks fire only when something changed.
    */
   pollMs?: number;
-  /**
-   * Live flags over Server-Sent Events (`/v1/flags/stream`): changes arrive within seconds instead
-   * of on the next poll. Default false; remote config `flagsStream` overrides. Opened only while
-   * someone listens for flag changes and personalization is granted; profile changes still follow
-   * `pollMs`. Browsers without EventSource fall back to polling.
-   */
-  stream?: boolean;
-  /**
-   * How old the flag document may get, in ms, before the next `flag()` / `flagValue()` call (or the
-   * tab coming back to the foreground) revalidates it in the background with the ETag (AJ-Q9). The
-   * call returns the held document at once; the next one uses the new one, and `onFlagsChange`
-   * fires if it changed. Default 30000, at least 5000, 0 = never (the document is fetched once per
-   * page load, or kept current by `stream` / `pollMs`). Remote config `flagsMaxAgeMs` overrides.
-   * Nothing runs while nobody evaluates a flag, and nothing while the stream is open.
-   */
-  flagsMaxAgeMs?: number;
   /** Profile feature patterns watched by `onProfileChange` / `profile()`. Default ["*"]. */
   profilePatterns?: string[];
   /**
-   * Values the server already knows, so the first render needs no request (DX-25). `flags` is the
-   * rule set (`serverBootstrap()` / `flagsDocument()`; evaluated here, with correct `$exposure`
-   * events) or a plain `{ key: variant }` map (served as-is until the live document arrives);
-   * `features` answers `features()`, `profile()` and `featuresSync()` until the first network
-   * answer. Flags are served only while personalization is granted, like every flag read. With
-   * `flags` set the flags module is loaded at `init` instead of on first use (about 3 KB).
+   * Values the server already knows, so the first render needs no request (DX-25): `features`
+   * answers `features()`, `profile()` and `featuresSync()` until the first network answer.
    */
   bootstrap?: {
-    flags?: Flag[] | FlagsDocument | Record<string, string>;
     features?: FeatureMap;
   };
-  /** Segments passed to flag evaluation (audience targeting). */
-  segments?: string[];
-  /**
-   * Flags: the edge adds this visitor's context to the flag document (GET /v1/flags?subject=): the
-   * audiences they are in (used as the default for `segments`), the stored traits, prediction
-   * scores (`predicted.<model>`) and preferences that some rule reads. Explicit options win.
-   */
-  predictedTraits?: boolean;
-  /** Alias of `predictedTraits`, named for what it does now (AJ-69). */
-  subjectContext?: boolean;
-  onFlagsChange?: (flags: Record<string, string>) => void;
   onProfileChange?: (profile: FeatureMap) => void;
   /** Fill `[data-bv-slot]` elements (true, or options). Off unless set or the remote config declares slots. */
   slots?: boolean | SlotOptions;
@@ -565,57 +525,13 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
     /** Records shown (stays unread), clicked or dismissed (both read it); counted once per message. */
     track(ids: string[], outcome: MessageOutcome): Promise<number>;
   };
-  /**
-   * Sticky variant for a flag; the fallback unless personalization is granted. Emits `$exposure`
-   * once. With `Register["flags"]` the key and the variant are checked.
-   */
-  flag<K extends FlagKey>(
-    key: K,
-    o?: FlagOptions & { fallback?: FlagVariant<K> },
-  ): Promise<FlagVariant<K>>;
-  /**
-   * Typed flag value (boolean, number, string or JSON config); `fallback` without consent. With
-   * `Register["flags"]` the key is checked and the value type comes from the flag.
-   */
-  flagValue<K extends DeclaredFlagKey>(
-    key: K,
-    fallback: FlagValue<K>,
-    o?: FlagOptions,
-  ): Promise<FlagValue<K>>;
-  flagValue<T>(key: UndeclaredFlagKey, fallback: T, o?: FlagOptions): Promise<T>;
-  /**
-   * Records the exposure of a flag now, for a variant read earlier with `{ exposure: false }`.
-   * Resolves true when a `$exposure` event was sent.
-   */
-  exposed(key: string, o?: FlagOptions): Promise<boolean>;
-  /**
-   * `flag` without waiting (DX-25): from the rule set already in memory (`bootstrap.flags`, the
-   * copy kept from the last visit, or an earlier read), else from the variants the server decided,
-   * else `fallback` (default "control"), which is also what it returns without the personalization
-   * purpose. Starts the load when nothing is held; read again after `flagsReady()` or `on("flags")`.
-   */
-  flagSync<K extends FlagKey>(
-    key: K,
-    o?: FlagOptions & { fallback?: FlagVariant<K> },
-  ): FlagVariant<K>;
-  /** `flagValue` without waiting: `fallback` until a rule set is held. */
-  flagValueSync<K extends DeclaredFlagKey>(
-    key: K,
-    fallback: FlagValue<K>,
-    o?: FlagOptions,
-  ): FlagValue<K>;
-  flagValueSync<T>(key: UndeclaredFlagKey, fallback: T, o?: FlagOptions): T;
-  /** True once a rule set is held in memory, so `flagSync` answers from it. */
-  flagsReady(): boolean;
   /** `features` without waiting: what `bootstrap.features` and earlier answers hold for the patterns. */
   featuresSync(patterns: string[]): FeatureMap;
-  /** Every flag's variant (no exposure events). */
-  flags(): Promise<Record<string, string>>;
   /** Registers (and, unless the remote config excludes it, starts) a plugin. */
   use(plugin: Plugin): void;
   /**
-   * Subscribes to live changes: "flags" (all variants), "profile" (watched features), "consent".
-   * Flags and profile are re-read when consent changes and every `pollMs`. Returns the unsubscriber.
+   * Subscribes to live changes: "profile" (watched features), "consent".
+   * The profile is re-read when consent changes and every `pollMs`. Returns the unsubscriber.
    */
   on<K extends keyof InstanceEvents>(event: K, fn: (v: InstanceEvents[K]) => void): () => void;
   /** Fills `[data-bv-slot]` elements now (e.g. after a client-side render). */
@@ -631,17 +547,14 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
  */
 export interface InstanceDiagnostics extends Diagnostics {
   /** Which lazy modules have loaded. */
-  modules: { features: boolean; flags: boolean; slots: boolean; overlay: boolean };
+  modules: { features: boolean; slots: boolean; overlay: boolean };
   /** Names of the plugins in use. */
   plugins: string[];
-  /** The live flag stream (SSE) is open. */
-  stream: boolean;
   /** The polling interval in ms; 0 = off. */
   pollMs: number;
 }
 
 export interface InstanceEvents {
-  flags: Record<string, string>;
   profile: FeatureMap;
   consent: Record<Purpose, ConsentStatus>;
 }
@@ -695,51 +608,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     import("./features/wearers-ext").then((m) =>
       m.createWearersExt({ ...c.featuresCtx(), failed }),
     );
-  const boot = opts.bootstrap?.flags;
-  const bootDoc =
-    boot && (Array.isArray(boot) || Array.isArray((boot as FlagsDocument).flags))
-      ? (boot as Flag[] | FlagsDocument)
-      : undefined;
-  const bootVariants = bootDoc
-    ? Array.isArray(bootDoc)
-      ? undefined
-      : bootDoc.variants
-    : (boot as Record<string, string> | undefined);
-  type FlagsApi = ReturnType<typeof import("./flags/index").createFlags>;
-  let flagsMod: Promise<FlagsApi> | undefined;
-  /** The flags module once it has loaded (the sync reads use it). */
-  let flagsNow: FlagsApi | undefined;
-  const lazyFlags = () =>
-    (flagsMod ??= loadFlags().then((m) => {
-      const f = m.createFlags({
-        ...c.featuresCtx(),
-        failed,
-        track,
-        predictedTraits: opts.predictedTraits || opts.subjectContext,
-        flagsMaxAgeMs: () => c.config().flagsMaxAgeMs ?? opts.flagsMaxAgeMs,
-        warn: (m: string) => c.log.warn(m),
-        onRefreshed: () => {
-          if (wantFlags()) void checkFlags(false).catch((e) => c.reportError("flags", e));
-        },
-        ...(bootDoc ? { initial: bootDoc } : {}),
-        ...(bootVariants ? { variants: bootVariants } : {}),
-        cache: c.flagCache,
-      } as FlagsCtx);
-      flagsNow = f;
-      return f;
-    }));
-  const personalized = () => c.featuresCtx().gate.status("personalization") === "granted";
-  const flagSync = (key: string, o?: FlagOptions & { fallback?: string }): string => {
-    const fallback = o?.fallback ?? "control";
-    if (!browser) return fallback;
-    if (flagsNow) return flagsNow.variantSync(key, o);
-    // the module is still loading: serve what the server decided, for a consenting visitor
-    // the module reads once it is here, which starts the document load
-    void lazyFlags()
-      .then((f) => f.variantSync(key, o))
-      .catch((e) => c.reportError("flags", e));
-    return (personalized() ? bootVariants?.[key] : undefined) ?? fallback;
-  };
   // ---- bootstrapped features: answer reads until the network has ----
   let bootFeatures: FeatureMap | undefined = opts.bootstrap?.features;
   let bootSeen = false;
@@ -749,9 +617,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       : Object.fromEntries(
           Object.entries(bootFeatures).filter(([k]) => patterns.some((p) => matchKey(p, k))),
         );
-  // a held document makes the first synchronous read answer: the module must not wait for a call
-  if (browser && (bootDoc || c.flagCache.get()))
-    void lazyFlags().catch((e) => c.reportError("flags", e));
   const featuresLabelled = (p: string[], o?: { timeoutMs?: number }) =>
     lazyFeatures().then((f) => f.featuresLabelled(p, o));
   const features = (p: string[], o?: { timeoutMs?: number }) => {
@@ -768,7 +633,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     return bootSeen ? net : Promise.resolve(wanted(p));
   };
   const profile = () => features(opts.profilePatterns ?? ["*"]);
-  const flags = () => lazyFlags().then((f) => f.all(opts.segments));
 
   // ---- plugins (WEB-4) ----
   const runner = pluginRunner({
@@ -820,13 +684,11 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     await (await slotsP)(root);
   };
 
-  // ---- live flags and profile (WEB-16) ----
+  // ---- live profile (WEB-16) ----
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let pollMsNow = 0;
-  let lastFlags = "";
   let lastProfile = "";
   const subs: { [K in keyof InstanceEvents]: Set<(v: InstanceEvents[K]) => void> } = {
-    flags: new Set(),
     profile: new Set(),
     consent: new Set(),
   };
@@ -839,24 +701,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       }
     }
   };
-  const wantFlags = () => !!opts.onFlagsChange || subs.flags.size > 0;
-  async function checkFlags(refetch: boolean) {
-    const f = await lazyFlags();
-    if (refetch) await f.refresh();
-    const now = await f.all(opts.segments);
-    const s = JSON.stringify(now);
-    if (s !== lastFlags) {
-      lastFlags = s;
-      opts.onFlagsChange?.(now);
-      emit("flags", now);
-    }
-  }
-  async function poll(initial = false) {
+  async function poll() {
     if (!browser) return;
     try {
-      // The flag document is configuration: it is read without consent, so the kill switch of a
-      // `necessary` flag reaches every visitor. A live stream already holds the latest document.
-      if (wantFlags()) await checkFlags(!initial && !closeStream);
       // The profile is personal data: only with the personalization purpose.
       if (c.consent().personalization !== "granted") return;
       if (opts.onProfileChange || subs.profile.size) {
@@ -869,27 +716,9 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         }
       }
     } catch (e) {
-      c.reportError("flags", e);
+      c.reportError("features", e);
     }
   }
-  // ---- flag stream (SSE) ----
-  let closeStream: (() => void) | undefined;
-  let streamGen = 0;
-  const syncStream = () => {
-    const on = browser && (c.config().flagsStream ?? opts.stream ?? false) && wantFlags();
-    if (!on) {
-      streamGen++;
-      closeStream?.();
-      closeStream = undefined;
-      return;
-    }
-    if (closeStream) return;
-    const gen = ++streamGen;
-    void lazyFlags().then((f) => {
-      if (gen !== streamGen || closeStream) return; // turned off (or opened) meanwhile
-      closeStream = f.stream(() => void checkFlags(false).catch((e) => c.reportError("flags", e)));
-    });
-  };
   const startPolling = (remote: RemoteConfig) => {
     if (pollTimer !== undefined) clearInterval(pollTimer);
     pollTimer = undefined;
@@ -905,28 +734,21 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     runner.setRemote(remote.plugins);
     startAutocapture(remote);
     startPolling(remote);
-    syncStream();
     if (opts.slots || remote.slots) void fillSlots();
   };
 
   let closeOverlay: (() => void) | undefined;
   let offOverlayCfg: (() => void) | undefined;
-  let destroyedFlag = false;
-  // A tab coming back to the foreground revalidates an old flag document (AJ-Q9).
-  const onVisible = () => {
-    if (document.visibilityState === "visible") void flagsMod?.then((f) => f.touch());
-  };
-  if (browser) document.addEventListener("visibilitychange", onVisible);
+  let destroyed = false;
   const offCfg = c.onConfig(applyRemote);
   const offConsent = c.featuresCtx().gate.subscribe(() => {
     emit("consent", c.consent());
-    syncStream();
-    void poll(true);
+    void poll();
   });
   if (browser) {
     for (const p of plugins) runner.use(p);
     applyRemote(c.config());
-    void c.ready().then(() => poll(true));
+    void c.ready().then(() => poll());
     const mountPanel = () =>
       loadOverlay().then((m) => {
         closeOverlay = m.mountOverlay({
@@ -934,7 +756,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           consent: c.consent,
           config: c.config,
           getAnonymousId: c.getAnonymousId,
-          flags,
           profile,
           test: opts.test === true,
           diagnostics,
@@ -967,7 +788,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
         overlayDecided = true; // one check of the token, whatever the answer
         open = await signedLinkOk(raw);
       } else if (open) overlayDecided = true;
-      if (open && !destroyedFlag) await mountPanel();
+      if (open && !destroyed) await mountPanel();
     };
     const signedLinkOk = async (token: string) => {
       const ctx = c.featuresCtx();
@@ -990,12 +811,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     ...c.diagnostics(),
     modules: {
       features: featuresLoaded,
-      flags: flagsNow !== undefined,
       slots: slotsP !== undefined,
       overlay: closeOverlay !== undefined,
     },
     plugins: plugins.map((p) => p.name),
-    stream: closeStream !== undefined,
     pollMs: pollMsNow,
   });
 
@@ -1013,8 +832,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     diagnostics,
     reset() {
       c.reset();
-      void flagsMod?.then((f) => f.reset()); // the subject changed: new document, new exposures
-      lastFlags = "";
       lastProfile = "";
     },
     ready: c.ready,
@@ -1054,16 +871,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser
         ? lazyFeatures().then((f) => f.lookalikeScore(seed, o))
         : Promise.resolve<LookalikeScoreResponse>({ status: "insufficient_support" }),
-    flag: ((key: string, o?: FlagOptions & { fallback?: string }) =>
-      browser
-        ? lazyFlags().then((f) => f.variant(key, o))
-        : Promise.resolve(o?.fallback ?? "control")) as Instance<E>["flag"],
-    flagValue: ((key: string, fallback: unknown, o?: FlagOptions) =>
-      browser
-        ? lazyFlags().then((f) => f.value(key, fallback, o))
-        : Promise.resolve(fallback)) as Instance<E>["flagValue"],
-    exposed: (key, o) =>
-      browser ? lazyFlags().then((f) => f.exposed(key, o)) : Promise.resolve(false),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     nextQuestions: (o) =>
@@ -1149,24 +956,13 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       track: (ids, outcome) =>
         browser ? lazyFeatures().then((f) => f.messages.track(ids, outcome)) : Promise.resolve(0),
     },
-    flagSync: flagSync as Instance<E>["flagSync"],
-    flagValueSync: ((key: string, fallback: unknown, o?: FlagOptions) => {
-      if (!browser) return fallback;
-      if (flagsNow) return flagsNow.valueSync(key, fallback, o);
-      void lazyFlags().catch((e) => c.reportError("flags", e));
-      return fallback;
-    }) as Instance<E>["flagValueSync"],
-    flagsReady: () => !!flagsNow?.hasDoc(),
     featuresSync: (p) => (browser ? wanted(p) : {}),
-    flags: () => (browser ? flags() : Promise.resolve({})),
     use: (p) => browser && runner.use(p),
     on(event, fn) {
       subs[event].add(fn);
-      if (event === "flags") syncStream();
-      if (event !== "consent") void poll(true);
+      if (event !== "consent") void poll();
       return () => {
         subs[event].delete(fn);
-        if (event === "flags") syncStream();
       };
     },
     fillSlots,
@@ -1183,16 +979,12 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     destroy() {
       offCfg();
       offConsent();
-      if (browser) document.removeEventListener("visibilitychange", onVisible);
       stopAc?.();
       slotStop?.();
-      destroyedFlag = true;
+      destroyed = true;
       offOverlayCfg?.();
       closeOverlay?.();
       if (pollTimer !== undefined) clearInterval(pollTimer);
-      streamGen++;
-      closeStream?.();
-      closeStream = undefined;
       runner.destroy();
       c.destroy();
     },
@@ -1291,13 +1083,6 @@ export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
   need().lookalikeScore(seed, o);
-/** Sticky variant for a flag; the default unless personalization is granted. Emits `$exposure` once. */
-export const flag: Instance["flag"] = (key, o) => need().flag(key, o);
-/** Typed flag value (boolean, number, string or JSON config); `fallback` without consent. */
-export const flagValue = ((key: string, fallback: unknown, o?: FlagOptions) =>
-  need().flagValue(key, fallback, o)) as Instance["flagValue"];
-/** Records the exposure of a flag now (after reading it with `{ exposure: false }`). */
-export const exposed = (key: string, o?: FlagOptions) => need().exposed(key, o);
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
 /** The questions worth asking the current visitor next, ranked by what the answer adds (PF-119). */
@@ -1376,13 +1161,6 @@ export const messages = {
   count: () => need().messages.count(),
   track: (ids: string[], outcome: MessageOutcome) => need().messages.track(ids, outcome),
 };
-/** `flag` without waiting: the held rule set or the bootstrapped variant, else `fallback`. */
-export const flagSync: Instance["flagSync"] = (key, o) => need().flagSync(key, o);
-/** `flagValue` without waiting: `fallback` until a rule set is held. */
-export const flagValueSync = ((key: string, fallback: unknown, o?: FlagOptions) =>
-  need().flagValueSync(key, fallback, o)) as Instance["flagValueSync"];
-/** True once a rule set is held in memory. */
-export const flagsReady = () => need().flagsReady();
 /** `features` without waiting: bootstrapped and earlier answers. */
 export const featuresSync = (patterns: string[]): FeatureMap => need().featuresSync(patterns);
 export const use = (p: Plugin) => need().use(p);

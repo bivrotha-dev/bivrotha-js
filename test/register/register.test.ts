@@ -1,4 +1,4 @@
-// Type tests for `Register` (DX-24): a generated file types track(), useTrack(), plugins, flags and
+// Type tests for `Register` (DX-24): a generated file types track(), useTrack(), plugins and
 // the Node and React Native clients with no type parameter. Each case compiles a small project
 // with the real `tsc` against the packages' sources. The files live in a temp folder, not in this
 // one: an augmentation is global to a program and would type every other test.
@@ -83,22 +83,13 @@ const plan: JsonSchema[] = [
 ];
 const EVENTS = eventMapSource(plan, "Events", { register: PACKAGES });
 
-// what `bivrotha generate flags --register=...` writes
-const FLAGS = `export type FlagKey = "dark" | "cta";
-export interface Flags {
-  dark: { variant: "control" | "on"; value: boolean };
-  cta: { variant: "a" | "b"; value: string };
-}
-${PACKAGES.map((p) => `declare module "${p}" {\n  interface Register {\n    flags: Flags;\n  }\n}`).join("\n")}
-`;
-
 type Line = [pkg: Pkg, code: string];
 const IMPORTS: Line[] = [
   [
     "sdk",
-    'import { commerce, flag, flagValue, identify, init, instance, type Plugin, track, trait } from "@bivrotha/sdk";',
+    'import { commerce, identify, init, instance, type Plugin, track, trait } from "@bivrotha/sdk";',
   ],
-  ["react", 'import { useFlag, useTrack } from "@bivrotha/react";'],
+  ["react", 'import { useTrack } from "@bivrotha/react";'],
   ["node", 'declare const node: import("@bivrotha/node").Bivrotha;'],
   ["mobile", 'declare const mobile: import("@bivrotha/react-native").Bivrotha;'],
 ];
@@ -120,18 +111,10 @@ const OK: Line[] = [
   ["sdk", 'instance().track("signup", { plan: "pro" });'],
   ["sdk", 'export const p: Plugin = { name: "p", setup: (h) => void h.track("page_viewed") };'],
   ["sdk", "commerce(instance());"],
-  ["sdk", 'export const a: Promise<"control" | "on"> = flag("dark", { fallback: "on" });'],
-  ["sdk", 'export const b: Promise<boolean> = flagValue("dark", false);'],
-  ["sdk", 'export const c: Promise<string> = flagValue("cta", "Buy");'],
   ["react", 'useTrack()("signup", { plan: "pro" });'],
-  ["react", 'export const d: string = useFlag("dark");'],
   ["node", 'void node.track("signup", { plan: "pro" });'],
-  ["node", 'export const e: Promise<"a" | "b"> = node.flag("cta", "u1");'],
-  ["node", 'export const f: Promise<boolean> = node.flagValue("dark", "u1", false);'],
   ["mobile", 'void mobile.track("signup", { plan: "pro" });'],
   ["mobile", 'void mobile.track("page_viewed");'],
-  ["mobile", 'export const g: Promise<"control" | "on"> = mobile.variant("dark");'],
-  ["mobile", 'export const h: Promise<boolean> = mobile.value("dark", true);'],
   // traits: a planned trait is checked, a `$` name is an operator and never checked
   ["sdk", 'identify({ accountId: "a" }, { plan: "pro", seats: 3 });'],
   ["sdk", 'identify({ accountId: "a" }, { $inc: { seats: 1 } });'],
@@ -151,19 +134,10 @@ const BAD: Line[] = [
   ["sdk", 'track("signup", { plan: "pro", extra: true });'],
   ["sdk", 'instance().track("sigup", {});'],
   ["sdk", 'export const p: Plugin = { name: "p", setup: (h) => void h.track("nope") };'],
-  ["sdk", 'void flag("nope");'],
-  ["sdk", 'void flag("dark", { fallback: "blue" });'],
-  ["sdk", 'void flagValue("dark", "yes");'],
-  ["sdk", 'void flagValue("nope", 1);'],
   ["react", 'useTrack()("signup", { plan: 1 });'],
-  ["react", 'useFlag("nope");'],
   ["node", 'void node.track("sigup", {});'],
-  ["node", 'void node.flag("nope", "u1");'],
-  ["node", 'void node.flagValue("dark", "u1", "yes");'],
   ["mobile", 'void mobile.track("sigup");'],
   ["mobile", 'void mobile.track("signup");'],
-  ["mobile", 'void mobile.variant("nope");'],
-  ["mobile", 'void mobile.value("dark", "yes");'],
   ["sdk", 'identify({ accountId: "a" }, { plan: "gold" });'],
   ["sdk", 'identify({ accountId: "a" }, { nope: 1 });'],
   ["sdk", 'instance().identify({ accountId: "a" }, { seats: "many" });'],
@@ -180,18 +154,10 @@ const PLAIN: Line[] = [
   ["sdk", 'track("anything");'],
   ["sdk", 'instance().track("x", { y: [1, 2] });'],
   ["sdk", 'export const p: Plugin = { name: "p", setup: (h) => void h.track("made_up") };'],
-  ["sdk", 'export const a: Promise<string> = flag("any", { fallback: "b" });'],
-  ["sdk", 'export const b: Promise<number> = flagValue("any", 1);'],
-  ["sdk", 'export const c: Promise<boolean> = flagValue<boolean>("any", false);'],
   ["sdk", 'void init({ propertyKey: "pk" }); commerce(instance());'],
   ["react", 'useTrack()("x");'],
-  ["react", 'export const d: string = useFlag("any");'],
   ["node", 'void node.track("x", { y: 1 });'],
-  ["node", 'export const e: Promise<string> = node.flag("any", "u1");'],
-  ["node", 'export const f: Promise<number> = node.flagValue("any", "u1", 1);'],
   ["mobile", 'void mobile.track("x");'],
-  ["mobile", 'export const g: Promise<string> = mobile.variant("any");'],
-  ["mobile", 'export const h: Promise<number> = mobile.value("any", 1);'],
   ["sdk", 'identify({ accountId: "a" }, { anything: 1 }); trait({ plan: "x" });'],
   ["node", 'void node.identify({ accountId: "a", traits: { anything: 1 } });'],
   ["node", 'void node.traits({ accountId: "a" }, { anything: 1 });'],
@@ -210,7 +176,6 @@ describe("Register (DX-24)", () => {
   it("with the generated files every call is typed with no type parameter", () => {
     const got = errors({
       "bivrotha-events.d.ts": EVENTS,
-      "flags.ts": FLAGS,
       "ok.ts": file(OK),
       "bad.ts": file(BAD),
     });

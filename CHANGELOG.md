@@ -2,6 +2,16 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [Unreleased]
+
+### Removed
+
+- **Breaking.** Feature flags and experiments are gone from the SDK: `flag`, `flagValue`, `flags`, `flagSync`, `flagValueSync`, `flagsReady`, `exposed`, the options `stream`, `flagsMaxAgeMs`, `predictedTraits`, `subjectContext`, `segments`, `onFlagsChange` and `bootstrap.flags`, the `"flags"` event of `on()`, the flag types and `Register["flags"]`, the flag bindings of the Vue and Svelte exports, the `@bivrotha/sdk/flags` entry and the `bivrotha.flags.global.js` add-on.
+
+### Migration
+
+- Use a feature flag product (Lucida, or any OpenFeature provider) for flags and experiments; keep `identify` in both with the same subject. `$exposure` can still be tracked as an ordinary event.
+
 ## [0.5.0] - 2026-12-22
 
 The deprecation-notice period and the release-candidate week were waived for this pre-1.0 release; see Migration.

@@ -5,12 +5,12 @@ import type { ConsentGate } from "../src/core/types";
 vi.mock("../src/lazy", () => import("../src/lazy.global"));
 
 const granted: ConsentGate = { status: () => "granted", subscribe: () => () => {} };
-const SRI = { flags: "sha384-flags-hash", features: "sha384-features-hash" };
+const SRI = { features: "sha384-features-hash" };
 
 type Fn = (...a: unknown[]) => unknown;
 type Bv = Fn & {
   track: Fn;
-  flag: Fn;
+  features: Fn;
   load: Fn;
   cookieMunchGate: Fn;
   instance: Fn;
@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe("bivrotha.core.global.js (src/global-core.ts)", () => {
-  it("collects with no add-on; a flag call loads the flags add-on with its SRI", async () => {
+  it("collects with no add-on; a feature read loads the features add-on with its SRI", async () => {
     await import("../src/global-core");
     const b = bv();
     expect(b.loaded).toBe(true);
@@ -55,11 +55,11 @@ describe("bivrotha.core.global.js (src/global-core.ts)", () => {
     expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/v1/batch"))).toBe(true);
     expect(appended).toHaveLength(0);
 
-    void b.flag("k");
-    void b.flag("other"); // a second call must not inject a second script
+    void b.features(["*"]);
+    void b.features(["other"]); // a second call must not inject a second script
     expect(appended).toHaveLength(1);
-    expect(appended[0]?.src).toMatch(/\/bivrotha\.flags\.global\.js$/);
-    expect(appended[0]?.integrity).toBe(SRI.flags);
+    expect(appended[0]?.src).toMatch(/\/bivrotha\.features\.global\.js$/);
+    expect(appended[0]?.integrity).toBe(SRI.features);
     expect(appended[0]?.crossOrigin).toBe("anonymous");
   });
 

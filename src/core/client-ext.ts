@@ -106,13 +106,6 @@ export function installExt(k: Kernel): Hooks {
             if (e.subject.propertyIdScoped === v.anon) e.subject.propertyIdScoped = saved;
         v.anon = saved;
       } else store.set(`${ns}aid`, v.anon);
-      // Kept the first time an id exists and never overwritten after: identify() and a new
-      // device id (shared-device cap) leave it alone; reset() and a revoke clear it.
-      v.fid = store.get(`${ns}fid`) ?? undefined;
-      if (!v.fid) {
-        v.fid = v.anon;
-        store.set(`${ns}fid`, v.fid);
-      }
       try {
         const sv = JSON.parse(store.get(`${ns}sid`) ?? "null");
         if (sv?.id && Date.now() - sv.at < k.sessionTimeout) v.session = sv;
@@ -128,8 +121,8 @@ export function installExt(k: Kernel): Hooks {
       v.wasGranted = false;
       q.persist = false;
       q.purge();
+      // `fid` and `flg` were written by releases up to 0.5: still purged, so nothing lingers
       for (const key of ["aid", "sid", "acc", "fid"]) store.remove(`${ns}${key}`);
-      v.fid = undefined;
       cfgStore.remove(configKey);
       cfgStore.remove(`${ns}flg`);
       // Revoke notice: sent without storage, carries no profile data. With recordConsent it is the
@@ -259,7 +252,6 @@ export function installExt(k: Kernel): Hooks {
       }
       v.accountId = undefined;
       v.groupId = undefined;
-      v.groupsByKind = {};
       v.role = opts.role;
       v.anon = uuidv7();
       v.session = { id: uuidv7(), at: 0 };
@@ -268,10 +260,7 @@ export function installExt(k: Kernel): Hooks {
       if (v.wasGranted) store.set(`${ns}aid`, v.anon);
       else store.remove(`${ns}aid`);
       store.remove(`${ns}sid`);
-      // a new person on this device: their first id is the new anonymous id
-      v.fid = v.wasGranted ? v.anon : undefined;
-      if (v.fid) store.set(`${ns}fid`, v.fid);
-      else store.remove(`${ns}fid`);
+      store.remove(`${ns}fid`);
       cfgStore.remove(`${ns}flg`);
       // CS-14: the next person starts with nothing: the stored-consent gate is emptied, a static
       // visitor token goes with the old person, and the gate is read again so storage written under
@@ -303,14 +292,7 @@ export function installExt(k: Kernel): Hooks {
       gate,
       test: opts.test === true,
       subject: () => (granted() ? v.anon : undefined),
-      stickyId: () => (granted() ? (v.accountId ?? v.anon) : undefined),
-      firstSeenId: () => (granted() ? v.fid : undefined),
-      groups: () => ({
-        ...(opts.groupId ? { account: opts.groupId } : {}),
-        ...v.groupsByKind,
-      }),
       http: (op, u, init) => tr.http(op, u, init),
-      injected: opts.fetch !== undefined,
       visitorToken: k.visitorToken,
     }),
   };

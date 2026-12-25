@@ -105,8 +105,7 @@ export interface Client {
   alias(previousId: string): void;
   /**
    * Associates the visitor with a group (company, store, team); sent as `$group_id` on later events.
-   * `traits.kind` (default `account`) names the kind of group: the id is also what flags with
-   * `bucket_by: "group:<kind>"` hash on, one id per kind (AJ-70). The traits become the group's
+   * `traits.kind` (default `account`) names the kind of group. The traits become the group's
    * traits only when they are sent from a server SDK; from a browser they stay on the event and
    * the group's traits do not change.
    */
@@ -173,9 +172,7 @@ export interface Client {
   /** A read of the client's state for support and tests: no network, no storage write, no event payloads. */
   diagnostics(): Diagnostics;
   destroy(): void;
-  /** The last flags document, in the visitor's own storage (key `bvr_flg`); gone on revoke and reset. */
-  flagCache: { get(): string | null; set(value: string): void };
-  /** Context for the lazy features / flags modules. */
+  /** Context for the lazy features module. */
   featuresCtx(): {
     endpoint: string;
     propertyKey: string;
@@ -190,21 +187,13 @@ export interface Client {
     visitEvents?(): VisitEvent[];
     gate: ConsentGate;
     subject(): string | undefined;
-    /** Flag bucketing id: the account id once identified (sticky across devices), else anon. */
-    stickyId(): string | undefined;
     /** Test mode: every edge call carries `test=1`. */
     test?: boolean;
-    /** The first anonymous id this browser saw: what `bucket_by: first_seen_id` flags hash on. */
-    firstSeenId(): string | undefined;
-    /** The group ids `group()` set, by kind: what `bucket_by: "group:<kind>"` flags hash on. */
-    groups(): Record<string, string>;
     /**
      * The one http path: the `fetch` option (else the global fetch), `onRequest` / `onResponse`
      * and the client request id. `op` names the call in the hooks.
      */
     http(op: string, url: string, init?: RequestInit): Promise<Response>;
-    /** `fetch` was injected: nothing may bypass it (no event stream). */
-    injected?: boolean;
   };
 }
 
@@ -333,16 +322,12 @@ export function noopClient(opts?: Pick<InitOptions, "propertyKey" | "name" | "te
       config: { loaded: false, enabled: true },
     }),
     destroy: nop,
-    flagCache: { get: () => null, set: nop },
     featuresCtx: () => ({
       endpoint: DEFAULT_ENDPOINT,
       propertyKey: "",
       reportError: nop,
       gate: { status: () => "unknown", subscribe: () => nop },
       subject: () => undefined,
-      stickyId: () => undefined,
-      firstSeenId: () => undefined,
-      groups: () => ({}),
       http: (_op, u, init) => fetch(u, init),
     }),
   };
@@ -527,10 +512,6 @@ export function createClientBase(
     reset: () => run((c) => c.reset()),
     diagnostics: () => need((c) => c.diagnostics()),
     featuresCtx: () => need((c) => c.featuresCtx()),
-    flagCache: {
-      get: () => x?.flagCache.get() ?? null,
-      set: (val) => x?.flagCache.set(val),
-    },
     destroy() {
       gone = true;
       if (x) x.destroy();

@@ -89,10 +89,10 @@ describe("trustedScriptUrl (core build add-ons)", () => {
   it("passes a URL under the folder through the policy", () => {
     expect(
       trustedScriptUrl(
-        "https://cdn.example/sdk/bivrotha.flags.global.js",
+        "https://cdn.example/sdk/bivrotha.features.global.js",
         "https://cdn.example/sdk/",
       ),
-    ).toContain("flags");
+    ).toContain("features");
     expect(created.map((c) => c.name)).toEqual(["bivrotha"]);
   });
   it("shares one registry with a loader snippet on the same page", () => {

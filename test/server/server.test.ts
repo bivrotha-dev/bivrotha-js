@@ -14,9 +14,6 @@ describe("server (no-op) build", () => {
     const i = server.init({ propertyKey: "pk", consent: "granted" as never });
     i.track("x");
     server.track("y");
-    expect(await server.flag("checkout", { fallback: "a" })).toBe("a");
-    expect(await server.flag("checkout")).toBe("control");
-    expect(await server.flagValue("limit", 3)).toBe(3);
     expect(await server.features(["*"])).toEqual({});
     const none = await server.recommend({ candidateIds: ["x"] });
     expect(none).toEqual([]);

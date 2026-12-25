@@ -58,8 +58,6 @@ function fakeEdge(extra: (path: string) => Response | undefined = () => undefine
     const own = extra(path);
     let res: Response;
     if (own) res = own;
-    else if (path === "/v1/flags")
-      res = new Response(JSON.stringify({ flags: [] }), { headers: { etag: '"1"' } });
     else if (path.endsWith("/messages")) res = new Response(JSON.stringify({ messages: [] }));
     else if (path.endsWith("/features")) res = new Response(JSON.stringify({ features: [] }));
     else if (path === "/v1/recommend") res = new Response(JSON.stringify({ items: [] }));
@@ -88,7 +86,6 @@ describe("fetch, onRequest and onResponse (DX-18)", () => {
     inst.track("a");
     await inst.ready();
     await inst.flush();
-    await inst.flags();
     await inst.features(["*"]);
     await inst.recommend({ slot: "home" });
     await inst.lookalike({});
@@ -105,7 +102,6 @@ describe("fetch, onRequest and onResponse (DX-18)", () => {
     for (const op of [
       "batch",
       "config",
-      "flags",
       "features",
       "recommend",
       "lookalike",

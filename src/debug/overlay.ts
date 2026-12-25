@@ -6,7 +6,6 @@ export interface OverlaySource {
   consent(): Record<string, string>;
   config(): unknown;
   getAnonymousId(): string;
-  flags(): Promise<Record<string, string>>;
   profile(): Promise<Record<string, unknown>>;
   /** The same read as `diagnostics()`, so the panel and the API agree. */
   diagnostics?(): Diagnostics;
@@ -107,7 +106,7 @@ function canAdopt(root: ShadowRoot): boolean {
 }
 
 /**
- * Debug panel: status (queue, last send, last error with its request id), events sent (newest first), consent, anonymous id, flags, profile features and the
+ * Debug panel: status (queue, last send, last error with its request id), events sent (newest first), consent, anonymous id, profile features and the
  * remote config. Built with createElement and textContent only (no HTML sink, so no Trusted Types
  * policy) and styled without an inline `<style>` (no `style-src 'unsafe-inline'`). It reads nothing
  * the SDK has not already fetched under consent, and sends nothing.
@@ -158,7 +157,6 @@ export function mountOverlay(src: OverlaySource, max = 50): () => void {
     ["st", "Status", "pre"],
     ["c", "Consent", "pre"],
     ["a", "Anonymous id", "pre"],
-    ["f", "Flags", "pre"],
     ["pr", "Profile", "pre"],
     ["e", "Events sent", "div"],
     ["rc", "Remote config", "pre"],
@@ -209,14 +207,6 @@ export function mountOverlay(src: OverlaySource, max = 50): () => void {
       }
       rows.append(row);
     }
-    src.flags().then(
-      (f) => {
-        $("f").textContent = json(f);
-      },
-      (e) => {
-        $("f").textContent = String(e);
-      },
-    );
     src.profile().then(
       (p) => {
         $("pr").textContent = json(p);

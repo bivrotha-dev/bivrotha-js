@@ -182,7 +182,7 @@ describe("storage as an adapter (DX-19)", () => {
     c.track("a");
     await sleep(200);
     expect([...store.m.keys()].sort()).toEqual(
-      expect.arrayContaining(["bvr_aid", "bvr_fid", "bvr_sid"]),
+      expect.arrayContaining(["bvr_aid", "bvr_sid"]),
     );
     g.set("denied");
     await sleep(300);

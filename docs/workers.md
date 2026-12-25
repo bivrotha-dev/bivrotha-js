@@ -29,7 +29,7 @@ self.addEventListener("message", (e) => {
 
 |                      |                                                                                                                                                                                                                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Same as the page SDK | events, consent gating, remote config (kill switch, rules, redaction), the offline queue and its rules ([the queue](reference.md#the-queue-storage-tabs-and-delivery-guarantees)), `identify`, `group`, `alias`, `trait`, flags, features, recommendations, lookalikes, preferences, messages |
+| Same as the page SDK | events, consent gating, remote config (kill switch, rules, redaction), the offline queue and its rules ([the queue](reference.md#the-queue-storage-tabs-and-delivery-guarantees)), `identify`, `group`, `alias`, `trait`, features, recommendations, lookalikes, preferences, messages |
 | Not included         | auto-capture, slots, the debug overlay, plugins that touch the DOM, `sendBeacon` and the pixel transport, a CMP read from a window global                                                                                                                                                     |
 | `consent`            | must be a gate. `staticGate(state)` holds the answers and has `set(next)`, which tells the SDK: mirror the page's choice into it                                                                                                                                                              |
 | `storage`            | required, a `Store` or `AsyncStore` ([custom storage](reference.md#custom-storage)); a worker has no `localStorage` and is stopped often                                                                                                                                                      |
@@ -37,7 +37,7 @@ self.addEventListener("message", (e) => {
 | Provenance           | `provenance.sdk` is `bivrotha-js`, with the SDK version, like the page SDK                                                                                                                                                                                                                    |
 
 The surface is `track`, `identify`, `alias`, `group`, `trait`, `getAnonymousId`, `setAnonymousId`,
-`reset`, `ready`, `consent`, `config`, `flag`, `flagValue`, `flags`, `features`, `recommend`,
+`reset`, `ready`, `consent`, `config`, `features`, `recommend`,
 `lookalike`, `lookalikeScore`, `profileDocument`, `preferences`, `messages`, `flush` and `destroy`.
 `createWorkerClient`, the smaller entry that predates it (`ALARM_NAME`, `onAlarm`), is still exported.
 
@@ -73,5 +73,5 @@ Manifest v3 recipe with `chrome.storage.local`, the alarm and the allowed origin
 
 ## Size
 
-The worker entry is one file with no lazy chunks (the features, flags and preferences modules are
+The worker entry is one file with no lazy chunks (the features and preferences modules are
 bundled), and is held to 35 KB gzip by `.size-limit.json`.

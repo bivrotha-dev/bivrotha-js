@@ -44,7 +44,6 @@ function load<T>(name: string): Promise<T> {
 }
 
 export const features = () => load<typeof import("./features/index")>("features");
-export const flags = () => load<typeof import("./flags/index")>("flags");
 export const slots = () => load<typeof import("./slots/index")>("slots");
 export const overlay = () => load<typeof import("./debug/overlay")>("overlay");
 export const integrations = () =>

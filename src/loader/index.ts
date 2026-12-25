@@ -37,7 +37,7 @@ export interface SnippetOptions {
   integrity: string;
   /**
    * `"full"` (default) loads `bivrotha.global.js`, everything in one file. `"core"` loads the small
-   * `bivrotha.core.global.js`, which fetches flags, features, slots and the debug overlay as separate
+   * `bivrotha.core.global.js`, which fetches features, slots and the debug overlay as separate
    * add-on files, with the SRI hashes it carries, on first use. Not with `channel`: the channel's
    * integrity map pins `bivrotha.global.js`.
    */

@@ -21,7 +21,7 @@
     "gzip": true
   },
   {
-    "name": "worker (service workers, with the DOM-less client, flags and reads)",
+    "name": "worker (service workers, with the DOM-less client and reads)",
     "path": "dist/worker.js",
     "limit": "35 KB",
     "gzip": true

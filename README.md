@@ -1,6 +1,6 @@
 # @bivrotha/sdk
 
-Browser SDK: consent-first event collection, flags, profile features and recommendations.
+Browser SDK: consent-first event collection, profile features and recommendations.
 Ships TypeScript declarations. Server rendering safe (every call is a no-op without `window`).
 
 ```
@@ -8,14 +8,13 @@ npm install @bivrotha/sdk
 ```
 
 ```ts
-import { init, track, identify, flag, recommend, lookalike } from "@bivrotha/sdk";
+import { init, track, identify, recommend, lookalike } from "@bivrotha/sdk";
 
 // consent: the window global of your CMP (has/onChange), a CMP adapter, or your own gate
 init({ propertyKey: "bvp_…", consent: "MyCmp" });
 track("signup", { plan: "pro" }); // held in memory until analytics consent is granted
 track("purchase", {}, { dedupeKey: "order:o-1" }); // one fact, one event whichever system reports it
 identify({ accountId: "u_123" }, { plan: "pro" });
-const variant = await flag("checkout"); // "control" without personalization consent
 const items = await recommend({ candidateIds: ["sku1", "sku2", "sku3"], limit: 2 });
 // visitors like this one (docs/lookalikes.md); sends the visitor token as X-Bivrotha-Visitor
 const like = await lookalike({ landingUrl: location.href }, { scope: "site" });
@@ -37,7 +36,7 @@ s.integrity="sha384-yINavoEMzgPrbtI2pZbQ+AAH7oQpQ3LmXQvO62U5Z/MG9M0MftuQsXU+PElk
 ```
 
 Smaller script tag: `loaderSnippet({ build: "core", ... })` loads `bivrotha.core.global.js` and fetches
-flags, features and slots as separate files only when used. Hosting the SDK yourself under a strict
+features and slots as separate files only when used. Hosting the SDK yourself under a strict
 CSP (one file, the whole `dist/` folder, or the script tag): see [docs/loader-and-csp.md](docs/loader-and-csp.md#self-hosting-under-a-strict-csp).
 
 Formats: ESM only, plus the IIFE script-tag files; source maps ship with every file. Aspect key types:
@@ -54,22 +53,11 @@ version, generate the snippet with `loaderSnippet()` from `@bivrotha/sdk/loader`
 | [docs/reference.md](docs/reference.md)                             | every export, every option, hooks, identity, typed events, multiple instances, SSR, offline queue         |
 | [docs/consent.md](docs/consent.md)                                 | the generic consent gate, CMP adapters and the held / released / discarded lifecycle                      |
 | [docs/autocapture-and-plugins.md](docs/autocapture-and-plugins.md) | what autocapture records, allow and deny lists, plugins (page views, errors, e-commerce, replay links)    |
-| [docs/remote-config.md](docs/remote-config.md)                     | per-property remote config, kill switch, live flags, `data-bv-slot` recommendation slots, release channel |
+| [docs/remote-config.md](docs/remote-config.md)                     | per-property remote config, kill switch, live profile, `data-bv-slot` recommendation slots, release channel |
 | [docs/loader-and-csp.md](docs/loader-and-csp.md)                   | loader snippet, SRI, size budget, Content-Security-Policy entries, `?bv_debug=1` overlay                  |
 | [docs/frameworks.md](docs/frameworks.md)                           | React (`@bivrotha/react`), Next.js (`@bivrotha/next`), Vue (`@bivrotha/vue`), Svelte (`@bivrotha/svelte`) |
 
 This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues [here](https://github.com/bivrotha-dev/bivrotha-js/issues/new?template=sdk.yml); changes land upstream and sync automatically.
-
-## Flags
-
-```js
-import { flag, flagValue } from "@bivrotha/sdk";
-await flag("checkout_v2", { fallback: "control" }); // variant key
-await flagValue("checkout_limits", { maxItems: 10 }, { traits: { plan: "pro" } }); // typed value
-```
-
-Fail-closed: without the `personalization` purpose both return the fallback and nothing is fetched.
-After `identify()`, assignment follows the account id, so it is the same on every device.
 
 ## Consent
 
@@ -82,7 +70,7 @@ on grant they are sent, on refusal they are discarded.
 - a CMP adapter from `@bivrotha/sdk/consent` (one per CMP, see [docs/consent.md](docs/consent.md));
 - your own gate: `{ status(purpose), subscribe(fn) }`.
 
-Purposes: `analytics` gates collection, `personalization` gates flags, features and recommendations.
+Purposes: `analytics` gates collection, `personalization` gates features and recommendations.
 
 ### One answer on every device
 
@@ -116,11 +104,10 @@ Scores and score history of the person are deleted and none are made until it is
 
 | Import                  | Use                                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------------ |
-| `@bivrotha/sdk`         | everything above (`init`, `track`, `identify`, `flag`, `features`, `recommend`, ...) |
+| `@bivrotha/sdk`         | everything above (`init`, `track`, `identify`, `features`, `recommend`, ...) |
 | `@bivrotha/sdk/core`    | the smallest client: collection and consent only                                     |
 | `@bivrotha/sdk/consent` | consent gate helpers and CMP adapters                                                |
 | `@bivrotha/sdk/testing` | `memoryEdge()` and `createTestInstance()` for unit tests (see docs/testing.md)       |
-| `@bivrotha/sdk/flags`   | flag evaluation without the rest of the SDK (server rendering)                       |
 | `@bivrotha/sdk/plugins` | page view, error, e-commerce and replay-link plugins                                 |
 | `@bivrotha/sdk/worker`  | extension service workers: no DOM, async storage, no auto-capture (about 5 KB)       |
 
@@ -143,7 +130,6 @@ hour. It never follows `endpoint`: set `region` and redeploy. Only `us` is live 
 - Nothing arrives: check consent first (the `?bv_debug=1` overlay shows it); events wait for
   `analytics`.
 - `403 origin_not_allowed`: the page's origin is not a domain of the property.
-- Flags always `control`: no `personalization` consent, or the flag is not live.
 - Still stuck: `bv.diagnostics()` shows the version, consent, queue, last send and last error with
   its request id (`copy(JSON.stringify(bv.diagnostics()))` for a support ticket); see
   [docs/reference.md](docs/reference.md#diagnostics). `await bv.flush({ wait: "delivered" })` returns
@@ -197,12 +183,6 @@ exported symbol has no release.
 | `FirstPartyHandoffOptions` | `appId` | 0.5.0 |
 | `FirstPartyHandoffOptions` | `fetch` | 0.5.0 |
 | `FirstPartyHandoffOptions` | `param` | 0.5.0 |
-| `FlagOptions` | `exposure` | 0.5.0 |
-| `FlagOptions` | `segments` | 0.3.0 |
-| `FlagOptions` | `traits` | 0.3.0 |
-| `FlagOptions` | `preferences` | 0.4.1 |
-| `FlagOptions` | `bucketId` | 0.4.1 |
-| `FlagOptions` | `groups` | 0.5.0 |
 | `FlushOptions` | `wait` | 0.5.0 |
 | `FlushOptions` | `timeoutMs` | 0.5.0 |
 | `FullOptions` | `groupToken` | 0.5.0 |
@@ -211,14 +191,8 @@ exported symbol has no release.
 | `FullOptions` | `proxy` | 0.2.0 |
 | `FullOptions` | `plugins` | 0.2.0 |
 | `FullOptions` | `pollMs` | 0.2.0 |
-| `FullOptions` | `stream` | 0.3.0 |
-| `FullOptions` | `flagsMaxAgeMs` | 0.5.0 |
 | `FullOptions` | `profilePatterns` | 0.2.0 |
 | `FullOptions` | `bootstrap` | 0.5.0 |
-| `FullOptions` | `segments` | 0.2.0 |
-| `FullOptions` | `predictedTraits` | 0.3.0 |
-| `FullOptions` | `subjectContext` | 0.4.1 |
-| `FullOptions` | `onFlagsChange` | 0.2.0 |
 | `FullOptions` | `onProfileChange` | 0.2.0 |
 | `FullOptions` | `slots` | 0.2.0 |
 | `FullOptions` | `debugOverlay` | 0.2.0 |
@@ -375,8 +349,6 @@ exported symbol has no release.
 | `RemoteConfig` | `slots` | 0.2.0 |
 | `RemoteConfig` | `maxAccountsPerDevice` | 0.3.0 |
 | `RemoteConfig` | `pollMs` | 0.2.0 |
-| `RemoteConfig` | `flagsStream` | 0.3.0 |
-| `RemoteConfig` | `flagsMaxAgeMs` | 0.5.0 |
 | `RemoteConfig` | `sdk` | 0.2.0 |
 | `RemoteConfig` | `sdkVersions` | 0.5.0 |
 | `RemoteConfig` | `rightsPortal` | 0.3.0 |
@@ -425,9 +397,6 @@ exported symbol has no release.
 | `WorkerInstanceOptions` | `consent` | 0.5.0 |
 | `WorkerInstanceOptions` | `storage` | 0.5.0 |
 | `WorkerInstanceOptions` | `queueStorage` | 0.5.0 |
-| `WorkerInstanceOptions` | `segments` | 0.5.0 |
-| `WorkerInstanceOptions` | `predictedTraits` | 0.5.0 |
-| `WorkerInstanceOptions` | `flagsMaxAgeMs` | 0.5.0 |
 | `WorkerOptions` | `key` | 0.4.1 |
 | `WorkerOptions` | `endpoint` | 0.4.1 |
 | `WorkerOptions` | `storage` | 0.4.1 |

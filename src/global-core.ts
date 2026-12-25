@@ -1,5 +1,5 @@
 // Small script-tag build (dist/bivrotha.core.global.js): the same `window.bv` as global.ts, without
-// the integrations adapters, and with lazy modules (features, flags, slots, debug overlay) loaded as
+// the integrations adapters, and with lazy modules (features, slots, debug overlay) loaded as
 // SRI-pinned add-on scripts on first use (lazy.global.ts, swapped in for ./lazy by the build).
 // `bv.load("integrations")` adds the deprecated consent and auth adapters on demand.
 import * as core from "./full";

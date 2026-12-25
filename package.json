@@ -1,7 +1,7 @@
 {
   "name": "@bivrotha/sdk",
   "version": "0.5.0",
-  "description": "Bivrotha browser SDK: consent-first event collection, flags, profile features and recommendations",
+  "description": "Bivrotha browser SDK: consent-first event collection, profile features and recommendations",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bivrotha-dev/bivrotha-js.git"
@@ -75,10 +75,6 @@
     "./integrations": {
       "types": "./dist/types/integrations/index.d.ts",
       "default": "./dist/integrations.js"
-    },
-    "./flags": {
-      "types": "./dist/types/flags/index.d.ts",
-      "default": "./dist/flags.js"
     },
     "./plugins": {
       "types": "./dist/types/plugins/index.d.ts",

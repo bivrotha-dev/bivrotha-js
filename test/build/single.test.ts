@@ -19,7 +19,7 @@ describe.skipIf(!built)("dist/full.single.js", () => {
 
   it("exports the full API", async () => {
     const m = await import(/* @vite-ignore */ pathToFileURL(`${dist}/full.single.js`).href);
-    for (const f of ["init", "track", "identify", "features", "flag"]) {
+    for (const f of ["init", "track", "identify", "features"]) {
       expect(typeof m[f], f).toBe("function");
     }
   });

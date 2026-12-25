@@ -7,7 +7,6 @@
 import type { ConsentGate, EventMap, WireEvent } from "../core/types";
 import {
   createInstance,
-  type Flag,
   type FullOptions,
   type InAppMessage,
   type Instance,
@@ -24,8 +23,6 @@ export interface MemoryEdge {
     body: unknown;
     headers: Record<string, string>;
   }[];
-  /** Serve these from GET /v1/flags. */
-  flags: Flag[];
   /** Serve this from GET /v1/profiles/{subject}/features: feature key to value, by subject. */
   profiles: Record<string, Record<string, unknown>>;
   /** Serve these items from POST /v1/recommend. */
@@ -63,7 +60,6 @@ export function memoryEdge(): MemoryEdge {
   const edge: MemoryEdge = {
     events: [],
     requests: [],
-    flags: [],
     profiles: {},
     recommendations: [],
     messages: [],
@@ -123,7 +119,6 @@ export function memoryEdge(): MemoryEdge {
       );
     }
     if (p === "/v1/sdk-config") return json({});
-    if (p === "/v1/flags") return json({ flags: edge.flags });
     if (method === "POST" && p === "/v1/recommend")
       return json({ recId: "mem-rec", strategy: "memory", items: edge.recommendations });
     let m = p.match(/^\/v1\/profiles\/([^/]+)\/features$/);

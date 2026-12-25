@@ -3,13 +3,11 @@
 //   import { createBivrothaVue } from "@bivrotha/sdk/vue";
 //   export const bv = createBivrothaVue(vue);
 //   app.use(bv.plugin, { propertyKey: "bvp_…", consent: cmpGate("MyCmp") });
-//   const variant = bv.useFlag("checkout");          // Ref<string>
+//   const profile = bv.useProfile();                 // Ref<FeatureMap>
 
-import type { FlagOptions } from "../flags/index";
 import {
   createInstance,
   type FeatureMap,
-  type FlagKey,
   type FullOptions,
   type InAppMessage,
   type Instance,
@@ -22,9 +20,6 @@ import {
 } from "../full";
 import {
   consentStore,
-  flagResultStore,
-  flagStore,
-  flagValueStore,
   lookalikeScoreStore,
   lookalikeStore,
   messagesStore,
@@ -88,18 +83,7 @@ export function createBivrothaVue(vue: VueLike) {
       },
     },
     useBivrotha: use,
-    useFlag: (key: FlagKey, fallback = "control") =>
-      toRef(flagStore(use(), key, fallback), fallback),
     useProfile: (patterns?: string[]) => toRef(profileStore(use(), patterns), {}),
-    /** Flag variant as `Ref<{ data, status, error }>`. */
-    useFlagResult: (key: FlagKey, fallback = "control") =>
-      toResult(flagResultStore(use(), key, fallback), fallback),
-    /** Typed flag value (boolean, number, string or JSON); `fallback` until known and without consent. */
-    useFlagValue: <T>(key: string, fallback: T, o?: FlagOptions) =>
-      toRef(dataOf(flagValueStore<T>(use(), key, fallback, o)), fallback),
-    /** The same as `{ data, status, error }`; `data` is `fallback` until `status` is `ready`. */
-    useFlagValueResult: <T>(key: string, fallback: T, o?: FlagOptions) =>
-      toResult(flagValueStore<T>(use(), key, fallback, o), fallback),
     useProfileResult: (patterns?: string[]) =>
       toResult(profileResultStore(use(), patterns), {} as FeatureMap),
     useRecommendationsResult: (o: RecommendOpts) =>

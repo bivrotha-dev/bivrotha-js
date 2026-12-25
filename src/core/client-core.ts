@@ -48,12 +48,8 @@ import { uuidv7 } from "./uuid";
 /** What the client's own code and the extras (`./client-ext`) read and write; one place, no copies. */
 export interface State {
   anon: string;
-  /** The first anonymous id this browser saw (`bv_fid`, AJ-68); only held while consent is granted. */
-  fid: string | undefined;
   accountId: string | undefined;
   groupId: string | undefined;
-  /** The ids `group()` set, by kind (default `account`); cleared by reset(). */
-  groupsByKind: Record<string, string>;
   role: string | undefined;
   session: { id: string; at: number };
   /** utm_* of the landing URL, kept for the session (EV-21); cleared when the session rolls. */
@@ -142,10 +138,8 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
   };
   const v: State = {
     anon: ctx.v.anon,
-    fid: undefined,
     accountId: undefined,
     groupId: undefined,
-    groupsByKind: {},
     role: opts.role,
     session: { id: uuidv7(), at: 0 },
     campaign: undefined,
@@ -190,7 +184,7 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
   const hydrate = custom
     ? cached(
         opts.storage as Store | AsyncStore,
-        ["aid", "sid", "acc", "fid", "cfg", "flg"].map((k) => `${ns}${k}`),
+        ["aid", "sid", "acc", "cfg"].map((k) => `${ns}${k}`),
         storageFail,
       )
     : undefined;
@@ -663,8 +657,6 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
     alias: (previousId, s) => at(s, () => enqueue("alias", { previousId })),
     group: (id, traits = {}, o, s) => {
       v.groupId = id;
-      const kind = typeof traits.kind === "string" && traits.kind ? traits.kind : "account";
-      v.groupsByKind = { ...v.groupsByKind, [kind]: id };
       at(s, () => enqueue("group", { ...traits, groupId: id }, o));
     },
     trait: (t, s) => at(s, () => enqueue("trait", t)),
@@ -701,12 +693,6 @@ export function createCore(opts: InitOptions, ctx: CoreCtx): Core {
       groupContext = ctx ? { ...ctx } : {};
     },
     reset: () => when(() => need(h.reset)),
-    flagCache: {
-      get: () => (v.wasGranted ? cfgStore.get(`${ns}flg`) : null),
-      set: (val) => {
-        if (v.wasGranted) cfgStore.set(`${ns}flg`, val);
-      },
-    },
     featuresCtx: () => need(h.fctx),
     destroy() {
       s.destroyed = true;

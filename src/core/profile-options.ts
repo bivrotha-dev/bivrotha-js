@@ -8,7 +8,6 @@ export type ProfileSection =
   | "interests"
   | "segments"
   | "predictions"
-  | "flags"
   | "consent"
   | "activity"
   | "identities"
@@ -165,7 +164,6 @@ const SECTIONS: readonly string[] = [
   "interests",
   "segments",
   "predictions",
-  "flags",
   "consent",
   "activity",
   "identities",

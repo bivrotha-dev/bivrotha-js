@@ -1,7 +1,7 @@
 // No-op build for server rendering and non-browser runtimes (WEB-7). package.json points the
 // `node`, `react-server`, `worker` and `deno` conditions of "." and "./full" here, so SSR imports
-// the same API without the browser SDK: every call is inert and promises resolve to empty values
-// (flags to their fallback). Pure helpers (consent adapters, money, uuidv7, plugin factories) are
+// the same API without the browser SDK: every call is inert and promises resolve to empty values.
+// Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
 import { noopClient } from "./core/client-base";
 import { type RecResponse, withResponse } from "./core/recs";
@@ -81,7 +81,6 @@ export { TOUCH_ID_MAX, type TouchInput, touchAttrs } from "./core/touch";
 export type * from "./core/types";
 export { uuidv7 } from "./core/uuid";
 export { duration, type Quantity, quantity } from "./core/values";
-export type { Flag, FlagOptions, FlagsDocument } from "./flags/index";
 export type {
   FeatureMap,
   FullOptions,
@@ -177,9 +176,8 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     flush: c.flush,
     diagnostics: () => ({
       ...c.diagnostics(),
-      modules: { features: false, flags: false, slots: false, overlay: false },
+      modules: { features: false, slots: false, overlay: false },
       plugins: [],
-      stream: false,
       pollMs: 0,
     }),
     reset: nop,
@@ -233,16 +231,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     },
     recommendations: { dismiss: nop },
     suggestions: { shown: nop, accepted: nop, edited: nop, rejected: nop, converted: nop },
-    flag: (async (_k: string, o?: { fallback?: string }) =>
-      o?.fallback ?? "control") as Instance<E>["flag"],
-    flagValue: (async (_k: string, fallback: unknown) => fallback) as Instance<E>["flagValue"],
-    exposed: async () => false,
-    flagSync: ((_k: string, o?: { fallback?: string }) =>
-      o?.fallback ?? "control") as Instance<E>["flagSync"],
-    flagValueSync: ((_k: string, fallback: unknown) => fallback) as Instance<E>["flagValueSync"],
-    flagsReady: () => false,
     featuresSync: () => ({}),
-    flags: async () => ({}),
     use: nop,
     on: () => nop,
     fillSlots: async () => {},
@@ -291,12 +280,6 @@ export const recommendPages = (
 export const lookalike = (context?: unknown, o?: unknown) =>
   main.lookalike(context as never, o as never);
 export const lookalikeScore = (seed: string, o?: unknown) => main.lookalikeScore(seed, o as never);
-export const flag: Instance["flag"] = (key, o) => main.flag(key, o);
-export const flagValue: Instance["flagValue"] = main.flagValue;
-export const exposed: Instance["exposed"] = (key, o) => main.exposed(key, o);
-export const flagSync: Instance["flagSync"] = (key, o) => main.flagSync(key, o);
-export const flagValueSync: Instance["flagValueSync"] = main.flagValueSync;
-export const flagsReady = () => main.flagsReady();
 export const featuresSync = (_patterns: string[]) => ({});
 export const profile = (_o?: {
   include?: string[];

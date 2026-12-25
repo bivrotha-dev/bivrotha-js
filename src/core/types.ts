@@ -45,14 +45,14 @@ export type EventMap = Record<string, Attrs>;
 export type AnyEvents = Record<string, Attrs>;
 
 /**
- * The one place an app declares its tracking plan and flags. Empty here; a generated file merges
- * into it (`bivrotha generate --live --format ts-augment`, `bivrotha generate flags`):
+ * The one place an app declares its tracking plan. Empty here; a generated file merges
+ * into it (`bivrotha generate --live --format ts-augment`):
  *
  *     declare module "@bivrotha/sdk" {
- *       interface Register { events: Events; flags: Flags }
+ *       interface Register { events: Events }
  *     }
  *
- * After that `track`, `useTrack`, plugins, `flag` and `flagValue` are typed with no type parameter.
+ * After that `track`, `useTrack` and plugins are typed with no type parameter.
  */
 // biome-ignore lint/suspicious/noEmptyInterface: filled by declaration merging in the app
 export interface Register {}
@@ -67,26 +67,6 @@ export type RegisteredEvents = Register extends { events: infer E extends EventM
 export type RegisteredTraits = Register extends { traits: infer T extends object }
   ? T & { [operator: `$${string}`]: unknown }
   : Attrs;
-
-/** What a flag resolves to: its variant keys and the type of its value. */
-export interface FlagShape {
-  variant: string;
-  value: unknown;
-}
-/** The flags of `Register`, or any key when the app declares none. */
-export type RegisteredFlags = Register extends { flags: infer F } ? F : Record<string, FlagShape>;
-/** A flag key: the keys of `Register["flags"]`, or any string. */
-export type FlagKey = keyof RegisteredFlags & string;
-/** Flag keys the app declared; `never` without `Register["flags"]`. */
-export type DeclaredFlagKey = Register extends { flags: infer F } ? keyof F & string : never;
-/** Any key while the app declares no flags; `never` once it does, so every key is checked. */
-export type UndeclaredFlagKey = Register extends { flags: unknown } ? never : string;
-type Variant<F> = F extends { variant: infer V extends string } ? V : string;
-type Value<F> = F extends { value: infer V } ? V : unknown;
-/** The variant keys of flag `K`. */
-export type FlagVariant<K extends FlagKey> = Variant<RegisteredFlags[K]>;
-/** The value type of flag `K`. */
-export type FlagValue<K extends FlagKey> = Value<RegisteredFlags[K]>;
 
 /**
  * The aggregates an event can be kept out of (MK-104): popularity (trending, popular,
@@ -278,7 +258,7 @@ export interface RetryPolicy {
 /** What `onError` receives. */
 export interface SdkError {
   /**
-   * send | config | flags | features | recommend | plugin | hook | wrong_region | endpoint | csp |
+   * send | config | features | recommend | plugin | hook | wrong_region | endpoint | csp |
    * storage | queue_overflow.
    * `storage`: a custom `storage` or `queueStorage` threw or rejected (quota, a closed database).
    * `queue_overflow`: the queue was full and dropped its oldest events; `events` is how many, reported
@@ -443,7 +423,7 @@ export interface WrongRegion {
 
 /** One request the client is about to make; the same names in @bivrotha/node and @bivrotha/react-native. */
 export interface RequestInfo {
-  /** batch | revoke | config | flags | features | recommend | lookalike | lookalikeScore | profile | preferences | messages */
+  /** batch | revoke | config | features | recommend | lookalike | lookalikeScore | profile | preferences | messages */
   op: string;
   method: string;
   /** The URL as sent (a `rid` query parameter included when the id travels there). */
@@ -652,7 +632,7 @@ export interface InitOptions {
   recordConsent?: boolean;
   /**
    * Turns the SDK off: no storage, no network, no listeners, no overlay. Every call is a no-op,
-   * reads return their fallbacks (`flag` the fallback, `features` `{}`, `recommend` no items) and
+   * reads return their fallbacks (`features` `{}`, `recommend` no items) and
    * `flush()` resolves with `reason: "disabled"`. For Storybook, previews and tests that must stay quiet.
    * @since 0.5.0
    */
@@ -672,8 +652,7 @@ export interface InitOptions {
   /**
    * The fetch every request goes through (a test double, an instrumented fetch, a service-worker
    * bridge). When set nothing bypasses it: the beacon transport and the page-hide and revoke
-   * beacons become `keepalive` fetches, the `image` transport throws at init, and the flag stream
-   * is not opened (flags poll instead). Default: the global `fetch`.
+   * beacons become `keepalive` fetches and the `image` transport throws at init. Default: the global `fetch`.
    */
   fetch?: typeof fetch;
   /** Called before each request. Without `fetch`, a sendBeacon or pixel send also calls it (and never `onResponse`). */
@@ -850,12 +829,8 @@ export interface RemoteConfig {
   slots?: Record<string, SlotConfig>;
   /** Overrides the `maxAccountsPerDevice` option (ID-4). */
   maxAccountsPerDevice?: number;
-  /** Live flags/profile poll interval in ms (0 = off). */
+  /** Live profile poll interval in ms (0 = off). */
   pollMs?: number;
-  /** Live flags over Server-Sent Events (overrides the `stream` option). */
-  flagsStream?: boolean;
-  /** How old the flag document may get before the next evaluation revalidates it (overrides the `flagsMaxAgeMs` option). */
-  flagsMaxAgeMs?: number;
   /** Release channel for the loader snippet (WEB-18). */
   sdk?: SdkChannel;
   /**
@@ -926,7 +901,7 @@ export interface SlotConfig {
   limit?: number;
   /** Candidate item ids; if absent, ids are read from the slot's `data-bv-candidates`. */
   candidates?: string[];
-  /** Server-side slot (catalog, strategy, filters, rules, experiment). Default: the slot name
+  /** Server-side slot (catalog, strategy, filters, rules). Default: the slot name
    * when neither candidates nor strategy are set. Markup: `data-bv-server-slot`. */
   slot?: string;
   /** Recommendation strategy (for_you, trending, similar…). Markup: `data-bv-strategy`. */

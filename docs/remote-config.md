@@ -1,11 +1,11 @@
-# Remote config, kill switch, live flags, slots and release channel
+# Remote config, kill switch, live profile, slots and release channel
 
 Everything here changes at runtime, with no deploy of your site.
 
 ## The document
 
 One JSON document per property. The edge serves it publicly at `GET /v1/sdk-config?k=<public key>`
-(origin-checked like `/v1/flags`, `ETag`, `Cache-Control: max-age=30`). The SDK fetches it **after analytics
+(origin-checked, `ETag`, `Cache-Control: max-age=30`). The SDK fetches it **after analytics
 consent**, applies the last cached copy first, and re-checks every 60 s while the page is visible, so a
 change reaches open pages within about a minute.
 
@@ -61,9 +61,7 @@ PUT /api/v1/sdk-config?orgId=…&propertyId=…      (permission property.manage
 | `plugins`                    | which registered plugins run                                                                                                                                                                                                                        |
 | `purposes`                   | event glob to the purpose it needs (default analytics)                                                                                                                                                                                              |
 | `slots`                      | recommendation and message slots, below                                                                                                                                                                                                             |
-| `pollMs`                     | live flags and profile interval                                                                                                                                                                                                                     |
-| `flagsMaxAgeMs`              | a flag document older than this many ms (default 30000, at least 5000, 0 = never) is revalidated (ETag) on the next evaluation or when the tab becomes visible                                                                                      |
-| `flagsStream`                | live flags over Server-Sent Events (overrides the `stream` option)                                                                                                                                                                                  |
+| `pollMs`                     | live profile interval                                                                                                                                                                                                                     |
 | `maxAccountsPerDevice`       | shared-device cap (overrides the option; 0 = off)                                                                                                                                                                                                   |
 | `sdkVersions`                | version guidance per SDK name, [below](#version-guidance)                                                                                                                                                                                           |
 | `sdk`                        | release channel for the loader, below                                                                                                                                                                                                               |
@@ -115,17 +113,11 @@ if (client.sdkStatus().status === "below_min_supported") showUpdateBanner();
 Which versions are in the field, and how many events each sends, is in the dashboard (Data studio,
 Data health, "SDK versions (last 24 h)"), at `GET /api/v1/sdk-versions` and in `bivrotha doctor`.
 
-## Live flags and profile
+## Live profile
 
-With `pollMs` (option or remote), the SDK revalidates the flag document (ETag) and the watched profile
-features on that interval, and also right after consent changes. `onFlagsChange`, `onProfileChange`,
-`instance.on("flags" | "profile", fn)` and the React / Vue / Svelte bindings fire only on a real change.
-
-With `stream: true` (option) or `flagsStream: true` (remote), flags arrive over Server-Sent Events
-(`GET /v1/flags/stream`) within seconds of a change, instead of on the next poll. The stream is open
-only while something listens for flag changes and personalization is granted, and closes when the last
-listener goes. The browser reconnects on its own, resuming from the last document's ETag. Profile
-changes still follow `pollMs`; browsers without `EventSource` fall back to polling.
+With `pollMs` (option or remote), the SDK re-reads the watched profile features on that interval, and
+also right after consent changes. `onProfileChange`, `instance.on("profile", fn)` and the React / Vue /
+Svelte bindings fire only on a real change.
 
 ## Recommendation slots
 

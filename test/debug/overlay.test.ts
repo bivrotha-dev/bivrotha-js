@@ -24,7 +24,6 @@ describe("debug overlay", () => {
       consent: () => ({}),
       config: () => ({}),
       getAnonymousId: () => "a",
-      flags: async () => ({}),
       profile: async () => ({}),
       test: true,
     });
@@ -48,7 +47,6 @@ describe("debug overlay", () => {
       consent: () => ({}),
       config: () => ({}),
       getAnonymousId: () => "a",
-      flags: async () => ({}),
       profile: async () => ({}),
     });
     const root = document.querySelector("[data-bv-debug]")?.shadowRoot;
@@ -60,7 +58,7 @@ describe("debug overlay", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows events, consent and flags as text, and closes", async () => {
+  it("shows events and consent as text, and closes", async () => {
     let push: (e: WireEvent[]) => void = () => {};
     const close = mountOverlay({
       onSent: (fn) => {
@@ -70,7 +68,6 @@ describe("debug overlay", () => {
       consent: () => ({ analytics: "granted" }),
       config: () => ({ enabled: true }),
       getAnonymousId: () => "aid-1",
-      flags: async () => ({ checkout: "b" }),
       profile: async () => ({}),
     });
     push([
@@ -91,7 +88,6 @@ describe("debug overlay", () => {
     expect(root?.querySelector("b")).toBeNull(); // attribute HTML is text, not markup
     expect(root?.getElementById("a")?.textContent).toBe("aid-1");
     await new Promise((r) => setTimeout(r, 0));
-    expect(root?.getElementById("f")?.textContent).toContain("checkout");
     close();
     expect(document.querySelector("[data-bv-debug]")).toBeNull();
   });
@@ -111,7 +107,6 @@ describe("debug overlay", () => {
       consent: () => ({}),
       config: () => ({}),
       getAnonymousId: () => "a",
-      flags: async () => ({}),
       profile: async () => ({}),
       traceUrl: () => "https://app.example/developers/debugger",
     });

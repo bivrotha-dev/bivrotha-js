@@ -8,7 +8,7 @@ import { createInstance } from "../../src/full";
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   localStorage.clear();
-  fetchMock = vi.fn(async () => new Response(JSON.stringify({ flags: [] })));
+  fetchMock = vi.fn(async () => new Response("{}"));
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -61,15 +61,10 @@ describe("Instance as a BivrothaClient", () => {
     });
   }
 
-  it("nothing is sent before setConsent, the flag is the fallback and the rule set is fetched without a subject (AJ-67)", async () => {
+  it("nothing is sent before setConsent", () => {
     const i = createInstance({ propertyKey: "pk", remoteConfig: false });
     expect(i.consentState().analytics).toBe("unknown");
-    expect(await i.flag("checkout_v2", { fallback: "control" })).toBe("control");
-    // AJ-67: a flag marked necessary needs no consent, so the rule set (configuration, no person in
-    // it) is read; nothing else goes out and no subject rides on the request
-    const calls = fetchMock.mock.calls.map((c) => String(c[0]));
-    expect(calls.filter((u) => !u.includes("/v1/flags?"))).toHaveLength(0);
-    expect(calls.filter((u) => u.includes("subject="))).toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
     i.destroy();
   });
 
@@ -77,8 +72,7 @@ describe("Instance as a BivrothaClient", () => {
     const i = createInstance({ propertyKey: "pk", remoteConfig: false });
     const seen: string[] = [];
     i.on("consent", (s) => seen.push(s.personalization));
-    const v = await exerciseClient(i);
-    expect(typeof v).toBe("string");
+    await exerciseClient(i);
     expect(seen).toContain("granted");
     i.destroy();
   });

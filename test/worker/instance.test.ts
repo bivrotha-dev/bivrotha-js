@@ -18,14 +18,13 @@ const mem = (m = new Map<string, string>()): AsyncStore & { m: Map<string, strin
 // biome-ignore lint/suspicious/noExplicitAny: wire fields are read by name
 type Ev = Record<string, any>;
 type Wire = { events: Ev[]; defaults?: Ev };
-/** A recording edge: batches answer 202 while `up`, the flag document is `flags`. */
-function edge(flags: object[] = []) {
+/** A recording edge: batches answer 202 while `up`. */
+function edge() {
   const state = { up: true, requests: [] as string[], batches: [] as Wire[] };
   const f = (async (u: unknown, init: RequestInit = {}) => {
     const url = String(u);
     state.requests.push(url);
     if (url.includes("/v1/sdk-config")) return new Response("{}");
-    if (url.includes("/v1/flags")) return new Response(JSON.stringify({ flags }));
     if (!state.up) throw new Error("offline");
     state.batches.push(JSON.parse(String(init.body)) as Wire);
     return new Response(JSON.stringify({ events: [] }), { status: 202 });
@@ -121,25 +120,6 @@ describe("createWorkerInstance", () => {
     await bv.flush();
     expect(e.events().map((x) => x.eventName)).toEqual(["before"]);
     expect(storage.m.has("bvr_aid")).toBe(true);
-    bv.destroy();
-  });
-
-  it("flag() evaluates from the fetched document", async () => {
-    const e = edge([
-      {
-        key: "hero",
-        enabled: true,
-        default_variant: "off",
-        variants: [{ key: "on", weight: 100 }],
-      },
-    ]);
-    const bv = createWorkerInstance(
-      opts(e, { consent: staticGate({ analytics: "granted", personalization: "granted" }) }),
-    );
-    await bv.ready();
-    expect(await bv.flag("hero")).toBe("on");
-    expect(await bv.flag("unknown-flag", { fallback: "control" })).toBe("control");
-    expect(e.state.requests.some((u) => u.includes("/v1/flags"))).toBe(true);
     bv.destroy();
   });
 
