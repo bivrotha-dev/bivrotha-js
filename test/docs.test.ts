@@ -24,7 +24,9 @@ describe("docs/loader-and-csp.md", () => {
       "",
     );
     expect(text).not.toContain("import(");
-    expect(text).not.toContain('createElement("script")');
+    // one injection: startSuite loads the scripts the page passes it, and only when called
+    expect(text.split('createElement("script")')).toHaveLength(2);
+    expect(page).toContain("its only script injection is `bv.startSuite`");
     const urls = new Set(text.match(/https?:\/\/[\w./-]+/g));
     // network hosts: the default edge and the `region` option's regional edges (the page lists "a
     // regional edge host" under connect-src); the two bivrotha.com/docs links are message text

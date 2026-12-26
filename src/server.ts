@@ -16,7 +16,7 @@ import type {
   RemoteConfig,
   TrackFn,
 } from "./core/types";
-import { emptyContext } from "./features/context";
+import { contextProperties, emptyContext } from "./features/context";
 // type-only: erased from the bundle, so the browser code never loads
 import type {
   FeatureMap,
@@ -284,6 +284,8 @@ export const profile = (_o?: {
   explainLocale?: string;
 }) => none();
 export const nextQuestions = (_o?: unknown) => none();
+export const context = (_o?: { timeoutMs?: number }) => Promise.resolve(emptyContext("no_consent"));
+export { contextProperties };
 export const preferences = main.preferences;
 export const notInterested = (_ids: string | string[]) => none();
 export const hideBrand = (_brands: string | string[]) => none();

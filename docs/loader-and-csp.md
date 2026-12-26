@@ -137,8 +137,9 @@ old one.
 ## Content-Security-Policy
 
 The script-tag build is one file and loads nothing else: `bivrotha.global.js` is a single IIFE with
-the lazy modules (features, slots, the debug overlay) inlined, it contains no `import()` and
-no script injection, and the only URL in it is the default edge host. The `chunks/` files in `dist`
+the lazy modules (features, slots, the debug overlay) inlined, it contains no `import()`, and
+its only script injection is `bv.startSuite`, which loads the scripts your page names and runs only
+when the page calls it. The only URL in it is the default edge host. The `chunks/` files in `dist`
 belong to the npm (ESM) build and are loaded by your bundler, never from the CDN by the script tag.
 The only code that adds a script to the page is the inline loader snippet (and, in
 `bivrotha.core.global.js`, the add-on loader described above).
