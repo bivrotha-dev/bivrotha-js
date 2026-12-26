@@ -8,3 +8,4 @@ export {
   cookiemonGate,
   NETWORK_SCOPE_CATEGORIES,
 } from "./cookie-munch";
+export { bindLucida, type LucidaClient, lucidaOptions } from "./lucida";

@@ -3,6 +3,7 @@
 // the same API without the browser SDK: every call is inert and promises resolve to empty values.
 // Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
+import { emptyContext } from "./features/context";
 import { noopClient } from "./core/client-base";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { RefundInput } from "./core/refund";
@@ -201,6 +202,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
     lookalike: async () => ({ status: "insufficient_support" }),
     lookalikeScore: async () => ({ status: "insufficient_support" }),
     profileDocument: none,
+    context: async () => emptyContext("no_consent"),
     nextQuestions: none,
     wearers: { list: async () => [], set: none, remove: none },
     searches: { list: async () => [], save: none, remove: none },

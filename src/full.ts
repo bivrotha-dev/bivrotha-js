@@ -56,6 +56,7 @@ import type {
   TrackOptions,
 } from "./core/types";
 import { overlayRequested } from "./debug/index";
+import { contextProperties, emptyContext, type TargetingContext } from "./features/context";
 import type {
   FeatureMap,
   FollowKind,
@@ -422,6 +423,11 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
   ): Promise<LookalikeScoreResponse>;
   /** The visitor's profile document; null without personalization consent. */
   profileDocument(o?: ProfileDocumentOptions): Promise<Profile | null>;
+  /**
+   * The targeting input for another product's flags: consent, audiences, traits, interests,
+   * experiments and lookalike. Empty without personalization consent.
+   */
+  context(o?: { timeoutMs?: number }): Promise<TargetingContext>;
   /** The questions worth asking the visitor next, by what the answer adds (PF-119); null without personalization consent. */
   nextQuestions(o?: NextQuestionsOptions): Promise<NextQuestions | null>;
   /** The visitor's wearers: named sub-profiles with their own sizes (PF-20). */
@@ -871,6 +877,10 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       browser
         ? lazyFeatures().then((f) => f.lookalikeScore(seed, o))
         : Promise.resolve<LookalikeScoreResponse>({ status: "insufficient_support" }),
+    context: (o) =>
+      browser
+        ? lazyFeatures().then((f) => f.context(o))
+        : Promise.resolve(emptyContext("no_consent")),
     profileDocument: (o) =>
       browser ? lazyFeatures().then((f) => f.profile(o)) : Promise.resolve(null),
     nextQuestions: (o) =>
@@ -1083,6 +1093,9 @@ export const lookalike = (context?: LookalikeContext, o?: LookalikeOpts) =>
   need().lookalike(context, o);
 export const lookalikeScore = (seed: string, o?: Parameters<Instance["lookalikeScore"]>[1]) =>
   need().lookalikeScore(seed, o);
+/** The targeting input for another product's flags (C4.1); empty without personalization consent. */
+export const context = (o?: { timeoutMs?: number }) => need().context(o);
+export { contextProperties, type TargetingContext };
 /** The current visitor's profile document; null without personalization consent. */
 export const profile = (o?: ProfileDocumentOptions) => need().profileDocument(o);
 /** The questions worth asking the current visitor next, ranked by what the answer adds (PF-119). */

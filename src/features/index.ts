@@ -16,6 +16,7 @@ import {
 import { withResponse } from "../core/recs";
 import { ROUTES } from "../core/routes.gen";
 import { globMatch } from "../core/rules";
+import { emptyContext, type TargetingContext } from "./context";
 import { deadline, hiddenMeta, type ReadMeta, readMeta, type ServerTiming } from "./deadline";
 
 export type { ReadMeta, ServerTiming } from "./deadline";
@@ -1427,6 +1428,31 @@ export function createFeatures(ctx: FeaturesCtx) {
   }
 
   /**
+   * The targeting input of the current visitor (C4.1), for another product's flag evaluation. Without
+   * personalization consent it is empty and no request is made. It never throws: flags must still
+   * evaluate (to their defaults) when this cannot be read.
+   */
+  async function context(o: { timeoutMs?: number } = {}): Promise<TargetingContext> {
+    const subject = allowed();
+    if (!subject) return emptyContext("no_consent");
+    try {
+      const res = await send(
+        "profile",
+        `${base}/v1/profiles/${encodeURIComponent(subject)}/targeting?k=${key}`,
+        { signal: AbortSignal.timeout(o.timeoutMs ?? 500) },
+      );
+      if (!res.ok) {
+        ctx.reportError("profile", new Error(`targeting read answered ${res.status}`));
+        return emptyContext("unavailable");
+      }
+      return (await res.json()) as TargetingContext;
+    } catch (e) {
+      ctx.reportError("profile", e);
+      return emptyContext("unavailable");
+    }
+  }
+
+  /**
    * The current visitor's profile document (browser view: only purposes they granted, never
    * identifiers). Null without personalization consent or before an anonymous id exists.
    */
@@ -1657,6 +1683,7 @@ export function createFeatures(ctx: FeaturesCtx) {
     lookalike,
     lookalikeScore,
     profile,
+    context,
     nextQuestions,
     preferences,
     messages,
