@@ -77,6 +77,7 @@ const optIn = {
   helpers: "src/helpers/index.ts",
   vueComponents: "src/vue/components.ts",
   svelteActions: "src/svelte/actions.ts",
+  "preference-page": "src/preference-page.ts",
 };
 await build({ ...common, entryPoints: optIn, outdir: "dist", format: "esm", splitting: false });
 await build({
