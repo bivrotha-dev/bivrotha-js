@@ -173,38 +173,6 @@ describe("preferences", () => {
   });
 });
 
-describe("in-app messages", () => {
-  const msg = { id: "m1", journeyId: "j", step: "s", template: "welcome", createdAt: "t" };
-  it("lists unread messages and marks them read", async () => {
-    const f = vi.fn(async (u: string, _i?: RequestInit) =>
-      String(u).includes("/read")
-        ? new Response(JSON.stringify({ read: 1 }))
-        : new Response(JSON.stringify({ messages: [msg] })),
-    );
-    vi.stubGlobal("fetch", f);
-    const api = createFeatures({
-      failed,
-      endpoint: "https://e/",
-      propertyKey: "pk",
-      gate: { status: () => "denied" },
-      subject: () => "a1",
-    });
-    expect(await api.messages.list({ limit: 5 })).toEqual([msg]);
-    const url = new URL(String(f.mock.calls[0]?.[0]));
-    expect(url.pathname).toBe("/v1/profiles/a1/messages");
-    expect(url.searchParams.get("limit")).toBe("5");
-    expect(await api.messages.markRead(["m1"])).toBe(1);
-    expect(f.mock.calls[1]?.[1]?.method).toBe("POST");
-    expect(JSON.parse(String(f.mock.calls[1]?.[1]?.body))).toEqual({ ids: ["m1"] });
-  });
-  it("needs an anonymous id and makes no call for nothing to mark", async () => {
-    const { f, api } = mk("granted", null);
-    expect(await api.messages.list()).toEqual([]);
-    expect(await api.messages.markRead(["m1"])).toBe(0);
-    expect(f).not.toHaveBeenCalled();
-  });
-});
-
 describe("visitor token", () => {
   it("sends the server-minted token on profile and preference calls", async () => {
     const f = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));

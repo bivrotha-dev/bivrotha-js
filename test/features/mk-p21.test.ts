@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import whole from "../../../conformance.d/mk-p21.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import { failed } from "../../src/core/errors";
 import { createFeatures } from "../../src/features/index";
@@ -8,24 +7,6 @@ import { expandBatch } from "../core/wire";
 afterEach(() => vi.unstubAllGlobals());
 
 type Case = { name: string; answer: unknown; returns: unknown[] };
-const cases = (whole as unknown as { inAppRecommendations: { cases: Case[] } }).inAppRecommendations
-  .cases;
-
-describe("in-app recommendations (MK-88, conformance inAppRecommendations)", () => {
-  for (const c of cases)
-    it(c.name, async () => {
-      vi.stubGlobal("fetch", async () => new Response(JSON.stringify(c.answer)));
-      const api = createFeatures({
-        failed,
-        endpoint: "https://e/",
-        propertyKey: "pk",
-        gate: { status: () => "granted" },
-        subject: () => "a1",
-      });
-      const got = await api.messages.list();
-      expect(got.map((m) => m.recommendations ?? null)).toEqual(c.returns);
-    });
-});
 
 describe("context.timezone (MK-27, conformance contextTimezone)", () => {
   it("a tracked event carries the device time zone", async () => {

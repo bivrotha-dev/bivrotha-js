@@ -58,7 +58,6 @@ function fakeEdge(extra: (path: string) => Response | undefined = () => undefine
     const own = extra(path);
     let res: Response;
     if (own) res = own;
-    else if (path.endsWith("/messages")) res = new Response(JSON.stringify({ messages: [] }));
     else if (path.endsWith("/features")) res = new Response(JSON.stringify({ features: [] }));
     else if (path === "/v1/recommend") res = new Response(JSON.stringify({ items: [] }));
     else if (path === "/v1/batch") res = new Response("{}", { status: 202 });
@@ -91,7 +90,6 @@ describe("fetch, onRequest and onResponse (DX-18)", () => {
     await inst.lookalike({});
     await inst.lookalikeScore("seed");
     await inst.preferences.get();
-    await inst.messages.list();
     g.set("denied"); // the revoke notice
     await new Promise((r) => setTimeout(r, 0));
     inst.destroy();
@@ -107,7 +105,6 @@ describe("fetch, onRequest and onResponse (DX-18)", () => {
       "lookalike",
       "lookalikeScore",
       "preferences",
-      "messages",
       "revoke",
     ])
       expect(ops, op).toContain(op);

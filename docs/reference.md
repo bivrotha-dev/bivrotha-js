@@ -49,7 +49,6 @@ Call `init(options)` once; the bare functions act on that instance. Calling one 
 | `ready()`                                                                                  | resolves once the remote config loaded (or after 3 s)                                                                                                                                                                                                                                                      |
 | `features(patterns)`                                                                       | profile features whose key matches a glob (`["affinity:*", "intent"]`; `*` matches any run of characters, [rules](https://bivrotha.com/docs/guides/profiles#feature-keys-and-globs)); `{}` without personalization consent                                                                                 |
 | `recommend({ candidateIds, limit?, seenIds? })`                                            | `{ id, score }[]` ranked for this visitor; `[]` without personalization consent                                                                                                                                                                                                                            |
-| `messages.list({ limit? })` / `messages.markRead(ids)`                                     | unread in-app messages journeys sent to this visitor (`{ id, journeyId, step, template, createdAt }[]`, newest first); render `template` yourself and mark read once shown. `[]` before an anonymous id exists                                                                                             |
 | `lookalike(context?, opts?)`                                                               | `Promise<LookalikeResponse>`: one type per `status` (`ok`, `insufficient_support`, `no_consent`, `index_building`); numbers exist only on `ok`                                                                                                                                                             |
 | `lookalikeScore(seed, opts?)`                                                              | `Promise<LookalikeScoreResponse>`: `score` and `percentile` exist only when `status` is `ok`                                                                                                                                                                                                               |
 | `profileDocument(opts?)`                                                                   | `Promise<Profile \| null>`; null without personalization consent                                                                                                                                                                                                                                           |
@@ -329,7 +328,6 @@ exported symbol has no release.
 | `SlotConfig` | `enabled` | 0.2.0 |
 | `SlotConfig` | `type` | 0.3.0 |
 | `SlotConfig` | `message` | 0.3.0 |
-| `SlotConfig` | `inbox` | 0.3.0 |
 | `SlotConfig` | `title` | 0.2.0 |
 | `SlotConfig` | `limit` | 0.2.0 |
 | `SlotConfig` | `candidates` | 0.2.0 |
@@ -401,7 +399,7 @@ exported symbol has no release.
 ## Wrapping every request
 
 Every request the SDK makes (`batch`, `config`, `features`, `recommend`, `lookalike`,
-`lookalikeScore`, `profile`, `preferences`, `messages` and `revoke`) goes through one internal path.
+`lookalikeScore`, `profile`, `preferences` and `revoke`) goes through one internal path.
 Pass `fetch` to replace the global fetch and `onRequest` / `onResponse` to watch it:
 
 ```ts

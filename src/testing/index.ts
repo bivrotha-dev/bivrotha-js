@@ -8,7 +8,6 @@ import type { ConsentGate, EventMap, WireEvent } from "../core/types";
 import {
   createInstance,
   type FullOptions,
-  type InAppMessage,
   type Instance,
 } from "../full";
 
@@ -27,8 +26,6 @@ export interface MemoryEdge {
   profiles: Record<string, Record<string, unknown>>;
   /** Serve these items from POST /v1/recommend. */
   recommendations: ({ id: string; score?: number } & Record<string, unknown>)[];
-  /** Serve these from GET /v1/profiles/{subject}/messages. */
-  messages: InAppMessage[];
   /** Make the next n requests fail with this status. */
   failNext(status: number, n?: number): void;
   /** Forgets recorded events, requests and queued failures (the served data stays). */
@@ -62,7 +59,6 @@ export function memoryEdge(): MemoryEdge {
     requests: [],
     profiles: {},
     recommendations: [],
-    messages: [],
     failNext(status, n = 1) {
       for (let i = 0; i < n; i++) failures.push(status);
     },
@@ -125,11 +121,6 @@ export function memoryEdge(): MemoryEdge {
     if (m) {
       const f = edge.profiles[decodeURIComponent(m[1] ?? "")] ?? {};
       return json({ features: Object.entries(f).map(([key, value]) => ({ key, value })) });
-    }
-    m = p.match(/^\/v1\/profiles\/([^/]+)\/messages(\/read)?$/);
-    if (m) {
-      if (m[2]) return json({ read: ((body as { ids?: string[] })?.ids ?? []).length });
-      return json({ messages: edge.messages });
     }
     return json({ ok: true });
   };

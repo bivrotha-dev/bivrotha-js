@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Instance } from "../../src/full";
 import {
-  messagesStore,
   preferencesStore,
   type Result,
   resultStore,
@@ -105,20 +104,6 @@ describe("resultStore", () => {
 });
 
 describe("result stores over an instance", () => {
-  it("messagesStore.markRead writes then refreshes", async () => {
-    let unread = [{ id: "a" }, { id: "b" }];
-    const list = vi.fn(async () => unread);
-    const markRead = vi.fn(async (ids: string[]) => {
-      unread = unread.filter((m) => !ids.includes(m.id));
-      return ids.length;
-    });
-    const s = messagesStore(asInstance({ ...bus(), messages: { list, markRead } }), { limit: 5 });
-    await s.refresh();
-    expect(list).toHaveBeenCalledWith({ limit: 5 });
-    await s.markRead(["a"]);
-    expect(s.get().data).toEqual([{ id: "b" }]);
-  });
-
   it("preferencesStore writes then refreshes", async () => {
     let stored: Record<string, unknown> | null = null;
     const preferences = {

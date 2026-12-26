@@ -60,11 +60,9 @@ import type {
   FeatureMap,
   FollowKind,
   HiddenItemsPage,
-  InAppMessage,
   LabelledFeatureMap,
   LookalikeContext,
   LookalikeOpts,
-  MessageOutcome,
   PreferenceEntry,
   PreferenceWarning,
   PreferenceWrite,
@@ -239,7 +237,6 @@ export type {
   FeatureMap,
   FollowKind,
   HiddenItemsPage,
-  InAppMessage,
   LookalikeContext,
   LookalikeIndexBuilding,
   LookalikeInsufficientSupport,
@@ -252,7 +249,6 @@ export type {
   LookalikeScoreNoConsent,
   LookalikeScoreOk,
   LookalikeScoreResponse,
-  MessageOutcome,
   Preference,
   PreferenceEntry,
   Preferences,
@@ -458,7 +454,7 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
       channel: TopicChannel,
       on: boolean | null,
     ): Promise<PreferencesDocument | null>;
-    /** No journey message reaches the visitor before `until`. */
+    /** Pauses messages until `until`. */
     pause(until: Date | string): Promise<PreferencesDocument | null>;
     /** Ends a pause. */
     resume(): Promise<PreferencesDocument | null>;
@@ -515,15 +511,6 @@ export interface Instance<E extends EventMap = RegisteredEvents> extends Bivroth
     edited(p: SuggestionEditedProps): void;
     rejected(p: SuggestionRejectedProps): void;
     converted(p: SuggestionConvertedProps): void;
-  };
-  /** In-app messages journeys sent to this visitor (the in_app channel): list unread, mark read. */
-  messages: {
-    list(o?: { limit?: number }): Promise<InAppMessage[]>;
-    markRead(ids: string[]): Promise<number>;
-    /** Unread messages, for a badge. */
-    count(): Promise<number>;
-    /** Records shown (stays unread), clicked or dismissed (both read it); counted once per message. */
-    track(ids: string[], outcome: MessageOutcome): Promise<number>;
   };
   /** `features` without waiting: what `bootstrap.features` and earlier answers hold for the patterns. */
   featuresSync(patterns: string[]): FeatureMap;
@@ -668,13 +655,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
           recommend: (o: RecommendOpts) => lazyFeatures().then((f) => f.recommend(o)),
           track,
           config: () => c.config().slots,
-          messages: {
-            list: (o?: { limit?: number }) => lazyFeatures().then((f) => f.messages.list(o)),
-            markRead: (ids: string[]) => lazyFeatures().then((f) => f.messages.markRead(ids)),
-            count: () => lazyFeatures().then((f) => f.messages.count()),
-            track: (ids: string[], outcome: MessageOutcome) =>
-              lazyFeatures().then((f) => f.messages.track(ids, outcome)),
-          },
         },
         so,
       );
@@ -948,14 +928,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       hiddenItems: (o) =>
         browser ? lazyFeatures().then((f) => f.preferences.hiddenItems(o)) : Promise.resolve(null),
     },
-    messages: {
-      list: (o) => (browser ? lazyFeatures().then((f) => f.messages.list(o)) : Promise.resolve([])),
-      markRead: (ids) =>
-        browser ? lazyFeatures().then((f) => f.messages.markRead(ids)) : Promise.resolve(0),
-      count: () => (browser ? lazyFeatures().then((f) => f.messages.count()) : Promise.resolve(0)),
-      track: (ids, outcome) =>
-        browser ? lazyFeatures().then((f) => f.messages.track(ids, outcome)) : Promise.resolve(0),
-    },
     featuresSync: (p) => (browser ? wanted(p) : {}),
     use: (p) => browser && runner.use(p),
     on(event, fn) {
@@ -1153,13 +1125,6 @@ export const suggestions = {
   edited: (p: SuggestionEditedProps) => need().suggestions.edited(p),
   rejected: (p: SuggestionRejectedProps) => need().suggestions.rejected(p),
   converted: (p: SuggestionConvertedProps) => need().suggestions.converted(p),
-};
-/** In-app messages journeys sent to this visitor: list unread, mark read once shown. */
-export const messages = {
-  list: (o?: { limit?: number }) => need().messages.list(o),
-  markRead: (ids: string[]) => need().messages.markRead(ids),
-  count: () => need().messages.count(),
-  track: (ids: string[], outcome: MessageOutcome) => need().messages.track(ids, outcome),
 };
 /** `features` without waiting: bootstrapped and earlier answers. */
 export const featuresSync = (patterns: string[]): FeatureMap => need().featuresSync(patterns);

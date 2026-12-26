@@ -1,5 +1,5 @@
 import type { Attrs, SlotConfig } from "../core/types";
-import type { InAppMessage, MessageOutcome, RecItem, RecommendOpts } from "../features/index";
+import type { RecItem, RecommendOpts } from "../features/index";
 import { renderTemplate } from "./template";
 
 export { renderTemplate };
@@ -19,8 +19,7 @@ export { renderTemplate };
  * `<div data-bv-slot="for_you">` works once a `for_you` slot is defined on the server.
  * A message slot (`type: "message"` in the remote config, or
  * `data-bv-slot-type="message"`) fills the same template once with the remote `message` content
- * ({title}, {body}, {url}, {image}, {cta}), or with the newest unread in-app message when `inbox`
- * is set (marked read once shown); with neither, the fallback stays. Values are written with textContent and attribute setters only;
+ * ({title}, {body}, {url}, {image}, {cta}); without it the fallback stays. Values are written with textContent and attribute setters only;
  * `on*` attributes and non-http(s) URLs are never produced. When the recommended items carry a
  * `recId`, the slot also sends `recommendation_shown` and `recommendation_clicked` (with `recId`,
  * `slot`, `strategy`, `variant`) beside `slot_viewed` and `slot_clicked`, so it appears in the
@@ -37,13 +36,6 @@ interface Deps {
   recommend(o: RecommendOpts): Promise<RecItem[]>;
   track(name: string, attrs?: Attrs): void;
   config(): Record<string, SlotConfig> | undefined;
-  /** In-app messages (message slots with `inbox`); absent = inbox slots keep their fallback. */
-  messages?: {
-    list(o?: { limit?: number }): Promise<InAppMessage[]>;
-    markRead(ids: string[]): Promise<number>;
-    count?(): Promise<number>;
-    track?(ids: string[], outcome: MessageOutcome): Promise<number>;
-  };
 }
 
 /** recId, slot, strategy and variant of what a recommendation slot showed: what recommendation_* events carry. */
@@ -87,17 +79,9 @@ function paint(
   return true;
 }
 
-async function fillMessage(el: Element, rc: SlotConfig, name: string, deps: Deps, o: SlotOptions) {
-  let msg: Attrs | undefined = rc.message && { id: rc.message.id ?? name, ...rc.message };
-  let unread: InAppMessage | undefined;
-  if (rc.inbox && deps.messages) {
-    const all = await deps.messages.list({ limit: 20 });
-    const want = typeof rc.inbox === "string" ? rc.inbox : undefined;
-    unread = all.find((m) => !want || m.template === want);
-    if (unread) msg = { ...msg, ...(unread as unknown as Attrs) };
-  }
+function fillMessage(el: Element, rc: SlotConfig, name: string, deps: Deps, o: SlotOptions) {
+  const msg: Attrs | undefined = rc.message && { id: rc.message.id ?? name, ...rc.message };
   if (!msg || !paint(el, [msg], name, rc.title, o)) return; // keep the fallback content
-  if (unread) await deps.messages?.markRead([unread.id]);
   deps.track("slot_viewed", { slot: name, type: "message", items: [String(msg.id)] });
 }
 

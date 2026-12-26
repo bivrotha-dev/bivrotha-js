@@ -78,11 +78,9 @@ describe("test mode (DX-94, DX-Q7)", () => {
       }) as never,
     });
     await f.preferences.set({ a: 1 }).catch(() => {});
-    await f.messages.markRead(["m1"]).catch(() => {});
-    await f.messages.list().catch(() => {});
     await f.profile().catch(() => {});
     const urls = fetchMock.mock.calls.map((c) => String((c as unknown[])[0]));
-    expect(urls.length).toBe(4);
+    expect(urls.length).toBe(2);
     for (const u of urls) expect(u).toMatch(/[?&]test=1(&|$)/);
   });
 

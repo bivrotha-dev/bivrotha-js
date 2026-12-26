@@ -50,7 +50,6 @@ or `name` changes). Or pass `instance={bv}` to use one you created, for example 
 | `useRecommendations({ candidateIds, limit, seenIds })` | `{ id, score }[]`                                                                                   |
 | `useProfileResult(patterns, { suspense? })`            | `Result<FeatureMap>`                                                                                |
 | `useRecommendationsResult(opts, { suspense? })`        | `Result<RecItem[]>`                                                                                 |
-| `useMessages({ limit, suspense })`                     | `Result<InAppMessage[]>` + `markRead`, `refresh`                                                    |
 | `usePreferences({ suspense })`                         | `Result<Record<string, unknown> \| null>` + `set`, `clear`, `notInterested`, `hideBrand`, `refresh` |
 | `useConsent()`                                         | `{ analytics, personalization }`                                                                    |
 | `useTrack()`                                           | stable `track`, typed by `bivrotha generate`                                                        |
@@ -65,25 +64,19 @@ request is sent. The reads run again on a consent change.
 
 ```tsx
 import { Suspense } from "react";
-import { useMessages } from "@bivrotha/react";
+import { usePreferences } from "@bivrotha/react";
 
-function Inbox() {
-  const { data, markRead } = useMessages({ limit: 10 });
-  return data.map((m) => <Message key={m.id} {...m} onSeen={() => markRead([m.id])} />);
-}
-
-// Suspense: the hook throws the pending read to <Suspense> and an error to the error boundary
-function Inbox2() {
-  const { data } = useMessages({ limit: 10, suspense: true });
-  return <Count n={data.length} />;
+function Sizes() {
+  const { data } = usePreferences({ suspense: true });
+  return <Size value={data?.size} />;
 }
 <Suspense fallback={<Spinner />}>
-  <Inbox2 />
+  <Sizes />
 </Suspense>;
 ```
 
-Vue returns the same shape as a ref (`const inbox = bv.useMessages()`, `inbox.value.status`, with
-`bv.usePreferences()` next to it) and Svelte as a store (`bv.messages()`, `bv.preferences()`;
+Vue returns the same shape as a ref (`const prefs = bv.usePreferences()`, `prefs.value.status`)
+and Svelte as a store (`bv.preferences()`;
 `$store.status`). Each result also has `refresh()`.
 
 ## Next.js: `@bivrotha/next`
@@ -149,7 +142,7 @@ follow the Svelte store contract, so `$store` works in Svelte 4 and 5. Shortest 
 <script>
   import { bivrotha } from "@bivrotha/svelte";
   const bv = bivrotha({ propertyKey: "bvp_…", consent: "MyCmp" });
-  const messages = bv.messages();
+  const preferences = bv.preferences();
 </script>
 ```
 

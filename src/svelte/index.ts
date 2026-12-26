@@ -4,7 +4,6 @@
 import type { ConsentStatus, Purpose } from "../core/types";
 import type {
   FeatureMap,
-  InAppMessage,
   Instance,
   LookalikeContext,
   LookalikeOpts,
@@ -136,20 +135,6 @@ export const profileResultStore = (
 export const recommendationsResultStore = (i: Instance, o: RecommendOpts): ResultStore<RecItem[]> =>
   resultStore<RecItem[]>(i, async () => [...(await i.recommend(o))], []);
 
-/** In-app messages (unread first) as a result; `markRead` writes, then reads again. */
-export const messagesStore = (
-  i: Instance,
-  o?: { limit?: number },
-): ResultStore<InAppMessage[]> & { markRead(ids: string[]): Promise<void> } => {
-  const store = resultStore<InAppMessage[]>(i, () => i.messages.list(o), []);
-  return {
-    ...store,
-    async markRead(ids) {
-      await i.messages.markRead(ids);
-      await store.refresh();
-    },
-  };
-};
 
 /** The visitor's stated preferences as a result (`null` until they set any); writes read again. */
 export const preferencesStore = (

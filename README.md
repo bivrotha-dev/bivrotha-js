@@ -359,7 +359,6 @@ exported symbol has no release.
 | `SlotConfig` | `enabled` | 0.2.0 |
 | `SlotConfig` | `type` | 0.3.0 |
 | `SlotConfig` | `message` | 0.3.0 |
-| `SlotConfig` | `inbox` | 0.3.0 |
 | `SlotConfig` | `title` | 0.2.0 |
 | `SlotConfig` | `limit` | 0.2.0 |
 | `SlotConfig` | `candidates` | 0.2.0 |

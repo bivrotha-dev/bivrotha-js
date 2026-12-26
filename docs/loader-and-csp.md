@@ -47,8 +47,8 @@ it, as a separate file next to it:
 
 | Call | Loads |
 | --- | --- |
-| `bv.features`, `bv.profile`, `bv.recommend`, `bv.lookalike`, `bv.messages`, `bv.preferences`, the `onProfileChange` init option | `bivrotha.features.global.js` |
-| `bv.fillSlots`, and `slots` on init | `bivrotha.slots.global.js`, plus the features file when a slot asks for recommendations or messages |
+| `bv.features`, `bv.profile`, `bv.recommend`, `bv.lookalike`, `bv.preferences`, the `onProfileChange` init option | `bivrotha.features.global.js` |
+| `bv.fillSlots`, and `slots` on init | `bivrotha.slots.global.js`, plus the features file when a slot asks for recommendations |
 | `?bv_debug=1` | `bivrotha.overlay.global.js` |
 | `bv.load("integrations")` | `bivrotha.integrations.global.js`: the deprecated consent and auth adapters, merged into `bv` |
 

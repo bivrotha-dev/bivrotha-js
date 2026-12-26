@@ -686,35 +686,6 @@ export interface LookalikeOpts {
  */
 export type LookalikeContext = Record<string, unknown>;
 
-/** An unread in-app message a journey sent to the visitor (the app renders `template`). */
-export interface InAppMessage {
-  id: string;
-  journeyId: string;
-  step: string;
-  template: string;
-  createdAt: string;
-  /** What the send step carried: its data, `{recommend}` values resolved at delivery. `{}` when none. */
-  data?: Record<string, unknown>;
-  /** 0 to 100, higher first (default 50); the list is already in this order. */
-  priority?: number;
-  /** When the message stops being listed (ISO time). */
-  expiresAt?: string;
-  /** Journeys that enrol once per object (an `enrolKey`): the object this message is about, e.g. an item id. */
-  enrolKey?: string;
-  /**
-   * The recommend answers `data` carries, by data key: `{recId, strategy, slot?}`. Report a click on
-   * one of its items with `recommendation_clicked {recId, slot, itemId}` so the journey's stats count it.
-   */
-  recommendations?: Record<string, { recId: string; strategy: string; slot?: string }>;
-  /** Journeys with a split step: the arm this person is in (the latest split on the path), so the app can render the variant. */
-  arm?: string;
-  /** Only `true`, and only on a message made by a journey test send: badge it, it is not a real send. */
-  test?: boolean;
-}
-
-/** What a visitor did with in-app messages (`messages.track`). */
-export type MessageOutcome = "shown" | "clicked" | "dismissed";
-
 /** A candidate the edge left out of a recommendation, and why. */
 export interface RemovedItem {
   id: string;
@@ -1591,64 +1562,6 @@ export function createFeatures(ctx: FeaturesCtx) {
     },
   };
 
-  // JRN-2 native in-app channel: journey sends to "in_app" wait here for the app to show them.
-  // Sending already required the journey's consent purpose, so reading needs only a subject.
-  const msgBase = () => {
-    const s = ctx.subject();
-    return s ? `${base}/v1/profiles/${encodeURIComponent(s)}/messages` : undefined;
-  };
-  const messages = {
-    /** Unread messages, newest first; [] before an anonymous id exists. */
-    async list(o: { limit?: number } = {}): Promise<InAppMessage[]> {
-      const url = msgBase();
-      if (!url) return [];
-      const q = withTest(new URLSearchParams({ k: ctx.propertyKey }));
-      if (o.limit) q.set("limit", String(o.limit));
-      const res = await send("messages", `${url}?${q}`);
-      if (!res.ok) return failed(res, "messages");
-      const list = ((await res.json()) as { messages?: InAppMessage[] }).messages ?? [];
-      return list;
-    },
-    /** Marks messages read once shown or dismissed; returns how many changed. */
-    async markRead(ids: string[]): Promise<number> {
-      const url = msgBase();
-      if (!url || ids.length === 0) return 0;
-      const res = await send("messages", `${url}/read?k=${key}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids: ids.slice(0, 100) }),
-      });
-      if (!res.ok) return failed(res, "messages");
-      return ((await res.json()) as { read?: number }).read ?? 0;
-    },
-    /** How many messages are unread (the badge), without fetching them; 0 before an anonymous id exists. */
-    async count(): Promise<number> {
-      const url = msgBase();
-      if (!url) return 0;
-      const res = await send(
-        "messages",
-        `${url}/count?${withTest(new URLSearchParams({ k: ctx.propertyKey }))}`,
-      );
-      if (!res.ok) return failed(res, "messages");
-      return ((await res.json()) as { unread?: number }).unread ?? 0;
-    },
-    /**
-     * Records what the visitor did: `shown` (stays unread), `clicked` or `dismissed` (both read it).
-     * Each is counted once per message and reaches the journey's stats; returns how many changed.
-     */
-    async track(ids: string[], outcome: MessageOutcome): Promise<number> {
-      const url = msgBase();
-      if (!url || ids.length === 0) return 0;
-      const res = await send("messages", `${url}/read?k=${key}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids: ids.slice(0, 100), outcome }),
-      });
-      if (!res.ok) return failed(res, "messages");
-      return ((await res.json()) as { read?: number }).read ?? 0;
-    },
-  };
-
   return {
     features,
     featuresLabelled,
@@ -1659,6 +1572,5 @@ export function createFeatures(ctx: FeaturesCtx) {
     profile,
     nextQuestions,
     preferences,
-    messages,
   };
 }

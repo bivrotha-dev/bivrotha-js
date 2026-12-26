@@ -112,8 +112,7 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
     set,
     clear: (o: PreferenceOptions = {}) => call<PreferencesCleared>("DELETE", o),
     /**
-     * The topics the org offers, in display order, and the channels to ask about (those of its live
-     * journeys and those a topic has a default for).
+     * The topics the org offers, in display order, and the channels to ask about (those of the$
      */
     async topics(): Promise<TopicList> {
       const res = await http("preferences", `${base}/v1/preferences/topics?k=${key}`, {
@@ -126,7 +125,7 @@ export function createPreferencesExt(ctx: FeaturesCtx) {
     /** Switches one topic on or off for one channel; `null` goes back to the org's default. */
     setTopic: (topic: string, channel: TopicChannel, on: boolean | null) =>
       set({ topics: { [topic]: { [channel]: on } } }),
-    /** No journey message reaches the visitor before `until` (required topics still do). */
+    /** Pauses messages until `until` (required topics still arrive). */
     pause: (until: Date | string) =>
       set({ paused_until: typeof until === "string" ? until : until.toISOString() }),
     /** Ends a pause. */

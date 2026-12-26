@@ -38,7 +38,7 @@ self.addEventListener("message", (e) => {
 
 The surface is `track`, `identify`, `alias`, `group`, `trait`, `getAnonymousId`, `setAnonymousId`,
 `reset`, `ready`, `consent`, `config`, `features`, `recommend`,
-`lookalike`, `lookalikeScore`, `profileDocument`, `preferences`, `messages`, `flush` and `destroy`.
+`lookalike`, `lookalikeScore`, `profileDocument`, `preferences`, `flush` and `destroy`.
 `createWorkerClient`, the smaller entry that predates it (`ALARM_NAME`, `onAlarm`), is still exported.
 
 ## Flushing in a worker that may be stopped

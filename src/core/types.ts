@@ -423,7 +423,7 @@ export interface WrongRegion {
 
 /** One request the client is about to make; the same names in @bivrotha/node and @bivrotha/react-native. */
 export interface RequestInfo {
-  /** batch | revoke | config | features | recommend | lookalike | lookalikeScore | profile | preferences | messages */
+  /** batch | revoke | config | features | recommend | lookalike | lookalikeScore | profile | preferences */
   op: string;
   method: string;
   /** The URL as sent (a `rid` query parameter included when the id travels there). */
@@ -887,15 +887,10 @@ export interface SdkChannel {
 export interface SlotConfig {
   /** false hides the slot (its fallback content stays). */
   enabled?: boolean;
-  /** "recommendations" (default) ranks candidates; "message" shows content or an in-app message. */
+  /** "recommendations" (default) ranks candidates; "message" shows content. */
   type?: "recommendations" | "message";
   /** Message slot content, written into the template's {title}, {body}, {url}, {image}, {cta}. */
   message?: SlotMessage;
-  /**
-   * Message slot: show the newest unread in-app message instead (true, or only messages with this
-   * template id), merged over `message`; it is marked read once shown.
-   */
-  inbox?: boolean | string;
   /** Heading written into the slot's `[data-bv-title]` child. */
   title?: string;
   limit?: number;

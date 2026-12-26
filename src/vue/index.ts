@@ -9,7 +9,6 @@ import {
   createInstance,
   type FeatureMap,
   type FullOptions,
-  type InAppMessage,
   type Instance,
   type LookalikeContext,
   type LookalikeOpts,
@@ -22,7 +21,6 @@ import {
   consentStore,
   lookalikeScoreStore,
   lookalikeStore,
-  messagesStore,
   preferencesStore,
   profileResultStore,
   profileStore,
@@ -88,9 +86,6 @@ export function createBivrothaVue(vue: VueLike) {
       toResult(profileResultStore(use(), patterns), {} as FeatureMap),
     useRecommendationsResult: (o: RecommendOpts) =>
       toResult(recommendationsResultStore(use(), o), [] as RecItem[]),
-    /** In-app messages as `Ref<{ data, status, error }>`; `.markRead(ids)` and `.refresh()`. */
-    useMessages: (o?: { limit?: number }) =>
-      toResult(messagesStore(use(), o), [] as InAppMessage[]),
     /** Stated preferences as `Ref<{ data, status, error }>`; `.set`, `.clear`, `.notInterested`, `.hideBrand`. */
     usePreferences: () =>
       toResult<Record<string, unknown> | null, ReturnType<typeof preferencesStore>>(

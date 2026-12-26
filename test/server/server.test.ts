@@ -18,7 +18,6 @@ describe("server (no-op) build", () => {
     const none = await server.recommend({ candidateIds: ["x"] });
     expect(none).toEqual([]);
     expect(none.items).toEqual([]);
-    expect(await server.messages.list()).toEqual([]);
     expect(server.config()).toEqual({});
     expect(server.instance()).toBe(i);
     await server.flush();

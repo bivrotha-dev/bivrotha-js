@@ -84,7 +84,6 @@ export { duration, type Quantity, quantity } from "./core/values";
 export type {
   FeatureMap,
   FullOptions,
-  InAppMessage,
   Instance,
   InstanceDiagnostics,
   InstanceEvents,
@@ -92,7 +91,6 @@ export type {
   LookalikeOpts,
   LookalikeResponse,
   LookalikeScoreResponse,
-  MessageOutcome,
   Preference,
   Preferences,
   PreferencesCleared,
@@ -223,12 +221,6 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
       setSubscription: none,
       resume: none,
     },
-    messages: {
-      list: async () => [],
-      markRead: async () => 0,
-      count: async () => 0,
-      track: async () => 0,
-    },
     recommendations: { dismiss: nop },
     suggestions: { shown: nop, accepted: nop, edited: nop, rejected: nop, converted: nop },
     featuresSync: () => ({}),
@@ -296,7 +288,6 @@ export const hideOwner = (_owners: string | string[]) => none();
 export const follow = (_kind: string, _ids: string | string[]) => none();
 export const unfollow = (_kind: string, _ids: string | string[]) => none();
 export const hide = (_ids: string | string[], _o?: { ttlDays?: number }) => none();
-export const messages = main.messages;
 export const recommendations = main.recommendations;
 export const suggestions = main.suggestions;
 export const use = (_p: unknown) => {};
