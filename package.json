@@ -52,6 +52,10 @@
       "types": "./dist/types/aspects/*.d.ts",
       "default": "./dist/aspects.js"
     },
+    "./preference-page": {
+      "types": "./dist/types/preference-page.d.ts",
+      "default": "./dist/preference-page.js"
+    },
     "./server": {
       "types": "./dist/types/server.d.ts",
       "default": "./dist/server.js"
