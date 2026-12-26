@@ -9,3 +9,4 @@ export {
   NETWORK_SCOPE_CATEGORIES,
 } from "./cookie-munch";
 export { bindLucida, type LucidaClient, lucidaOptions } from "./lucida";
+export { type SuiteOptions, type SuiteScript, type SuiteTool, startSuite } from "./suite";
