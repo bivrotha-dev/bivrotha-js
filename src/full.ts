@@ -600,6 +600,7 @@ export function createInstance<E extends EventMap = RegisteredEvents>(
   // ---- bootstrapped features: answer reads until the network has ----
   let bootFeatures: FeatureMap | undefined = opts.bootstrap?.features;
   let bootSeen = false;
+  const personalized = () => c.featuresCtx().gate.status("personalization") === "granted";
   const wanted = (patterns: string[]): FeatureMap =>
     !bootFeatures || !personalized()
       ? {}

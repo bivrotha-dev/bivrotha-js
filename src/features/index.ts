@@ -1413,12 +1413,12 @@ export function createFeatures(ctx: FeaturesCtx) {
         { signal: AbortSignal.timeout(o.timeoutMs ?? 500) },
       );
       if (!res.ok) {
-        ctx.reportError("profile", new Error(`targeting read answered ${res.status}`));
+        ctx.reportError?.("profile", new Error(`targeting read answered ${res.status}`));
         return emptyContext("unavailable");
       }
       return (await res.json()) as TargetingContext;
     } catch (e) {
-      ctx.reportError("profile", e);
+      ctx.reportError?.("profile", e);
       return emptyContext("unavailable");
     }
   }
