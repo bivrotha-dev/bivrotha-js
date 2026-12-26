@@ -31,7 +31,7 @@ Script tag (async loader, Subresource Integrity, `bv.q` queue):
 <script>!function(w,d){var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];
 b("init",{"propertyKey":"bvp_…","consent":"MyCmp"});var s=d.createElement("script");s.async=1;
 s.src="https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.5.0/dist/bivrotha.global.js";
-s.integrity="sha384-eW4xgiDQYimquS+b873VSWbd0pC77yUU4AFHwcazP9AbD2UuvucIgQARaYQa1kAJ";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
+s.integrity="sha384-mACki/SE0Z5qYmboScbS2waK2loG/6GaWHPA85ZvR/Sb1BirU/Ry6Cg+QnVpxgog";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
 <script>bv("track", "page_view");</script>
 ```
 
