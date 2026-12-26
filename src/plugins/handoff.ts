@@ -100,7 +100,9 @@ export function startHandoff(host: HandoffHost, o: HandoffOptions): () => void {
         host.log.debug("handoff issue refused", res.status);
         return undefined;
       }
-      const j = (await res.json()) as { token?: unknown };
+      const j = (await res.json()) as { token?: unknown; network_id?: unknown };
+      // the visitor's own Network ID, where the Prebid ID module reads it
+      if (typeof j.network_id === "string") localStorage.setItem(NID_KEY, j.network_id);
       return typeof j.token === "string" ? j.token : undefined;
     } catch (e) {
       host.log.debug("handoff issue failed", e);
