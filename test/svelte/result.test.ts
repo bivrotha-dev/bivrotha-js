@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Instance } from "../../src/full";
-import {
-  preferencesStore,
-  type Result,
-  resultStore,
-} from "../../src/svelte/index";
+import { preferencesStore, type Result, resultStore } from "../../src/svelte/index";
 
 const bus = () => {
   const subs = new Map<string, Set<(v: unknown) => void>>();

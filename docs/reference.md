@@ -233,6 +233,9 @@ exported symbol has no release.
 | `NextQuestionsOptions` | `set` | 0.5.0 |
 | `NextQuestionsOptions` | `exclude` | 0.5.0 |
 | `NextQuestionsOptions` | `limit` | 0.5.0 |
+| `PreferencePageOptions` | `link` | unreleased |
+| `PreferencePageOptions` | `baseUrl` | unreleased |
+| `PreferencePageOptions` | `fetch` | unreleased |
 | `ProfileDocumentOptions` | `include` | 0.4.1 |
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
@@ -307,6 +310,7 @@ exported symbol has no release.
 | `RemoteConfig` | `denyEvents` | 0.2.0 |
 | `RemoteConfig` | `sampling` | 0.2.0 |
 | `RemoteConfig` | `redact` | 0.2.0 |
+| `RemoteConfig` | `firstPartyHandoff` | unreleased |
 | `RemoteConfig` | `sessionTimeoutSeconds` | 0.4.1 |
 | `RemoteConfig` | `urlStripParams` | 0.5.0 |
 | `RemoteConfig` | `batch` | 0.2.0 |
@@ -351,6 +355,11 @@ exported symbol has no release.
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
 | `SnippetOptions` | `trustedTypesPolicy` | 0.5.0 |
+| `SuiteOptions` | `client` | unreleased |
+| `SuiteOptions` | `init` | unreleased |
+| `SuiteOptions` | `cmp` | unreleased |
+| `SuiteOptions` | `gate` | unreleased |
+| `SuiteOptions` | `tools` | unreleased |
 | `TrackOptions` | `role` | 0.5.0 |
 | `TrackOptions` | `forSelf` | 0.5.0 |
 | `TrackOptions` | `recipient` | 0.5.0 |

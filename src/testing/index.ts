@@ -5,11 +5,7 @@
  * It needs a DOM (the jsdom or happy-dom environment of your test runner).
  */
 import type { ConsentGate, EventMap, WireEvent } from "../core/types";
-import {
-  createInstance,
-  type FullOptions,
-  type Instance,
-} from "../full";
+import { createInstance, type FullOptions, type Instance } from "../full";
 
 /** @since 0.5.0 */
 export interface MemoryEdge {
@@ -117,7 +113,7 @@ export function memoryEdge(): MemoryEdge {
     if (p === "/v1/sdk-config") return json({});
     if (method === "POST" && p === "/v1/recommend")
       return json({ recId: "mem-rec", strategy: "memory", items: edge.recommendations });
-    let m = p.match(/^\/v1\/profiles\/([^/]+)\/features$/);
+    const m = p.match(/^\/v1\/profiles\/([^/]+)\/features$/);
     if (m) {
       const f = edge.profiles[decodeURIComponent(m[1] ?? "")] ?? {};
       return json({ features: Object.entries(f).map(([key, value]) => ({ key, value })) });

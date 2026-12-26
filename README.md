@@ -31,7 +31,7 @@ Script tag (async loader, Subresource Integrity, `bv.q` queue):
 <script>!function(w,d){var b=w.bv=w.bv||function(){(b.q=b.q||[]).push(arguments)};b.q=b.q||[];
 b("init",{"propertyKey":"bvp_…","consent":"MyCmp"});var s=d.createElement("script");s.async=1;
 s.src="https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.5.0/dist/bivrotha.global.js";
-s.integrity="sha384-yINavoEMzgPrbtI2pZbQ+AAH7oQpQ3LmXQvO62U5Z/MG9M0MftuQsXU+PElkBOXW";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
+s.integrity="sha384-eW4xgiDQYimquS+b873VSWbd0pC77yUU4AFHwcazP9AbD2UuvucIgQARaYQa1kAJ";s.crossOrigin="anonymous";d.head.appendChild(s)}(window,document);</script>
 <script>bv("track", "page_view");</script>
 ```
 
@@ -264,6 +264,9 @@ exported symbol has no release.
 | `NextQuestionsOptions` | `set` | 0.5.0 |
 | `NextQuestionsOptions` | `exclude` | 0.5.0 |
 | `NextQuestionsOptions` | `limit` | 0.5.0 |
+| `PreferencePageOptions` | `link` | unreleased |
+| `PreferencePageOptions` | `baseUrl` | unreleased |
+| `PreferencePageOptions` | `fetch` | unreleased |
 | `ProfileDocumentOptions` | `include` | 0.4.1 |
 | `ProfileDocumentOptions` | `keys` | 0.4.1 |
 | `ProfileDocumentOptions` | `explain` | 0.4.1 |
@@ -338,6 +341,7 @@ exported symbol has no release.
 | `RemoteConfig` | `denyEvents` | 0.2.0 |
 | `RemoteConfig` | `sampling` | 0.2.0 |
 | `RemoteConfig` | `redact` | 0.2.0 |
+| `RemoteConfig` | `firstPartyHandoff` | unreleased |
 | `RemoteConfig` | `sessionTimeoutSeconds` | 0.4.1 |
 | `RemoteConfig` | `urlStripParams` | 0.5.0 |
 | `RemoteConfig` | `batch` | 0.2.0 |
@@ -382,6 +386,11 @@ exported symbol has no release.
 | `SnippetOptions` | `nonce` | 0.3.0 |
 | `SnippetOptions` | `global` | 0.3.0 |
 | `SnippetOptions` | `trustedTypesPolicy` | 0.5.0 |
+| `SuiteOptions` | `client` | unreleased |
+| `SuiteOptions` | `init` | unreleased |
+| `SuiteOptions` | `cmp` | unreleased |
+| `SuiteOptions` | `gate` | unreleased |
+| `SuiteOptions` | `tools` | unreleased |
 | `TrackOptions` | `role` | 0.5.0 |
 | `TrackOptions` | `forSelf` | 0.5.0 |
 | `TrackOptions` | `recipient` | 0.5.0 |

@@ -135,7 +135,6 @@ export const profileResultStore = (
 export const recommendationsResultStore = (i: Instance, o: RecommendOpts): ResultStore<RecItem[]> =>
   resultStore<RecItem[]>(i, async () => [...(await i.recommend(o))], []);
 
-
 /** The visitor's stated preferences as a result (`null` until they set any); writes read again. */
 export const preferencesStore = (
   i: Instance,

@@ -108,11 +108,7 @@ import type {
 import type { SavedSearch, SavedSearchInput } from "./features/searches-ext";
 import type { Wearer, WearerInput } from "./features/wearers-ext";
 import { type GroupClient, groupClient } from "./group";
-import {
-  features as loadFeatures,
-  overlay as loadOverlay,
-  slots as loadSlots,
-} from "./lazy";
+import { features as loadFeatures, overlay as loadOverlay, slots as loadSlots } from "./lazy";
 import { type Plugin, pluginRunner } from "./plugins/index";
 import { proxyEndpoint } from "./proxy/index";
 import type { SlotOptions } from "./slots/index";

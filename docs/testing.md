@@ -41,14 +41,14 @@ instances may not share a name, and each test instance gets its own.
 
 `memoryEdge()` is the fetch double behind it, usable alone as `init({ fetch: edge.fetch })`:
 
-| Member                                             | Does                                                                                                                                                                                 |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `events`                                           | every event received, in order, with the batch's shared `defaults` merged back in                                                                                                    |
-| `requests`                                         | every request: `method`, `path` with query, parsed `body`, `headers` (lower-cased)                                                                                                   |
-| `profiles`, `recommendations`                    | what the read routes answer (`GET /v1/profiles/{subject}/features`, `POST /v1/recommend`)                                    |
-| `failNext(status, n = 1)`                          | the next `n` requests fail with `status` (retry and `onError` paths)                                                                                                                 |
-| `reset()`                                          | forgets events, requests and queued failures                                                                                                                                         |
-| `fetch`                                            | answers `POST /v1/batch` with the real `202` receipts body (every counter, one receipt per event, `test` status when the request carries `test=1`) and keeps the caller's request id |
+| Member                        | Does                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `events`                      | every event received, in order, with the batch's shared `defaults` merged back in                                                                                                    |
+| `requests`                    | every request: `method`, `path` with query, parsed `body`, `headers` (lower-cased)                                                                                                   |
+| `profiles`, `recommendations` | what the read routes answer (`GET /v1/profiles/{subject}/features`, `POST /v1/recommend`)                                                                                            |
+| `failNext(status, n = 1)`     | the next `n` requests fail with `status` (retry and `onError` paths)                                                                                                                 |
+| `reset()`                     | forgets events, requests and queued failures                                                                                                                                         |
+| `fetch`                       | answers `POST /v1/batch` with the real `202` receipts body (every counter, one receipt per event, `test` status when the request carries `test=1`) and keeps the caller's request id |
 
 ```ts
 const t = createTestInstance();

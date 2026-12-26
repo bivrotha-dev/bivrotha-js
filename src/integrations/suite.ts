@@ -50,8 +50,7 @@ const loadScript = (s: SuiteScript) =>
 export async function startSuite(o: SuiteOptions): Promise<void> {
   await loadScript(o.cmp).catch((e) => console.warn(e));
   const gate =
-    o.gate ??
-    cmpGate(o.cmp.global, o.cmp.categoryMap ? { categoryMap: o.cmp.categoryMap } : {});
+    o.gate ?? cmpGate(o.cmp.global, o.cmp.categoryMap ? { categoryMap: o.cmp.categoryMap } : {});
   o.client.init({ ...o.init, consent: gate });
   for (const tool of o.tools ?? []) {
     let loaded: Promise<void> | undefined;

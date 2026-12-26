@@ -3,7 +3,7 @@
 // the same API without the browser SDK: every call is inert and promises resolve to empty values.
 // Pure helpers (consent adapters, money, uuidv7, plugin factories) are
 // the real ones, so config built on the server is identical.
-import { emptyContext } from "./features/context";
+
 import { noopClient } from "./core/client-base";
 import { type RecResponse, withResponse } from "./core/recs";
 import type { RefundInput } from "./core/refund";
@@ -16,6 +16,7 @@ import type {
   RemoteConfig,
   TrackFn,
 } from "./core/types";
+import { emptyContext } from "./features/context";
 // type-only: erased from the bundle, so the browser code never loads
 import type {
   FeatureMap,
