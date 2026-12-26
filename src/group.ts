@@ -79,8 +79,6 @@ export interface GroupClient {
   setSubjectTraits(subject: string, traits: Record<string, unknown>): Promise<GroupSubject>;
   /** The group document the organisation's policy allows (needs group:read). */
   read(opts?: { purpose?: string }): Promise<Record<string, unknown>>;
-  /** Run an analytics query over the group's events (needs group:analytics); counts under the floor are banded. */
-  analytics(query: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Where the group stands among the groups of its kind, for the benchmark `name` or all (needs group:analytics). */
   benchmarks(opts?: { name?: string; day?: string }): Promise<Record<string, unknown>>;
 }
@@ -128,7 +126,6 @@ export function groupClient(o: GroupClientOptions): GroupClient {
     },
     setSubjectTraits: (s, traits) => call("PUT", `/subjects/${encodeURIComponent(s)}`, { traits }),
     read: (opts) => call("GET", qs(opts)),
-    analytics: (query) => call("POST", "/analytics/query", query),
     benchmarks: (opts) => {
       const q = new URLSearchParams();
       if (opts?.name) q.set("name", opts.name);
