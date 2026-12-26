@@ -8,3 +8,4 @@ export {
   cookiemonGate,
   NETWORK_SCOPE_CATEGORIES,
 } from "./cookie-munch";
+export { type SuiteOptions, type SuiteScript, type SuiteTool, startSuite } from "./suite";
