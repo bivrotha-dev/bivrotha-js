@@ -84,6 +84,17 @@ function click(a: HTMLElement) {
   return { seen: seen as string | null, prevented };
 }
 
+describe("L4: the Network ID the ID module reads", () => {
+  it("is stored when a token is issued on the source site", async () => {
+    answer = () => ({ status: 200, body: { token: "ho_1", network_id: "nid_src" } });
+    const stop = startHandoff(host(), { domains: ["other.example"] });
+    link("https://other.example/x").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await settle();
+    expect(localStorage.getItem(NID_KEY)).toBe("nid_src");
+    stop();
+  });
+});
+
 describe("handoff helpers", () => {
   it("lists a host exactly or by wildcard", () => {
     expect(hostListed("shop.example.com", ["shop.example.com"])).toBe(true);
