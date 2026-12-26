@@ -12,6 +12,11 @@ export interface HandoffOptions {
   domains: string[];
   /** Query parameter that carries the token. Default `_bvh`. */
   param?: string;
+  /**
+   * The domains are all your own organization's: the token carries the anonymous id (no Network ID,
+   * no TCF purposes) and the default parameter is `_bvf`. The remote config sets this.
+   */
+  firstParty?: boolean;
 }
 
 /** What the plugin needs from a client; `createClient` supplies it. */
@@ -65,7 +70,7 @@ interface Prepared {
 
 /** Starts the handoff; returns the function that stops it. */
 export function startHandoff(host: HandoffHost, o: HandoffOptions): () => void {
-  const param = o.param || DEFAULT_PARAM;
+  const param = o.param || (o.firstParty ? "_bvf" : DEFAULT_PARAM);
   const domains = o.domains;
   const prepared = new Map<string, Prepared>();
   const base = () =>
@@ -93,7 +98,12 @@ export function startHandoff(host: HandoffHost, o: HandoffOptions): () => void {
       const tcf = await host.tcfPurposes?.();
       const res = await call(
         ROUTES.handoffIssue,
-        { subject, audience, ...(tcf ? { tcf_purposes: tcf } : {}) },
+        {
+          subject,
+          audience,
+          ...(o.firstParty ? { kind: "first_party" } : {}),
+          ...(tcf ? { tcf_purposes: tcf } : {}),
+        },
         5000,
       );
       if (!res.ok) {

@@ -308,6 +308,15 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     }
   }
 
+  let stopHandoff: (() => void) | undefined;
+  let firstPartyStarted = false;
+  /** The organization's "one person across our domains" setting, carried by the remote config. */
+  function firstPartyHandoff(domains: string[] | undefined) {
+    // a page that configured its own handoff keeps it: two click handlers would fight
+    if (!dom || firstPartyStarted || opts.handoff || !domains?.length) return;
+    firstPartyStarted = true;
+    runHandoff({ domains, firstParty: true });
+  }
   // ---- remote config (WEB-14/15) ----
   async function loadConfig(): Promise<void> {
     if (opts.remoteConfig === false || s.halted) return;
@@ -351,6 +360,7 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     }
     // config is not personal data, but storage still waits for consent
     if (fresh && granted()) cfgStore.set(configKey, JSON.stringify(cacheable));
+    firstPartyHandoff(s.cfg.firstPartyHandoff?.domains);
     for (const f of cfgSubs) f(s.cfg);
     log.debug("config", s.cfg);
     // DX-56: one warning or info line per process, shown at the default level ("silent" mutes it)
@@ -834,33 +844,33 @@ export function createDelivery(env: DeliveryEnv): Delivery {
     window.addEventListener("online", onOnline);
   }
 
-  let stopHandoff: (() => void) | undefined;
+  function runHandoff(handoff: HandoffOptions) {
+    void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
+      ([h, a]) => {
+        if (s.destroyed) return;
+        stopHandoff = h.startHandoff(
+          {
+            endpoint,
+            propertyKey: opts.propertyKey,
+            test: opts.test === true,
+            ...(opts.appId ? { appId: opts.appId } : {}),
+            gate,
+            subject: () => (granted() ? env.anon() : undefined),
+            log,
+            tcfPurposes: () => a.tcfPurposeConsents(),
+          },
+          handoff,
+        );
+      },
+    );
+  }
   return {
     flush,
     firstConfig,
     record,
     readStored,
     sdkStatus: () => sdkStatusOf(s.cfg, SDK_NAME, SDK_VERSION),
-    startHandoff(handoff) {
-      void Promise.all([import("../plugins/handoff"), import("../consent/adapters")]).then(
-        ([h, a]) => {
-          if (s.destroyed) return;
-          stopHandoff = h.startHandoff(
-            {
-              endpoint,
-              propertyKey: opts.propertyKey,
-              test: opts.test === true,
-              ...(opts.appId ? { appId: opts.appId } : {}),
-              gate,
-              subject: () => (granted() ? env.anon() : undefined),
-              log,
-              tcfPurposes: () => a.tcfPurposeConsents(),
-            },
-            handoff,
-          );
-        },
-      );
-    },
+    startHandoff: runHandoff,
     forget() {
       proofToken = undefined;
       tr.heldIdentity = undefined; // the next person's token is asked for
