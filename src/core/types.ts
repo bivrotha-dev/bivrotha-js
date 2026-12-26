@@ -798,6 +798,12 @@ export interface RemoteConfig {
   sampling?: { default?: number; events?: Record<string, number> };
   /** Attribute keys removed before sending; dotted paths, `*` matches one segment. */
   redact?: string[];
+  /**
+   * Set when the organization turned on the handoff across its own domains: links between these hosts
+   * carry the anonymous id, and the destination joins the two ids once it holds the visitor's
+   * personalization consent.
+   */
+  firstPartyHandoff?: { domains: string[] };
   /** The property's session timeout in seconds (event policy, 60 to 86400). Absent: 1800. */
   sessionTimeoutSeconds?: number;
   /**

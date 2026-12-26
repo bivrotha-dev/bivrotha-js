@@ -254,3 +254,20 @@ describe("handoff on arrival", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("handoff across the organization's own domains", () => {
+  it("asks for a first-party token and carries it under its own parameter", async () => {
+    const stop = startHandoff(host(), { domains: ["shop.example.com"], firstParty: true });
+    const a = link("https://shop.example.com/cart");
+    a.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await settle();
+    expect(calls[0]?.body).toMatchObject({
+      kind: "first_party",
+      subject: "anon_a",
+      audience: "https://shop.example.com",
+    });
+    expect(click(a).seen).toContain("_bvf=ho_1");
+    a.remove();
+    stop();
+  });
+});
