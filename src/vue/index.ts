@@ -50,10 +50,6 @@ export interface RouteLike {
 
 export const BIVROTHA_KEY = "bivrotha";
 
-const dataOf = <T>(s: Readable<Result<T>>): Readable<T> => ({
-  subscribe: (run) => s.subscribe((r) => run(r.data)),
-});
-
 export function createBivrothaVue(vue: VueLike) {
   const use = (): Instance => {
     const i = vue.inject<Instance>(BIVROTHA_KEY);

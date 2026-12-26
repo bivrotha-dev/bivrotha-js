@@ -123,8 +123,6 @@ export function resultStore<T>(
   };
 }
 
-const personalized = (i: Instance) => i.consent().personalization === "granted";
-
 /** Profile features as a result; `{}` without personalization consent. */
 export const profileResultStore = (
   i: Instance,

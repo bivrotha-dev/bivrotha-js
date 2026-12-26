@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "../../src/core/client";
-import { failed } from "../../src/core/errors";
-import { createFeatures } from "../../src/features/index";
 import { expandBatch } from "../core/wire";
 
 afterEach(() => vi.unstubAllGlobals());
-
-type Case = { name: string; answer: unknown; returns: unknown[] };
 
 describe("context.timezone (MK-27, conformance contextTimezone)", () => {
   it("a tracked event carries the device time zone", async () => {
