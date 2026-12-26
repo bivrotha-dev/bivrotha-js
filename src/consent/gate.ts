@@ -23,7 +23,13 @@ export interface CmpGateOptions {
 export interface CmpApi {
   has?(purpose: string): boolean | undefined;
   onChange?(fn: () => void): (() => void) | undefined;
+  /** A banner's own names for the two above; `consentState` answers null until the visitor decided. */
+  consentState?(name: string): boolean | null | undefined;
+  onConsentChange?(fn: () => void): (() => void) | undefined;
 }
+
+const ask = (cmp: CmpApi | undefined, name: string): boolean | undefined =>
+  cmp?.consentState ? (cmp.consentState(name) ?? undefined) : cmp?.has?.(name);
 
 /** What GPC and DNT remove when nothing says otherwise (sale/sharing and cross-site use), as on the edge. */
 export const BUILTIN_SIGNAL_REMOVES: readonly Purpose[] = ["advertising", "research", "clean_room"];
@@ -78,15 +84,15 @@ function answer(cmp: CmpApi | undefined, p: Purpose, opts: CmpGateOptions): bool
     const via = Object.entries(opts.categoryMap ?? {})
       .filter(([, ts]) => ts.some((t) => targetCovers(t, p)))
       .map(([c]) => c.toLowerCase());
-    if (via.length === 0) return cmp?.has?.(p);
-    const vs = via.map((c) => cmp?.has?.(c));
+    if (via.length === 0) return ask(cmp, p);
+    const vs = via.map((c) => ask(cmp, c));
     return vs.includes(false) ? false : vs.every((v) => v === true) ? true : undefined;
   }
   if (opts.nativeFirst) {
-    const native = cmp?.has?.(p);
+    const native = ask(cmp, p);
     if (typeof native === "boolean") return native;
   }
-  const answers = (Array.isArray(cats) ? cats : [cats]).map((c) => cmp?.has?.(c));
+  const answers = (Array.isArray(cats) ? cats : [cats]).map((c) => ask(cmp, c));
   if (answers.includes(false)) return false;
   return answers.length > 0 && answers.every((a) => a === true) ? true : undefined;
 }
@@ -110,7 +116,8 @@ export function cmpGate(api: CmpApi | string | string[], opts: CmpGateOptions = 
       return v === true ? "granted" : v === false ? "denied" : "unknown";
     },
     subscribe(fn) {
-      const off = cur()?.onChange?.(fn);
+      const cmp = cur();
+      const off = cmp?.onChange ? cmp.onChange(fn) : cmp?.onConsentChange?.(fn);
       return typeof off === "function" ? off : () => {};
     },
   };

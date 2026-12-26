@@ -32,6 +32,12 @@ export const NETWORK_SCOPE_CATEGORIES = {
 } as const;
 
 /**
+ * The banner holds the category map (its `categories.aliases`), so it is asked by purpose name
+ * first; the table above only answers a site that has no alias for a purpose.
+ *
+ * The banner holds the category map (its `categories.aliases`), so it is asked by purpose name
+ * first; the table above only answers a site that has no alias for a purpose.
+ *
  * Cookie Munch (formerly CookieMon): reads the `CookieMunch` global, then `CookieMon`. An ordinary
  * adapter over the generic `cmpGate`; pass an api object to use one directly. It asks `has(<purpose>)`
  * first and, when the banner gives no answer, the categories of `COOKIE_MUNCH_CATEGORY_MAP`; `opts.map` or
