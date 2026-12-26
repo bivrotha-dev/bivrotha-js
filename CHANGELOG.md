@@ -10,7 +10,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Migration
 
-- Use a feature flag product (Lucida, or any OpenFeature provider) for flags and experiments; keep `identify` in both with the same subject. `$exposure` can still be tracked as an ordinary event.
+- Use a feature flag product (any OpenFeature provider, for example) for flags and experiments; keep `identify` in both with the same subject. `$exposure` can still be tracked as an ordinary event.
 
 ## [0.5.0] - 2026-12-22
 
