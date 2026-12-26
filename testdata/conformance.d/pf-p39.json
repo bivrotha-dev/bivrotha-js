@@ -1,0 +1,79 @@
+{
+  "preferenceEntries": {
+    "note": "List preference entries and the hide list (PF-73, PF-75), browser and mobile SDKs. Each case: `call` -> exactly one request (`method`, `path`, `query`, `body`) answered with `response`, and the SDK returns `response` unchanged. `op` is preferences.add {key, entries, ttlDays?}, preferences.remove {key, values}, preferences.hide {ids, ttlDays?} or preferences.hiddenItems {cursor?, limit?}. An entry is a string or {value, weight?, expiresAt?, note?} (a Date is sent as an RFC 3339 string). add and hide send {add: {<key>: [entry..]}, ttlDays?}, remove sends {remove: {<key>: [value..]}}; hide is add on `hidden_items`. hiddenItems reads /hidden-items with `cursor` and `limit` as query parameters. The subject is the anonymous id `anon_1`; `k` (the property key) is always sent.",
+    "cases": [
+      {
+        "name": "add entries with their own weight and expiry",
+        "call": {
+          "op": "preferences.add",
+          "key": "followed_sellers",
+          "entries": ["s1", { "value": "s2", "weight": 0.5, "expiresAt": "2031-01-31T00:00:00.000Z", "note": "winter" }]
+        },
+        "request": {
+          "method": "PATCH",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": { "k": "pk" },
+          "body": {
+            "add": {
+              "followed_sellers": ["s1", { "value": "s2", "weight": 0.5, "expiresAt": "2031-01-31T00:00:00.000Z", "note": "winter" }]
+            }
+          }
+        },
+        "response": { "subject": "anon_1", "changed": 1 },
+        "result": { "subject": "anon_1", "changed": 1 }
+      },
+      {
+        "name": "remove values",
+        "call": { "op": "preferences.remove", "key": "hidden_sellers", "values": ["s9"] },
+        "request": {
+          "method": "PATCH",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": { "k": "pk" },
+          "body": { "remove": { "hidden_sellers": ["s9"] } }
+        },
+        "response": { "subject": "anon_1", "changed": 1 },
+        "result": { "subject": "anon_1", "changed": 1 }
+      },
+      {
+        "name": "hide an item for 30 days",
+        "call": { "op": "preferences.hide", "ids": "sku-1", "ttlDays": 30 },
+        "request": {
+          "method": "PATCH",
+          "path": "/v1/profiles/anon_1/preferences",
+          "query": { "k": "pk" },
+          "body": { "add": { "hidden_items": ["sku-1"] }, "ttlDays": 30 }
+        },
+        "response": {
+          "subject": "anon_1",
+          "changed": 1,
+          "warnings": [{ "code": "truncated", "key": "hidden_items", "cap": 10000, "dropped": 1 }]
+        },
+        "result": {
+          "subject": "anon_1",
+          "changed": 1,
+          "warnings": [{ "code": "truncated", "key": "hidden_items", "cap": 10000, "dropped": 1 }]
+        }
+      },
+      {
+        "name": "read the hide list a page at a time",
+        "call": { "op": "preferences.hiddenItems", "cursor": "c1", "limit": 50 },
+        "request": {
+          "method": "GET",
+          "path": "/v1/profiles/anon_1/preferences/hidden-items",
+          "query": { "k": "pk", "cursor": "c1", "limit": "50" },
+          "body": null
+        },
+        "response": {
+          "count": 1,
+          "items": [{ "itemId": "sku-1", "addedAt": "2030-01-01T00:00:00Z", "expiresAt": null }],
+          "nextCursor": null
+        },
+        "result": {
+          "count": 1,
+          "items": [{ "itemId": "sku-1", "addedAt": "2030-01-01T00:00:00Z", "expiresAt": null }],
+          "nextCursor": null
+        }
+      }
+    ]
+  }
+}

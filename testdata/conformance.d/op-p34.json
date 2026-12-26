@@ -1,0 +1,270 @@
+{
+  "tokenRotation": {
+    "note": "OP-31 token rotation with an overlap, last use and expiry. Run by the node SDK's own tests (src/op-p34.test.ts). Each case: `call` -> the one `request` it makes (method, path, query, body when given), answered with `status` and `response`; then `result` equals the returned value. Ops: tokens.list, tokens.get {id}, tokens.rotate {id, overlapHours?}, tokens.revoke {id}, tokens.serviceAccount.list {id, orgId?}, tokens.serviceAccount.rotate {id, tokenId, orgId?, overlapHours?}, tokens.serviceAccount.revoke {id, tokenId, orgId?}.",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "list shows last use and expiry",
+        "call": {
+          "op": "tokens.list"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/tokens",
+          "query": {}
+        },
+        "status": 200,
+        "response": [
+          {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "name": "ci",
+            "readOnly": false,
+            "scopes": [
+              "keys:read",
+              "properties:read"
+            ],
+            "allowedIps": [
+              "203.0.113.0/24"
+            ],
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "expiresAt": "2027-03-01T00:00:00.000Z",
+            "lastUsedAt": "2026-12-18T10:15:00.000Z",
+            "lastUsedIp": "203.0.113.4",
+            "rotatedTo": null
+          }
+        ],
+        "result": [
+          {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "name": "ci",
+            "readOnly": false,
+            "scopes": [
+              "keys:read",
+              "properties:read"
+            ],
+            "allowedIps": [
+              "203.0.113.0/24"
+            ],
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "expiresAt": "2027-03-01T00:00:00.000Z",
+            "lastUsedAt": "2026-12-18T10:15:00.000Z",
+            "lastUsedIp": "203.0.113.4",
+            "rotatedTo": null
+          }
+        ]
+      },
+      {
+        "name": "rotate with a one hour overlap",
+        "call": {
+          "op": "tokens.rotate",
+          "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+          "overlapHours": 1
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/tokens/7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10/rotate",
+          "query": {
+            "overlapHours": "1"
+          }
+        },
+        "status": 201,
+        "response": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        },
+        "result": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        }
+      },
+      {
+        "name": "rotate with the default overlap sends no query",
+        "call": {
+          "op": "tokens.rotate",
+          "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10"
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/tokens/7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10/rotate",
+          "query": {}
+        },
+        "status": 201,
+        "response": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        },
+        "result": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        }
+      },
+      {
+        "name": "service-account tokens are listed for the org",
+        "call": {
+          "op": "tokens.serviceAccount.list",
+          "id": "5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/service-accounts/5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a/tokens",
+          "query": {
+            "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+          }
+        },
+        "status": 200,
+        "response": [
+          {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "name": "ci",
+            "readOnly": false,
+            "scopes": [
+              "keys:read",
+              "properties:read"
+            ],
+            "allowedIps": [
+              "203.0.113.0/24"
+            ],
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "expiresAt": "2027-03-01T00:00:00.000Z",
+            "lastUsedAt": "2026-12-18T10:15:00.000Z",
+            "lastUsedIp": "203.0.113.4",
+            "rotatedTo": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21"
+          }
+        ],
+        "result": [
+          {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "name": "ci",
+            "readOnly": false,
+            "scopes": [
+              "keys:read",
+              "properties:read"
+            ],
+            "allowedIps": [
+              "203.0.113.0/24"
+            ],
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "expiresAt": "2027-03-01T00:00:00.000Z",
+            "lastUsedAt": "2026-12-18T10:15:00.000Z",
+            "lastUsedIp": "203.0.113.4",
+            "rotatedTo": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21"
+          }
+        ]
+      },
+      {
+        "name": "a service-account token rotates with overlap 0",
+        "call": {
+          "op": "tokens.serviceAccount.rotate",
+          "id": "5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a",
+          "tokenId": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+          "overlapHours": 0,
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/service-accounts/5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a/tokens/7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10/rotate",
+          "query": {
+            "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+            "overlapHours": "0"
+          }
+        },
+        "status": 201,
+        "response": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        },
+        "result": {
+          "id": "8c1d7a1f-7a1b-4e54-8e66-1e8d3c9e2a21",
+          "name": "ci",
+          "token": "bvpat_NEWTOKENVALUE",
+          "scopes": [
+            "keys:read",
+            "properties:read"
+          ],
+          "readOnly": false,
+          "allowedIps": [
+            "203.0.113.0/24"
+          ],
+          "expiresAt": "2027-03-19T00:00:00.000Z",
+          "previous": {
+            "id": "7b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10",
+            "expiresAt": "2026-12-19T13:00:00.000Z"
+          }
+        }
+      }
+    ]
+  }
+}

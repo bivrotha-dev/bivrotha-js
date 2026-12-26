@@ -1,0 +1,28 @@
+{
+  "deviceIdentifier": {
+    "note": "The built-in `device` identifier kind (PF-23), server SDKs. The device id reaches the edge as given: {kind: \"device\", value}. Each case builds a client with `consent`, runs `track` and sends exactly one request; `request.subject` is the subject of the event sent, compared exactly.",
+    "cases": [
+      {
+        "name": "a device identifier rides on the subject unchanged",
+        "consent": ["analytics"],
+        "call": {
+          "event": "order_completed",
+          "props": {},
+          "subject": {
+            "accountId": "u_1",
+            "identifiers": [{"kind": "device", "value": "idfv-9F2C"}]
+          },
+          "purpose": "analytics"
+        },
+        "request": {
+          "path": "/v1/events",
+          "query": "",
+          "subject": {
+            "accountId": "u_1",
+            "identifiers": [{"kind": "device", "value": "idfv-9F2C"}]
+          }
+        }
+      }
+    ]
+  }
+}

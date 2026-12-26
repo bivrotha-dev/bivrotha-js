@@ -1,0 +1,89 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "after a revoke nothing is queued or sent but the revoke notice (CS-35)",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "503"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "consent",
+            "state": "denied"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [
+            [
+              "consent.revoke"
+            ]
+          ],
+          "queueEmpty": true
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "cases": [
+      {
+        "name": "after a revoke nothing is queued or sent, the withdrawal is DELETE /v1/consent/self, mobile (CS-35)",
+        "sdks": [
+          "react-native"
+        ],
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "net",
+            "state": "503"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "net",
+            "state": "ok"
+          },
+          {
+            "do": "consent",
+            "state": "denied"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "sent": [],
+          "queueEmpty": true
+        }
+      }
+    ]
+  }
+}

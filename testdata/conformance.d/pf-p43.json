@@ -1,0 +1,84 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "computedTraits.update sends the property and source scope, net and the aspect the trait fills",
+        "call": {
+          "op": "computedTraits.update",
+          "name": "revenue_30d",
+          "event": "purchase",
+          "property": "price",
+          "agg": "sum",
+          "windowDays": 30,
+          "net": true,
+          "propertyIds": [
+            "0191a3b4-0000-7000-8000-000000000001"
+          ],
+          "sourceNames": [
+            "bivrotha-js",
+            "connector-shop"
+          ],
+          "aspect": "marketplace_seller.listings_created_30d"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/computed-traits",
+              "query": {},
+              "body": {
+                "name": "revenue_30d",
+                "event": "purchase",
+                "property": "price",
+                "agg": "sum",
+                "windowDays": 30,
+                "net": true,
+                "propertyIds": [
+                  "0191a3b4-0000-7000-8000-000000000001"
+                ],
+                "sourceNames": [
+                  "bivrotha-js",
+                  "connector-shop"
+                ],
+                "aspect": "marketplace_seller.listings_created_30d"
+              }
+            },
+            "status": 200,
+            "response": {
+              "name": "revenue_30d",
+              "event": "purchase",
+              "property": "price",
+              "agg": "sum",
+              "windowDays": 30,
+              "net": true,
+              "propertyIds": [
+                "0191a3b4-0000-7000-8000-000000000001"
+              ],
+              "sourceNames": [
+                "bivrotha-js",
+                "connector-shop"
+              ],
+              "aspect": "marketplace_seller.listings_created_30d"
+            }
+          }
+        ],
+        "result": {
+          "name": "revenue_30d",
+          "event": "purchase",
+          "property": "price",
+          "agg": "sum",
+          "windowDays": 30,
+          "net": true,
+          "propertyIds": [
+            "0191a3b4-0000-7000-8000-000000000001"
+          ],
+          "sourceNames": [
+            "bivrotha-js",
+            "connector-shop"
+          ],
+          "aspect": "marketplace_seller.listings_created_30d"
+        }
+      }
+    ]
+  }
+}

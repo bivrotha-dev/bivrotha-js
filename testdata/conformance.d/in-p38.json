@@ -1,0 +1,31 @@
+{
+  "signedPanelRead": {
+    "note": "The signature of the panel read a support chat tool makes with its source secret (IN-77): `GET /v1/connectors/{entry}/panel?source=<sourceKey>&subject=<subject>` carries X-Bivrotha-Signature `t=<unix seconds>,v1=<hex HMAC-SHA256 of t + \".\" + signed>`, where `signed` is the request line `GET <path>?<query>` exactly as sent. This is the webhook signature over that string, so signWebhook(secret, signed, t) must give `header` and verifyWebhook accepts it only for the same `signed`. Run by the node SDK's own tests (src/in-p38.test.ts).",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "a signed panel read of a person",
+        "secret": "whsec_panel_test",
+        "t": 1766200000,
+        "signed": "GET /v1/connectors/support_chat/panel?source=k1&subject=person%3Aacc_T6",
+        "header": "t=1766200000,v1=36a847a815d9fc39f49681162e43036bf5ae02a6418b22d8960dcd20611e7154"
+      },
+      {
+        "name": "the query is part of what is signed (another subject, another signature)",
+        "secret": "whsec_panel_test",
+        "t": 1766200000,
+        "signed": "GET /v1/connectors/support_chat/panel?source=k1&subject=person%3Aother",
+        "header": "t=1766200000,v1=eee86f9f236940b01ac35d29375c34c5aeafe7982cd1648dd0df4ed1e8801462"
+      },
+      {
+        "name": "a subject in the external id form",
+        "secret": "whsec_panel_test",
+        "t": 1766200000,
+        "signed": "GET /v1/connectors/concierge/panel?source=k1&subject=ext%3Alucida%3Ad_1",
+        "header": "t=1766200000,v1=965cd0d99bdca94a99398605ec92b184b6b78e8897a324f1421ddb7bc40ad45e"
+      }
+    ]
+  }
+}

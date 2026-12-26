@@ -1,0 +1,132 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "ranking rules and the price-vs-reference filter pass through untouched; a good_price reason is answered",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "newest",
+            "limit": 3,
+            "filters": {
+              "priceVsReferenceMax": 0.8
+            },
+            "rules": {
+              "boost": [
+                {
+                  "field": "updatedAt",
+                  "decay": "7d",
+                  "weight": 0.5
+                },
+                {
+                  "field": "price",
+                  "range": {
+                    "lt": 50
+                  },
+                  "currency": "EUR",
+                  "weight": 0.2
+                }
+              ],
+              "affinity": {
+                "price": 0.4,
+                "condition": 0.2
+              },
+              "statedPreference": {
+                "weight": 1,
+                "perField": true
+              },
+              "networkInterests": false
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "catalog": "shop",
+            "strategy": "newest",
+            "limit": 3,
+            "filters": {
+              "priceVsReferenceMax": 0.8
+            },
+            "rules": {
+              "boost": [
+                {
+                  "field": "updatedAt",
+                  "decay": "7d",
+                  "weight": 0.5
+                },
+                {
+                  "field": "price",
+                  "range": {
+                    "lt": 50
+                  },
+                  "currency": "EUR",
+                  "weight": 0.2
+                }
+              ],
+              "affinity": {
+                "price": 0.4,
+                "condition": 0.2
+              },
+              "statedPreference": {
+                "weight": 1,
+                "perField": true
+              },
+              "networkInterests": false
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.9,
+              "relevance": 0.5,
+              "reason": {
+                "code": "good_price",
+                "text": "25% under the usual price"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Trail shoes",
+              "price": 60,
+              "referencePrice": 80,
+              "priceVsReference": 0.75
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "items": [
+            {
+              "id": "sku-3",
+              "itemId": "sku-3",
+              "score": 0.9,
+              "relevance": 0.5,
+              "reason": {
+                "code": "good_price",
+                "text": "25% under the usual price"
+              },
+              "source": "first_party",
+              "asOf": "2026-12-19T09:00:00Z",
+              "title": "Trail shoes",
+              "price": 60,
+              "referencePrice": 80,
+              "priceVsReference": 0.75
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "recommend next_best passes through and the answer carries reason next_best and expectedLift",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "seller-7",
+            "catalog": "seller-actions",
+            "strategy": "next_best",
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "seller-7",
+            "catalog": "seller-actions",
+            "strategy": "next_best",
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_nb",
+          "catalog": "seller-actions",
+          "strategy": "next_best",
+          "personalized": true,
+          "networkInterests": false,
+          "items": [
+            {
+              "id": "connect-second",
+              "itemId": "connect-second",
+              "score": 1.4,
+              "relevance": 0.37,
+              "title": "Connect another marketplace",
+              "reason": {
+                "code": "next_best",
+                "text": "People like you who did this reached sale_recorded 2.1x as often"
+              },
+              "expectedLift": {
+                "ratio": 2.1,
+                "lo": 1.4,
+                "hi": 3.1,
+                "takers": 412,
+                "goal": "sale_recorded"
+              }
+            },
+            {
+              "id": "turn-on-automation",
+              "itemId": "turn-on-automation",
+              "score": 0.47,
+              "relevance": 0.15,
+              "title": "Turn on an automation",
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_nb",
+          "catalog": "seller-actions",
+          "strategy": "next_best",
+          "personalized": true,
+          "networkInterests": false,
+          "items": [
+            {
+              "id": "connect-second",
+              "itemId": "connect-second",
+              "score": 1.4,
+              "relevance": 0.37,
+              "title": "Connect another marketplace",
+              "reason": {
+                "code": "next_best",
+                "text": "People like you who did this reached sale_recorded 2.1x as often"
+              },
+              "expectedLift": {
+                "ratio": 2.1,
+                "lo": 1.4,
+                "hi": 3.1,
+                "takers": 412,
+                "goal": "sale_recorded"
+              }
+            },
+            {
+              "id": "turn-on-automation",
+              "itemId": "turn-on-automation",
+              "score": 0.47,
+              "relevance": 0.15,
+              "title": "Turn on an automation",
+              "reason": {
+                "code": "popular",
+                "text": "Popular"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "demand sends the catalog and the dimension and answers the rows with their levels",
+        "call": {"op": "catalog.demand", "catalog": "shop", "dimension": "taxonomy", "limit": 2},
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/recommend/demand",
+              "query": {"catalog": "shop", "dimension": "taxonomy", "limit": "2"}
+            },
+            "status": 200,
+            "response": {
+              "catalog": "shop",
+              "computedAt": "2026-12-20T03:00:00.000Z",
+              "kMin": 50,
+              "rows": [
+                {"dimension": "taxonomy", "value": "apparel.outerwear.vintage", "interested": 412, "views30d": 1290, "liveItems": 3, "interestedPerItem": 137.3, "level": "scarce"},
+                {"dimension": "taxonomy", "value": "apparel.shoes", "interested": 80, "views30d": 90, "liveItems": 0, "interestedPerItem": 80, "level": "unmet"}
+              ],
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "catalog": "shop",
+          "computedAt": "2026-12-20T03:00:00.000Z",
+          "kMin": 50,
+          "rows": [
+            {"dimension": "taxonomy", "value": "apparel.outerwear.vintage", "interested": 412, "views30d": 1290, "liveItems": 3, "interestedPerItem": 137.3, "level": "scarce"},
+            {"dimension": "taxonomy", "value": "apparel.shoes", "interested": 80, "views30d": 90, "liveItems": 0, "interestedPerItem": 80, "level": "unmet"}
+          ],
+          "nextCursor": null
+        }
+      },
+      {
+        "name": "demand defaults to the default catalog and sends only what is set",
+        "call": {"op": "catalog.demand"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/recommend/demand", "query": {"catalog": "default"}},
+            "status": 200,
+            "response": {"catalog": "default", "computedAt": null, "kMin": 50, "rows": [], "nextCursor": null}
+          }
+        ],
+        "result": {"catalog": "default", "computedAt": null, "kMin": 50, "rows": [], "nextCursor": null}
+      }
+    ]
+  }
+}

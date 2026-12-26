@@ -1,0 +1,190 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "personalWeight and candidate scores pass through, blend scores, relevance and the new removed reasons come back",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "personalWeight": 0.3,
+            "limit": 3,
+            "filters": {
+              "knownOnly": true
+            },
+            "candidates": [
+              {
+                "id": "a",
+                "score": 9.1,
+                "brand": "Levi's"
+              },
+              {
+                "id": "b",
+                "score": 8.7,
+                "brand": "Nike"
+              },
+              {
+                "id": "c",
+                "score": 2.0,
+                "brand": "Nike"
+              },
+              {
+                "id": "d",
+                "score": 1.0
+              }
+            ]
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "personalWeight": 0.3,
+            "limit": 3,
+            "filters": {
+              "knownOnly": true
+            },
+            "candidates": [
+              {
+                "id": "a",
+                "score": 9.1,
+                "brand": "Levi's"
+              },
+              {
+                "id": "b",
+                "score": 8.7,
+                "brand": "Nike"
+              },
+              {
+                "id": "c",
+                "score": 2.0,
+                "brand": "Nike"
+              },
+              {
+                "id": "d",
+                "score": 1.0
+              }
+            ]
+          }
+        },
+        "response": {
+          "recId": "rec_2",
+          "catalog": "shop",
+          "strategy": "blend",
+          "requestedStrategy": "for_you",
+          "personalized": true,
+          "items": [
+            {
+              "id": "b",
+              "itemId": "b",
+              "score": 0.960563,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 0.943662,
+                "personal": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            },
+            {
+              "id": "a",
+              "itemId": "a",
+              "score": 0.7,
+              "relevance": 0,
+              "scores": {
+                "caller": 1,
+                "personal": 0
+              },
+              "reason": {
+                "code": "candidate",
+                "text": "Selected for you"
+              }
+            },
+            {
+              "id": "c",
+              "itemId": "c",
+              "score": 0.3,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 0,
+                "personal": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "d",
+              "reason": "unknown"
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_2",
+          "catalog": "shop",
+          "strategy": "blend",
+          "requestedStrategy": "for_you",
+          "personalized": true,
+          "items": [
+            {
+              "id": "b",
+              "itemId": "b",
+              "score": 0.960563,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 0.943662,
+                "personal": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            },
+            {
+              "id": "a",
+              "itemId": "a",
+              "score": 0.7,
+              "relevance": 0,
+              "scores": {
+                "caller": 1,
+                "personal": 0
+              },
+              "reason": {
+                "code": "candidate",
+                "text": "Selected for you"
+              }
+            },
+            {
+              "id": "c",
+              "itemId": "c",
+              "score": 0.3,
+              "relevance": 0.667,
+              "scores": {
+                "caller": 0,
+                "personal": 1
+              },
+              "reason": {
+                "code": "stated_preference",
+                "text": "Matches your saved preferences"
+              }
+            }
+          ],
+          "removed": [
+            {
+              "id": "d",
+              "reason": "unknown"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

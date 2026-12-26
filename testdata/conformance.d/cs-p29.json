@@ -1,0 +1,109 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "identity contacts list names the subject and returns masked hints only",
+        "call": {
+          "op": "identity.contacts.list",
+          "subject": "account:u1"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/identity/contacts",
+              "query": {
+                "subject": "account:u1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "subject": "account:u1",
+              "profileId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "contacts": [
+                {
+                  "id": "bvt1.1.1.9f2c",
+                  "kind": "email",
+                  "masked": "o***@example.com",
+                  "addedAt": "2026-12-19T10:02:11.000Z",
+                  "source": "identify",
+                  "method": "contact_token",
+                  "networkLinked": true
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "subject": "account:u1",
+          "profileId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "contacts": [
+            {
+              "id": "bvt1.1.1.9f2c",
+              "kind": "email",
+              "masked": "o***@example.com",
+              "addedAt": "2026-12-19T10:02:11.000Z",
+              "source": "identify",
+              "method": "contact_token",
+              "networkLinked": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "identity contacts remove puts the contact id in the path and the subject in the query",
+        "call": {
+          "op": "identity.contacts.remove",
+          "subject": "account:u1",
+          "id": "bvt1.1.1.9f2c"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/identity/contacts/bvt1.1.1.9f2c",
+              "query": {
+                "subject": "account:u1"
+              }
+            },
+            "status": 200,
+            "response": {
+              "removed": true
+            }
+          }
+        ],
+        "result": {
+          "removed": true
+        }
+      },
+      {
+        "name": "identity contacts remove of a contact that is not the subject's is a 404 not_found",
+        "call": {
+          "op": "identity.contacts.remove",
+          "subject": "account:u1",
+          "id": "bvt1.1.1.0000"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/identity/contacts/bvt1.1.1.0000",
+              "query": {
+                "subject": "account:u1"
+              }
+            },
+            "status": 404,
+            "response": {
+              "error": "not_found",
+              "message": "no such contact on this subject"
+            }
+          }
+        ],
+        "error": {
+          "status": 404,
+          "code": "not_found"
+        }
+      }
+    ]
+  }
+}

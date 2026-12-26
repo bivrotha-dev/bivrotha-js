@@ -1,0 +1,18 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "queued events survive the page closing and a new page opening",
+        "requires": ["restart"],
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "track", "name": "b" },
+          { "do": "restart" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a", "b"]] }
+      }
+    ]
+  }
+}

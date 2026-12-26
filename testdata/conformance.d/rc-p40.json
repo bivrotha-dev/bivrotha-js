@@ -1,0 +1,50 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "context.device reaches the edge so the answer log keeps the device class",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "home",
+            "context": {
+              "device": "tablet"
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "home",
+            "context": {
+              "device": "tablet"
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_2",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "trending",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": []
+        },
+        "result": {
+          "recId": "rec_2",
+          "slot": "home",
+          "catalog": "shop",
+          "strategy": "trending",
+          "requestedStrategy": "for_you",
+          "fallback": "no_subject",
+          "personalized": false,
+          "items": []
+        }
+      }
+    ]
+  }
+}

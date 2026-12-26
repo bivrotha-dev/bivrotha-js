@@ -1,0 +1,17 @@
+{
+  "contextTimezone": {
+    "note": "Every event carries the device's IANA time zone as context.timezone (MK-27), so the edge can store it as location.timezone and quiet hours can follow the person's own clock. The SDK reads it from the platform (Intl) and never invents one. `expect.timezone` is `device`: the zone the platform reports. Run by the SDK's own tests (js, react-native).",
+    "sdks": [
+      "js",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "a tracked event carries the device time zone",
+        "expect": {
+          "timezone": "device"
+        }
+      }
+    ]
+  }
+}

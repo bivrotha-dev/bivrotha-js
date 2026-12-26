@@ -1,0 +1,104 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "similarity passes through; similarityIgnored and reason.matched come back",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemId": "J1",
+            "limit": 4,
+            "similarity": {
+              "weights": {
+                "brand": 0.5,
+                "attributes.size": 1,
+                "price": 0.5
+              },
+              "mustMatch": [
+                "attributes.size",
+                "department"
+              ],
+              "priceScale": 3
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "shop",
+            "strategy": "similar",
+            "itemId": "J1",
+            "limit": 4,
+            "similarity": {
+              "weights": {
+                "brand": 0.5,
+                "attributes.size": 1,
+                "price": 0.5
+              },
+              "mustMatch": [
+                "attributes.size",
+                "department"
+              ],
+              "priceScale": 3
+            }
+          }
+        },
+        "response": {
+          "recId": "rec_27",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "similarityIgnored": [
+            "department"
+          ],
+          "items": [
+            {
+              "id": "J2",
+              "itemId": "J2",
+              "score": 2.4,
+              "reason": {
+                "code": "similar",
+                "text": "Similar to J1",
+                "itemId": "J1",
+                "matched": [
+                  "brand",
+                  "size"
+                ]
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_27",
+          "catalog": "shop",
+          "strategy": "similar",
+          "personalized": false,
+          "similarityIgnored": [
+            "department"
+          ],
+          "items": [
+            {
+              "id": "J2",
+              "itemId": "J2",
+              "score": 2.4,
+              "reason": {
+                "code": "similar",
+                "text": "Similar to J1",
+                "itemId": "J1",
+                "matched": [
+                  "brand",
+                  "size"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

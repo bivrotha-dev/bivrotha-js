@@ -1,0 +1,40 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects search sends q and limit and returns score and reason",
+        "call": { "op": "aspects.search", "q": "reseller", "limit": 3 },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/search",
+              "query": { "q": "reseller", "limit": "3" }
+            },
+            "status": 200,
+            "response": {
+              "query": { "text": "reseller", "terms": ["reseller"] },
+              "items": [
+                {
+                  "key": "resale_secondhand.flipping_activity",
+                  "score": 0.71,
+                  "reason": { "fields": ["label"], "terms": ["reseller"], "text": "label matches 'reseller'" }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "query": { "text": "reseller", "terms": ["reseller"] },
+          "items": [
+            {
+              "key": "resale_secondhand.flipping_activity",
+              "score": 0.71,
+              "reason": { "fields": ["label"], "terms": ["reseller"], "text": "label matches 'reseller'" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

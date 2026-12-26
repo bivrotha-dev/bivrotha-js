@@ -1,0 +1,67 @@
+{
+  "recommendLinks": {
+    "note": "recommend({links}) POSTs /v1/recommend with `links` as given (RC-91), even without a subject (a link answer is never the shared GET). The answer's items carry `clickUrl` and `imageUrl` and the answer carries `links.expiresAt`. `result` is the language-neutral view every SDK asserts: per item the id and the two urls, and `expiresAt`. Server SDKs only: a public key is refused with links_server_only.",
+    "cases": [
+      {
+        "name": "links are sent in the body and the urls and expiry come back",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "slot": "digest",
+            "links": {
+              "onUnavailable": "similar",
+              "ttlDays": 14,
+              "fallbackUrl": "https://shop.example/sale"
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "slot": "digest",
+            "links": {
+              "onUnavailable": "similar",
+              "ttlDays": 14,
+              "fallbackUrl": "https://shop.example/sale"
+            }
+          }
+        },
+        "response": {
+          "recId": "018f0000-0000-7000-8000-0000000000aa",
+          "slot": "digest",
+          "catalog": "shop",
+          "strategy": "newest",
+          "personalized": false,
+          "links": {
+            "expiresAt": "2027-01-02T12:00:00Z"
+          },
+          "items": [
+            {
+              "id": "sku-1",
+              "itemId": "sku-1",
+              "score": 0.5,
+              "relevance": 0.5,
+              "reason": {
+                "code": "newest",
+                "text": "newest"
+              },
+              "clickUrl": "https://edge.example.com/v1/l/AY8AAAAAcIAAgAAAAAAAqgABkxq7GtF0Uq5mVQnPXr2hT0h5pEJ4",
+              "imageUrl": "https://edge.example.com/v1/l/AY8AAAAAcIAAgAAAAAAAqgABkxq7GtF0Uq5mVQnPXr2hT0h5pEJ4/image"
+            }
+          ]
+        },
+        "result": {
+          "expiresAt": "2027-01-02T12:00:00Z",
+          "items": [
+            {
+              "id": "sku-1",
+              "clickUrl": "https://edge.example.com/v1/l/AY8AAAAAcIAAgAAAAAAAqgABkxq7GtF0Uq5mVQnPXr2hT0h5pEJ4",
+              "imageUrl": "https://edge.example.com/v1/l/AY8AAAAAcIAAgAAAAAAAqgABkxq7GtF0Uq5mVQnPXr2hT0h5pEJ4/image"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "appTokens": {
+    "note": "App attestation (CS-80), mobile SDKs that can attest. The app hands the SDK an attestor; the SDK asks the edge for a challenge (GET /v1/app-tokens/challenge), has the attestor prove the install over it, swaps the proof for a token (POST /v1/app-tokens) and sends it as X-Bivrotha-App-Token on every other request. A token is kept until a minute before it ends. `steps`: track and flush as in `mobile`; `expire` makes the edge refuse the token it last issued (403 app_token_invalid), as an expired or swapped token is. `ttlSeconds` is the life the edge gives each token (default 3600). `expect.exchanges` is the number of attestor calls; `tokens` the X-Bivrotha-App-Token of each batch request in order; `appHeader` the X-Bivrotha-App every recorded request must carry; `exchangeRequests` that the token request holds the platform, the proof, the challenge the attestor was given and the key id.",
+    "cases": [
+      {
+        "name": "the proof is exchanged once and the token is sent with every batch",
+        "appId": "com.example.app",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "exchanges": 1,
+          "tokens": [
+            "bvat_1.1",
+            "bvat_1.1"
+          ],
+          "appHeader": "com.example.app"
+        }
+      },
+      {
+        "name": "a token the edge refuses is replaced and the batch sent again, once",
+        "appId": "com.example.app",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "expire"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "exchanges": 2,
+          "tokens": [
+            "bvat_1.1",
+            "bvat_1.1",
+            "bvat_1.2"
+          ],
+          "appHeader": "com.example.app"
+        }
+      },
+      {
+        "name": "a token with less than a minute left is not reused",
+        "appId": "com.example.app",
+        "ttlSeconds": 30,
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          },
+          {
+            "do": "track",
+            "name": "b"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "exchanges": 2,
+          "tokens": [
+            "bvat_1.1",
+            "bvat_1.2"
+          ],
+          "appHeader": "com.example.app"
+        }
+      },
+      {
+        "name": "the token request names the platform, the proof and the challenge",
+        "appId": "com.example.app",
+        "steps": [
+          {
+            "do": "consent",
+            "state": "granted"
+          },
+          {
+            "do": "track",
+            "name": "a"
+          },
+          {
+            "do": "flush"
+          }
+        ],
+        "expect": {
+          "exchanges": 1,
+          "tokens": [
+            "bvat_1.1"
+          ],
+          "appHeader": "com.example.app",
+          "exchangeRequests": [
+            {
+              "platform": "ios",
+              "attestation": "AAEC",
+              "keyId": "k1"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

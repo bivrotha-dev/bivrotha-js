@@ -1,0 +1,100 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "billing usage export groups an invoice by label",
+        "call": {
+          "op": "billing.usageExport",
+          "period": "2026-12",
+          "groupBy": "label:brand"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/billing/usage-export",
+              "query": {
+                "period": "2026-12",
+                "groupBy": "label:brand",
+                "format": "json"
+              }
+            },
+            "status": 200,
+            "response": {
+              "orgId": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+              "period": "2026-12",
+              "groupBy": "label:brand",
+              "invoiceNumber": "BV-202612-0B9F3C1E",
+              "currency": "USD",
+              "totalUsd": 99,
+              "rows": [
+                {
+                  "period": "2026-12",
+                  "group": "unallocated",
+                  "groupName": null,
+                  "meter": "base",
+                  "quantity": 1,
+                  "unit": "plan",
+                  "includedQuantity": null,
+                  "billableQuantity": 1,
+                  "unitPriceUsd": 99,
+                  "amountUsd": 99
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "orgId": "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21",
+          "period": "2026-12",
+          "groupBy": "label:brand",
+          "invoiceNumber": "BV-202612-0B9F3C1E",
+          "currency": "USD",
+          "totalUsd": 99,
+          "rows": [
+            {
+              "period": "2026-12",
+              "group": "unallocated",
+              "groupName": null,
+              "meter": "base",
+              "quantity": 1,
+              "unit": "plan",
+              "includedQuantity": null,
+              "billableQuantity": 1,
+              "unitPriceUsd": 99,
+              "amountUsd": 99
+            }
+          ]
+        }
+      },
+      {
+        "name": "billing usage export of a month with no invoice is a 404 error",
+        "call": {
+          "op": "billing.usageExport",
+          "period": "2026-01"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/billing/usage-export",
+              "query": {
+                "period": "2026-01",
+                "format": "json"
+              }
+            },
+            "status": 404,
+            "response": {
+              "error": "no_invoice",
+              "message": "There is no invoice for that month yet."
+            }
+          }
+        ],
+        "error": {
+          "status": 404,
+          "code": "no_invoice"
+        }
+      }
+    ]
+  }
+}

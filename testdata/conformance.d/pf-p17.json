@@ -1,0 +1,321 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "interest settings get answers every default and the formula",
+        "call": {
+          "op": "interests.settings.get"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/interests/settings"
+            },
+            "status": 200,
+            "response": {
+              "eventWeights": {
+                "item_viewed": 1,
+                "item_saved": 3,
+                "offer_made": 5,
+                "purchase": 8
+              },
+              "defaultEventWeight": 1,
+              "halfLifeDays": {
+                "brand": 120,
+                "category": 60
+              },
+              "defaultPrivateHalfLifeDays": 90,
+              "purchaseEvents": [
+                "purchase"
+              ],
+              "afterPurchase": [
+                {
+                  "node": "private/category/coats",
+                  "mode": "satisfied",
+                  "days": 30
+                }
+              ],
+              "defaultAfterPurchase": "boost",
+              "interestAttributes": [
+                {
+                  "attribute": "category"
+                },
+                {
+                  "attribute": "brand"
+                }
+              ],
+              "interestAttributesInherited": true,
+              "defaults": {
+                "baseWeight": 0.75,
+                "eventWeight": 1,
+                "privateHalfLifeDays": 90,
+                "scoreCap": 1,
+                "pruneBelow": 0.0001
+              },
+              "formula": "score(node) = min(1, sum over events of w x 0.5^(age_days / halfLifeDays)); w = base x eventWeight(event) x mappingWeight x attributeWeight; base = 0.75 x (0.5 + 0.5 x source reputation); entries under 0.0001 are dropped",
+              "updatedAt": "2026-12-19T08:00:00Z"
+            }
+          }
+        ],
+        "result": {
+          "eventWeights": {
+            "item_viewed": 1,
+            "item_saved": 3,
+            "offer_made": 5,
+            "purchase": 8
+          },
+          "defaultEventWeight": 1,
+          "halfLifeDays": {
+            "brand": 120,
+            "category": 60
+          },
+          "defaultPrivateHalfLifeDays": 90,
+          "purchaseEvents": [
+            "purchase"
+          ],
+          "afterPurchase": [
+            {
+              "node": "private/category/coats",
+              "mode": "satisfied",
+              "days": 30
+            }
+          ],
+          "defaultAfterPurchase": "boost",
+          "interestAttributes": [
+            {
+              "attribute": "category"
+            },
+            {
+              "attribute": "brand"
+            }
+          ],
+          "interestAttributesInherited": true,
+          "defaults": {
+            "baseWeight": 0.75,
+            "eventWeight": 1,
+            "privateHalfLifeDays": 90,
+            "scoreCap": 1,
+            "pruneBelow": 0.0001
+          },
+          "formula": "score(node) = min(1, sum over events of w x 0.5^(age_days / halfLifeDays)); w = base x eventWeight(event) x mappingWeight x attributeWeight; base = 0.75 x (0.5 + 0.5 x source reputation); entries under 0.0001 are dropped",
+          "updatedAt": "2026-12-19T08:00:00Z"
+        }
+      },
+      {
+        "name": "interest settings set merges event weights and half-lives",
+        "call": {
+          "op": "interests.settings.set",
+          "eventWeights": {
+            "item_viewed": 1,
+            "item_saved": 3,
+            "offer_made": 5,
+            "purchase": 8
+          },
+          "halfLifeDays": {
+            "brand": 120,
+            "category": 60
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/interests/settings",
+              "body": {
+                "eventWeights": {
+                  "item_viewed": 1,
+                  "item_saved": 3,
+                  "offer_made": 5,
+                  "purchase": 8
+                },
+                "halfLifeDays": {
+                  "brand": 120,
+                  "category": 60
+                }
+              }
+            },
+            "status": 200,
+            "response": {
+              "eventWeights": {
+                "item_viewed": 1,
+                "item_saved": 3,
+                "offer_made": 5,
+                "purchase": 8
+              },
+              "defaultEventWeight": 1,
+              "halfLifeDays": {
+                "brand": 120,
+                "category": 60
+              },
+              "defaultPrivateHalfLifeDays": 90,
+              "purchaseEvents": [
+                "purchase"
+              ],
+              "afterPurchase": [
+                {
+                  "node": "private/category/coats",
+                  "mode": "satisfied",
+                  "days": 30
+                }
+              ],
+              "defaultAfterPurchase": "boost",
+              "interestAttributes": [
+                {
+                  "attribute": "category"
+                },
+                {
+                  "attribute": "brand"
+                }
+              ],
+              "interestAttributesInherited": true,
+              "defaults": {
+                "baseWeight": 0.75,
+                "eventWeight": 1,
+                "privateHalfLifeDays": 90,
+                "scoreCap": 1,
+                "pruneBelow": 0.0001
+              },
+              "formula": "score(node) = min(1, sum over events of w x 0.5^(age_days / halfLifeDays)); w = base x eventWeight(event) x mappingWeight x attributeWeight; base = 0.75 x (0.5 + 0.5 x source reputation); entries under 0.0001 are dropped",
+              "updatedAt": "2026-12-19T08:00:00Z"
+            }
+          }
+        ],
+        "result": {
+          "eventWeights": {
+            "item_viewed": 1,
+            "item_saved": 3,
+            "offer_made": 5,
+            "purchase": 8
+          },
+          "defaultEventWeight": 1,
+          "halfLifeDays": {
+            "brand": 120,
+            "category": 60
+          },
+          "defaultPrivateHalfLifeDays": 90,
+          "purchaseEvents": [
+            "purchase"
+          ],
+          "afterPurchase": [
+            {
+              "node": "private/category/coats",
+              "mode": "satisfied",
+              "days": 30
+            }
+          ],
+          "defaultAfterPurchase": "boost",
+          "interestAttributes": [
+            {
+              "attribute": "category"
+            },
+            {
+              "attribute": "brand"
+            }
+          ],
+          "interestAttributesInherited": true,
+          "defaults": {
+            "baseWeight": 0.75,
+            "eventWeight": 1,
+            "privateHalfLifeDays": 90,
+            "scoreCap": 1,
+            "pruneBelow": 0.0001
+          },
+          "formula": "score(node) = min(1, sum over events of w x 0.5^(age_days / halfLifeDays)); w = base x eventWeight(event) x mappingWeight x attributeWeight; base = 0.75 x (0.5 + 0.5 x source reputation); entries under 0.0001 are dropped",
+          "updatedAt": "2026-12-19T08:00:00Z"
+        }
+      }
+    ]
+  },
+  "profileNetworkRecency": {
+    "note": "PF-36. The client option networkRecency (7d, 30d or 90d) drops network interests whose newest signal is older; it is sent as the query parameter networkRecency. Each case runs one `profile` call against a fake edge that answers 200 with {}; `expect.query` is matched against the one request seen and `queryAbsent` names parameters that must not be sent. Any other value fails before any request (`error` is a substring of the message).",
+    "cases": [
+      {
+        "name": "networkRecency 7d is sent as the query parameter",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {
+            "include": [
+              "interests"
+            ],
+            "networkRecency": "7d"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1",
+          "query": {
+            "networkRecency": "7d"
+          }
+        }
+      },
+      {
+        "name": "networkRecency 30d is sent as the query parameter",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {
+            "include": [
+              "interests"
+            ],
+            "networkRecency": "30d"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1",
+          "query": {
+            "networkRecency": "30d"
+          }
+        }
+      },
+      {
+        "name": "networkRecency 90d is sent as the query parameter",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {
+            "include": [
+              "interests"
+            ],
+            "networkRecency": "90d"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1",
+          "query": {
+            "networkRecency": "90d"
+          }
+        }
+      },
+      {
+        "name": "no networkRecency sends none",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {}
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1",
+          "queryAbsent": [
+            "networkRecency"
+          ]
+        }
+      },
+      {
+        "name": "any other networkRecency fails before the call",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {
+            "networkRecency": "1d"
+          }
+        },
+        "error": "networkRecency is"
+      }
+    ]
+  }
+}

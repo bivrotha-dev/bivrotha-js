@@ -1,0 +1,22 @@
+{
+  "featureLabel": {
+    "note": "PF-3: a feature the edge answers with a `label` (intent, lifecycle) keeps it. The browser SDK reads it with featuresLabelled(); features() still answers numbers only. `response` is the edge's answer to GET /v1/profiles/{subject}/features; `result` is what featuresLabelled returns.",
+    "sdks": ["js"],
+    "cases": [
+      {
+        "name": "intent keeps the org's label next to the number",
+        "patterns": ["intent", "affinity:*"],
+        "response": {
+          "features": [
+            { "key": "intent", "value": 2, "label": "Ready to buy" },
+            { "key": "affinity:commerce.travel", "value": 0.9 }
+          ]
+        },
+        "result": {
+          "intent": { "value": 2, "label": "Ready to buy" },
+          "affinity:commerce.travel": { "value": 0.9 }
+        }
+      }
+    ]
+  }
+}

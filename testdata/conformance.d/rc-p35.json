@@ -1,0 +1,76 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "saved_search_matches sends since and savedSearchIds; the answer carries nextSince and the search id as the reason value",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "acct-1",
+            "catalog": "shop",
+            "strategy": "saved_search_matches",
+            "since": "2026-12-01T00:00:00Z",
+            "savedSearchIds": [
+              "ss1"
+            ],
+            "limit": 5
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "acct-1",
+            "catalog": "shop",
+            "strategy": "saved_search_matches",
+            "since": "2026-12-01T00:00:00Z",
+            "savedSearchIds": [
+              "ss1"
+            ],
+            "limit": 5
+          }
+        },
+        "response": {
+          "recId": "rec_5",
+          "catalog": "shop",
+          "strategy": "saved_search_matches",
+          "requestedStrategy": "saved_search_matches",
+          "personalized": true,
+          "nextSince": "2026-12-20T10:00:00Z",
+          "items": [
+            {
+              "id": "lamp",
+              "itemId": "lamp",
+              "score": 0.9,
+              "reason": {
+                "code": "saved_search",
+                "text": "New for your saved search",
+                "value": "ss1"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_5",
+          "catalog": "shop",
+          "strategy": "saved_search_matches",
+          "requestedStrategy": "saved_search_matches",
+          "personalized": true,
+          "nextSince": "2026-12-20T10:00:00Z",
+          "items": [
+            {
+              "id": "lamp",
+              "itemId": "lamp",
+              "score": 0.9,
+              "reason": {
+                "code": "saved_search",
+                "text": "New for your saved search",
+                "value": "ss1"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

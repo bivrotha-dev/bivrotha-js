@@ -1,0 +1,68 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "billing profile reads the saved details",
+        "call": {"op": "billing.profile"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/billing/profile"},
+            "status": 200,
+            "response": {
+              "name": "Acme GmbH", "email": "billing@acme.test",
+              "address": {"line1": "1 Main St", "line2": null, "city": "Berlin", "region": null, "postalCode": "10115", "country": "DE"},
+              "taxId": "DE123456789", "poNumber": "PO-1", "billedBy": null
+            }
+          }
+        ],
+        "result": {
+          "name": "Acme GmbH", "email": "billing@acme.test",
+          "address": {"line1": "1 Main St", "line2": null, "city": "Berlin", "region": null, "postalCode": "10115", "country": "DE"},
+          "taxId": "DE123456789", "poNumber": "PO-1", "billedBy": null
+        }
+      },
+      {
+        "name": "billing profile update sends the details as the PUT body",
+        "call": {"op": "billing.setProfile", "name": "Acme GmbH", "taxId": "DE123456789", "poNumber": "PO-1"},
+        "exchanges": [
+          {
+            "request": {"method": "PUT", "path": "/api/v1/billing/profile", "body": {"name": "Acme GmbH", "taxId": "DE123456789", "poNumber": "PO-1"}},
+            "status": 200,
+            "response": {
+              "name": "Acme GmbH", "email": null, "address": null,
+              "taxId": "DE123456789", "poNumber": "PO-1", "billedBy": null, "synced": false
+            }
+          }
+        ],
+        "result": {
+          "name": "Acme GmbH", "email": null, "address": null,
+          "taxId": "DE123456789", "poNumber": "PO-1", "billedBy": null, "synced": false
+        }
+      },
+      {
+        "name": "billing portal returns the link",
+        "call": {"op": "billing.portal"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/billing/portal"},
+            "status": 200,
+            "response": {"url": "https://pay.example.test/portal/session_1"}
+          }
+        ],
+        "result": {"url": "https://pay.example.test/portal/session_1"}
+      },
+      {
+        "name": "billing portal before the first paid plan is a 409 error",
+        "call": {"op": "billing.portal"},
+        "exchanges": [
+          {
+            "request": {"method": "GET", "path": "/api/v1/billing/portal"},
+            "status": 409,
+            "response": {"error": "no_billing_account", "message": "This org has no billing account: subscribe to a paid plan first."}
+          }
+        ],
+        "error": {"status": 409, "code": "no_billing_account"}
+      }
+    ]
+  }
+}

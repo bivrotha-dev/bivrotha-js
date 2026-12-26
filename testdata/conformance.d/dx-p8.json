@@ -1,0 +1,15 @@
+{
+  "browser": {
+    "cases": [
+      {
+        "name": "a page without allowedEndpoints keeps sending to its configured endpoint",
+        "steps": [
+          { "do": "consent", "state": "granted" },
+          { "do": "track", "name": "a" },
+          { "do": "flush" }
+        ],
+        "expect": { "sent": [["a"]] }
+      }
+    ]
+  }
+}

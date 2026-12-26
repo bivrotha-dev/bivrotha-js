@@ -1,0 +1,127 @@
+{
+  "dryRun": {
+    "note": "Dry run (EV-24), server SDKs that implement events.dryRun (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the call). Each case: `call` (event, props, subject) -> the `exchanges` in order: each `request` (method, path, query as a flat object compared without order, body's eventName and subject) is answered with `status` and `response`. Then `result` equals the first receipt of the answer, with its `consent` and `identity` blocks as the edge sent them.",
+    "cases": [
+      {
+        "name": "events.dryRun asks with ?dryRun=1 and returns the consent and identity blocks",
+        "call": {
+          "op": "events.dryRun",
+          "event": "identify",
+          "props": { "plan": "pro" },
+          "subject": { "anonymousId": "anon-new", "accountId": "acct-known" }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events",
+              "query": { "dryRun": "1" }
+            },
+            "status": 202,
+            "response": {
+              "dryRun": true,
+              "events": [
+                {
+                  "index": 0,
+                  "status": "valid",
+                  "engine": { "outcome": "accept" },
+                  "engineConsent": {
+                    "decision": "allow",
+                    "reason": "allowed",
+                    "purposesKept": ["analytics"],
+                    "purposesDropped": [],
+                    "receiptId": null
+                  },
+                  "identity": {
+                    "profileId": "p-known",
+                    "wouldCreate": false,
+                    "wouldLink": [{ "kind": "anonymous_id", "value": "anon-new" }],
+                    "wouldMerge": [
+                      {
+                        "from": "p-guest",
+                        "into": "p-known",
+                        "eventsMoved": 3,
+                        "fromWasGuest": true,
+                        "method": "account_id"
+                      }
+                    ],
+                    "conflict": null,
+                    "frozen": false,
+                    "rulesVersion": 0
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "index": 0,
+          "status": "valid",
+          "engine": { "outcome": "accept" },
+          "engineConsent": {
+            "decision": "allow",
+            "reason": "allowed",
+            "purposesKept": ["analytics"],
+            "purposesDropped": [],
+            "receiptId": null
+          },
+          "identity": {
+            "profileId": "p-known",
+            "wouldCreate": false,
+            "wouldLink": [{ "kind": "anonymous_id", "value": "anon-new" }],
+            "wouldMerge": [
+              {
+                "from": "p-guest",
+                "into": "p-known",
+                "eventsMoved": 3,
+                "fromWasGuest": true,
+                "method": "account_id"
+              }
+            ],
+            "conflict": null,
+            "frozen": false,
+            "rulesVersion": 0
+          }
+        }
+      },
+      {
+        "name": "events.dryRun returns a consent drop with its reason",
+        "call": {
+          "op": "events.dryRun",
+          "event": "page_view",
+          "props": {},
+          "subject": { "anonymousId": "stranger" }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/v1/events",
+              "query": { "dryRun": "1" }
+            },
+            "status": 202,
+            "response": {
+              "dryRun": true,
+              "events": [
+                {
+                  "index": 0,
+                  "status": "valid",
+                  "engine": { "outcome": "drop" },
+                  "engineConsent": { "decision": "drop", "reason": "no_consent_signal", "purposesKept": [], "purposesDropped": [] },
+                  "identity": { "skipped": "consent_drop" }
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "index": 0,
+          "status": "valid",
+          "engine": { "outcome": "drop" },
+          "engineConsent": { "decision": "drop", "reason": "no_consent_signal", "purposesKept": [], "purposesDropped": [] },
+          "identity": { "skipped": "consent_drop" }
+        }
+      }
+    ]
+  }
+}

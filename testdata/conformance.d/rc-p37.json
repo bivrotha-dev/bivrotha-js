@@ -1,0 +1,447 @@
+{
+  "recommendFailure": {
+    "note": "One rule for recommend() (RC-79). One attempt, never retried, ended by the SDK's own timeout (`call.body.timeoutMs`, else the client's recommend timeout; 300 ms in browser and mobile SDKs, 1000 ms in server SDKs). 429, 5xx, 408, a timeout and a network failure RESOLVE `{ items: [], fallback: \"unavailable\", personalized: false, error: { status, code } }` (status 0 with code `timeout` or `network_error`) and are reported through the client's error hook; 400, 401, 403, 404, 413 and 421 THROW an error carrying `status` and `code`. `throwOnError: true` (a call option, `call.options.throwOnError`, or the client option) throws for every failure; a call's `false` wins over the client's `true` (`options.clientThrowOnError`). `response` is `{ status, body }`, or `{ networkError: true }` (the fetch rejects), or `{ hang: true }` (the fetch never answers). The SDK adds `timeoutMs` (its timeout minus 50 ms, when that is at least 20) to the POST body: `request.body` omits it, a runner drops it before comparing, and `sentTimeoutMs` is what a case expects it to be. `call.body.timeoutMs` is the call's own timeout and is not part of `request.body`. `limit` is in every body because the browser SDK sends its default 6. Exactly one request is made in every case.",
+    "cases": [
+      {
+        "name": "503 resolves an empty list with fallback unavailable, after one request",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 503,
+          "body": {
+            "error": "recommend_unavailable",
+            "message": "recommend_unavailable",
+            "requestId": "req_conf"
+          }
+        },
+        "result": {
+          "items": [],
+          "fallback": "unavailable",
+          "personalized": false,
+          "error": {
+            "status": 503,
+            "code": "recommend_unavailable"
+          }
+        }
+      },
+      {
+        "name": "429 resolves the same way",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 429,
+          "body": {
+            "error": "rate_limited",
+            "message": "rate_limited",
+            "requestId": "req_conf"
+          }
+        },
+        "result": {
+          "items": [],
+          "fallback": "unavailable",
+          "personalized": false,
+          "error": {
+            "status": 429,
+            "code": "rate_limited"
+          }
+        }
+      },
+      {
+        "name": "a network error resolves with status 0 and network_error",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "networkError": true
+        },
+        "result": {
+          "items": [],
+          "fallback": "unavailable",
+          "personalized": false,
+          "error": {
+            "status": 0,
+            "code": "network_error"
+          }
+        }
+      },
+      {
+        "name": "no answer within timeoutMs resolves with status 0 and timeout",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "timeoutMs": 100,
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "hang": true
+        },
+        "result": {
+          "items": [],
+          "fallback": "unavailable",
+          "personalized": false,
+          "error": {
+            "status": 0,
+            "code": "timeout"
+          }
+        }
+      },
+      {
+        "name": "400 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 400,
+          "body": {
+            "error": "invalid_request",
+            "message": "invalid_request",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 400,
+          "code": "invalid_request"
+        }
+      },
+      {
+        "name": "401 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 401,
+          "body": {
+            "error": "unauthorized",
+            "message": "unauthorized",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 401,
+          "code": "unauthorized"
+        }
+      },
+      {
+        "name": "403 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 403,
+          "body": {
+            "error": "server_only",
+            "message": "server_only",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 403,
+          "code": "server_only"
+        }
+      },
+      {
+        "name": "404 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 404,
+          "body": {
+            "error": "unknown_slot",
+            "message": "unknown_slot",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 404,
+          "code": "unknown_slot"
+        }
+      },
+      {
+        "name": "413 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 413,
+          "body": {
+            "error": "too_large",
+            "message": "too_large",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 413,
+          "code": "too_large"
+        }
+      },
+      {
+        "name": "421 throws (a mistake in the integration, not an outage)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 421,
+          "body": {
+            "error": "wrong_region",
+            "message": "wrong_region",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 421,
+          "code": "wrong_region"
+        }
+      },
+      {
+        "name": "throwOnError true throws on a 503",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          },
+          "options": {
+            "throwOnError": true
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 503,
+          "body": {
+            "error": "recommend_unavailable",
+            "message": "recommend_unavailable",
+            "requestId": "req_conf"
+          }
+        },
+        "error": {
+          "status": 503,
+          "code": "recommend_unavailable"
+        }
+      },
+      {
+        "name": "throwOnError false resolves on a 503 even when the client option is true",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          },
+          "options": {
+            "throwOnError": false,
+            "clientThrowOnError": true
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 503,
+          "body": {
+            "error": "recommend_unavailable",
+            "message": "recommend_unavailable",
+            "requestId": "req_conf"
+          }
+        },
+        "result": {
+          "items": [],
+          "fallback": "unavailable",
+          "personalized": false,
+          "error": {
+            "status": 503,
+            "code": "recommend_unavailable"
+          }
+        }
+      },
+      {
+        "name": "the request carries timeoutMs 50 ms shorter than the call's own",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "timeoutMs": 2000,
+            "limit": 6
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "u1",
+            "slot": "home",
+            "limit": 6
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "recId": "r1",
+            "items": []
+          }
+        },
+        "result": {
+          "items": [],
+          "recId": "r1"
+        },
+        "sentTimeoutMs": 1950
+      }
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "readiness reads the property's checklist",
+        "call": {
+          "op": "readiness.get",
+          "id": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22/readiness"
+            },
+            "status": 200,
+            "response": {
+              "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "ready": false,
+              "done": 1,
+              "total": 3,
+              "checkedAt": "2026-12-19T10:00:00.000Z",
+              "steps": [
+                {
+                  "id": "api_reachable",
+                  "order": 1,
+                  "title": "API reachable",
+                  "ok": true,
+                  "manual": false,
+                  "detail": "GET /orgs with your token returns 200; this page loaded, so your org answers.",
+                  "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o",
+                  "docsUrl": "https://bivrotha.com/docs/ai-agents#1-credentials"
+                },
+                {
+                  "id": "no_client_secrets",
+                  "order": 8,
+                  "title": "No secrets in client code",
+                  "ok": null,
+                  "manual": true,
+                  "detail": "Check bundles, logs and the repo for bvk_ / bvpat_; the platform cannot see this.",
+                  "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o#keys",
+                  "docsUrl": "https://bivrotha.com/docs/ai-agents#10-agent-checklist-definition-of-done"
+                },
+                {
+                  "id": "no_full_scope_key",
+                  "order": 14,
+                  "title": "No key with the full scope",
+                  "ok": false,
+                  "manual": false,
+                  "detail": "Narrow the scopes of: bvk_ab12cd34.... A full key reads and writes everything except erasure.",
+                  "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o#keys",
+                  "docsUrl": "https://bivrotha.com/docs/security"
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "ready": false,
+          "done": 1,
+          "total": 3,
+          "checkedAt": "2026-12-19T10:00:00.000Z",
+          "steps": [
+            {
+              "id": "api_reachable",
+              "order": 1,
+              "title": "API reachable",
+              "ok": true,
+              "manual": false,
+              "detail": "GET /orgs with your token returns 200; this page loaded, so your org answers.",
+              "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o",
+              "docsUrl": "https://bivrotha.com/docs/ai-agents#1-credentials"
+            },
+            {
+              "id": "no_client_secrets",
+              "order": 8,
+              "title": "No secrets in client code",
+              "ok": null,
+              "manual": true,
+              "detail": "Check bundles, logs and the repo for bvk_ / bvpat_; the platform cannot see this.",
+              "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o#keys",
+              "docsUrl": "https://bivrotha.com/docs/ai-agents#10-agent-checklist-definition-of-done"
+            },
+            {
+              "id": "no_full_scope_key",
+              "order": 14,
+              "title": "No key with the full scope",
+              "ok": false,
+              "manual": false,
+              "detail": "Narrow the scopes of: bvk_ab12cd34.... A full key reads and writes everything except erasure.",
+              "fixUrl": "https://app.bivrotha.com/properties/0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22?orgId=o#keys",
+              "docsUrl": "https://bivrotha.com/docs/security"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

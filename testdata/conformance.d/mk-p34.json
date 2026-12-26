@@ -1,0 +1,52 @@
+{
+  "returnEvents": {
+    "note": "The attributes of the return and dispute events (MK-108, MK-50), built by returnRequestedAttrs, returnResolvedAttrs, disputeOpenedAttrs and disputeClosedAttrs in the browser, Node and React Native SDKs; `fn` names the builder, `args` its arguments in order, `throws` is a TypeError. The same cases are in each SDK's returns tests.",
+    "sdks": [
+      "js",
+      "node",
+      "react-native"
+    ],
+    "cases": [
+      {
+        "name": "a return request names the order",
+        "fn": "returnRequestedAttrs",
+        "args": ["o-1", { "itemId": "sku-9", "reason": "damaged" }],
+        "attrs": { "order_id": "o-1", "item_id": "sku-9", "reason": "damaged" }
+      },
+      {
+        "name": "a reason of a decision is not a reason of a request",
+        "fn": "returnRequestedAttrs",
+        "args": ["o-1", { "reason": "did_not_fit" }],
+        "throws": true
+      },
+      {
+        "name": "a resolved return keeps its lines and their reasons",
+        "fn": "returnResolvedAttrs",
+        "args": ["o-1", "refunded", { "items": [{ "itemId": "sku-9", "reason": "did_not_fit", "size": "M" }] }],
+        "attrs": {
+          "order_id": "o-1",
+          "outcome": "refunded",
+          "items": [{ "item_id": "sku-9", "reason": "did_not_fit", "size": "M" }]
+        }
+      },
+      {
+        "name": "an unknown outcome is refused",
+        "fn": "returnResolvedAttrs",
+        "args": ["o-1", "lost"],
+        "throws": true
+      },
+      {
+        "name": "a dispute names its kind and side",
+        "fn": "disputeOpenedAttrs",
+        "args": ["o-1", "inad", { "disputeId": "d-1", "role": "seller" }],
+        "attrs": { "order_id": "o-1", "kind": "inad", "dispute_id": "d-1", "role": "seller" }
+      },
+      {
+        "name": "a closed dispute names who it favoured",
+        "fn": "disputeClosedAttrs",
+        "args": ["o-1", "split"],
+        "attrs": { "order_id": "o-1", "in_favour_of": "split" }
+      }
+    ]
+  }
+}

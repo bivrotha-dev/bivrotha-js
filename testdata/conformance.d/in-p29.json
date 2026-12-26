@@ -1,0 +1,143 @@
+{
+  "$schema": "./conformance.schema.json",
+  "version": "1.0.0",
+  "warehouseExportBackfill": {
+    "note": "Warehouse export backfill and reset (IN-55; POST /api/v1/warehouse/exports/{id}/backfill, GET .../backfills, POST .../reset, PATCH /api/v1/warehouse/exports/{id}): server SDKs (node Admin; the other server SDKs through INT-W31), the CLI and MCP. Same case format as `warehouseChecks`: `call` -> the `exchanges` in order, then `result` equals the returned value or `error` {status, code} the typed error raised. Ops: warehouse.backfillExport {id, body: {from, to}}, warehouse.exportBackfills {id}, warehouse.resetExport {id, body: {to?}}, warehouse.updateExports {id, body}.",
+    "cases": [
+      {
+        "name": "warehouse backfillExport queues a range and answers 202 pending",
+        "call": {
+          "op": "warehouse.backfillExport",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "body": {
+            "from": "2026-11-01T00:00:00Z",
+            "to": "2026-12-01T00:00:00Z"
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/backfill",
+              "body": {
+                "from": "2026-11-01T00:00:00Z",
+                "to": "2026-12-01T00:00:00Z"
+              }
+            },
+            "status": 202,
+            "response": {
+              "backfillId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80",
+              "status": "pending"
+            }
+          }
+        ],
+        "result": {
+          "backfillId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80",
+          "status": "pending"
+        }
+      },
+      {
+        "name": "warehouse exportBackfills lists the backfills with rows and files so far",
+        "call": {
+          "op": "warehouse.exportBackfills",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/warehouse/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/backfills"
+            },
+            "status": 200,
+            "response": [
+              {
+                "backfillId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80",
+                "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+                "from": "2026-11-01T00:00:00Z",
+                "to": "2026-12-01T00:00:00Z",
+                "status": "running",
+                "rows": 120,
+                "files": 2,
+                "error": "",
+                "path": "exports/backfill=018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80/",
+                "createdBy": "u1",
+                "createdAt": "2026-12-02T10:00:00Z",
+                "finishedAt": null
+              }
+            ]
+          }
+        ],
+        "result": [
+          {
+            "backfillId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80",
+            "exportId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+            "from": "2026-11-01T00:00:00Z",
+            "to": "2026-12-01T00:00:00Z",
+            "status": "running",
+            "rows": 120,
+            "files": 2,
+            "error": "",
+            "path": "exports/backfill=018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e80/",
+            "createdBy": "u1",
+            "createdAt": "2026-12-02T10:00:00Z",
+            "finishedAt": null
+          }
+        ]
+      },
+      {
+        "name": "warehouse resetExport answers 409 export_running while a run is in progress",
+        "call": {
+          "op": "warehouse.resetExport",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "body": {}
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/warehouse/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f/reset",
+              "body": {}
+            },
+            "status": 409,
+            "response": {
+              "error": "export_running",
+              "message": "a run of this export is in progress; reset it when the run has finished"
+            }
+          }
+        ],
+        "error": {
+          "status": 409,
+          "code": "export_running"
+        }
+      },
+      {
+        "name": "warehouse updateExports with runNow answers nextRunAt",
+        "call": {
+          "op": "warehouse.updateExports",
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "body": {
+            "runNow": true
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PATCH",
+              "path": "/api/v1/warehouse/exports/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "body": {
+                "runNow": true
+              }
+            },
+            "status": 200,
+            "response": {
+              "nextRunAt": "2026-12-20T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "nextRunAt": "2026-12-20T10:00:00.000Z"
+        }
+      }
+    ]
+  }
+}

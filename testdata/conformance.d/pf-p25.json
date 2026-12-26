@@ -1,0 +1,93 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "aspects usage lists the fields read as aspects",
+        "call": { "op": "aspects.usage", "event": "page_view", "days": 7 },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/aspects/usage",
+              "query": { "event": "page_view", "days": "7" }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "path": "$.account.status",
+                  "aspectKey": "account.status",
+                  "via": "domain_object",
+                  "eventName": "page_view",
+                  "propertyId": "6f1d5b0e-3c2a-4f7e-9a41-0b8c2d7e5a10",
+                  "outcomes": {
+                    "accepted": 4,
+                    "coerced": 0,
+                    "consent_dropped": 0,
+                    "explicit_consent_dropped": 0,
+                    "type_rejected": 1,
+                    "disabled": 0,
+                    "ignored_mode": 0,
+                    "ignored_schema_field": 0,
+                    "matched_history": 0
+                  },
+                  "events": 5,
+                  "firstSeen": "2026-12-13T00:00:00.000Z",
+                  "lastSeen": "2026-12-19T10:00:00.000Z"
+                }
+              ],
+              "total": 1,
+              "nextCursor": null,
+              "since": "2026-12-13T00:00:00.000Z"
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "path": "$.account.status",
+              "aspectKey": "account.status",
+              "via": "domain_object",
+              "eventName": "page_view",
+              "propertyId": "6f1d5b0e-3c2a-4f7e-9a41-0b8c2d7e5a10",
+              "outcomes": {
+                "accepted": 4,
+                "coerced": 0,
+                "consent_dropped": 0,
+                "explicit_consent_dropped": 0,
+                "type_rejected": 1,
+                "disabled": 0,
+                "ignored_mode": 0,
+                "ignored_schema_field": 0,
+                "matched_history": 0
+              },
+              "events": 5,
+              "firstSeen": "2026-12-13T00:00:00.000Z",
+              "lastSeen": "2026-12-19T10:00:00.000Z"
+            }
+          ],
+          "total": 1,
+          "nextCursor": null,
+          "since": "2026-12-13T00:00:00.000Z"
+        }
+      },
+      {
+        "name": "aspects scanUsage counts the fields of stored events",
+        "call": { "op": "aspects.scanUsage", "days": 3 },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/aspects/usage/scan",
+              "query": {},
+              "body": { "days": 3 }
+            },
+            "status": 200,
+            "response": { "scannedDays": 3, "rows": 2 }
+          }
+        ],
+        "result": { "scannedDays": 3, "rows": 2 }
+      }
+    ]
+  }
+}

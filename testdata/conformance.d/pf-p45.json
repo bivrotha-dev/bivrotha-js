@@ -1,0 +1,88 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "predictions.create sends the aspect, the split and the property scope, and the answer names the model's score",
+        "call": {
+          "op": "predictions.create",
+          "model": {
+            "orgId": "0191a3b4-0000-7000-8000-0000000000aa",
+            "spec": {
+              "name": "churn_90",
+              "features": [
+                "count.purchase"
+              ],
+              "purpose": "analytics",
+              "label_event": "purchase",
+              "horizon_days": 90,
+              "label_absent": true,
+              "aspect": "predictions_scores.churn_probability",
+              "split": "time",
+              "property_ids": [
+                "0191a3b4-0000-7000-8000-000000000001"
+              ]
+            }
+          }
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/predictions",
+              "query": {},
+              "body": {
+                "orgId": "0191a3b4-0000-7000-8000-0000000000aa",
+                "spec": {
+                  "name": "churn_90",
+                  "features": [
+                    "count.purchase"
+                  ],
+                  "purpose": "analytics",
+                  "label_event": "purchase",
+                  "horizon_days": 90,
+                  "label_absent": true,
+                  "aspect": "predictions_scores.churn_probability",
+                  "split": "time",
+                  "property_ids": [
+                    "0191a3b4-0000-7000-8000-000000000001"
+                  ]
+                }
+              }
+            },
+            "status": 200,
+            "response": {
+              "spec": {
+                "name": "churn_90",
+                "aspect": "predictions_scores.churn_probability",
+                "split": "time",
+                "property_ids": [
+                  "0191a3b4-0000-7000-8000-000000000001"
+                ]
+              },
+              "names": {
+                "document": "predictions.churn_90",
+                "trait": "predicted.churn_90",
+                "aspect": "predictions_scores.churn_probability"
+              }
+            }
+          }
+        ],
+        "result": {
+          "spec": {
+            "name": "churn_90",
+            "aspect": "predictions_scores.churn_probability",
+            "split": "time",
+            "property_ids": [
+              "0191a3b4-0000-7000-8000-000000000001"
+            ]
+          },
+          "names": {
+            "document": "predictions.churn_90",
+            "trait": "predicted.churn_90",
+            "aspect": "predictions_scores.churn_probability"
+          }
+        }
+      }
+    ]
+  }
+}

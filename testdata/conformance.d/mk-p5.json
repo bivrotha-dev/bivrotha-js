@@ -1,0 +1,27 @@
+{
+  "profileInterestContext": {
+    "note": "MK-6. A profile read takes interestContext buy (the default, nothing is required), sell, source or all, and sends it as given. Each case runs one `profile` call against a fake edge that answers 200 with {}. An unknown context fails before any request (`error` is a substring of the message).",
+    "cases": [
+      {
+        "name": "interestContext sell is sent as interestContext=sell",
+        "call": { "op": "profile", "subject": "a1", "opts": { "interestContext": "sell" } },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "query": { "interestContext": "sell", "purpose": "personalization" } }
+      },
+      {
+        "name": "interestContext all is sent as given",
+        "call": { "op": "profile", "subject": "a1", "opts": { "interestContext": "all" } },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "query": { "interestContext": "all" } }
+      },
+      {
+        "name": "no interestContext sends none, so the read lists the buyer's interests",
+        "call": { "op": "profile", "subject": "a1", "opts": {} },
+        "expect": { "method": "GET", "path": "/v1/profiles/a1", "queryAbsent": ["interestContext"] }
+      },
+      {
+        "name": "an unknown interestContext fails before the call",
+        "call": { "op": "profile", "subject": "a1", "opts": { "interestContext": "none" } },
+        "error": "interestContext is"
+      }
+    ]
+  }
+}

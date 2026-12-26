@@ -1,0 +1,127 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "requests list sends every filter and answers the next cursor",
+        "call": {
+          "op": "requests.list",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "source": "edge",
+          "keyId": "k1",
+          "statusCode": "5xx",
+          "minDurationMs": 200,
+          "limit": 1000
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/requests",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                "source": "edge",
+                "keyId": "k1",
+                "statusCode": "5xx",
+                "minDurationMs": "200",
+                "limit": "1000"
+              }
+            },
+            "status": 200,
+            "response": {
+              "requests": [
+                {
+                  "requestId": "req_1",
+                  "method": "GET",
+                  "path": "/v1/lookup",
+                  "route": "/v1/lookup",
+                  "status": 503,
+                  "error": "Service Unavailable",
+                  "actor": "k1",
+                  "keyId": "k1",
+                  "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                  "traceId": null,
+                  "durationMs": 412,
+                  "at": "2026-12-19T10:00:00.000Z",
+                  "source": "edge"
+                }
+              ],
+              "nextCursor": "opaque"
+            }
+          }
+        ],
+        "result": {
+          "requests": [
+            {
+              "requestId": "req_1",
+              "method": "GET",
+              "path": "/v1/lookup",
+              "route": "/v1/lookup",
+              "status": 503,
+              "error": "Service Unavailable",
+              "actor": "k1",
+              "keyId": "k1",
+              "propertyId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+              "traceId": null,
+              "durationMs": 412,
+              "at": "2026-12-19T10:00:00.000Z",
+              "source": "edge"
+            }
+          ],
+          "nextCursor": "opaque"
+        }
+      },
+      {
+        "name": "requests stats joins groupBy with commas",
+        "call": {
+          "op": "requests.stats",
+          "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+          "bucket": "hour",
+          "groupBy": [
+            "route",
+            "status"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/requests/stats",
+              "query": {
+                "orgId": "0193f0c2-7c1a-7d4e-9a51-3f2b8f0d1e22",
+                "bucket": "hour",
+                "groupBy": "route,status"
+              }
+            },
+            "status": 200,
+            "response": {
+              "buckets": [
+                {
+                  "at": "2026-12-19T10:00:00.000Z",
+                  "route": "/v1/lookup",
+                  "status": 200,
+                  "count": 10,
+                  "errorCount": 0,
+                  "p50Ms": 18.5,
+                  "p95Ms": 92.3
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "buckets": [
+            {
+              "at": "2026-12-19T10:00:00.000Z",
+              "route": "/v1/lookup",
+              "status": 200,
+              "count": 10,
+              "errorCount": 0,
+              "p50Ms": 18.5,
+              "p95Ms": 92.3
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,404 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "interest aliases set folds spellings onto one value",
+        "call": {
+          "op": "interests.aliases.set",
+          "kind": "brand",
+          "from": [
+            "nike sb",
+            "Nike Inc."
+          ],
+          "to": "Nike"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/interests/aliases",
+              "body": {
+                "kind": "brand",
+                "from": [
+                  "nike sb",
+                  "Nike Inc."
+                ],
+                "to": "Nike"
+              }
+            },
+            "status": 200,
+            "response": {
+              "kind": "brand",
+              "to": "nike",
+              "from": [
+                "nike inc",
+                "nike sb"
+              ]
+            }
+          }
+        ],
+        "result": {
+          "kind": "brand",
+          "to": "nike",
+          "from": [
+            "nike inc",
+            "nike sb"
+          ]
+        }
+      },
+      {
+        "name": "interest aliases list with kind and search",
+        "call": {
+          "op": "interests.aliases.list",
+          "kind": "brand",
+          "search": "nike",
+          "limit": 2
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/interests/aliases",
+              "query": {
+                "kind": "brand",
+                "search": "nike",
+                "limit": "2"
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "kind": "brand",
+                  "to": "nike",
+                  "from": [
+                    "nike inc",
+                    "nike sb"
+                  ]
+                }
+              ],
+              "total": 1,
+              "nextCursor": null
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "kind": "brand",
+              "to": "nike",
+              "from": [
+                "nike inc",
+                "nike sb"
+              ]
+            }
+          ],
+          "total": 1,
+          "nextCursor": null
+        }
+      },
+      {
+        "name": "interest aliases remove names the kind and the spelling",
+        "call": {
+          "op": "interests.aliases.remove",
+          "kind": "brand",
+          "from": "Nike SB"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/api/v1/interests/aliases",
+              "query": {
+                "kind": "brand",
+                "from": "Nike SB"
+              }
+            },
+            "status": 200,
+            "response": {
+              "kind": "brand",
+              "from": "nike sb",
+              "to": "nike"
+            }
+          }
+        ],
+        "result": {
+          "kind": "brand",
+          "from": "nike sb",
+          "to": "nike"
+        }
+      },
+      {
+        "name": "interest aliases apply starts the re-key job",
+        "call": {
+          "op": "interests.aliases.apply"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/interests/aliases/apply"
+            },
+            "status": 202,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "interests.alias_apply",
+              "status": "queued",
+              "progress": {},
+              "result": null,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": null,
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "kind": "interests.alias_apply",
+          "status": "queued",
+          "progress": {},
+          "result": null,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": null,
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "interest aliases apply state reports progress",
+        "call": {
+          "op": "interests.aliases.applyState",
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/interests/aliases/apply/018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f"
+            },
+            "status": 200,
+            "response": {
+              "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+              "kind": "interests.alias_apply",
+              "status": "running",
+              "progress": {
+                "scanned": 500,
+                "rekeyed": 120
+              },
+              "result": null,
+              "error": null,
+              "createdAt": "2026-12-19T10:00:00.000Z",
+              "startedAt": "2026-12-19T10:00:05.000Z",
+              "finishedAt": null
+            }
+          }
+        ],
+        "result": {
+          "id": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "jobId": "018f3c1e-7b2a-7c4d-9e1f-2a3b4c5d6e7f",
+          "kind": "interests.alias_apply",
+          "status": "running",
+          "progress": {
+            "scanned": 500,
+            "rekeyed": 120
+          },
+          "result": null,
+          "error": null,
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "startedAt": "2026-12-19T10:00:05.000Z",
+          "finishedAt": null
+        }
+      },
+      {
+        "name": "interests normalize answers the value, its canonical value and the nodes",
+        "call": {
+          "op": "interests.normalize",
+          "kind": "category",
+          "values": [
+            "Shoes > Running"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/interests/normalize",
+              "body": {
+                "kind": "category",
+                "values": [
+                  "Shoes > Running"
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "items": [
+                {
+                  "input": "Shoes > Running",
+                  "normalized": "shoes > running",
+                  "canonical": "shoes > running",
+                  "nodes": [
+                    "private/category/shoes",
+                    "private/category/shoes > running"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "items": [
+            {
+              "input": "Shoes > Running",
+              "normalized": "shoes > running",
+              "canonical": "shoes > running",
+              "nodes": [
+                "private/category/shoes",
+                "private/category/shoes > running"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "interest aliases set 422 alias_cycle is a typed error with its code",
+        "call": {
+          "op": "interests.aliases.set",
+          "kind": "brand",
+          "from": [
+            "swoosh"
+          ],
+          "to": "nike"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/interests/aliases",
+              "body": {
+                "kind": "brand",
+                "from": [
+                  "swoosh"
+                ],
+                "to": "nike"
+              }
+            },
+            "status": 422,
+            "response": {
+              "error": "alias_cycle",
+              "message": "swoosh is the canonical value of nike; delete that alias first",
+              "fields": [
+                {
+                  "path": "body.from",
+                  "rule": "alias_cycle"
+                }
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 422,
+          "code": "alias_cycle"
+        }
+      }
+    ]
+  },
+  "preferenceWarnings": {
+    "note": "PF-28. A server SDK preference write returns the edge's non-fatal `warnings` (unknown_interest_node: an entry of not_interested or category that looks like a node but is neither a network node nor private/<kind>/<value>; nothing is rejected). `request` is the one call to the edge (method, path, body; the client adds no other field); `response` is what the edge answers; `result` is {ok, warnings}. `consent` is the purposes the client is given.",
+    "cases": [
+      {
+        "name": "a preference write returns the edge's unknown_interest_node warnings",
+        "call": {
+          "op": "preferences.put",
+          "subject": "account:42",
+          "values": {
+            "not_interested": [
+              "commerce.fashion",
+              "private/brand/nike",
+              "commerce/fashion"
+            ]
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/account%3A42/preferences",
+          "body": {
+            "values": {
+              "not_interested": [
+                "commerce.fashion",
+                "private/brand/nike",
+                "commerce/fashion"
+              ]
+            }
+          }
+        },
+        "response": {
+          "subject": "account:42",
+          "changed": 1,
+          "preferences": {},
+          "warnings": [
+            {
+              "code": "unknown_interest_node",
+              "key": "not_interested",
+              "value": "commerce/fashion",
+              "suggestion": "commerce.fashion"
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "warnings": [
+            {
+              "code": "unknown_interest_node",
+              "key": "not_interested",
+              "value": "commerce/fashion",
+              "suggestion": "commerce.fashion"
+            }
+          ]
+        },
+        "consent": [
+          "personalization"
+        ]
+      },
+      {
+        "name": "a preference write without warnings returns none",
+        "call": {
+          "op": "preferences.put",
+          "subject": "account:42",
+          "values": {
+            "size": [
+              "M"
+            ]
+          }
+        },
+        "request": {
+          "method": "PUT",
+          "path": "/v1/profiles/account%3A42/preferences",
+          "body": {
+            "values": {
+              "size": [
+                "M"
+              ]
+            }
+          }
+        },
+        "response": {
+          "subject": "account:42",
+          "changed": 1,
+          "preferences": {}
+        },
+        "result": {
+          "ok": true,
+          "warnings": []
+        },
+        "consent": [
+          "personalization"
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { eventIdFrom } from "../../src/core/event-id";
 
 type Case = { name: string; namespace: string; parts: string[]; expected: string };

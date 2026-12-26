@@ -1,0 +1,49 @@
+{
+  "traitOperators": {
+    "note": "Trait operators (EV-74), server SDKs that take them among the traits and identify options (node today; the other server runners read only `server`, `lookalike`, `recommend` and `management`, so this section does not reach them until they add the option). Each case calls `op` (traits or identify) for `subject` with the options `options`; the one request goes to `path` and its body contains `body` exactly where given: the operators are top-level body fields ($setOnce, $inc, $append, $remove, $unset) next to attributes. `absent` lists body fields that must not be there.",
+    "cases": [
+      {
+        "name": "traits sends the operators as top-level fields next to the attributes",
+        "call": {
+          "op": "traits",
+          "subject": { "accountId": "u1" },
+          "props": { "plan": "pro" },
+          "options": { "setOnce": { "first_connected": "alpha" }, "inc": { "listings_count": 2 }, "append": { "channels": "alpha" }, "remove": { "channels": ["old"] }, "unset": ["trial"] }
+        },
+        "path": "/v1/traits",
+        "body": {
+          "attributes": { "plan": "pro" },
+          "$setOnce": { "first_connected": "alpha" },
+          "$inc": { "listings_count": 2 },
+          "$append": { "channels": "alpha" },
+          "$remove": { "channels": ["old"] },
+          "$unset": ["trial"]
+        }
+      },
+      {
+        "name": "identify takes the same operators",
+        "call": {
+          "op": "identify",
+          "subject": { "accountId": "u1" },
+          "props": { "plan": "pro" },
+          "options": { "inc": { "logins": 1 } }
+        },
+        "path": "/v1/identify",
+        "body": { "$inc": { "logins": 1 } },
+        "absent": ["$setOnce", "$append", "$remove", "$unset"]
+      },
+      {
+        "name": "a call without operators sends none",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "plan": "pro" }, "options": {} },
+        "path": "/v1/traits",
+        "absent": ["$setOnce", "$inc", "$append", "$remove", "$unset"]
+      },
+      {
+        "name": "a null trait is sent as null (an unset)",
+        "call": { "op": "traits", "subject": { "accountId": "u1" }, "props": { "plan": null }, "options": {} },
+        "path": "/v1/traits",
+        "body": { "attributes": { "plan": null } }
+      }
+    ]
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert sends the item fields as given",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "t",
+          "items": [
+            {
+              "id": "coat",
+              "title": "Wool coat",
+              "condition": "like_new",
+              "conditionNote": "one loose button",
+              "size": "M",
+              "sizeSystem": "INT",
+              "color": [
+                "navy",
+                "grey"
+              ],
+              "material": [
+                "wool"
+              ],
+              "department": "outerwear",
+              "gender": "women",
+              "description": "Warm winter coat"
+            },
+            {
+              "id": "mug",
+              "title": "Mug",
+              "condition": "new",
+              "color": "white"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "t",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "coat",
+                    "title": "Wool coat",
+                    "condition": "like_new",
+                    "conditionNote": "one loose button",
+                    "size": "M",
+                    "sizeSystem": "INT",
+                    "color": [
+                      "navy",
+                      "grey"
+                    ],
+                    "material": [
+                      "wool"
+                    ],
+                    "department": "outerwear",
+                    "gender": "women",
+                    "description": "Warm winter coat"
+                  },
+                  {
+                    "id": "mug",
+                    "title": "Mug",
+                    "condition": "new",
+                    "color": "white"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "catalog": "t",
+              "upserted": 2,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 2
+        }
+      }
+    ]
+  },
+  "recommend": {
+    "cases": [
+      {
+        "name": "item filters and item fields pass through and the answer carries the item fields",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "similar",
+            "itemId": "coat",
+            "filters": {
+              "conditions": [
+                "good",
+                "like_new"
+              ],
+              "colors": [
+                "navy"
+              ],
+              "sizes": [
+                "M"
+              ],
+              "sizeSystem": "INT"
+            },
+            "rules": {
+              "boost": [
+                {
+                  "field": "gender",
+                  "value": "women"
+                }
+              ]
+            },
+            "fields": [
+              "title",
+              "size",
+              "color",
+              "condition"
+            ],
+            "limit": 3
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "catalog": "t",
+            "strategy": "similar",
+            "itemId": "coat",
+            "filters": {
+              "conditions": [
+                "good",
+                "like_new"
+              ],
+              "colors": [
+                "navy"
+              ],
+              "sizes": [
+                "M"
+              ],
+              "sizeSystem": "INT"
+            },
+            "rules": {
+              "boost": [
+                {
+                  "field": "gender",
+                  "value": "women"
+                }
+              ]
+            },
+            "fields": [
+              "title",
+              "size",
+              "color",
+              "condition"
+            ],
+            "limit": 3
+          }
+        },
+        "response": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "coat2",
+              "itemId": "coat2",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Wool coat 2",
+              "size": "M",
+              "color": [
+                "navy"
+              ],
+              "condition": "good",
+              "reason": {
+                "code": "similar",
+                "text": "Similar to Wool coat",
+                "itemId": "coat"
+              }
+            }
+          ]
+        },
+        "result": {
+          "recId": "rec_1",
+          "catalog": "t",
+          "strategy": "similar",
+          "personalized": false,
+          "items": [
+            {
+              "id": "coat2",
+              "itemId": "coat2",
+              "score": 0.9,
+              "relevance": 0.8,
+              "title": "Wool coat 2",
+              "size": "M",
+              "color": [
+                "navy"
+              ],
+              "condition": "good",
+              "reason": {
+                "code": "similar",
+                "text": "Similar to Wool coat",
+                "itemId": "coat"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

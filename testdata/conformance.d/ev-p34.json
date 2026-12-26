@@ -1,0 +1,67 @@
+{
+  "retiredProfileId": {
+    "note": "EV-87, EV-Q9. A profile read by the id of a profile that was merged away answers the kept profile's document with mergedInto, requestedProfileId and (on the kept profile) mergedFrom; the SDK returns the fields as the edge sent them and adds nothing. Each case runs one `profile` call against a fake edge that answers 200 with `response`; `result` is the fields of the returned profile that are compared (the others are not looked at). Node runs this section today; the other server SDKs run it when they add the fields (INT-W54).",
+    "cases": [
+      {
+        "name": "a retired id answers the kept profile and says where it went",
+        "call": {
+          "op": "profile",
+          "subject": "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90"
+        },
+        "response": {
+          "subject": "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90",
+          "known": true,
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "mergedInto": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "requestedProfileId": "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90"
+        },
+        "result": {
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "mergedInto": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "requestedProfileId": "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90"
+        }
+      },
+      {
+        "name": "the kept profile lists the retired ids that resolve to it",
+        "call": {
+          "op": "profile",
+          "subject": "account:42"
+        },
+        "response": {
+          "subject": "account:42",
+          "known": true,
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "mergedFrom": [
+            "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90"
+          ]
+        },
+        "result": {
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11",
+          "mergedFrom": [
+            "0f3c8d21-6a4b-4e0c-9d52-8b1e7a6c3f90"
+          ]
+        }
+      },
+      {
+        "name": "a plain read has neither field",
+        "call": {
+          "op": "profile",
+          "subject": "account:42"
+        },
+        "response": {
+          "subject": "account:42",
+          "known": true,
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11"
+        },
+        "result": {
+          "profileId": "7d0a5a54-3f8e-4a0b-b0c5-2f4f3a1c9e11"
+        },
+        "absent": [
+          "mergedInto",
+          "requestedProfileId",
+          "mergedFrom"
+        ]
+      }
+    ]
+  }
+}

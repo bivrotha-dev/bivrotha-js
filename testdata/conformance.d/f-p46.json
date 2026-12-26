@@ -1,0 +1,22 @@
+{
+  "explainDisplay": {
+    "note": "MK-98. A profile read takes explain=display (one sentence per value, no evidence) and locale. Each case runs one `profile` call against a fake edge that answers 200 with {}; `expect.query` is matched against the one request the fake edge saw and `queryAbsent` names query parameters that must not be sent.",
+    "cases": [
+      {
+        "name": "explain display and a locale are sent as given",
+        "call": { "op": "profile", "subject": "u7", "opts": { "explain": "display", "locale": "es" } },
+        "expect": { "method": "GET", "path": "/v1/profiles/u7", "query": { "explain": "display", "locale": "es", "purpose": "personalization" } }
+      },
+      {
+        "name": "explain true is still explain=1",
+        "call": { "op": "profile", "subject": "u7", "opts": { "explain": true } },
+        "expect": { "method": "GET", "path": "/v1/profiles/u7", "query": { "explain": "1" }, "queryAbsent": ["locale"] }
+      },
+      {
+        "name": "no explain sends neither explain nor locale",
+        "call": { "op": "profile", "subject": "u7", "opts": {} },
+        "expect": { "method": "GET", "path": "/v1/profiles/u7", "queryAbsent": ["explain", "locale"] }
+      }
+    ]
+  }
+}

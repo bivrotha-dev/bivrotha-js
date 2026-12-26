@@ -1,0 +1,27 @@
+{
+  "webhookDelivery": {
+    "note": "IN-2. A server SDK reads the four standard delivery headers of a webhook request (parseDelivery in node): `headers` is the request's header map (names in any case); `expect` is {deliveryId, attempt, event, payloadVersion}, null for a header that is missing or whose number is not a whole number. The signature is not checked here.",
+    "cases": [
+      {
+        "name": "all four headers",
+        "headers": {"X-Bivrotha-Delivery": "5b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10", "X-Bivrotha-Attempt": "2", "X-Bivrotha-Event": "audience_entered", "X-Bivrotha-Payload-Version": "1"},
+        "expect": {"deliveryId": "5b0c6f0e-6f0a-4d43-9d55-0d7c2b8d1f10", "attempt": 2, "event": "audience_entered", "payloadVersion": 1}
+      },
+      {
+        "name": "header names are case-insensitive",
+        "headers": {"x-bivrotha-delivery": "d-1", "x-bivrotha-attempt": "1", "x-bivrotha-event": "batch", "x-bivrotha-payload-version": "1"},
+        "expect": {"deliveryId": "d-1", "attempt": 1, "event": "batch", "payloadVersion": 1}
+      },
+      {
+        "name": "a missing header is null",
+        "headers": {"x-bivrotha-delivery": "d-2", "x-bivrotha-event": "alert.firing"},
+        "expect": {"deliveryId": "d-2", "attempt": null, "event": "alert.firing", "payloadVersion": null}
+      },
+      {
+        "name": "an attempt that is not a whole number is null",
+        "headers": {"x-bivrotha-delivery": "d-3", "x-bivrotha-attempt": "first", "x-bivrotha-event": "key.rotate", "x-bivrotha-payload-version": "1.5"},
+        "expect": {"deliveryId": "d-3", "attempt": null, "event": "key.rotate", "payloadVersion": null}
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "simulate reaches the edge as sent and the answer says simulated (server keys, dev and test-mode properties)",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "nobody",
+            "catalog": "shop",
+            "strategy": "for_you",
+            "simulate": {
+              "interests": {
+                "fashion/shoes": 0.9
+              },
+              "preferences": {
+                "hidden_brands": [
+                  "acme"
+                ]
+              },
+              "viewed": [
+                "sku-1"
+              ]
+            }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "nobody",
+            "catalog": "shop",
+            "strategy": "for_you",
+            "simulate": {
+              "interests": {
+                "fashion/shoes": 0.9
+              },
+              "preferences": {
+                "hidden_brands": [
+                  "acme"
+                ]
+              },
+              "viewed": [
+                "sku-1"
+              ]
+            }
+          }
+        },
+        "response": {
+          "recId": "sim_rec_1",
+          "catalog": "shop",
+          "strategy": "for_you",
+          "personalized": true,
+          "simulated": true,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.91,
+              "relevance": 0.91,
+              "reason": {
+                "code": "interests",
+                "text": "Matches your interests"
+              },
+              "source": "profile_interests",
+              "asOf": "2026-12-19T12:00:00Z",
+              "available": true
+            }
+          ]
+        },
+        "result": {
+          "recId": "sim_rec_1",
+          "catalog": "shop",
+          "strategy": "for_you",
+          "personalized": true,
+          "simulated": true,
+          "items": [
+            {
+              "id": "sku-2",
+              "itemId": "sku-2",
+              "score": 0.91,
+              "relevance": 0.91,
+              "reason": {
+                "code": "interests",
+                "text": "Matches your interests"
+              },
+              "source": "profile_interests",
+              "asOf": "2026-12-19T12:00:00Z",
+              "available": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "recommend": {
+    "cases": [
+      {
+        "name": "visually_similar sends the strategy, the anchor and the vector weights",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "visually_similar",
+            "itemId": "sku-1",
+            "rules": { "vectorBlend": 0.3 },
+            "weights": { "vectors": { "text": 0.4 } }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "visually_similar",
+            "itemId": "sku-1",
+            "rules": { "vectorBlend": 0.3 },
+            "weights": { "vectors": { "text": 0.4 } }
+          }
+        },
+        "response": {
+          "recId": "rec_3",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "visually_similar",
+          "requestedStrategy": "visually_similar",
+          "personalized": false,
+          "items": [{ "id": "sku-2", "score": 0.91 }]
+        },
+        "result": {
+          "recId": "rec_3",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "visually_similar",
+          "requestedStrategy": "visually_similar",
+          "personalized": false,
+          "items": [{ "id": "sku-2", "score": 0.91 }]
+        }
+      },
+      {
+        "name": "visually_similar with a query vector searches by photo",
+        "call": {
+          "op": "recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "visually_similar",
+            "vector": { "space": "image", "values": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] }
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/recommend",
+          "body": {
+            "subject": "anon-1",
+            "slot": "pdp",
+            "strategy": "visually_similar",
+            "vector": { "space": "image", "values": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] }
+          }
+        },
+        "response": {
+          "recId": "rec_4",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "visually_similar",
+          "requestedStrategy": "visually_similar",
+          "personalized": false,
+          "items": []
+        },
+        "result": {
+          "recId": "rec_4",
+          "slot": "pdp",
+          "catalog": "shop",
+          "strategy": "visually_similar",
+          "requestedStrategy": "visually_similar",
+          "personalized": false,
+          "items": []
+        }
+      }
+    ]
+  },
+  "catalogItemVectors": {
+    "note": "Item vectors per declared vector space (RC-62): `vectors` on an item, null removes one. Run by the node SDK.",
+    "sdks": ["node"],
+    "cases": [
+      {
+        "name": "upsert sends vectors per space and null to remove one",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "items": [
+            { "id": "sku-1", "vectors": { "image": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] } },
+            { "id": "sku-2", "vectors": { "image": null } }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "upsert",
+                "items": [
+                  { "id": "sku-1", "vectors": { "image": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] } },
+                  { "id": "sku-2", "vectors": { "image": null } }
+                ]
+              }
+            },
+            "status": 200,
+            "response": { "catalog": "shop", "upserted": 2 }
+          }
+        ],
+        "result": { "upserted": 2 }
+      }
+    ]
+  }
+}

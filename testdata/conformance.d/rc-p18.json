@@ -1,0 +1,51 @@
+{
+  "catalog": {
+    "cases": [
+      {
+        "name": "upsert reports the unchanged count the server answers",
+        "call": {
+          "op": "catalog.upsert",
+          "catalog": "shop",
+          "items": [
+            {
+              "id": "a"
+            },
+            {
+              "id": "b"
+            }
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/api/v1/catalogs/items",
+              "body": {
+                "catalog": "shop",
+                "mode": "upsert",
+                "items": [
+                  {
+                    "id": "a"
+                  },
+                  {
+                    "id": "b"
+                  }
+                ]
+              }
+            },
+            "status": 200,
+            "response": {
+              "upserted": 2,
+              "unchanged": 1,
+              "autoMapped": 0
+            }
+          }
+        ],
+        "result": {
+          "upserted": 2,
+          "unchanged": 1
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a profile as it was at a past time sends the time and the subject",
+        "call": {
+          "op": "profiles.at",
+          "subject": "account:900",
+          "at": "2026-12-01T10:00:00Z"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles",
+              "query": {
+                "subject": "account:900",
+                "at": "2026-12-01T10:00:00.000Z"
+              }
+            },
+            "status": 200,
+            "response": {
+              "subject": "account:900",
+              "known": true,
+              "at": "2026-12-01T10:00:00Z",
+              "asOf": "2026-12-01T09:59:12Z",
+              "historical": {
+                "complete": true,
+                "since": {
+                  "traits": "2026-11-01T00:00:00Z",
+                  "segments": "2026-11-01T00:00:00Z",
+                  "predictions": null
+                }
+              }
+            }
+          }
+        ],
+        "result": {
+          "subject": "account:900",
+          "known": true,
+          "at": "2026-12-01T10:00:00Z",
+          "asOf": "2026-12-01T09:59:12Z",
+          "historical": {
+            "complete": true,
+            "since": {
+              "traits": "2026-11-01T00:00:00Z",
+              "segments": "2026-11-01T00:00:00Z",
+              "predictions": null
+            }
+          }
+        }
+      },
+      {
+        "name": "a past time with include and keys joins them like a present read",
+        "call": {
+          "op": "profiles.at",
+          "subject": "account:900",
+          "at": "2026-12-01T12:00:00+02:00",
+          "include": [
+            "traits",
+            "segments"
+          ],
+          "keys": [
+            "trait.plan"
+          ]
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles",
+              "query": {
+                "subject": "account:900",
+                "at": "2026-12-01T10:00:00.000Z",
+                "include": "traits,segments",
+                "keys": "trait.plan"
+              }
+            },
+            "status": 200,
+            "response": {
+              "subject": "account:900",
+              "known": false
+            }
+          }
+        ],
+        "result": {
+          "subject": "account:900",
+          "known": false
+        }
+      },
+      {
+        "name": "a time in the future is a 400 naming at",
+        "call": {
+          "op": "profiles.at",
+          "subject": "account:900",
+          "at": "2099-01-01T00:00:00Z"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles",
+              "query": {
+                "subject": "account:900",
+                "at": "2099-01-01T00:00:00.000Z"
+              }
+            },
+            "status": 400,
+            "response": {
+              "error": "invalid_request",
+              "message": "at: must not be in the future",
+              "fields": [
+                {
+                  "path": "at",
+                  "rule": "must not be in the future"
+                }
+              ]
+            }
+          }
+        ],
+        "error": {
+          "status": 400,
+          "code": "invalid_request"
+        }
+      },
+      {
+        "name": "a batch lookup at a past time carries one time in the body",
+        "call": {
+          "op": "profiles.lookupAt",
+          "subjects": [
+            "a",
+            "b"
+          ],
+          "at": "2026-12-01T10:00:00Z"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/api/v1/profiles/lookup",
+              "query": {},
+              "body": {
+                "subjects": [
+                  "a",
+                  "b"
+                ],
+                "at": "2026-12-01T10:00:00.000Z"
+              }
+            },
+            "status": 200,
+            "response": {
+              "profiles": [
+                {
+                  "subject": "a",
+                  "known": false
+                },
+                {
+                  "subject": "b",
+                  "known": false
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "profiles": [
+            {
+              "subject": "a",
+              "known": false
+            },
+            {
+              "subject": "b",
+              "known": false
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

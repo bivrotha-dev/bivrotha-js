@@ -1,0 +1,29 @@
+{
+  "profileFreshness": {
+    "note": "PF-8: a server SDK's profile read can ask for the freshness section. Each case runs one call against a fake edge that answers 200 with {}; `expect` is matched against the one request the fake edge saw (`query` entries must equal the request's query parameters). Ops: profile {subject, opts: {include?, purpose?}}.",
+    "cases": [
+      {
+        "name": "include freshness is sent as a section name",
+        "call": {
+          "op": "profile",
+          "subject": "a1",
+          "opts": {
+            "include": [
+              "interests",
+              "freshness"
+            ],
+            "purpose": "personalization"
+          }
+        },
+        "expect": {
+          "method": "GET",
+          "path": "/v1/profiles/a1",
+          "query": {
+            "include": "interests,freshness",
+            "purpose": "personalization"
+          }
+        }
+      }
+    ]
+  }
+}

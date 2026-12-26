@@ -1,6 +1,6 @@
 // DX-44: the manual gate and Instance.setConsent / consentState (sdk/client-interface.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { exerciseClient, pinned, purposeListCases } from "../../../client-contract.test-d";
+import { exerciseClient, pinned, purposeListCases } from "../../testdata/client-contract.test-d";
 import { manualGate } from "../../src/consent/index";
 import type { BivrothaClient } from "../../src/core/client.gen";
 import { createInstance } from "../../src/full";

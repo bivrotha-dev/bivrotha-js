@@ -1,0 +1,61 @@
+{
+  "management": {
+    "cases": [
+      {
+        "name": "a profile export follows the cursors and sends the walk's filters on every page",
+        "call": {
+          "op": "profiles.export",
+          "updatedAfter": "2026-12-01T00:00:00Z",
+          "audience": "0190a3c4-2222-7000-8000-000000000002",
+          "include": ["traits", "interests"],
+          "source": "first_party"
+        },
+        "exchanges": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles/export",
+              "query": {
+                "updatedAfter": "2026-12-01T00:00:00.000Z",
+                "audience": "0190a3c4-2222-7000-8000-000000000002",
+                "include": "traits,interests",
+                "source": "first_party",
+                "limit": "200"
+              }
+            },
+            "status": 200,
+            "response": {
+              "profiles": [{ "subject": "account:1", "known": true }],
+              "next": "x1abc",
+              "asOf": "2026-12-19T10:00:00.000Z"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/api/v1/profiles/export",
+              "query": {
+                "updatedAfter": "2026-12-01T00:00:00.000Z",
+                "audience": "0190a3c4-2222-7000-8000-000000000002",
+                "include": "traits,interests",
+                "source": "first_party",
+                "cursor": "x1abc",
+                "limit": "200"
+              }
+            },
+            "status": 200,
+            "response": {
+              "profiles": [{ "profileId": "0190a3c4-3333-7000-8000-000000000003", "deleted": true, "deletedAt": "2026-12-10T08:00:00.000Z" }],
+              "next": null,
+              "asOf": "2026-12-19T10:00:00.000Z"
+            }
+          }
+        ],
+        "result": [
+          { "subject": "account:1", "known": true },
+          { "profileId": "0190a3c4-3333-7000-8000-000000000003", "deleted": true, "deletedAt": "2026-12-10T08:00:00.000Z" }
+        ]
+      }
+    ]
+  }
+}

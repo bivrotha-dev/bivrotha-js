@@ -1,6 +1,6 @@
 // The browser cases of the `testMode` section of sdk/conformance.json (DX-94).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import suite from "../../../conformance.json" with { type: "json" };
+import suite from "../../testdata/conformance.json" with { type: "json" };
 import { createClient } from "../../src/core/client";
 import type { ConsentGate, ConsentStatus } from "../../src/core/types";
 

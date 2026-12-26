@@ -1,0 +1,87 @@
+{
+  "boundLinkReads": {
+    "note": "What a reader of a bound link (`bvs_`) sees, as the management API answers it. `responses` are the answers in order as [status, body]; `request` is the public read (GET /analytics/shared/{token}) and `expect` what the caller gets: a body unchanged (a link bound to fewer people than its floor answers insufficientData, nothing else), or an error status. A query string never changes the bind: the request below asks for another group and the answer is still the bound group's.",
+    "sdks": [
+      "node"
+    ],
+    "cases": [
+      {
+        "name": "a bound link under its floor answers insufficientData",
+        "request": {
+          "path": "/analytics/shared/bvs_token",
+          "query": {}
+        },
+        "responses": [
+          [
+            200,
+            {
+              "insufficientData": true,
+              "minCohort": 10,
+              "kMin": 10,
+              "result": null
+            }
+          ]
+        ],
+        "expect": {
+          "body": {
+            "insufficientData": true,
+            "minCohort": 10,
+            "kMin": 10,
+            "result": null
+          }
+        }
+      },
+      {
+        "name": "a query string cannot override a bind",
+        "request": {
+          "path": "/analytics/shared/bvs_token",
+          "query": {
+            "group": "store-2",
+            "touchId": "other"
+          }
+        },
+        "responses": [
+          [
+            200,
+            {
+              "label": "Store 1",
+              "result": {
+                "points": []
+              }
+            }
+          ]
+        ],
+        "expect": {
+          "body": {
+            "label": "Store 1",
+            "result": {
+              "points": []
+            }
+          },
+          "sentQuery": {
+            "group": "store-2",
+            "touchId": "other"
+          }
+        }
+      },
+      {
+        "name": "a revoked link answers 404",
+        "request": {
+          "path": "/analytics/shared/bvs_token",
+          "query": {}
+        },
+        "responses": [
+          [
+            404,
+            {
+              "error": "not_found"
+            }
+          ]
+        ],
+        "expect": {
+          "status": 404
+        }
+      }
+    ]
+  }
+}
