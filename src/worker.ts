@@ -465,6 +465,7 @@ export type WorkerInstance<E extends EventMap = RegisteredEvents> = Pick<
   | "lookalike"
   | "lookalikeScore"
   | "profileDocument"
+  | "context"
   | "preferences"
   | "flush"
   | "destroy"
@@ -511,6 +512,7 @@ export function createWorkerInstance<E extends EventMap = RegisteredEvents>(
     lookalike: (x, o) => feats.lookalike(x, o),
     lookalikeScore: (seed, o) => feats.lookalikeScore(seed, o),
     profileDocument: (o) => feats.profile(o),
+    context: (o) => feats.context(o),
     preferences: { ...feats.preferences, ...prefs } as unknown as WorkerInstance<E>["preferences"],
     flush: c.flush,
     destroy: c.destroy,
